@@ -15,6 +15,15 @@ type SqlRunRowProps = {
   actions: ReactNode;
 };
 
+/** 入力欄のキーの操作の説明。画面に常に出さず、入力欄のタブの帯の ? で開く。読み上げでは、入力欄の説明として常に伝える。 */
+export function SqlRunHint({ id }: { id: string }) {
+  return (
+    <span className={styles["srOnly"]} id={id}>
+      {SQL_HINT}
+    </span>
+  );
+}
+
 /** 実行のボタンの行。右端に actions を置き、入力欄のキーの操作の説明を読み上げだけに置く。 */
 export function SqlRunRow({
   running,
@@ -39,10 +48,7 @@ export function SqlRunRow({
       >
         {runLabel}
       </Button>
-      {/* 操作の説明は画面に常に出さず、入力欄のタブの帯の ? で開く。読み上げでは、入力欄の説明として常に伝える */}
-      <span className={styles["srOnly"]} id={hintId}>
-        {SQL_HINT}
-      </span>
+      <SqlRunHint id={hintId} />
       {actions}
     </div>
   );

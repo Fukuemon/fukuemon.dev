@@ -1,6 +1,13 @@
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
 import { SplitPane } from "@fukuemon/ui";
-import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useId,
+  useImperativeHandle,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
@@ -9,10 +16,16 @@ import { formatResultSummary, formatTruncatedSummary } from "./result/result";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
 import { SqlInput } from "./input/SqlInput";
 import { SqlResults } from "./result/SqlResults";
-import { SqlRunRow } from "./input/SqlRunRow";
+import { SqlRunHint, SqlRunRow } from "./input/SqlRunRow";
 import { type SqlConsolePanes, useSqlPanes } from "./useSqlPanes";
 import { type ShownResult, useSqlRun } from "./useSqlRun";
 import styles from "./SqlConsole.module.css";
+
+/** SqlConsole の外に置いた実行のボタンが呼ぶ操作。 */
+export type SqlConsoleHandle = {
+  /** 入力欄の実行のキーと同じく、入力欄の SQL を実行して「結果」を選ぶ。 */
+  run: () => void;
+};
 
 /** SqlConsole の props。SQL の値と実行は呼ぶ側が持つ。 */
 export type SqlConsoleProps = {
@@ -45,6 +58,9 @@ export type SqlConsoleProps = {
    * どちらでも、実行したら「結果」を選ぶ。
    */
   panes?: SqlConsolePanes;
+  /** false にすると、実行のボタンの行を出さない。呼ぶ側が別の場所にボタンを置き、handleRef で実行する。 */
+  runButton?: boolean;
+  handleRef?: Ref<SqlConsoleHandle>;
   /** 実行のボタンへの ref。呼ぶ側が、操作の後にフォーカスをボタンへ移すために使う。 */
   runButtonRef?: Ref<HTMLButtonElement>;
   /**
@@ -95,6 +111,8 @@ export function SqlConsole({
   dense = false,
   embedded = false,
   panes: givenPanes,
+  runButton = true,
+  handleRef,
   runButtonRef,
   editorStates: givenStates,
   resets,
@@ -114,6 +132,7 @@ export function SqlConsole({
     shown: givenShown,
     onRan: showResult,
   });
+  useImperativeHandle(handleRef, () => ({ run: () => void run() }));
   // 配置が替わって入力欄を作り直しても、元に戻す履歴とカーソルを残す
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;
@@ -141,7 +160,7 @@ export function SqlConsole({
       resets={resets}
     />
   );
-  const runRow = (
+  const runRow = runButton ? (
     <SqlRunRow
       running={running}
       onRun={() => void run()}
@@ -151,6 +170,8 @@ export function SqlConsole({
       hintId={hintId}
       actions={actions}
     />
+  ) : (
+    <SqlRunHint id={hintId} />
   );
   const results = (
     <SqlResults
@@ -186,7 +207,7 @@ export function SqlConsole({
               <div className={styles["wideEditor"]} data-focus-ring="editor" {...focusOrigin}>
                 {editor}
               </div>
-              <div className={styles["wideRunRow"]}>{runRow}</div>
+              {runButton ? <div className={styles["wideRunRow"]}>{runRow}</div> : runRow}
             </div>
           }
           secondary={

@@ -48,8 +48,9 @@ const terminalInputRowTarget: ToastAvoidTarget = {
   },
 };
 
-// constraint: Tabs は帯の要素を外に出さないので、下のパネルのタブの列は構造で指定する。子孫の指定は、パネルの中のタブの列まで当たる
-const BOTTOM_TAB_LIST_SELECTOR = '[data-bottom-tabs] > div > div > [role="tablist"]';
+// constraint: Tabs は帯の要素を外に出さないので、下のパネルのタブの列は構造で指定する。右に操作があるタブは、列を帯の包みがもう 1 段囲む。子孫の指定は、パネルの中のタブの列まで当たる
+const BOTTOM_TAB_LIST_SELECTOR =
+  '[data-bottom-tabs] > div > [role="tablist"], [data-bottom-tabs] > div > div > [role="tablist"]';
 
 const AVOID_BOTTOM = [terminalInputRowTarget, BOTTOM_TAB_LIST_SELECTOR];
 

@@ -88,11 +88,9 @@ const nextFrames = async () => {
   }
 };
 
-const narrowOf = (width: number, height: number) => width < 768 || height < 500;
-
 const openNode = async (width: number, height: number, session = noisyNodeSession()) => {
   await page.viewport(width, height);
-  await renderNode({ session, narrow: narrowOf(width, height) });
+  await renderNode({ session });
   await screen.findByTestId("playground-code-toast");
 };
 
@@ -131,7 +129,6 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
         session: noisyNodeSession({
           reloadNotice: createStore<ReloadNotice | undefined>(undefined),
         }),
-        narrow: narrowOf(w, h),
       });
       await screen.findByTestId("playground-code-notice-count");
       const header = found(document.querySelector("header"));
@@ -156,7 +153,7 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
 
   it("面を開いている間は Toast を隠す", async () => {
     await page.viewport(390, 844);
-    await renderNode({ session: noisyNodeSession(), narrow: true });
+    await renderNode({ session: noisyNodeSession() });
     await screen.findByTestId("playground-code-toast");
     openPanel();
     const toast = screen.queryByTestId("playground-code-toast");
@@ -176,7 +173,6 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
     await renderNode({
       session: nodeSession({ versionChanged }),
       embedded,
-      narrow: narrowOf(w, h),
     });
     await screen.findAllByRole("tab");
     const positions = () => [
@@ -193,7 +189,6 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
     await page.viewport(1280, 800);
     await renderNode({
       session: nodeSession({ versionChanged: createStore(true) }),
-      narrow: false,
     });
     await screen.findByTestId("playground-code-notice-count");
     await act(async () => page.viewport(390, 844));
@@ -208,7 +203,7 @@ describe("状態の行の位置", () => {
     [390, 844, false],
   ])("Node の %d×%d（埋め込み %s）で、下のタブの並びの直上に置く", async (w, h, embedded) => {
     await page.viewport(w, h);
-    await renderNode({ session: nodeSession(), embedded, narrow: true });
+    await renderNode({ session: nodeSession(), embedded });
     await screen.findAllByRole("tab");
     const bar = rect(byId("status-bar"));
     const tabs = rect(tabBar());
@@ -221,7 +216,7 @@ describe("状態の行の位置", () => {
     [844, 360, false],
   ])("Node の %d×%d（埋め込み %s）で、画面の下端に置く", async (w, h, embedded) => {
     await page.viewport(w, h);
-    await renderNode({ session: nodeSession(), embedded, narrow: narrowOf(w, h) });
+    await renderNode({ session: nodeSession(), embedded });
     await screen.findAllByRole("tab");
     expect(Math.round(window.innerHeight - rect(byId("status-bar")).bottom)).toBe(0);
   });
@@ -275,7 +270,7 @@ describe("マウスの画面の状態の行", () => {
     [844, 360, false],
   ])("Node の %d×%d（埋め込み %s）で、高さは 26px のまま", async (w, h, embedded) => {
     await page.viewport(w, h);
-    await renderNode({ session: noisyNodeSession(), embedded, narrow: narrowOf(w, h) });
+    await renderNode({ session: noisyNodeSession(), embedded });
     await screen.findByTestId("playground-code-notice-count");
     expect(matchMedia("(pointer: fine)").matches).toBe(true);
     expect(Math.round(rect(byId("status-bar")).height)).toBe(26);
@@ -396,7 +391,7 @@ describe("記事の枠で起動に失敗したとき", () => {
     [375, 812],
   ])("%d×%d で、状態の行の件数と面が画面に収まる", async (width, height) => {
     await page.viewport(width, height);
-    await renderNode({ session: failedBootSession({}), embedded: true, narrow: true });
+    await renderNode({ session: failedBootSession({}), embedded: true });
     await screen.findByTestId("playground-code-notice-count");
     const { left, right, top, bottom } = rect(openPanel());
     expect(left >= 0 && right <= width && top >= 0 && bottom <= height).toBe(true);
@@ -409,7 +404,6 @@ describe("記事の枠で起動に失敗したとき", () => {
     await renderNode({
       session: failedBootSession({ canSave: false }),
       embedded: true,
-      narrow: true,
     });
     await screen.findByTestId("playground-code-notice-count");
     expect(openPanel().textContent).toContain(SAVE_CANNOT_DETAIL);
@@ -417,7 +411,7 @@ describe("記事の枠で起動に失敗したとき", () => {
 
   it("単独のページは、面にもメニューにも保存の知らせを出さない", async () => {
     await page.viewport(320, 700);
-    await renderNode({ session: failedBootSession({ canSave: false }), narrow: true });
+    await renderNode({ session: failedBootSession({ canSave: false }) });
     await screen.findByTestId("playground-code-notice-count");
     const panelText = openPanel().textContent ?? "";
     fireEvent.click(byId("notice-panel-close"));
@@ -432,12 +426,12 @@ describe("記事の枠で起動に失敗したとき", () => {
 
 describe("Node のヘッダは通知が出ても高さが変わらない", () => {
   it.each([
-    [320, 700, false, 44],
-    [390, 844, false, 44],
-    [640, 560, true, 44],
-    [768, 900, false, 40],
-    [844, 499, false, 44],
-    [1280, 800, false, 40],
+    [320, 700, false, 56],
+    [390, 844, false, 56],
+    [640, 560, true, 56],
+    [768, 900, false, 54],
+    [844, 499, false, 56],
+    [1280, 800, false, 54],
   ])(
     "%d×%d（埋め込み %s）で、続く通知と Toast が出てもヘッダは %dpx で折り返さない",
     async (w, h, embedded, expectedHeight) => {
@@ -445,7 +439,6 @@ describe("Node のヘッダは通知が出ても高さが変わらない", () =>
       await renderNode({
         session: noisyNodeSession({ hasSaved: createStore(true), saveFailed: createStore(true) }),
         embedded,
-        narrow: narrowOf(w, h),
       });
       await screen.findByTestId("playground-code-toast");
       const header = found(document.querySelector("header"));
@@ -544,7 +537,6 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
             }),
           ),
         }),
-        narrow: true,
       });
       fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
       const cursor = await waitFor(() => {
@@ -603,7 +595,6 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
             ),
           }),
           embedded,
-          narrow: true,
         });
         fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
         act(() => shown.set(true));
@@ -651,7 +642,6 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           }),
         ),
       }),
-      narrow: true,
     });
     fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
     act(() => shown.set(true));
@@ -711,7 +701,6 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           }),
         ),
       }),
-      narrow: true,
     });
     fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
     const cursor = await waitFor(() => {
@@ -762,7 +751,6 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           }),
         ),
       }),
-      narrow: true,
       onToast: (value) => {
         toastApi = value;
       },
@@ -815,7 +803,6 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
         ),
       }),
       embedded: true,
-      narrow: true,
     });
     fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
     const cursor = await waitFor(() => {
@@ -970,7 +957,8 @@ describe("SQL の広い配置の「結果、ER 図」のタブと Toast", () => 
       fireEvent.keyDown(separator, { key: "End" });
       // constraint: 保存の失敗の Toast は開いた時点で出ている。初期化の失敗の Toast は背が高く、実行の行を避けるだけでタブの列より上に出る
       if (failure === "初期化の失敗") {
-        fireEvent.click(await screen.findByTestId("playground-code-reset"));
+        fireEvent.click(await screen.findByTestId("playground-code-menu"));
+        fireEvent.click(byId("menu-reset"));
         fireEvent.click(byId("reset-dialog-submit"));
       }
       const toast = await screen.findByTestId("playground-code-toast");
@@ -992,7 +980,6 @@ describe("ペインの位置", () => {
     await page.viewport(w, h);
     await renderNode({
       session: nodeSession({ installWarning: { shown, read: () => {} } }),
-      narrow: narrowOf(w, h),
     });
     const tab = await screen.findByRole("tab", { name: w < 768 ? "エディタ" : "ログ" });
     const before = rect(tab).top;
@@ -1022,7 +1009,6 @@ describe("読み上げ", () => {
     await page.viewport(1280, 800);
     await renderNode({
       session: nodeSession({ commandFailed, reloadNotice, startup }),
-      narrow: false,
     });
     await screen.findByRole("tab", { name: "ログ" });
     const alerts = record("alert");
@@ -1076,7 +1062,6 @@ describe("読み上げ", () => {
           }),
         ),
       }),
-      narrow: true,
     });
     fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
     const drawer = byId("file-drawer");
@@ -1113,7 +1098,6 @@ describe("読み上げ", () => {
           }),
         ),
       }),
-      narrow: false,
     });
     await triggerCreateFile("a.txt");
     await waitFor(() => expect(countButton().textContent).toContain("ファイルを操作できません"));
@@ -1134,7 +1118,6 @@ describe("読み上げ", () => {
           }),
         ),
       }),
-      narrow: true,
     });
     fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
     const drawer = byId("file-drawer");
@@ -1173,7 +1156,6 @@ describe("読み上げ", () => {
           }),
         ),
       }),
-      narrow: true,
     });
     fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
     const drawer = byId("file-drawer");
@@ -1206,7 +1188,6 @@ describe("読み上げ", () => {
           }),
         ),
       }),
-      narrow: true,
     });
     fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
     const drawer = byId("file-drawer");
@@ -1233,7 +1214,6 @@ describe("読み上げ", () => {
           }),
         ),
       }),
-      narrow: false,
     });
     const wideAlerts = record("alert");
     await triggerCreateFile("d.txt");
@@ -1257,7 +1237,6 @@ describe("通知はペインを切り替えても残る", () => {
           run: async () => ({ results: [], ms: 1, inTransaction: true }),
         }),
       }),
-      narrow: false,
       sql: true,
     });
     fireEvent.click(await screen.findByRole("tab", { name: "SQL" }));
@@ -1290,7 +1269,6 @@ describe("通知はペインを切り替えても残る", () => {
           }),
         ),
       }),
-      narrow: false,
     });
     const create = async (name: string) => {
       fireEvent.click(await screen.findByRole("button", { name: "新しいファイル" }));

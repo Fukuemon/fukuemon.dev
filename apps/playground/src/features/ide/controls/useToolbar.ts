@@ -29,7 +29,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   const focusAfterReset = useRef(false);
   const runRef = useRef<HTMLButtonElement>(null);
 
-  // constraint: 広い配置では、戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とすので、<dialog> が閉じた後の描画で移す。狭い配置では、「…」から開いたダイアログは「…」へ戻るが、「お知らせ」の面から開いたダイアログは戻し先の件数のボタンが消えて body に落ちることがある
+  // constraint: 広い配置では、戻した後に「実行」へ移すので、<dialog> が閉じた後の描画で移す。狭い配置では、「…」から開いたダイアログは「…」へ戻るが、「お知らせ」の面から開いたダイアログは戻し先の件数のボタンが消えて body に落ちることがある
   useEffect(() => {
     if (!focusAfterReset.current || confirming) return;
     focusAfterReset.current = false;
@@ -48,7 +48,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     startRunning(() => session.run().catch(() => undefined));
   };
 
-  // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元（「初期の状態に戻す」か「…」）へ戻す
+  // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
   const reset = () => {
     setResetting(true);
     setResetFailed(false);
