@@ -125,3 +125,7 @@ export const headingInBand = (page: Page) =>
 
 /** 読み上げに出る、段 1 の見出し。 */
 export const levelOneHeadings = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** 下のタブの「プレビュー」。 */
+export const panePreviewTab = (page: Page) =>
+  paneTabs(page).getByRole("tab", { name: "プレビュー" });

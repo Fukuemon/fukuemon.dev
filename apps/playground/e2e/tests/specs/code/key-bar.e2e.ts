@@ -8,12 +8,14 @@ import {
   editorActiveLine,
   editorContent,
   editorSurface,
+  firstFileTab,
   focusedInput,
   headingInBand,
   keyBarButton,
   keyBarKeys,
   levelOneHeadings,
   newFileButton,
+  panePreviewTab,
   paneTabs,
   paneTerminalTab,
   resultCell,
@@ -21,6 +23,7 @@ import {
   statusWith,
   sqlContent,
   terminalTextarea,
+  treeItem,
 } from "../../selectors/code-page";
 
 const KEYBOARD = 300;
@@ -379,5 +382,44 @@ test.describe("幅 1024px、高さ 768px", () => {
     await expect(keyBar(page)).toBeHidden();
     await expect(page.getByTestId("playground-code-run")).toBeVisible();
     await expect(page.getByTestId("playground-code-save")).toBeVisible();
+  });
+});
+
+test.describe("触る端末のキーの列（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+  test("ターミナルの入力中は今のキーの列だけを出し、プレビューの URL の欄ではキーの列を出さないこと", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await paneTerminalTab(page).click();
+    await terminalTextarea(page).focus();
+    await openKeyboard(page, KEYBOARD);
+    await expect(page.getByTestId("playground-code-terminal-keys")).toBeVisible();
+    await expect(keyBar(page)).toBeHidden();
+    await closeKeyboard(page);
+
+    await panePreviewTab(page).click();
+    await page.getByTestId("playground-code-url").focus();
+    await openKeyboard(page, KEYBOARD);
+    await expect(page.getByTestId("playground-code-url")).toBeFocused();
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("ファイルを切り替えた直後の「取り消す」は、前のファイルの書き換えを戻さないこと", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, ";").click();
+    await page.getByTestId("playground-code-file-picker").click();
+    await treeItem(page, "package.json").click();
+    await editorContent(page).click();
+    await expect(keyBar(page)).toBeVisible();
+    await key(page, "取り消す").click();
+    await expect(editorContent(page)).toContainText("{");
+    await expect(editorContent(page)).not.toContainText("createServer");
+    await firstFileTab(page).click();
+    await expect(editorContent(page)).toContainText(";");
   });
 });
