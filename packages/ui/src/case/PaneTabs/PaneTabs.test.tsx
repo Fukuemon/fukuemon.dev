@@ -187,6 +187,42 @@ describe("PaneTabs", () => {
     }
   });
 
+  it("帯が無いときは、パネルの輪をパネルを囲む要素の内側に引く", () => {
+    const { container } = render(
+      <div style={{ height: "24rem" }}>
+        <PaneTabs
+          items={[{ id: "editor", label: "エディタ", icon: null, content: "中身" }]}
+          label="ペイン"
+          onSelect={() => undefined}
+          placement="none"
+          selectedId="editor"
+        />
+      </div>,
+    );
+    const panel = screen.getByRole("region", { name: "エディタ" });
+    panel.focus();
+    const around = htmlElement(panel.parentElement);
+    const ring = getComputedStyle(around, "::after");
+
+    expect({
+      focusVisible: panel.matches(":focus-visible"),
+      panelOutline: getComputedStyle(panel).outlineStyle,
+      ringStyle: ring.outlineStyle,
+      ringOffset: ring.outlineOffset,
+      ringWidth: ring.width,
+      insideFrame:
+        around.getBoundingClientRect().right <= container.getBoundingClientRect().right &&
+        around.getBoundingClientRect().left >= container.getBoundingClientRect().left,
+    }).toStrictEqual({
+      focusVisible: true,
+      panelOutline: "none",
+      ringStyle: "solid",
+      ringOffset: "-2px",
+      ringWidth: `${around.getBoundingClientRect().width}px`,
+      insideFrame: true,
+    });
+  });
+
   it("中のペインの題を読み上げだけに残し、面の角を丸めない", () => {
     render(
       <PaneTabs

@@ -60,6 +60,45 @@ describe("ファイルの一覧", () => {
     );
   });
 
+  it("ドロワーでファイルを選ぶと閉じ、エディタのタブになる", async () => {
+    await page.viewport(390, 844);
+    const { session } = sessionWithTree([INDEX, { path: "package.json", kind: "file" }]);
+    await renderNode({ session });
+    await userEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    // constraint: ドロワーが開いている間は後ろのタブをポインタで押せないので、DOM の click で替える
+    const tabs = within(screen.getByTestId("playground-code-mobile-tabs"));
+    act(() => tabs.getByRole("tab", { name: "ログ", hidden: true }).click());
+    await userEvent.click(await item("package.json"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("playground-code-file-drawer").matches(":modal")).toBe(false),
+    );
+    expect(tabs.getByRole("tab", { name: "エディタ" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("ディレクトリのある教材の記事は、幅 200px の一覧を最初から開く", async () => {
+    await page.viewport(1280, 800);
+    const files = fakeRuntimeFiles({
+      tree: createStore<readonly FileEntry[]>([{ path: "src", kind: "directory" }, INDEX]),
+    });
+    const runtime = fakeRuntime({ files });
+    const log = createStore([]);
+    const terminal = fakeShellTerminal();
+    await renderNode({
+      embedded: true,
+      session: nodeSession({
+        workspace: createStore({ runtime, files, editorFiles: files, log, terminal }),
+      }),
+    });
+    const toggle = await screen.findByTestId("playground-code-files-toggle");
+    const pane = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+
+    expect({
+      expanded: toggle.getAttribute("aria-expanded"),
+      width: pane?.getBoundingClientRect().width,
+    }).toStrictEqual({ expanded: "true", width: 200 });
+  });
+
   it("開いているファイルと同じ名前のディレクトリは、開いているファイルとして示さない", async () => {
     await page.viewport(1280, 800);
     const { session, tree } = sessionWithTree([INDEX]);

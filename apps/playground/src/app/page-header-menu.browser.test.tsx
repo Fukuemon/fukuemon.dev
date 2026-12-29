@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { nodeHttpSample } from "../domain/samples/samples";
 import { createStore } from "../shared/store/store";
@@ -54,6 +54,48 @@ describe("起動の失敗で「…」の項目が消えるとき", () => {
 
     await waitFor(() => expect(focusedId()).toBe("playground-code-menu"));
     expect(screen.queryByTestId("playground-code-help-text")).toBeNull();
+  });
+});
+
+const LONG_NAME = "とても長い名前を持つ HTTP サーバーのサンプル教材";
+
+/** 文字が省略の記号で切れているか。要素が切る設定を持ち、中身が幅を超える。 */
+const isEllipsized = (element: Element) =>
+  getComputedStyle(element).textOverflow === "ellipsis" &&
+  element.scrollWidth > element.clientWidth;
+
+const textIn = (testId: string) => {
+  const text = [...byId(testId).querySelectorAll("span")].find(
+    (span) => span.textContent === LONG_NAME,
+  );
+  if (!text) throw new Error("名前の要素が無い");
+  return text;
+};
+
+describe("幅 320px の帯の長い名前", () => {
+  it("サンプルのメニューの名前は、末尾を省略する", async () => {
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ sample: nodeHttpSample, projectName: LONG_NAME }),
+    });
+    await screen.findByTestId("playground-code-sample-menu");
+    await document.fonts.ready;
+
+    expect(isEllipsized(textIn("sample-menu"))).toBe(true);
+  });
+
+  it("教材の名前は末尾を省略し、Enter のキーで全文を出す", async () => {
+    await page.viewport(320, 700);
+    await renderNode({ session: nodeSession({ projectName: LONG_NAME }) });
+    await screen.findByTestId("playground-code-project-name");
+    await document.fonts.ready;
+
+    expect(isEllipsized(textIn("project-name"))).toBe(true);
+
+    act(() => byId("project-name").focus());
+    await userEvent.keyboard("{Enter}");
+
+    expect(byId("project-name-full").textContent).toBe(LONG_NAME);
   });
 });
 

@@ -217,6 +217,17 @@ test("記事の枠には、明るさのボタンと共通のヘッダーを出�
   await expect(frame.getByTestId("playground-header")).toHaveCount(0);
 });
 
+test.describe("JavaScript が無効", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("明るさのボタンを出さない", async ({ page }) => {
+    await page.goto("/code/");
+
+    await expect(page).toHaveTitle(/コードの実行環境/);
+    await expect(page.getByTestId("playground-code-theme")).toHaveCount(0);
+  });
+});
+
 test("配置が替わってヘッダーが出入りしても、画面の地を作り直さない", async ({ page }) => {
   await page.goto("/code/");
   await expect(editorContent(page)).toBeVisible();
