@@ -10,7 +10,10 @@ import {
 } from "../../fixtures/stub-playground";
 import {
   articlePane,
+  barCodeName,
   barPane,
+  barPaneIcon,
+  barPaneLabel,
   barRun,
   barSave,
   codeBlocks,
@@ -169,7 +172,9 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
     await discardCancel(page).click();
     await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
-    await page.getByTestId(OAUTH).click();
+    // constraint: 取り消すと、閉じた後に届く close で面が開き、枠へフォーカスが移る。移る前の操作は枠に当たる
+    await expect(playgroundEmbedFrame(page)).toBeFocused();
+    await page.getByTestId(OAUTH).press("Enter");
     await discardConfirm(page).click();
     await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
   });
@@ -578,30 +583,141 @@ test.describe("帯にボタンを出せる枠をつないだ記事（幅 390）"
   });
 });
 
-const BAR_PANES = ["article", "editor", "log", "terminal", "preview", "sql"] as const;
+/** スタブの枠の中で、置き場の要求への応答を送る。添字は要求の順で、負は末尾から数える */
+const answerPlacement = async (page: Page, index: number) => {
+  const frame = page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev"));
+  await frame?.evaluate(`window.stubPlaced(window.stubRequests.at(${index}))`);
+};
 
-test.describe("下のバーの印と字（幅 320）", () => {
+const placementRequests = async (page: Page) => {
+  const frame = page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev"));
+  return Number(await frame?.evaluate("window.stubRequests.length"));
+};
+
+test.describe("帯の知らせを遅らせる枠をつないだ記事（幅 390）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("最後の要求への応答が届くまで段を残し、古い番号の応答は捨てること", async ({ page }) => {
+    await stubConnectedPlayground(page, { placesActions: "manual" });
+    await openConnected(page);
+    await expect.poll(() => placementRequests(page)).toBe(1);
+    await expect(barSave(page)).toBeVisible();
+    await answerPlacement(page, -1);
+    await expect(barSave(page)).toBeHidden();
+
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(barSave(page)).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect.poll(() => placementRequests(page)).toBe(2);
+    await expect(barSave(page)).toBeVisible();
+
+    await answerPlacement(page, 0);
+    // constraint: 古い応答が捨てられたことは、後の往復が届いた後に段が残ることで見る
+    await barPane(page, "terminal").click();
+    await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+    await expect(barSave(page)).toBeVisible();
+    await expect(barRun(page)).toBeVisible();
+
+    await answerPlacement(page, -1);
+    await expect(barSave(page)).toBeHidden();
+    await expect(barRun(page)).toBeHidden();
+  });
+
+  test("段を外すときに段の中にあったフォーカスは、選んでいるバーのボタンへ移り、保存のキーが枠に届くこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesActions: "manual" });
+    await openConnected(page);
+    await expect.poll(() => placementRequests(page)).toBe(1);
+    await barSave(page).focus();
+    await answerPlacement(page, -1);
+    await expect(barSave(page)).toBeHidden();
+    await expect(barPane(page, "editor")).toBeFocused();
+
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(frameReceived(page, "save")).toHaveCount(1);
+  });
+});
+
+const BAR_PANES = [
+  ["article", "記事"],
+  ["editor", "エディタ"],
+  ["log", "ログ"],
+  ["terminal", "ターミナル"],
+  ["preview", "プレビュー"],
+  ["sql", "SQL"],
+] as const;
+
+/** ボタンの中で文字が、表示されて、ボタンの幅に収まっているか */
+const labelFits = async (page: Page, pane: (typeof BAR_PANES)[number][0], name: string) => {
+  const label = barPaneLabel(page, pane, name);
+  await expect(label).toBeVisible();
+  const [text, button] = [await label.boundingBox(), await barPane(page, pane).boundingBox()];
+  expect(text && button && text.x >= button.x - SUBPIXEL).toBe(true);
+  expect(text && button && text.x + text.width <= button.x + button.width + SUBPIXEL).toBe(true);
+};
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 664],
+] as const) {
+  test.describe(`下のバーの印と字（幅 ${width}）`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("6 つのペインが印と名前を切れずに並べ、どれも 44px 以上を持つこと", async ({ page }) => {
+      await stubConnectedPlayground(page, { sql: true });
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      await expect(barPane(page, "sql")).toBeVisible();
+
+      for (const [pane, name] of BAR_PANES) {
+        const button = barPane(page, pane);
+        await expect(barPaneIcon(page, pane)).toBeVisible();
+        await expect(button).toBeInViewport({ ratio: 1 });
+        await labelFits(page, pane, name);
+        expect(
+          await button.evaluate((element) => ({
+            clipped: element.scrollWidth > element.clientWidth,
+            wide: element.getBoundingClientRect().width >= 44,
+            tall: element.getBoundingClientRect().height >= 44,
+          })),
+        ).toStrictEqual({ clipped: false, wide: true, tall: true });
+      }
+    });
+  });
+}
+
+test.describe("縮んだバー（幅 320）", () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
-  test("6 つのペインが印と名前を切れずに並べ、どれも 44px 以上を持つこと", async ({ page }) => {
-    await stubConnectedPlayground(page, { sql: true });
+  test("長い教材の名前は、省略記号で切ること", async ({ page }) => {
+    await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
     await page.getByTestId(SERVER).click();
-    await expect(barPane(page, "sql")).toBeVisible();
+    await expect(barPane(page, "terminal")).toBeVisible();
+    await barPane(page, "article").click();
+    await page.mouse.wheel(0, 600);
+    await expect(dock(page)).toHaveAttribute("data-small", "");
+    await barCodeName(page).evaluate((element) => {
+      element.textContent = "a-very-long-code-name-that-does-not-fit-in-the-bar";
+    });
 
-    for (const pane of BAR_PANES) {
-      const button = barPane(page, pane);
-      await expect(button.locator("svg")).toBeVisible();
-      await expect(button).toBeInViewport({ ratio: 1 });
-      expect(
-        await button.evaluate((element) => ({
+    await expect(barCodeName(page)).toHaveCSS("text-overflow", "ellipsis");
+    await expect
+      .poll(() =>
+        barCodeName(page).evaluate((element) => ({
           clipped: element.scrollWidth > element.clientWidth,
-          wide: element.getBoundingClientRect().width >= 44,
-          tall: element.getBoundingClientRect().height >= 44,
+          inside:
+            element.getBoundingClientRect().right <=
+            (element.parentElement?.getBoundingClientRect().right ?? 0),
         })),
-      ).toStrictEqual({ clipped: false, wide: true, tall: true });
-    }
+      )
+      .toStrictEqual({ clipped: true, inside: true });
   });
+});
+
+test.describe("下のバーの印と字の残り（幅 320）", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
 
   test("強制カラーでは、選んだ項目に境を出すこと", async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active" });
@@ -621,8 +737,8 @@ test.describe("下のバーの印と字（幅 320）", () => {
       ["editor", "コード"],
     ] as const) {
       await expect(barPane(page, pane)).toContainText(name);
-      await expect(barPane(page, pane).locator("svg")).toBeVisible();
-      await expect(barPane(page, pane).locator("svg")).toHaveAttribute("aria-hidden", "true");
+      await expect(barPaneIcon(page, pane)).toBeVisible();
+      await expect(barPaneIcon(page, pane)).toHaveAttribute("aria-hidden", "true");
     }
   });
 });

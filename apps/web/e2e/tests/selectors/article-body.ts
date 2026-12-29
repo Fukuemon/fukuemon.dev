@@ -90,6 +90,18 @@ export const dock = (page: Page): Locator => paneBar(page).locator("xpath=..");
 /** バーの「保存」のボタン。 */
 export const barSave = (page: Page): Locator => page.getByTestId("article-detail-bar-save");
 
+/** バーのペインのボタンの印。 */
+export const barPaneIcon = (page: Page, pane: Parameters<typeof barPane>[1]): Locator =>
+  barPane(page, pane).locator("svg");
+
+/** バーのペインのボタンの文字。 */
+export const barPaneLabel = (page: Page, pane: Parameters<typeof barPane>[1], name: string) =>
+  barPane(page, pane).getByText(name, { exact: true });
+
+/** 縮んだバーに出る、教材の名前。 */
+export const barCodeName = (page: Page): Locator =>
+  barPane(page, "editor").locator("[data-code-name]");
+
 /** バーの「実行」のボタン。 */
 export const barRun = (page: Page): Locator => page.getByTestId("article-detail-bar-run");
 

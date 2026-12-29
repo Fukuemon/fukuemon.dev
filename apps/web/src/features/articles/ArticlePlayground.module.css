@@ -330,6 +330,10 @@
 
 .code-name {
   display: none;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--app-text-font-mono);
   font-size: var(--app-text-caption-size);
 }

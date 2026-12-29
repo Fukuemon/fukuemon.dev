@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 import { check, step } from "@fukuemon/e2e/caption";
 import {
@@ -15,6 +16,7 @@ import {
   barPane,
   barRun,
   barSave,
+  codeBlocks,
   discardConfirm,
   discardDialog,
   sectionSwitch,
@@ -37,6 +39,7 @@ import {
   frameSqlResult,
   frameSqlRun,
   frameSqlTopTab,
+  frameStatusBar,
   realFrame,
   realFrameElement,
 } from "../../selectors/real-frame";
@@ -69,6 +72,15 @@ async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeFocused();
 }
 
+/** 目的の要素にフォーカスが移るまで Shift+Tab を押す */
+async function shiftTabTo(page: Page, target: Locator) {
+  for (let count = 0; count < MAX_TABS; count += 1) {
+    if (await target.evaluate((element) => element.matches(":focus"))) break;
+    await page.keyboard.press("Shift+Tab");
+  }
+  await expect(target).toBeFocused();
+}
+
 const waitForEditor = (page: Page) => expect(editorContent(realFrame(page))).toBeVisible();
 
 async function pressBar(page: Page, pane: Parameters<typeof barPane>[1]) {
@@ -97,7 +109,7 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
       await tabTo(page, editorContent(frame));
       await page.keyboard.type(EDIT);
       await page.keyboard.press("Escape");
-      await frameSave(frame).focus();
+      await shiftTabTo(page, frameSave(frame));
       await page.keyboard.press("Enter");
     });
     await check(page, "ならば 保存される", async () => {
@@ -431,7 +443,7 @@ test.describe("記事と接続した SQL の枠の全面（390×664）", () => {
 test.describe("高さの低い、幅の狭い記事（667×375）", () => {
   test.use({ viewport: { width: 667, height: 375 } });
 
-  test("「保存」と「実行」は下のバーの段に出て、枠の帯には出ないこと", async ({
+  test("「保存」と「実行」は下のバーの段に出て、枠の帯には出ず、状態の行が残ること", async ({
     page,
     baseURL,
   }) => {
@@ -444,5 +456,64 @@ test.describe("高さの低い、幅の狭い記事（667×375）", () => {
     await expect(barRun(page)).toBeVisible();
     await expect(frameSave(frame)).toBeHidden();
     await expect(frameRun(frame)).toBeHidden();
+    await expect(frameStatusBar(frame)).toBeVisible();
   });
 });
+
+test.describe("向きを往復する、実際の枠の記事", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("戻した後は、枠の帯にだけ「保存」と「実行」が出ること", async ({ page, baseURL }) => {
+    await openArticle(page, baseURL ?? "");
+    const frame = realFrame(page);
+    await press(page, SERVER);
+    await waitForEditor(page);
+    await expect(barSave(page)).toBeHidden();
+
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(barSave(page)).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 664 });
+
+    await expect(barSave(page)).toBeHidden();
+    await expect(barRun(page)).toBeHidden();
+    await expect(frameSave(frame)).toBeVisible();
+    await expect(frameRun(frame)).toBeVisible();
+    await expect(frameStatusBar(frame)).toBeHidden();
+  });
+});
+
+test.describe("実際の枠をつないだ記事の axe", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("面を閉じた状態と開いた状態で、axe の違反が無いこと", async ({ page, baseURL }) => {
+    await openArticle(page, baseURL ?? "");
+    expect(await violations(page)).toEqual([]);
+    await press(page, SERVER);
+    await waitForEditor(page);
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test("SQL だけの教材を開いた状態でも、axe の違反が無いこと", async ({ page, baseURL }) => {
+    await openArticle(page, baseURL ?? "", firstEmbedAsSql);
+    await press(page, SERVER);
+    await expect(sqlContent(realFrame(page))).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+});
+
+async function violations(page: Page) {
+  // constraint: コードの枠は、横に収まらないと分かった後にキーボードの対象になるので、それを待ってから調べる
+  await expect
+    .poll(() =>
+      codeBlocks(page).evaluateAll(
+        (blocks) =>
+          blocks.filter((b) => b.scrollWidth > b.clientWidth && !b.hasAttribute("tabindex")).length,
+      ),
+    )
+    .toBe(0);
+  const result = await new AxeBuilder({ page }).analyze();
+  return result.violations.map((violation) => ({
+    id: violation.id,
+    nodes: violation.nodes.map((node) => node.target.join(" ")),
+  }));
+}
