@@ -194,6 +194,18 @@
   display: flex;
 }
 
+/* 幅 320 px で 5 項目が横に送らず収まるように、狭い画面では帯と項目の余白を詰める */
+@media (width < 23.4375rem) {
+  .barBottom {
+    margin-inline: var(--app-space-sm);
+    padding-inline: var(--app-space-2xs);
+  }
+
+  .tabBottom {
+    padding-inline: var(--app-space-2xs);
+  }
+}
+
 /* 下の帯のタブの並びは、帯の幅いっぱいに広げる */
 .barBottom .tabList {
   flex: 1;
