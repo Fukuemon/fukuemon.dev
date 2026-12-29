@@ -48,15 +48,17 @@ export function useFileStates({
   base,
   entries,
   unsaved,
+  unsavable,
 }: {
   files: NodeRuntime["files"] | undefined;
   base: Readonly<Record<string, string>>;
   entries: readonly FileEntry[];
   unsaved: ReadonlySet<string>;
+  unsavable?: ReadonlySet<string> | undefined;
 }): ReadonlyMap<string, FileTreeState> {
   const contents = useBaseContents(files, base);
   return useMemo(
-    () => (files ? fileStates(base, entries, contents, unsaved) : NO_STATES),
-    [files, base, entries, contents, unsaved],
+    () => (files ? fileStates(base, entries, contents, unsaved, unsavable) : NO_STATES),
+    [files, base, entries, contents, unsaved, unsavable],
   );
 }

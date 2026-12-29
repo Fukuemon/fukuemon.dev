@@ -13,8 +13,9 @@
   overflow-x: auto;
 }
 
+/* constraint: 狭い帯でもタブを選んで閉じられる幅を残す */
 .listWithEnd {
-  min-width: 0;
+  min-width: 4rem;
   flex: 1;
 }
 
@@ -33,9 +34,10 @@
   background-color: var(--app-color-surface-pane-subtle);
 }
 
-/* 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く */
+/* constraint: 右の操作は、タブの並びと一緒に横に送らず、入り切らないときは次の行の右端に置く。罫は並びと操作の下に通して引く */
 .bar {
   display: flex;
+  flex-wrap: wrap;
 }
 
 .start {
@@ -53,8 +55,10 @@
 
 .end {
   display: flex;
+  max-width: 100%;
   flex-shrink: 0;
   align-items: center;
+  margin-left: auto;
   padding-right: var(--app-space-xs);
 }
 

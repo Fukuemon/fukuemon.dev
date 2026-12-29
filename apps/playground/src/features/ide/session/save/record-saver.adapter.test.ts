@@ -351,4 +351,42 @@ describe("createRecordSaver", () => {
     await saver.settled();
     expect([...saver.unsavedPaths.getSnapshot()]).toStrictEqual(["index.js"]);
   });
+
+  it.each([true, false])(
+    "リンクと、テキストで読めないファイルと、1 MB を超えるファイルを、保存されないパスに持つ（canSave が %s）",
+    async (canSave) => {
+      const storage = {
+        load: async () => ({ kind: "empty" }) as const,
+        save: vi.fn(async () => undefined),
+        clear: vi.fn(async () => undefined),
+      } satisfies Workspace<NodeRecord>;
+      const saver = createRecordSaver({
+        storage,
+        record: undefined,
+        needsRewrite: false,
+        canSave,
+        projectVersion: "v1",
+        now: () => 9,
+      });
+      const unsavable = ["link/a.js", "bin/a.png", "big/a.txt"];
+      saver.noteChange([...unsavable, "src/a.js"]);
+      saver.persist({
+        kind: "read",
+        entries: [
+          { path: "link/a.js", kind: "other", size: 1, text: null },
+          { path: "bin/a.png", kind: "file", size: 1, text: null },
+          { path: "big/a.txt", kind: "file", size: 2_000_000, text: null },
+          { path: "src/a.js", kind: "file", size: 1, text: "1" },
+        ],
+      });
+      saver.persist({ kind: "over-limit" });
+
+      expect([...saver.unsavablePaths.getSnapshot()]).toStrictEqual(unsavable);
+      await saver.settled();
+      expect(saver.unsavedPaths.getSnapshot().size).toBe(canSave ? 0 : 4);
+
+      await saver.clear();
+      expect(saver.unsavablePaths.getSnapshot().size).toBe(0);
+    },
+  );
 });
