@@ -110,7 +110,9 @@ export function SearchBox({
             aria-autocomplete="list"
             aria-controls={isOpen ? listboxId : undefined}
             aria-expanded={isOpen}
+            autoCapitalize="off"
             autoComplete="off"
+            autoCorrect="off"
             defaultValue={defaultQuery}
             appearance="underline"
             enterKeyHint="search"
@@ -149,6 +151,7 @@ export function SearchBox({
             onKeyDown={handleKeyDown}
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- TextField が描く input に渡す。input だけでは combobox にならない (APG の Combobox)
             role="combobox"
+            spellCheck={false}
             type="text"
           />
           {isOpen && (
