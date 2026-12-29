@@ -16,12 +16,15 @@ export function SqlSwitch({
   results,
   tables,
   er,
+  bottom = false,
 }: {
   selected: SqlSwitchItem;
   onSelect: (item: SqlSwitchItem) => void;
   results: ReactNode;
   tables: ReactNode;
   er: ReactNode;
+  /** 画面の下のパネルに置くときは true にする。Toast がタブの並びを避ける。 */
+  bottom?: boolean;
 }) {
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
@@ -34,6 +37,7 @@ export function SqlSwitch({
   return (
     <div
       className={styles["root"]}
+      data-bottom-tabs={bottom ? "" : undefined}
       data-element="SQL の切り替え"
       data-kind="操作"
       data-testid="playground-code-sql-switch"

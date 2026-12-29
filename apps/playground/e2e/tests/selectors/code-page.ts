@@ -59,5 +59,24 @@ export const editorSurface = (page: Page) =>
 export const terminalSurface = (page: Page) =>
   page.getByTestId("playground-code-terminal").locator(".xterm-scrollable-element");
 
+/** 狭い配置の、ペインを切り替えるタブの並び。 */
+export const paneTabs = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-mobile-tabs");
+
+/** 端末のペイン。 */
+const terminalPane = (page: Page | FrameLocator) => page.getByTestId("playground-code-terminal");
+
+/** 端末の入力を受ける要素。枠の中でも読む。 */
+export const terminalTextarea = (page: Page | FrameLocator) =>
+  terminalPane(page).locator("textarea");
+
+/** 下の縦か横のタブの「ログ」。 */
+export const paneLogTab = (page: Page | FrameLocator) =>
+  paneTabs(page).getByRole("tab", { name: "ログ" });
+
 /** ページの本文の地。テストの都合で testid を付けない。 */
 export const mainRegion = (page: Page) => page.locator("main");
+
+/** 下のパネルのタブの並びの、name のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+export const panelTab = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name }).first();

@@ -31,6 +31,14 @@ import { SqlHeader } from "./SqlHeader.container";
 import { useSqlOnlyNotices } from "./SqlOnlyNotices.container";
 import { SqlPanels } from "./SqlPanels.view";
 import { useSqlReset } from "./SqlResetControl.container";
+import { SqlArticleHeader } from "./SqlArticleHeader.container";
+import { SQL_ARTICLE_PANES, sqlArticleState } from "./article-report.logic";
+import { articleLink } from "../../infrastructure/article-link/article-connection";
+import { usePaneRequest } from "../../shared/layout/usePaneRequest";
+import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
+import { useKeepInputFocus } from "../../shared/layout/useKeepInputFocus";
+import { useStore } from "../../shared/store/useStore";
+import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
 import type { SqlSession } from "./session.adapter";
 import { useSqlSessionState } from "./useSqlSessionState";
 import styles from "./SqlOnlyView.module.css";
@@ -43,6 +51,8 @@ import styles from "./SqlOnlyView.module.css";
  * 埋め込むときはヘッダを出さないので、「SQL を実行」と「初期の状態に戻す」を SQL の実行の行に置く。
  * 通知の件数は、画面の下の状態の行に出す。
  * 広い配置では、左にテーブルの一覧、右の上に SQL の入力欄、下に「結果」と「ER 図」のタブを置き、画面の高さに収める。
+ * 記事と接続した枠は、記事がペインを切り替えず、高さが 500px 以上のとき、幅にかかわらず、上に入力欄、下に「結果」「テーブル」「ER 図」のタブを置く。
+ * projectId は、記事の枠で開いた教材の ID で、あるときだけ記事と接続する。記事のバーがペインを切り替える間は、タブの帯と実行の行のボタンを出さず、教材の名前と「…」の帯を置き、結果の面でテーブルと ER 図を切り替える。
  */
 export function SqlOnlyView({
   session,
@@ -51,6 +61,7 @@ export function SqlOnlyView({
   projectName,
   sample,
   nodeDatabase,
+  projectId,
 }: {
   session: SqlSession;
   embedded: boolean;
@@ -63,6 +74,7 @@ export function SqlOnlyView({
    * 開いたままのトランザクションの案内の文を替える。
    */
   nodeDatabase: boolean;
+  projectId?: string | undefined;
 }) {
   const runRef = useRef<HTMLButtonElement>(null);
   const consoleRef = useRef<SqlConsoleHandle>(null);
@@ -80,10 +92,55 @@ export function SqlOnlyView({
     inTransaction,
     databaseVersion,
   } = useSqlSessionState(session);
-  const [pane, setPane] = useState("input");
+  const [onInput, setOnInput] = useState(true);
+  // constraint: 結果、テーブル、ER 図の選択は、枠のタブ、下のタブ、SQL の切り替えで同じ値を出す
+  const [item, setItem] = useState<SqlSwitchItem>("result");
+  const pane = onInput ? "input" : item;
+  const setPane = (id: string) => {
+    setOnInput(id === "input");
+    if (id === "result" || id === "tables" || id === "er") setItem(id);
+  };
+  const selectItem = (next: SqlSwitchItem) => {
+    setItem(next);
+    setOnInput(false);
+  };
   const [panel, setPanel] = useState<"result" | "er">("result");
   const [openTables, toggleTable] = useOpenTables();
   const [editorStates] = useState<EditorStates>(() => new Map());
+  const connection = useStore(articleLink.connection);
+  const connected = projectId !== undefined && connection !== undefined;
+  const controlled = connected && connection.controlsPanes;
+  const stacked = connected && !controlled && mode !== "short";
+  // constraint: 記事は訪問者が 1 回実行した後は自動で切り替えないので、初期の状態に戻しても idle に戻さない
+  const [ran, setRan] = useState(false);
+  if (running && !ran) setRan(true);
+  usePaneRequest(
+    articleLink,
+    (requested) => {
+      if (requested !== "editor" && requested !== "preview") return undefined;
+      setOnInput(requested === "editor");
+      return requested === "editor" ? "input" : "result";
+    },
+    projectId !== undefined,
+    rootRef,
+  );
+  useKeepInputFocus(articleLink.connection, projectId !== undefined);
+  useArticleReport(
+    projectId === undefined
+      ? undefined
+      : {
+          project: projectId,
+          panes: SQL_ARTICLE_PANES,
+          state: sqlArticleState({
+            pane,
+            ran,
+            running,
+            canSave: session.canSave,
+            saveFailed,
+            queryUnsaved,
+          }),
+        },
+  );
   const pending = session.pendingReset;
   const pendingQuery = useSyncExternalStore(
     pending.sqlQuery.subscribe,
@@ -136,7 +193,7 @@ export function SqlOnlyView({
   const showKeys = () => setKeysOpen(true);
   useShortcuts({ save, help: showKeys });
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
-  const compact = useNarrowWidth();
+  const compact = useNarrowWidth() && !stacked;
   useSqlOnlyNotices(noticeKinds, save, { toastAction: embedded });
   const database = useSyncExternalStore(session.status.subscribe, session.status.getSnapshot);
   const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
@@ -154,9 +211,9 @@ export function SqlOnlyView({
     void session.load();
   }, [session]);
 
-  const narrow = mode !== "wide";
-  // constraint: 記事の枠には「保存」と保存の状態を置かない。保存の通知がある間は、状態を通知に任せる
-  const saveStatus = !embedded &&
+  const narrow = controlled || (!stacked && mode !== "wide");
+  // constraint: 記事の枠の「保存」と保存の状態は、記事と接続した枠にだけ置く。保存の通知がある間は、状態を通知に任せる
+  const saveStatus = (!embedded || connected) &&
     !noticeKinds.includes("save-failed") &&
     !noticeKinds.includes("cannot-save") && (
       <SaveStatus
@@ -175,7 +232,7 @@ export function SqlOnlyView({
 
   const tableList = (
     <TableList
-      heading={!narrow}
+      heading={!narrow && !stacked}
       onPick={(table) => {
         session.setQuery(
           appendSelect(
@@ -206,7 +263,9 @@ export function SqlOnlyView({
   const sqlConsole = (
     <SqlConsole
       actions={
-        embedded && reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
+        embedded &&
+        !controlled &&
+        reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
       footer={
         <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
@@ -214,7 +273,7 @@ export function SqlOnlyView({
         </StatusBarFrame>
       }
       inputActions={
-        !embedded && (
+        (!embedded || (connected && !controlled)) && (
           <SaveButton done={done} failed={saveFailed} onSave={save} pending={queryUnsaved} />
         )
       }
@@ -224,30 +283,60 @@ export function SqlOnlyView({
       onChange={session.setQuery}
       onRun={(sql) => {
         setPanel("result");
+        setItem("result");
         return session.execute(sql);
       }}
-      renderWideResults={(parts) => (
-        <SqlPanels {...parts} er={erDiagram} onSelect={setPanel} selected={panel} />
-      )}
+      renderWideResults={(parts) =>
+        stacked ? (
+          <SqlSwitch
+            bottom
+            selected={item}
+            onSelect={selectItem}
+            results={parts.results}
+            tables={tableList}
+            er={erDiagram}
+          />
+        ) : (
+          <SqlPanels {...parts} er={erDiagram} onSelect={setPanel} selected={panel} />
+        )
+      }
+      controlled={controlled}
+      stacked={stacked}
+      {...(controlled && {
+        renderNarrowResults: (results) => (
+          <SqlSwitch
+            selected={item}
+            onSelect={selectItem}
+            results={results}
+            tables={tableList}
+            er={erDiagram}
+          />
+        ),
+      })}
       panes={{
-        selected: pane,
-        onSelect: setPane,
-        extra: [
-          {
-            id: "tables",
-            label: "テーブル",
-            icon: TABLE_ICON,
-            content: pane === "tables" && <div className={styles["tablesPane"]}>{tableList}</div>,
-          },
-          { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
-        ],
+        // constraint: 記事がペインを切り替える間は、結果の面を 1 つのタブとして扱い、面の中の選択を変えない
+        selected: controlled && !onInput ? "result" : pane,
+        onSelect: controlled ? (id) => setOnInput(id === "input") : setPane,
+        extra: controlled
+          ? []
+          : [
+              {
+                id: "tables",
+                label: "テーブル",
+                icon: TABLE_ICON,
+                content: pane === "tables" && (
+                  <div className={styles["tablesPane"]}>{tableList}</div>
+                ),
+              },
+              { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
+            ],
       }}
       progress={progressLabel(phase, running)}
       resets={resets + commits}
       pending={pendingQuery !== undefined}
       running={running}
       handleRef={consoleRef}
-      runButton={embedded}
+      runButton={embedded && !controlled}
       runButtonRef={runRef}
       fileName={session.fileName}
       status={session.status}
@@ -258,11 +347,17 @@ export function SqlOnlyView({
 
   return (
     <div
-      className={mode === "wide" ? styles["wide"] : styles["contents"]}
+      className={narrow ? styles["contents"] : styles["wide"]}
       data-notice-return="tabs"
       ref={rootRef}
     >
-      {embedded ? (
+      {controlled ? (
+        <SqlArticleHeader
+          projectName={projectName}
+          reset={reset.visible && reset.menuItem}
+          onShowKeys={showKeys}
+        />
+      ) : embedded ? (
         title
       ) : (
         <SqlHeader
@@ -298,7 +393,7 @@ export function SqlOnlyView({
         sqlConsole
       ) : (
         <div className={styles["layout"]}>
-          <aside className={styles["aside"]}>{tableList}</aside>
+          {!stacked && <aside className={styles["aside"]}>{tableList}</aside>}
           <div className={styles["main"]}>{sqlConsole}</div>
         </div>
       )}

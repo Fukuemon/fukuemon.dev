@@ -1,5 +1,5 @@
 import { SplitPane } from "@fukuemon/ui";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { BottomTabs } from "./BottomTabs.container";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
@@ -32,13 +32,18 @@ const LOW_TOUCH_EDITOR_HEIGHT = 30;
 const initialEditorHeight = () =>
   globalThis.matchMedia?.(LOW_TOUCH_QUERY).matches ? LOW_TOUCH_EDITOR_HEIGHT : EDITOR_HEIGHT;
 
-/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、ターミナル、SQL、ER 図。コンソールとネットワークはログの中）を並べ、仕切りで幅と高さを変える。 */
+/**
+ * PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、ターミナル、SQL、ER 図。コンソールとネットワークはログの中）を並べ、仕切りで幅と高さを変える。
+ * stacked は上下の配置で、上にファイルの木とエディタだけを置き、プレビューを下のパネルの先頭のタブにする。
+ */
 export function WidePanes({
   sql,
   initialBottom,
   embedded,
   filesOpen,
   onToggleFiles,
+  stacked = false,
+  narrowWidth = false,
 }: {
   sql: boolean;
   initialBottom: BottomTab;
@@ -46,79 +51,85 @@ export function WidePanes({
   /** 記事の枠で、ファイルの一覧を開いているか。単独の画面は、値にかかわらずいつも出す。 */
   filesOpen: boolean;
   onToggleFiles: () => void;
+  stacked?: boolean;
+  /** 枠の幅が 48rem 未満のときは true にする。ネットワークの一覧と詳細を上下に並べる。 */
+  narrowWidth?: boolean;
 }) {
   const filesId = useId();
   const [editorHeight] = useState(initialEditorHeight);
-  return (
-    <div className={styles["root"]}>
-      <SplitPane
-        defaultSize={embedded ? EMBEDDED_FILES_WIDTH : FILES_WIDTH}
-        isPrimaryHidden={embedded && !filesOpen}
-        label="ファイルのツリーの幅"
-        primaryId={filesId}
-        primary={
-          <Pane fallback={sidebarFilesFallback}>
-            <FilesPane sidebar />
-          </Pane>
-        }
-        unit="px"
-        secondary={
-          <SplitPane
-            defaultSize={editorHeight}
-            label="端末の高さ"
-            orientation="vertical"
-            primary={
-              <SplitPane
-                label="エディタとプレビューの幅"
-                primary={
-                  <Pane editorFocusRing fallback={editorFallback}>
-                    <EditorPane
-                      breadcrumbs
-                      filesButton={
-                        embedded && (
-                          <FilesToggle
-                            controls={filesId}
-                            onToggle={onToggleFiles}
-                            open={filesOpen}
-                          />
-                        )
-                      }
-                    />
-                  </Pane>
-                }
-                secondary={
-                  <Pane fallback={<PreviewPending />}>
-                    <PreviewPane />
-                  </Pane>
-                }
-              />
-            }
-            secondary={
-              <BottomTabs
-                initial={initialBottom}
-                log={<LogGroup />}
-                terminal={
-                  <Pane fallback={terminalFallback}>
-                    <TerminalPane />
-                  </Pane>
-                }
-                {...(sql && {
-                  sql: (
-                    <Pane editorFocusRing fallback={sqlFallback}>
-                      <SqlPane tables="toggle" />
-                    </Pane>
-                  ),
-                  er: (
-                    <Pane fallback={erFallback}>
-                      <ErPane />
-                    </Pane>
-                  ),
-                })}
-              />
-            }
-          />
+  const editor = (
+    <Pane editorFocusRing fallback={editorFallback}>
+      <EditorPane
+        breadcrumbs
+        filesButton={
+          embedded && <FilesToggle controls={filesId} onToggle={onToggleFiles} open={filesOpen} />
         }
       />
+    </Pane>
+  );
+  const preview = (
+    <Pane fallback={<PreviewPending />}>
+      <PreviewPane />
+    </Pane>
+  );
+  const bottom = (
+    <BottomTabs
+      initial={stacked ? "preview" : initialBottom}
+      {...(stacked && { preview })}
+      log={<LogGroup {...(narrowWidth && { orientation: "vertical" as const })} />}
+      terminal={
+        <Pane fallback={terminalFallback}>
+          <TerminalPane />
+        </Pane>
+      }
+      {...(sql && {
+        sql: (
+          <Pane editorFocusRing fallback={sqlFallback}>
+            <SqlPane tables="toggle" />
+          </Pane>
+        ),
+        er: (
+          <Pane fallback={erFallback}>
+            <ErPane />
+          </Pane>
+        ),
+      })}
+    />
+  );
+  const besideFiles = (content: ReactNode) => (
+    <SplitPane
+      defaultSize={embedded ? EMBEDDED_FILES_WIDTH : FILES_WIDTH}
+      isPrimaryHidden={embedded && !filesOpen}
+      label="ファイルのツリーの幅"
+      primaryId={filesId}
+      primary={
+        <Pane fallback={sidebarFilesFallback}>
+          <FilesPane sidebar />
+        </Pane>
+      }
+      unit="px"
+      secondary={content}
+    />
+  );
+  const overBottom = (content: ReactNode) => (
+    <SplitPane
+      defaultSize={editorHeight}
+      label="端末の高さ"
+      orientation="vertical"
+      primary={content}
+      secondary={bottom}
+    />
+  );
+  return (
+    // constraint: key を分けないと、SplitPane が使い回されて、横の px の大きさが縦の % になり、下のパネルの高さが 0 になる
+    <div className={styles["root"]} key={stacked ? "stacked" : "wide"}>
+      {stacked
+        ? overBottom(besideFiles(editor))
+        : besideFiles(
+            overBottom(
+              <SplitPane label="エディタとプレビューの幅" primary={editor} secondary={preview} />,
+            ),
+          )}
     </div>
   );
 }

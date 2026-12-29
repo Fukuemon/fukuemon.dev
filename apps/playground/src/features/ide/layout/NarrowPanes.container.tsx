@@ -1,5 +1,5 @@
 import { FileDrawer, IconButton, type PaneTabItem, PaneTabs } from "@fukuemon/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 
 import {
   DATABASE_ICON,
@@ -10,7 +10,6 @@ import {
   TERMINAL_ICON,
 } from "../../../shared/layout/Icons";
 import type { LayoutMode } from "../../../shared/layout/useLayoutMode";
-import { usePaneFocus } from "../../../shared/layout/usePaneFocus";
 import { SelectionContext, useSelection } from "../state/useRuntimeContext";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
 import { FilesPane, filesFallback } from "../files/FilesPane.container";
@@ -39,6 +38,9 @@ export function NarrowPanes({
   pane,
   onSelectPane,
   footer,
+  controlled = false,
+  rootRef,
+  focusEditor,
 }: {
   mode: Exclude<LayoutMode, "wide">;
   embedded: boolean;
@@ -47,10 +49,14 @@ export function NarrowPanes({
   onSelectPane: (pane: NarrowPane) => void;
   /** 選んでいるペインの下に置く状態の行。 */
   footer: ReactNode;
+  /** 記事のバーがペインを切り替えるときは true にする。タブの帯と「保存」を出さない。 */
+  controlled?: boolean;
+  /** ペインを囲む要素に付ける ref。呼ぶ側が、ペインへフォーカスを移すのに使う。 */
+  rootRef: RefObject<HTMLDivElement | null>;
+  focusEditor: () => void;
 }) {
   const { selection, dispatch } = useSelection();
   const [isDrawerOpen, setDrawerOpen] = useState(false);
-  const { rootRef, focusEditor } = usePaneFocus();
   const dispatchInDrawer = (action: SelectionAction) => {
     dispatch(action);
     if (action.type === "select-item" && action.isFile) {
@@ -60,7 +66,10 @@ export function NarrowPanes({
     }
   };
   return (
-    <div className={styles["root"]} ref={rootRef}>
+    <div
+      className={controlled ? `${styles["root"]} ${styles["controlled"]}` : styles["root"]}
+      ref={rootRef}
+    >
       <PaneTabs
         footer={footer}
         items={
@@ -72,6 +81,8 @@ export function NarrowPanes({
               content: (
                 <Pane editorFocusRing fallback={editorFallback}>
                   <EditorPane
+                    saveButton={!controlled}
+                    minBodyHeight={controlled ? "none" : "default"}
                     filesButton={
                       <IconButton
                         data-element="ファイルを選ぶボタン"
@@ -131,7 +142,7 @@ export function NarrowPanes({
         }
         label="ペイン"
         onSelect={(id) => onSelectPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
-        placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
+        placement={controlled ? "none" : mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
         testId="playground-code-mobile-tabs"
         mark={{ "data-element": "下のタブ", "data-kind": "操作" }}

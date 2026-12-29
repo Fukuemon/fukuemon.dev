@@ -35,7 +35,11 @@ export const openArticleFrame = async (page: Page, src: string) => {
   await page.route(article, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><html lang="ja"><title>記事</title><iframe title="プレイグラウンド" src="${src}" style="width:100vw;height:100vh"></iframe></html>`,
+      body: `<!doctype html><html lang="ja"><title>記事</title><body style="margin:0"><iframe allow="cross-origin-isolated" title="プレイグラウンド" src="${src}" style="border:0;display:block;width:100vw;height:100vh"></iframe></body></html>`,
+      headers: {
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp",
+      },
     }),
   );
   await page.goto(article);
