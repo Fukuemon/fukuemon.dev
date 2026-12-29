@@ -1,4 +1,10 @@
-import { type KeyboardInsets, keyboardInsets, LOW_HEIGHT } from "@fukuemon/ui/keyboard";
+import {
+  isPinchZoomed,
+  KEYBOARD_SETTLE_MS,
+  type KeyboardInsets,
+  keyboardInsets,
+  LOW_HEIGHT,
+} from "@fukuemon/ui/keyboard";
 
 import type { WritableStore } from "../store/store";
 import { NOT_TYPING, type Typing, typingStore } from "./typing";
@@ -25,6 +31,7 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
   if (!viewport) return () => undefined;
   const root = document.documentElement;
   let insets: KeyboardInsets | undefined;
+  let settleTimer: number | undefined;
   const setProperty = (name: string, value: number | undefined) => {
     if (value) root.style.setProperty(name, `${value}px`);
     else root.style.removeProperty(name);
@@ -38,7 +45,7 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
       store.set(typing);
     }
   };
-  const update = () => {
+  const judge = (mayClose: boolean) => {
     const low = window.innerHeight < LOW_HEIGHT;
     const applies = low || !window.matchMedia(WIDE_QUERY).matches;
     const writing = insets !== undefined || !!document.activeElement?.matches(INPUT_SELECTOR);
@@ -53,9 +60,17 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
               scale: viewport.scale,
             },
             insets,
+            mayClose,
           )
         : undefined;
     apply(next, next ? { typing: true, hideFileTabs: low } : NOT_TYPING);
+  };
+  const update = () => {
+    window.clearTimeout(settleTimer);
+    judge(false);
+    if (insets && isPinchZoomed(viewport.scale)) {
+      settleTimer = window.setTimeout(() => judge(true), KEYBOARD_SETTLE_MS);
+    }
   };
   viewport.addEventListener("resize", update);
   viewport.addEventListener("scroll", update);
@@ -65,6 +80,7 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
   document.addEventListener("focusout", update);
   update();
   return () => {
+    window.clearTimeout(settleTimer);
     viewport.removeEventListener("resize", update);
     viewport.removeEventListener("scroll", update);
     window.removeEventListener("resize", update);

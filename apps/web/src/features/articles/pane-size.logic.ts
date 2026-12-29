@@ -30,9 +30,12 @@ export function sheetStops(
   viewportHeight: number,
   keyboardHeight: number,
 ): Record<SheetStop, number> {
-  const height = viewportHeight - keyboardHeight;
-  const full = height - (height < LOW_VIEWPORT ? FULL_GAP_LOW : FULL_GAP);
-  const half = Math.min(full - HALF_GAP, Math.max(Math.round(height * HALF_RATIO), HALF_MIN));
+  const height = Math.max(0, viewportHeight - keyboardHeight);
+  const full = Math.max(0, height - (height < LOW_VIEWPORT ? FULL_GAP_LOW : FULL_GAP));
+  const half = Math.max(
+    0,
+    Math.min(full - HALF_GAP, Math.max(Math.round(height * HALF_RATIO), HALF_MIN)),
+  );
   return { closed: 0, half, full };
 }
 

@@ -5,6 +5,8 @@ import { check, step } from "@fukuemon/e2e/caption";
 import {
   closeKeyboard,
   expectLineInView,
+  holdKeyboard,
+  installKeyboardHold,
   openKeyboard,
 } from "../../../../../playground/e2e/tests/fixtures/keyboard";
 import { editorContent } from "../../../../../playground/e2e/tests/selectors/code-page";
@@ -12,6 +14,7 @@ import { delayFrameMessage, releaseFrameMessages } from "../../fixtures/delay-re
 import { connectRealPlayground } from "../../fixtures/real-playground";
 import {
   articlePlaygroundRoot,
+  barPane,
   mainIncludingHidden,
   sheetGrab,
   sheetPane,
@@ -238,6 +241,8 @@ test.describe("入力中の記事の面（390×664）", () => {
   test("拡大している間は、コードを押しても面を広げないこと", async ({ page, baseURL }) => {
     await openCode(page, baseURL ?? "");
     await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
+    // constraint: 接続の前に押すと、枠は expand を送らない
+    await expect(barPane(page, "terminal")).toBeVisible();
     await openKeyboard(page, 0, { scale: 2 });
     const before = await boxOf(sheetPane(page));
     await page.evaluate(() => {
@@ -417,26 +422,41 @@ const expectSheetFits = (page: Page, { height, keyboard, top }: typeof PORTRAIT)
     expect(box.height).toBeCloseTo(height - keyboard - top, 0);
   }).toPass();
 
+/** 回す途中の `window` の `resize` だけの段階で、覆う高さの差が閉じたときの範囲に入る向き */
+const SMALL_PORTRAIT = { width: 390, height: 664, keyboard: 300, top: 6 };
+const SMALL_LANDSCAPE = { width: 664, height: 390, keyboard: 180, top: 6 };
+
+/** 面の高さの指定値（px） */
+const sheetHeight = (page: Page) =>
+  articlePlaygroundRoot(page).evaluate((element) =>
+    Number.parseFloat(element.style.getPropertyValue("--sheet-height")),
+  );
+
 for (const [from, to] of [
   [PORTRAIT, LANDSCAPE],
   [LANDSCAPE, PORTRAIT],
+  [SMALL_PORTRAIT, SMALL_LANDSCAPE],
+  [SMALL_LANDSCAPE, SMALL_PORTRAIT],
 ] as const) {
   test.describe(`入力中に拡大したまま回す記事の面（${from.width}×${from.height} から）`, () => {
     test.use({ viewport: { width: from.width, height: from.height } });
 
     test("回した後の高さに合わせ直し、閉じると戻ること", async ({ page, baseURL }) => {
+      await installKeyboardHold(page);
       await openCode(page, baseURL ?? "");
       await typeAtEnd(page);
       await openKeyboard(page, from.keyboard, { offsetTop: 100 });
       await openKeyboard(page, from.keyboard, { offsetTop: 100, scale: 2 });
       await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
-      await page.setViewportSize({ width: to.width, height: to.height });
+      await holdKeyboard(page, { width: to.width, height: to.height });
+      await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
+      expect(await sheetHeight(page)).toBeGreaterThanOrEqual(0);
       await openKeyboard(page, to.keyboard, { scale: 2 });
       await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
       await expect(frameToolbar(realFrame(page))).toBeHidden();
       await expectSheetFits(page, to);
       // limit: 横向きから縦向きに回すと、枠のエディタが作り直されて一番上を表示するので、この向きはカーソルの行を確かめない
-      if (from === PORTRAIT) await expectCursorVisible(page, to.keyboard);
+      if (from.height > from.width) await expectCursorVisible(page, to.keyboard);
       expect(await mainInert(page)).toBe(true);
       await openKeyboard(page, 0, { scale: 2 });
       await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
