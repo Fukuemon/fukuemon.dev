@@ -117,7 +117,30 @@ export const paneTerminalTab = (page: Page) =>
   paneTabs(page).getByRole("tab", { name: "ターミナル" });
 
 /** 結果の表の、name のセル。 */
-export const resultCell = (page: FrameLocator, name: string) => page.getByRole("cell", { name });
+export const resultCell = (page: Page | FrameLocator, name: string) =>
+  page.getByRole("cell", { name });
+
+/** 結果の表の、キーボードで横に送れる領域。 */
+export const resultScroller = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-result").locator('[tabindex="0"]').first();
+
+/** フォーカスのある要素。 */
+export const focused = (page: Page | FrameLocator) => page.locator(":focus");
+
+/** name のファイルのタブを閉じるボタン。 */
+export const closeFileButton = (page: Page, name: string) => page.getByLabel(`${name} を閉じる`);
+
+/** 「SQL の切り替え」の、name のタブ。 */
+export const sqlSwitchTab = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId("playground-code-sql-switch").getByRole("tab", { name });
+
+/** SQL だけの画面の、「エディタ」のタブ。 */
+export const sqlEditorTab = (page: Page) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "エディタ" });
+
+/** 開いているメニューの、index 番目の教材。 */
+export const sampleOption = (page: Page, index: number) =>
+  page.getByRole("menu").locator('[role^="menuitem"]').nth(index);
 
 /** 帯の中の、ページの題。 */
 export const headingInBand = (page: Page) =>
@@ -129,3 +152,6 @@ export const levelOneHeadings = (page: Page) => page.getByRole("heading", { leve
 /** 下のタブの「プレビュー」。 */
 export const panePreviewTab = (page: Page) =>
   paneTabs(page).getByRole("tab", { name: "プレビュー" });
+
+/** テストが親の記事に置く、「記事の欄」の入力欄。 */
+export const articleField = (page: Page) => page.getByLabel("記事の欄");

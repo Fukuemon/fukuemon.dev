@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import {
   closeKeyboard,
   expectLineInView,
@@ -16,6 +15,7 @@ import {
   paneTabs,
   treeItem,
 } from "../../selectors/code-page";
+import { openCode } from "./steps";
 
 /** 足す行の数。低くした画面に収まらない長さにする */
 const ADDED_LINES = 40;
@@ -28,11 +28,6 @@ const fileTabs = (page: Page) => page.getByTestId("playground-code-file-tabs");
 /** カーソルの行が、エディタと、top から bottom までの見えている領域に収まる */
 const expectCursorVisible = (page: Page, range: { top: number; bottom: number }) =>
   expectLineInView(editorActiveLine(page), editorSurface(page), range);
-
-async function openCode(page: Page) {
-  await fakeRuntimeBackend(page);
-  await page.goto("/code/");
-}
 
 async function typeAtEnd(page: Page) {
   await editorContent(page).click();

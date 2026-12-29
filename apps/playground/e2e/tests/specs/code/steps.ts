@@ -1,5 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
+import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import { DATABASE_READY_TIMEOUT_MS } from "../../fixtures/timeouts";
 
 /**
@@ -15,3 +16,28 @@ export const waitForDatabase = (page: Page) =>
   page
     .getByTestId("playground-code-table-name-users")
     .waitFor({ timeout: DATABASE_READY_TIMEOUT_MS });
+
+/**
+ * 偽の実行環境で、コードの画面を開く。
+ *
+ * @param page - 開くページ
+ * @param query - `/code/` の後に付けるクエリ
+ * @returns 画面の読み込みが終わると解決する
+ * @example
+ * await openCode(page, "?runtimes=sql");
+ */
+export const openCode = async (page: Page, query = "") => {
+  await fakeRuntimeBackend(page);
+  await page.goto(`/code/${query}`);
+};
+
+/**
+ * DB の準備を待つ、最初の SQL の結果が出るまで待つ。
+ *
+ * @param cell - 出るのを待つ結果のセル
+ * @returns セルが見えると解決する
+ * @example
+ * await waitForResult(resultCell(page, "766"));
+ */
+export const waitForResult = (cell: Locator) =>
+  cell.waitFor({ timeout: DATABASE_READY_TIMEOUT_MS });

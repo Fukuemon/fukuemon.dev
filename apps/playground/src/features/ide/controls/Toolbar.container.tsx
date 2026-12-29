@@ -134,7 +134,8 @@ export function Toolbar({
     help: onShowKeys,
   };
   useShortcuts(actions);
-  useKeyBarRun("code", { run, disabled: busy || !canRun, loading: running });
+  const runDisabled = busy || !canRun;
+  useKeyBarRun("code", { run, disabled: runDisabled, loading: running });
   useLayoutEffect(() => {
     shortcutsRef.current = actions;
   });
@@ -200,7 +201,7 @@ export function Toolbar({
         <div className={bandStyles["actions"]}>
           {(!controlled || actionsInFrame) && (
             <RunButton
-              disabled={busy || !canRun}
+              disabled={runDisabled}
               isLoading={running}
               narrow={narrow}
               onClick={run}

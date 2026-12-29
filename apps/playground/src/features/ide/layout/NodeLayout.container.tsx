@@ -250,7 +250,7 @@ export function NodeLayout({
                 <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
               )}
               {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
-              <NodeKeyBar enabled={!embedded || connected} />
+              <NodeKeyBar embedded={embedded} enabled={!embedded || connected} />
             </EditorStatusContext>
           </EditorStatesContext>
         </SelectionContext>

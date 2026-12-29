@@ -33,7 +33,7 @@ export const keepCursorVisible = ViewPlugin.define((view) => {
     // constraint: 低い横向きで入力中に回すと、フォーカスがあるまま高さが一時的に 0 になる。直前の高さを残し、戻ったときにカーソルの行まで送る
     if (next === 0 && view.hasFocus) return;
     height = next;
-    // constraint: 高さ 0 は隠したペインで、送る先が無い。0 から戻したときは、読んでいた位置を変えない
+    // constraint: ここに残る高さ 0 は、フォーカスの無い隠したペインで、送る先が無い。その 0 から戻したときは、読んでいた位置を変えない
     if (!previous || !next || next === previous || !view.hasFocus) return;
     scrollCursorLine(view);
   });
