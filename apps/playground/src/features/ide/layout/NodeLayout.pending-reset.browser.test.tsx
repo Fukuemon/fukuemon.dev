@@ -145,6 +145,9 @@ describe("単独の画面の、確定の起動し直しの間の入力", () => {
 
     await userEvent.keyboard("{ControlOrMeta>}s{/ControlOrMeta}");
     await expect.poll(screen.state).toBe("committing");
+    // constraint: 隠れた要素のフォーカスは次の描画で外れるので、起動の間に描画を挟んでから確かめる
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(document.activeElement).toBe(screen.input(screen.file));
     screen.release();
     await expect.poll(screen.state).toBe("none");
 
