@@ -45,7 +45,7 @@ export function listenToFrame(
 }
 
 /** `prepare-switch` の応答。`timeout` は応答が届かなかった。`superseded` は後の切り替えに置き換わった */
-export type SwitchAnswer =
+type SwitchAnswer =
   | Readonly<{ result: "ready" }>
   | Readonly<{ result: "confirm"; reason: string }>
   | Readonly<{ result: "blocked" }>

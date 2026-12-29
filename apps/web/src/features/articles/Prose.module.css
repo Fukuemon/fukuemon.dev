@@ -210,9 +210,28 @@
  * 開くボタンは Node で動く rehype が書く素の button なので、CSS Modules の class を渡せない。
  * packages/ui の Button（secondary、M）と同じ見た目を、ここで描く。
  */
+.prose :global(.playground-code) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
 .prose :global(.playground-embed) {
   display: flex;
   justify-content: flex-end;
+}
+
+.prose :global(.playground-code > noscript > p) {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+/* JavaScript が無効なときは、押しても動かないボタンを出さない */
+@media (scripting: none) {
+  .prose :global(.playground-embed) {
+    display: none;
+  }
 }
 
 .prose :global(.playground-embed-open) {

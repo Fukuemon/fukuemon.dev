@@ -96,3 +96,7 @@ export const frameReceived = (page: Page, type: string): Locator =>
 /** 接続したスタブの枠の中の入力欄。 */
 export const frameCode = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "コード" });
+
+/** JavaScript が無効なときに本文に出す案内。Playwright の文字の検索は noscript の中を拾わないので、要素で指す。 */
+export const scriptNotice = (page: Page): Locator =>
+  page.locator(".playground-code noscript p").first();
