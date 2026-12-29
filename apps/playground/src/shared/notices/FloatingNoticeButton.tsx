@@ -15,7 +15,15 @@ export function FloatingNoticeButton() {
   useFloatAboveRows(anchorRef, floatRef);
   return (
     <div className={styles["anchor"]} ref={anchorRef}>
-      <div className={styles["float"]} data-toast-avoid="bottom" ref={floatRef}>
+      {/* constraint: NoticeCountButton は画面仕様の目印を受け取らないので、大きさが同じ外側の要素に付ける。状態の行の中のボタンと区別するため、要素 ID は別にする */}
+      <div
+        className={styles["float"]}
+        data-element="通知の件数のボタン"
+        data-kind="操作"
+        data-testid="playground-code-notice-float"
+        data-toast-avoid="bottom"
+        ref={floatRef}
+      >
         <NoticeCountButton testId="playground-code-notice-count" />
       </div>
     </div>

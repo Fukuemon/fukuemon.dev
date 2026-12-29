@@ -1025,8 +1025,14 @@
       "ancestors": []
     },
     {
-      "testid": "playground-code-notice-count",
+      "name": "通知の件数のボタン",
+      "kind": "操作",
+      "testid": "playground-code-notice-float",
       "ancestors": []
+    },
+    {
+      "testid": "playground-code-notice-count",
+      "ancestors": ["通知の件数のボタン"]
     }
   ],
   "network.desktop": [
