@@ -119,6 +119,7 @@ Storybook の Docs のページは固定の色で描かれ、iframe の story �
 
 - 等幅の和文は、M PLUS 1 Code ではなく BIZ UDGothic にする。見出しの字に絞ったときのファイルが小さく（400 字で約 70 KB と約 150 KB）、Fontsource に静的なウェイトがあるためである。
   - Zen Old Mincho と BIZ UDGothic は、その書体を当てる要素で使う字を 1 つも含まない分割の `@font-face` を、apps/web のビルドで CSS から削除する。レンダリングを妨げる CSS の転送量が減る。
+  - apps/web のビルドは、BIZ UDGothic の `@font-face` をレンダリングを妨げる CSS から別の CSS へ移し、ページの読み込みの後に足す。JavaScript が無効のときは、`noscript` の `<link>` で読む。
   - BIZ UDGothic のファイルは作り直さない。下のルートの ADR が、等幅の和文は Fontsource の分割のファイルを self-host すると決めているためである。
   - ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする](../../docs/adr/system-font-for-body.md)
   - 和文の分割は preload しない。

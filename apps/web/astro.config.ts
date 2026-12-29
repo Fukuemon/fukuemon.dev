@@ -16,6 +16,7 @@ pluginFramesTexts.overrideTexts(undefined, {
   copyButtonTooltip: "クリップボードにコピーします",
   copyButtonCopied: "コピーしました",
 });
+import { deferFontFaces } from "./src/shared/fonts/defer-font-faces";
 import { rehashCss } from "./src/shared/fonts/rehash-css";
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
@@ -49,6 +50,8 @@ export default defineConfig({
     subsetFonts("Zen Old Mincho", { rewritten: rewrittenCss }),
     // 等幅の和文は分割を作り直さず、使う字の無い分割の @font-face だけを削除する（packages/ui/DesignDoc.md の「書体、色、影、コンポーネントの形」）
     subsetFonts("BIZ UDGothic", { rebuild: false, rewritten: rewrittenCss }),
+    // constraint: 等幅の和文の @font-face をレンダリングを妨げる CSS に置くと、記事の LCP が 2.5 秒を超えるので、ページの読み込みの後に足す(2026-12-29 に Lighthouse の mobile で確認)
+    deferFontFaces("BIZ UDGothic", { rewritten: rewrittenCss }),
     rehashCss(rewrittenCss),
     playgroundIsolationHeaders(),
     headersOrigins(origins),
