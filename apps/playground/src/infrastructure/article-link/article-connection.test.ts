@@ -2,6 +2,8 @@ import { type FrameMessage, parseFrameMessage } from "@fukuemon/playground-proje
 import { describe, expect, it, vi } from "vitest";
 
 import type { SwitchDecision } from "../../domain/project/article-switch.logic";
+import { NOT_TYPING, type Typing } from "../../shared/layout/typing";
+import { createStore } from "../../shared/store/store";
 import { answerPrepareSwitch, createArticleLink, sendToArticle } from "./article-connection";
 import { listenToArticle } from "./article-link";
 
@@ -90,6 +92,39 @@ describe("createArticleLink の枠の帯の知らせ", () => {
     report(value);
 
     expect(placedCount(sent)).toBe(0);
+  });
+});
+
+describe("入力中の知らせ", () => {
+  const setTyping = { type: "set-typing", version: 1, typing: true, hideFileTabs: true } as const;
+  const connectArticle = { type: "connect", version: 1, controlsPanes: true } as const;
+
+  it("set-typing を受けると入力中にし、connect を受け直すと戻す", () => {
+    const typing = createStore<Typing>(NOT_TYPING);
+    const link = createArticleLink(() => undefined, typing);
+    link.receive(setTyping);
+    expect(typing.getSnapshot()).toStrictEqual({ typing: true, hideFileTabs: true });
+    link.receive(connectArticle);
+    expect(typing.getSnapshot()).toStrictEqual(NOT_TYPING);
+  });
+
+  it.each([
+    ["記事の origin", ORIGIN, true],
+    ["記事でない origin", "https://evil.example", false],
+  ])("%s から届いた set-typing", (_, origin, applied) => {
+    const typing = createStore<Typing>(NOT_TYPING);
+    const link = createArticleLink(() => undefined, typing);
+    const parent = {};
+    let receive: (event: MessageEvent) => void = () => undefined;
+    listenToArticle(link.receive, {
+      frame: { parent, addEventListener: (_type, listener) => (receive = listener) },
+      origin: ORIGIN,
+    });
+    const event = new MessageEvent("message");
+    for (const [key, value] of Object.entries({ data: setTyping, origin, source: parent }))
+      Object.defineProperty(event, key, { value });
+    receive(event);
+    expect(typing.getSnapshot().typing).toBe(applied);
   });
 });
 

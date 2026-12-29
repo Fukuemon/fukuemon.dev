@@ -1,5 +1,7 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import type { ToastApi } from "@fukuemon/ui";
+import { EditorSelection } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
@@ -17,6 +19,7 @@ import type {
   Startup,
   WorkspaceState,
 } from "../features/ide/session/session-state.logic";
+import { NOT_TYPING, typingStore } from "../shared/layout/typing";
 import { createStore } from "../shared/store/store";
 import {
   nodeSession,
@@ -973,9 +976,30 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
 
+    // constraint: 出した直後は測り直しが予約されたままで、この時点で送ると scroll を見なくても通る。置き終えてから送る
+    await waitFor(() => {
+      expect({
+        pagerBelowView: rect(pager).top >= rect(scroller).bottom,
+        gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
+      }).toStrictEqual({ pagerBelowView: true, gapAboveButton: 10 });
+    });
+    const before = { toast: rect(toast).top, button: rect(countButton()).top };
+
     scroller.scrollTop = scroller.scrollHeight;
 
     await expectAbovePager(toast, pager);
+    expect({
+      toastRose: rect(toast).top < before.toast,
+      buttonRose: rect(countButton()).top < before.button,
+    }).toStrictEqual({ toastRose: true, buttonRose: true });
+
+    // constraint: Toast がある間は、Toast の置き直しが書く style でボタンも測り直す。ボタンの scroll の監視は、Toast を閉じて確かめる
+    fireEvent.click(byId("toast-close"));
+    await waitFor(() => expect(screen.queryByTestId("playground-code-toast")).toBeNull());
+    await nextFrames();
+    const raised = rect(countButton()).top;
+    scroller.scrollTop = 0;
+    await waitFor(() => expect(rect(countButton()).top).toBeGreaterThan(raised));
   });
 });
 
@@ -1008,6 +1032,91 @@ describe("SQL の広い配置の「結果、ER 図」のタブと Toast", () => 
       expect(overlap(toast, screen.getByRole("tablist", { name: "結果、ER 図" }))).toBe(0);
     },
   );
+});
+
+describe("入力中の Toast とカーソルの行", () => {
+  it("カーソルが複数あるときは、主のカーソルの行に重ならない", async () => {
+    onTestFinished(() => act(() => typingStore.set(NOT_TYPING)));
+    await page.viewport(390, 664);
+    let toastApi: ToastApi | undefined;
+    const files = fakeRuntimeFiles({
+      tree: createStore([{ path: "index.js", kind: "file" as const }]),
+      read: async () => "const row = 0;\n".repeat(100),
+    });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files }),
+            log: createStore([]),
+            terminal: fakeShellTerminal({
+              output: { read: () => "$ ", subscribe: () => () => {} },
+            }),
+          }),
+        ),
+      }),
+      onToast: (value) => {
+        toastApi = value;
+      },
+    });
+    const content = await waitFor(() => found(document.querySelector<HTMLElement>(".cm-content")));
+    const view = found(EditorView.findFromDOM(content));
+    act(() => typingStore.set({ typing: true, hideFileTabs: false }));
+    await nextFrames();
+    act(() => {
+      view.focus();
+      const main = view.state.doc.length;
+      view.dispatch({
+        selection: EditorSelection.create(
+          [EditorSelection.cursor(0), EditorSelection.cursor(main)],
+          1,
+        ),
+        scrollIntoView: true,
+      });
+    });
+    await nextFrames();
+    act(() => {
+      found(toastApi).show({ tone: "success", title: "保存", urgency: "status" });
+    });
+    const toast = await screen.findByTestId("playground-code-toast");
+    await waitFor(() => {
+      const line = found(view.coordsAtPos(view.state.selection.main.head));
+      const box = rect(toast);
+      expect(box.bottom <= line.top || box.top >= line.bottom).toBe(true);
+    });
+  });
+});
+
+describe("ファイルの一覧を閉じた後のフォーカス", () => {
+  const openDrawerWhileHidden = async () => {
+    onTestFinished(() => act(() => typingStore.set(NOT_TYPING)));
+    await page.viewport(390, 664);
+    await renderNode({ session: nodeSession() });
+    fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    act(() => typingStore.set({ typing: true, hideFileTabs: true }));
+    fireEvent.click(screen.getByTestId("playground-code-file-drawer-close"));
+    await nextFrames();
+  };
+
+  it("ファイルのボタンの帯が隠れている間は、帯が戻ってから移す", async () => {
+    await openDrawerWhileHidden();
+    expect(document.activeElement).toBe(document.body);
+    act(() => typingStore.set(NOT_TYPING));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId("playground-code-file-picker")),
+    );
+  });
+
+  it("帯が戻る前にほかの要素へフォーカスを移したら、移さない", async () => {
+    await openDrawerWhileHidden();
+    const other = document.body.appendChild(document.createElement("button"));
+    act(() => other.focus());
+    other.remove();
+    act(() => typingStore.set(NOT_TYPING));
+    await nextFrames();
+    expect(document.activeElement).toBe(document.body);
+  });
 });
 
 describe("ペインの位置", () => {

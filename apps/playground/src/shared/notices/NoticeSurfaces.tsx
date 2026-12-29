@@ -1,9 +1,12 @@
+import { EditorView } from "@codemirror/view";
 import {
   NoticePanel,
   type PlacementRect,
   type ToastAvoidTarget,
   ToastViewport,
 } from "@fukuemon/ui";
+
+import { typingStore } from "../layout/typing";
 
 const TOAST_TEST_IDS = {
   toast: "playground-code-toast",
@@ -49,11 +52,26 @@ const terminalInputRowTarget: ToastAvoidTarget = {
   },
 };
 
+/** 画面のキーボードで入力している間の、エディタの主のカーソルの行。左右はエディタの幅にする。 */
+const typingLineTarget: ToastAvoidTarget = {
+  observe: [".cm-content", ".cm-activeLine"],
+  getRects: () => {
+    if (!typingStore.getSnapshot().typing) return [];
+    const editor = document.querySelector<HTMLElement>(".cm-editor.cm-focused");
+    const view = editor && EditorView.findFromDOM(editor);
+    if (!editor || !view) return [];
+    const { left, right } = editor.getBoundingClientRect();
+    const block = view.lineBlockAt(view.state.selection.main.head);
+    const top = view.documentTop + block.top;
+    return [{ left, right, top, bottom: top + block.height }];
+  },
+};
+
 // constraint: Tabs は帯の要素を外に出さないので、下のパネルのタブの列は構造で指定する。右に操作があるタブは、列を帯の包みがもう 1 段囲む。子孫の指定は、パネルの中のタブの列まで当たる
 const BOTTOM_TAB_LIST_SELECTOR =
   '[data-bottom-tabs] > div > [role="tablist"], [data-bottom-tabs] > div > div > [role="tablist"]';
 
-const AVOID_BOTTOM = [terminalInputRowTarget, BOTTOM_TAB_LIST_SELECTOR];
+const AVOID_BOTTOM = [terminalInputRowTarget, typingLineTarget, BOTTOM_TAB_LIST_SELECTOR];
 
 /** ページに 1 組だけ置く、Toast の置き場と「お知らせ」の面。`ToastProvider` の中に置く。 */
 export function NoticeSurfaces() {

@@ -1,6 +1,7 @@
 import type { ActionMenuItem } from "@fukuemon/ui";
 import type { Ref } from "react";
 
+import { useTyping } from "../../shared/layout/typing";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
@@ -27,12 +28,14 @@ export function SqlArticleHeader({
   runButtonRef: Ref<HTMLButtonElement>;
 }) {
   const band = BAND_CLASS.narrow;
+  const { typing } = useTyping();
   return (
     <header
       className={band.header}
       data-element="ツールバー"
       data-testid="playground-code-toolbar"
       data-toast-avoid="top"
+      hidden={typing}
     >
       <div className={bandStyles["course"]}>
         <span className={bandStyles["embeddedName"]}>{projectName}</span>

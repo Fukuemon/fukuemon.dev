@@ -2,6 +2,7 @@ import { PaneTabs } from "@fukuemon/ui";
 import type { ReactNode, Ref } from "react";
 
 import { EDITOR_ICON, RESULT_ICON } from "../layout/Icons";
+import { useTyping } from "../layout/typing";
 import type { LayoutMode } from "../layout/useLayoutMode";
 import type { SqlConsolePanes } from "./useSqlPanes";
 import styles from "./SqlConsoleTabs.module.css";
@@ -42,6 +43,7 @@ export function SqlConsoleTabs({
   rootRef,
   controlled = false,
 }: SqlConsoleTabsProps) {
+  const { typing } = useTyping();
   return (
     <div className={styles["root"]} ref={rootRef}>
       <PaneTabs
@@ -77,7 +79,9 @@ export function SqlConsoleTabs({
         ]}
         label="SQL のペイン"
         onSelect={panes.onSelect}
-        placement={controlled ? "none" : mode === "short" ? "start" : embedded ? "top" : "bottom"}
+        placement={
+          controlled || typing ? "none" : mode === "short" ? "start" : embedded ? "top" : "bottom"
+        }
         selectedId={panes.selected}
         testId="playground-code-sql-tabs"
         mark={{ "data-element": "SQL のペインのタブ", "data-kind": "操作" }}
