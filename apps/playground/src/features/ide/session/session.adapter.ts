@@ -22,7 +22,8 @@ import {
 } from "../../../infrastructure/persistence/node-record.logic";
 import { saveManually } from "./save/manual-save.adapter";
 import { createRecordSaver } from "./save/record-saver.adapter";
-import { resetToInitial, restartWithWorkdir } from "./launch/relaunch.adapter";
+import { discardSaved, resetToInitial, restartWithWorkdir } from "./launch/relaunch.adapter";
+import { type NodePendingReset, createNodePendingReset } from "./pending-reset.adapter";
 import { consumeReloadMark, placeReloadMark, watchReloadMark } from "./launch/reload-mark.adapter";
 import { checkUnkernelSupport, createUnkernelBoot } from "./launch/runtime-backend.adapter";
 import {
@@ -127,6 +128,8 @@ export type NodeSession = {
   restart: () => Promise<void>;
   /** 保存したファイルを消し、初期ファイルに戻す。トップレベルでは初めて開いたときと同じく起動し直して起動のコマンドも実行する。記事の枠では、起動の前と起動に失敗した後は起動せずに表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。消せないときは失敗し、起動し直さない。 */
   reset: () => Promise<void>;
+  /** 確認を出さない「初期の状態に戻す」の確定待ち。save、run、restart、setSqlQuery は、確定待ちの間は確定してから働く。 */
+  pendingReset: NodePendingReset;
   /** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときの注意。「実行」と「実行環境を起動し直す」で消す。 */
   installWarning: Pick<InstallWarning, "shown" | "read">;
 };
@@ -349,6 +352,43 @@ export function createNodeSession({
     );
   }
 
+  const setSqlQuery = (sql: string) => {
+    if (sql === sqlQuery.getSnapshot()) return;
+    sqlQuery.set(sql);
+    current.touched = true;
+    state.visitorActed = true;
+    recordSaver.noteChange();
+    if (busy.getSnapshot()) state.sqlChangedWhileRelaunching = true;
+    current.requestSave();
+  };
+  const reset = async () => {
+    runRequested = false;
+    const ignored = busy.getSnapshot();
+    await resetToInitial(state, runtimeStore, database, onTerminalInput);
+    if (!ignored) countRecovery();
+  };
+  const pendingReset = createNodePendingReset({
+    initialFiles: project.files,
+    isDirty: () =>
+      (database?.databaseWritten.getSnapshot() ?? false) ||
+      (database?.inTransaction.getSnapshot() ?? false),
+    reset,
+    discard: () => discardSaved(state, database),
+    currentFiles: async () => {
+      if (embedded) return workspace.getSnapshot().editorFiles;
+      const result = await runtimeStore.getSnapshot();
+      return result.kind === "running" ? (result.editorFiles ?? result.runtime.files) : undefined;
+    },
+    applySql: setSqlQuery,
+  });
+  /** 確定待ちを確定する。起動のコマンドと起動し直しを、確定の起動し直しに任せるときは "done" を返す。 */
+  const settlePending = async (): Promise<"proceed" | "done" | "dropped"> => {
+    if (pendingReset.state.getSnapshot() === "none") return "proceed";
+    if (!(await pendingReset.commit())) return "dropped";
+    // constraint: 単独のページは、確定の起動し直しが起動のコマンドも実行する
+    return embedded ? "proceed" : "done";
+  };
+
   const save = coalesce<SavePress, ManualSaveResult, ManualSave>(
     async () => {
       for (;;) {
@@ -391,11 +431,15 @@ export function createNodeSession({
     savePending: recordSaver.savePending,
     unsavedPaths: recordSaver.unsavedPaths,
     savedAt: recordSaver.savedAt,
-    save: () =>
-      save({
+    save: async () => {
+      if (pendingReset.state.getSnapshot() !== "none" && !(await pendingReset.commit())) {
+        return { result: "failed", reruns: false };
+      }
+      return save({
         instance: current,
         ran: !busy.getSnapshot() && state.startup.getSnapshot().kind === "started",
-      }),
+      });
+    },
     restartReadFailed: state.restartReadFailed,
     bootFailed: state.bootFailed,
     bootNotice: state.bootNotice,
@@ -415,16 +459,14 @@ export function createNodeSession({
     sqlQuery,
     sqlResets: state.sqlResets,
     setSqlQuery: (sql) => {
-      if (sql === sqlQuery.getSnapshot()) return;
-      sqlQuery.set(sql);
-      current.touched = true;
-      state.visitorActed = true;
-      recordSaver.noteChange();
-      if (busy.getSnapshot()) state.sqlChangedWhileRelaunching = true;
-      current.requestSave();
+      if (pendingReset.state.getSnapshot() === "none") setSqlQuery(sql);
+      else pendingReset.setSqlQuery(sql);
     },
     start: () => startBoot(),
     run: async () => {
+      if (pendingReset.state.getSnapshot() !== "none" && (await settlePending()) !== "proceed") {
+        return;
+      }
       if (embedded && busy.getSnapshot()) return;
       reloadNotice.set(undefined);
       installWarning.dismiss();
@@ -443,6 +485,9 @@ export function createNodeSession({
       await queueCommands(state, instance, runtime);
     },
     restart: async () => {
+      if (pendingReset.state.getSnapshot() !== "none" && (await settlePending()) !== "proceed") {
+        return;
+      }
       runRequested = false;
       reloadNotice.set(undefined);
       installWarning.dismiss();
@@ -451,12 +496,8 @@ export function createNodeSession({
       // constraint: 起動の失敗は reject せず unavailable で返る
       if (!ignored && (await runtimeStore.getSnapshot()).kind === "running") countRecovery();
     },
-    reset: async () => {
-      runRequested = false;
-      const ignored = busy.getSnapshot();
-      await resetToInitial(state, runtimeStore, database, onTerminalInput);
-      if (!ignored) countRecovery();
-    },
+    reset,
+    pendingReset,
     installWarning: { shown: installWarning.shown, read: installWarning.read },
   };
 }

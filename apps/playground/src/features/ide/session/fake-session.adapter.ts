@@ -5,6 +5,7 @@ import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { createStore } from "../../../shared/store/store";
+import { createNodePendingReset } from "./pending-reset.adapter";
 import { createLogTerminal, type ShellTerminal } from "./launch/log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
 import type {
@@ -109,6 +110,14 @@ export const fakeWorkerSqlDatabase = (
  * @returns 既定値に overrides を重ねたセッション
  */
 export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSession => ({
+  pendingReset: createNodePendingReset({
+    initialFiles: nodeDefaultProject.files,
+    isDirty: () => false,
+    reset: overrides.reset ?? done,
+    discard: done,
+    currentFiles: async () => undefined,
+    applySql: noop,
+  }),
   databaseWritten: createStore(false),
   inTransaction: createStore(false),
   project: nodeDefaultProject,

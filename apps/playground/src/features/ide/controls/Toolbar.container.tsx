@@ -13,6 +13,7 @@ import { SampleMenu } from "../../../shared/page-header/SampleMenu";
 import { saveMenuItem } from "../../../shared/page-header/save-menu-item";
 import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-item";
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
+import { usePendingResetToast } from "../../../shared/notices/usePendingResetToast";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { ThemeButton } from "../../../shared/theme/ThemeButton";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
@@ -67,6 +68,7 @@ export function Toolbar({
     run,
     runRef,
     confirming,
+    pendingState,
     openConfirm,
     cancelConfirm,
     resetting,
@@ -91,6 +93,12 @@ export function Toolbar({
   useLayoutEffect(() => {
     shortcutsRef.current = actions;
   });
+  const pending = pendingState !== "none";
+  usePendingResetToast({
+    pending: pendingState === "pending",
+    undo: session.pendingReset.undo,
+    expire: () => void session.pendingReset.commit(),
+  });
   useToolbarNotices({
     onSave: save,
     saveAlert,
@@ -101,7 +109,7 @@ export function Toolbar({
     reloadNotice,
     resetFailed,
     restartReadFailed,
-    versionChanged,
+    versionChanged: versionChanged && !pending,
     onRestart: () => void session.restart(),
     onShowLog,
     onResetRequest: openConfirm,
@@ -129,6 +137,11 @@ export function Toolbar({
                 saveFailed,
                 savePending,
               })}
+              beforeSwitch={() =>
+                session.pendingReset.state.getSnapshot() === "none"
+                  ? undefined
+                  : session.pendingReset.commit({ leaving: true })
+              }
               options={SAMPLE_OPTIONS}
               projectName={session.projectName}
             />
@@ -168,7 +181,7 @@ export function Toolbar({
                       label: "初期の状態に戻す",
                       onSelect: openConfirm,
                       isDanger: true,
-                      isDisabled: busy || running,
+                      isDisabled: busy || running || pending,
                       mark: {
                         "data-element": "メニューの「初期の状態に戻す」",
                         "data-kind": "操作" as const,

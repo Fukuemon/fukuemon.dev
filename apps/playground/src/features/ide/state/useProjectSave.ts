@@ -109,9 +109,12 @@ export function ProjectSaveProvider({
         if (noticeTitle() !== pressedTitle) kept = false;
       }),
     );
+    const wasPending = session.pendingReset.state.getSnapshot() !== "none";
     const outcome = await session.save().finally(() => {
       for (const unsubscribe of unsubscribes) unsubscribe();
     });
+    // constraint: 確定できずにやめた保存は、知らせない
+    if (wasPending && outcome.result === "failed") return { ...outcome, failure: undefined };
     const { result } = outcome;
     const resultNotice = saveAlertNotice({
       hidden: false,

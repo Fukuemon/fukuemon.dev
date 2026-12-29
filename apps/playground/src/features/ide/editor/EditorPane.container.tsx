@@ -1,5 +1,15 @@
 import { EditorFrame, HelpButton, type LiveAnnouncement, LiveRegion } from "@fukuemon/ui";
-import { type ReactNode, useId, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  use,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+
+import { EditorStatesContext } from "../../../shared/code-editor/editor-states";
 
 import { SaveButton } from "../../../shared/page-header/SaveButton";
 import type { DiffReport } from "../../../shared/code-editor/line-diff-extension";
@@ -9,6 +19,7 @@ import { DiffList } from "./DiffList.view";
 import { countSentence } from "./diff-text.logic";
 import {
   runtimeKey,
+  usePendingResetState,
   useRuntime,
   useSelection,
   useSqlEditorHistory,
@@ -28,6 +39,15 @@ export const editorFallback = (
 );
 
 const EDITOR_HINT = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
+
+const PENDING_KEY = "pending";
+
+function deletePendingStates(states: Map<string, unknown> | undefined): void {
+  if (!states) return;
+  for (const key of states.keys()) {
+    if (key.startsWith(`${PENDING_KEY}:`)) states.delete(key);
+  }
+}
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
@@ -54,8 +74,34 @@ export function EditorPane({
   const saveShown = save !== undefined && !save.hidden;
   const editable = editorFiles !== undefined;
   // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
-  const editorKey = embedded ? `reset:${resets}` : runtimeKey(runtime);
-  const onInteract = embedded && start ? () => void start() : undefined;
+  const pending = usePendingResetState();
+  const realKey = embedded ? `reset:${resets}` : runtimeKey(runtime);
+  const editorKey = pending.active ? PENDING_KEY : realKey;
+  const onInteract = !pending.active && embedded && start ? () => void start() : undefined;
+  const editorStates = use(EditorStatesContext);
+  const pendingSince = useRef<number>(undefined);
+  const [typedPath, setTypedPath] = useState<string>();
+  // constraint: 子の CodeEditor はパッシブな Effect でエディタを作るので、その前のレイアウトの Effect で履歴を移す
+  useLayoutEffect(() => {
+    if (pending.active) {
+      if (pendingSince.current !== undefined) return;
+      pendingSince.current = pending.commits;
+      setTypedPath(undefined);
+      deletePendingStates(editorStates);
+      return;
+    }
+    if (pendingSince.current === undefined) return;
+    const committed = pending.commits !== pendingSince.current;
+    pendingSince.current = undefined;
+    if (committed && editorStates) {
+      for (const [key, state] of editorStates) {
+        if (!key.startsWith(`${PENDING_KEY}:`)) continue;
+        const path = key.slice(PENDING_KEY.length + 1);
+        editorStates.set(embedded ? `${realKey}:${path}` : path, state);
+      }
+    }
+    deletePendingStates(editorStates);
+  }, [pending.active, pending.commits, editorStates, embedded, realKey]);
   const showRemoved = selection.diffShownAt === resets;
   const [reported, setReported] = useState<{ key: string; report: DiffReport }>();
   const [announced, setAnnounced] = useState<{
@@ -131,10 +177,12 @@ export function EditorPane({
               (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
             }
             key={`${editorKey}:${file.id}`}
+            focusOnMount={!pending.active && typedPath === file.id}
             onInteract={onInteract}
+            onType={pending.active ? () => setTypedPath(file.id) : undefined}
             path={file.id}
             reporter={status?.reporter(file.id, editorKey)}
-            stateKey={embedded ? `${editorKey}:${file.id}` : file.id}
+            stateKey={pending.active || embedded ? `${editorKey}:${file.id}` : file.id}
             baseText={Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined}
             onDiff={(next) => setReported({ key: `${editorKey}:${file.id}`, report: next })}
             showRemoved={showRemoved}

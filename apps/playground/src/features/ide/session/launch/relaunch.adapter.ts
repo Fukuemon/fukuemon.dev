@@ -269,6 +269,16 @@ const clearSaved = async (
   }
 };
 
+/** 保存を止め、DB と保存したファイルを消す。起動し直さないので、ページを離れる直前に呼ぶ。 */
+export const discardSaved = async (
+  state: SessionState,
+  database: WorkerSqlDatabase | undefined,
+) => {
+  const old = state.current;
+  old.stopSaving();
+  await clearSaved(state, database, old);
+};
+
 /** SQL のリセット回数を増やす。枠では、書き込み先と表を替えた後の同じ同期区間で呼ぶ。 */
 const bumpSqlResets = (state: SessionState) => {
   state.sqlResets.set(state.sqlResets.getSnapshot() + 1);

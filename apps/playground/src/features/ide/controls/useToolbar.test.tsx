@@ -14,13 +14,16 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const fakeSession = ({
   run = vi.fn(async () => undefined),
   reset = vi.fn(async () => undefined),
+  written = true,
 }: {
   run?: () => Promise<void>;
   reset?: () => Promise<void>;
+  written?: boolean;
 } = {}) =>
   fakeNodeSession({
     run,
     reset,
+    databaseWritten: createStore(written),
     busy: createStore(false),
     startup: createStore<Startup>({ kind: "started" }),
     hasSaved: createStore(true),
@@ -113,6 +116,16 @@ describe("useToolbar", () => {
       opened: true,
       closed: false,
     });
+  });
+
+  it("DB を書き換えていないときは、確認を出さずに確定待ちにする", () => {
+    const session = fakeSession({ written: false });
+    render(session, false);
+    press("open");
+    expect([state()["confirming"], session.pendingReset.state.getSnapshot()]).toStrictEqual([
+      false,
+      "pending",
+    ]);
   });
 
   it("広い配置で戻せたときは、確認を閉じた後に実行のボタンへフォーカスを移す", async () => {

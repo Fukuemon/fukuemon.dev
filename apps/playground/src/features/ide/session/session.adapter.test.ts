@@ -6276,3 +6276,64 @@ describe("手動の保存", () => {
     expect(page.saves.slice(before)).toStrictEqual([]);
   });
 });
+
+describe("確認を出さない初期の状態に戻す", () => {
+  const saved: WorkspaceLoad<unknown> = { kind: "saved", record: savedRecord };
+
+  it("確定待ちの間は、保存と DB を消さず、起動し直さない", async () => {
+    const { session, workspace, runtimes, databases } = setup(saved, { database: true });
+    await settle(session);
+
+    session.pendingReset.start();
+
+    expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([0, 1]);
+    expect(databases.clears.map((clear) => clear.mock.calls.length)).toStrictEqual([0]);
+    expect(session.pendingReset.files.getSnapshot()).toBeDefined();
+  });
+
+  it("「実行」で確定すると、1 回だけ消して起動し直す", async () => {
+    const { session, workspace, runtimes } = setup(saved);
+    await settle(session);
+    session.pendingReset.start();
+
+    await Promise.all([session.run(), session.run()]);
+    await settle(session);
+
+    expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([1, 2]);
+  });
+
+  it("確定待ちの間の書き換えと SQL は、戻した後のファイルと入力欄に残る", async () => {
+    const { session, editorFiles } = setup(saved);
+    await settle(session);
+    session.pendingReset.start();
+
+    await session.pendingReset.files.getSnapshot()?.write("index.js", "typed");
+    await vi.waitFor(() => expect(session.pendingReset.state.getSnapshot()).toBe("none"));
+
+    await expect((await editorFiles()).read("index.js")).resolves.toBe("typed");
+  });
+
+  it("確定待ちの間の SQL の入力は、戻した後の入力欄に残る", async () => {
+    const { session } = setup(saved);
+    await settle(session);
+    session.pendingReset.start();
+
+    session.setSqlQuery("select 9;");
+    await vi.waitFor(() => expect(session.pendingReset.state.getSnapshot()).toBe("none"));
+
+    expect([
+      session.pendingReset.state.getSnapshot(),
+      session.sqlQuery.getSnapshot(),
+    ]).toStrictEqual(["none", "select 9;"]);
+  });
+
+  it("ページを離れる確定は、保存と DB を消すだけで起動し直さない", async () => {
+    const { session, workspace, runtimes } = setup(saved);
+    await settle(session);
+    session.pendingReset.start();
+
+    await session.pendingReset.commit({ leaving: true });
+
+    expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([1, 1]);
+  });
+});
