@@ -20,7 +20,7 @@ export type EditorFrameProps = {
   onClose?: ((id: string) => void) | undefined;
   /** 渡すと、エディタの下の帯に出す（カーソルの位置、言語）。 */
   status?: ReactNode | undefined;
-  /** ファイルのタブの並びの右に置く操作（操作の説明の `HelpButton`）。タブがあるときだけ出す。 */
+  /** ファイルのタブの並びの右に置く操作（「差分」ボタン、操作の説明の `HelpButton`）。タブがあるときだけ出す。 */
   actions?: ReactNode | undefined;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName | undefined;

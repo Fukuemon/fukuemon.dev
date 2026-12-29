@@ -46,6 +46,10 @@ const GROUPS: { title: string; tokens: string[] }[] = [
     ],
   },
   {
+    title: "差分",
+    tokens: ["add", "change", "remove"].flatMap((kind) => [`diff-${kind}`, `diff-${kind}-surface`]),
+  },
+  {
     title: "区別",
     tokens: [1, 2, 3, 4, 5, 6].map((n) => `categorical-${n}`),
   },
