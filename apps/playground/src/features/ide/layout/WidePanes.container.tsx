@@ -121,7 +121,8 @@ export function WidePanes({
     />
   );
   return (
-    <div className={styles["root"]}>
+    // constraint: key を分けないと、SplitPane が使い回されて、横の px の大きさが縦の % になり、下のパネルの高さが 0 になる
+    <div className={styles["root"]} key={stacked ? "stacked" : "wide"}>
       {stacked
         ? overBottom(besideFiles(editor))
         : besideFiles(

@@ -79,6 +79,13 @@ const overlaps = (a: DOMRect, b: DOMRect) =>
   b.top < a.bottom - 0.5;
 
 describe("NodeLayout の記事の上下の配置の実寸", () => {
+  // constraint: articleLink の接続はファイルの中で残るので、広い配置で開いてから接続する確認を先に置く
+  it("広い配置で開いた枠が接続で上下の配置に替わっても、下のパネルに高さがある", async () => {
+    await open(1000, 700);
+
+    expect(rect(screen.getByTestId("playground-code-panel-tabs")).height).toBeGreaterThan(100);
+  });
+
   it.each([360, 420, 666, 1000])(
     "幅 %d で、エディタの下に「プレビュー」を置き、帯と下のタブを押せる",
     async (width) => {
