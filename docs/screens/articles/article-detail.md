@@ -84,8 +84,9 @@ viewports: [desktop, mobile]
 | 3-2 | 実行環境を開く操作 | 操作 | `article-detail-playground-open-{name}` |
 | 4 | シリーズの案内 | 表示 | `article-detail-series` |
 | 4-1 | シリーズの位置表示 | 表示 | `article-detail-series-progress` |
-| 4-2 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
-| 4-3 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
+| 4-2 | シリーズのページへのリンク | 操作 | `article-detail-series-link` |
+| 4-3 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
+| 4-4 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
 | 5 | コードの面を閉じるボタン | 操作 | `article-detail-pane-close` |
 | 6 | 面の高さを変えるボタン | 操作 | `article-detail-sheet-height` |
 | 7 | 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch` |

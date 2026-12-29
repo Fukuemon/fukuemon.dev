@@ -146,6 +146,7 @@ export const Article: Story = {
               position={2}
               prev={{ title: "OAuth の登場人物", href: "#prev" }}
               series="OAuth を手で追う"
+              seriesHref="#series"
               testIds={{
                 root: "article-detail-series",
                 progress: "article-detail-series-progress",

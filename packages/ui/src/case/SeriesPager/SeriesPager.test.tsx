@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./SeriesPager.stories";
 
-const { Middle, First, Last, LongTitle } = composeStories(stories);
+const { Middle, First, Last, LongTitle, WithSeriesLink } = composeStories(stories);
 
 describe("SeriesPager", () => {
   it("静的に描いた HTML に、シリーズの位置と前後の記事へのリンクがある", () => {
@@ -31,6 +31,19 @@ describe("SeriesPager", () => {
       expect(rect.width).toBeGreaterThanOrEqual(44);
       expect(rect.height).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  it("seriesHref を渡すと、シリーズの名前をシリーズのページへのリンクにする", () => {
+    render(<WithSeriesLink testIds={{ seriesLink: "series-link" }} />);
+    const link = screen.getByRole("link", { name: "OAuth を手で追う" });
+    expect(link).toHaveAttribute("href", "#series");
+    expect(link).toHaveAttribute("data-testid", "series-link");
+  });
+
+  it("seriesHref を渡さないと、シリーズの名前を文字だけで描く", () => {
+    render(<Middle />);
+    expect(screen.queryByRole("link", { name: "OAuth を手で追う" })).toBeNull();
+    expect(screen.getByText(/シリーズ「OAuth を手で追う」/)).toBeInTheDocument();
   });
 
   it("最初の記事では前の記事の側を描かない", () => {

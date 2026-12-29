@@ -60,7 +60,6 @@ viewports: [desktop, mobile]
 | 4 | 記事の一覧 | 表示 | `article-list-results` |
 | 4-1 | 記事の行 | 表示 | `article-list-row-{contentId}` |
 | 4-2 | 記事タイトル | 操作 | `article-list-open-{contentId}` |
-| 4-3 | シリーズへの導線 | 操作 | `article-list-series-{contentId}` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 

@@ -16,4 +16,18 @@ test.describe("JavaScript が動かない記事", () => {
     await expect(page.getByTestId("article-detail-playground-open-node-server")).toBeHidden();
     await expect(page.getByTestId("article-detail-bar-pane-editor")).toBeHidden();
   });
+
+  test("記事の一覧を読んで記事を開き、記事の終わりからシリーズのページへ移れること", async ({
+    page,
+  }) => {
+    await page.goto("/articles");
+    await page
+      .getByTestId(/^article-list-open-/)
+      .first()
+      .click();
+    await expect(page.getByTestId("article-detail-title")).toHaveText(/\S/);
+    await page.getByTestId("article-detail-series-link").click();
+    await expect(page).toHaveURL(/\/series\/.+/);
+    await expect(page.getByTestId("series-detail-title")).toHaveText(/\S/);
+  });
 });
