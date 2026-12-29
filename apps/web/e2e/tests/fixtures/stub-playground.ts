@@ -26,8 +26,8 @@ export type StubFrame = {
   sql?: boolean;
   /** 本物の枠が保存の状態の変化を伝えるように、切り替えの確認の応答の前に `state` を送る */
   stateOnPrepare?: boolean;
-  /** 「保存」と「実行」を帯に出せる枠にする */
-  placesActions?: boolean;
+  /** 「保存」と「実行」を帯に出せる枠にする。manual は応答せず、要求の番号を window.stubRequests に残す */
+  placesActions?: boolean | "manual";
 };
 
 /** 切り替えの確認の理由 */
@@ -51,6 +51,8 @@ let boot = "idle";
 const send = (message) => article.source.postMessage({ version: 1, ...message }, article.origin);
 const state = () => send({ type: "state", project, pane, boot, running: false, canRun: true, save: "saved" });
 window.stubSend = send;
+window.stubRequests = [];
+window.stubPlaced = (request) => send({ type: "actions-placed", project, request });
 window.stubBoot = (value) => { boot = value; state(); };
 addEventListener("message", (event) => {
   article = event;
@@ -68,8 +70,9 @@ addEventListener("message", (event) => {
     ] });
     state();
   }
-  if (type === "place-actions" && ${placesActions} && event.data.inFrame) {
-    send({ type: "actions-placed", project });
+  if (type === "place-actions" && event.data.inFrame) {
+    window.stubRequests.push(event.data.request);
+    if (${placesActions === true}) send({ type: "actions-placed", project, request: event.data.request });
   }
   if (type === "show-pane") { pane = event.data.pane; state(); }
   if (type === "run") { boot = "ready"; state(); }

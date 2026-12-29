@@ -80,7 +80,9 @@ type Link = {
   wanted: PaneId | undefined;
   focusOnReady: boolean;
   paneSent: boolean;
-  /** 枠が「保存」と「実行」を自分の帯に出したと知らせたか */
+  /** 最後に送った置き場の要求の番号。接続し直しても戻さない */
+  actionsRequest: number;
+  /** 枠が「保存」と「実行」を、最後に送った要求のとおりに自分の帯に出したと知らせたか */
   framePlaced: boolean;
   /** 読み進めによる切り替えの、応答を待っている教材の ID */
   following: string | undefined;
@@ -132,13 +134,25 @@ function sendTheme(context: Context): void {
   if (theme !== undefined) send(context, { type: "set-theme", version: 1, theme });
 }
 
+/** これより前の要求への応答を無効にする */
+function invalidatePlacement({ link }: Context): void {
+  link.actionsRequest += 1;
+  link.framePlaced = false;
+}
+
 function sendPlaceActions(context: Context): void {
   if (context.host.isWide()) return;
-  send(context, { type: "place-actions", version: 1, inFrame: !matchMedia(LOW_NARROW).matches });
+  invalidatePlacement(context);
+  const inFrame = !matchMedia(LOW_NARROW).matches;
+  const request = context.link.actionsRequest;
+  send(context, { type: "place-actions", version: 1, inFrame, request });
+  context.host.rerender();
 }
 
 function sendConnect(context: Context): void {
+  invalidatePlacement(context);
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
+  context.host.rerender();
   sendPlaceActions(context);
 }
 
@@ -183,6 +197,11 @@ function renderConnection(context: Context): void {
   for (const button of elements.paneButtons) renderPaneButton(context, button, open);
   const inFrame = link.framePlaced && !matchMedia(LOW_NARROW).matches;
   const actions = !!link.ready && open && !host.isWide() && !inFrame;
+  // constraint: 段を隠すと中のフォーカスは body に移り、保存のキーが枠に届かなくなるので、先にバーへ移す
+  if (!actions && elements.actions.contains(document.activeElement)) {
+    const selected = link.pane ?? "editor";
+    elements.paneButtons.find((button) => paneIdOf(button) === selected)?.focus();
+  }
   elements.actions.hidden = !actions;
   elements.root.toggleAttribute("data-grab-row", !link.ready && link.shown.sql);
   elements.root.toggleAttribute("data-actions", actions);
@@ -226,12 +245,14 @@ function onReport(context: Context, report: FrameReport): void {
 function onMessage(context: Context, message: FrameMessage): void {
   if (message.type === "switch-result") context.switches.settle(message);
   else if (message.type === "expand") context.host.expand();
-  else if (message.type === "actions-placed") onPlaced(context, message.project);
+  else if (message.type === "actions-placed") onPlaced(context, message);
   else onFrameStatus(context, message);
 }
 
-function onPlaced({ link, host }: Context, project: string): void {
-  if (project !== link.shown.id) return;
+type Placed = Extract<FrameMessage, { type: "actions-placed" }>;
+
+function onPlaced({ link, host }: Context, { project, request }: Placed): void {
+  if (project !== link.shown.id || request !== link.actionsRequest) return;
   link.framePlaced = true;
   host.rerender();
 }
@@ -524,6 +545,7 @@ export function createConnection(
       wanted: undefined,
       focusOnReady: false,
       paneSent: false,
+      actionsRequest: 0,
       framePlaced: false,
       following: undefined,
       choosing: 0,

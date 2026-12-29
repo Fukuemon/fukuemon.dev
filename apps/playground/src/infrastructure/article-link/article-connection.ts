@@ -19,6 +19,8 @@ export type ArticleConnection = {
   count: number;
   /** 記事が「保存」と「実行」を枠の帯に出すよう求めたか。 */
   actionsInFrame: boolean;
+  /** 最後に受けた置き場の要求の番号。 */
+  actionsRequest: number;
 };
 
 /** 記事が枠に頼む操作のメッセージ。 */
@@ -123,11 +125,18 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
             controlsPanes: message.controlsPanes,
             count: (connection.getSnapshot()?.count ?? 0) + 1,
             actionsInFrame: false,
+            actionsRequest: connection.getSnapshot()?.actionsRequest ?? 0,
           });
           return;
         case "place-actions": {
           const current = connection.getSnapshot();
-          if (current) connection.set({ ...current, actionsInFrame: message.inFrame });
+          if (current) {
+            connection.set({
+              ...current,
+              actionsInFrame: message.inFrame,
+              actionsRequest: message.request,
+            });
+          }
           return;
         }
         case "show-pane":
@@ -159,7 +168,7 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
     createReporter: () => {
       let reported = 0;
       let lastState: string | undefined;
-      let placed = false;
+      let answered: number | undefined;
       return ({ project, panes, state }: ArticleReport) => {
         const current = connection.getSnapshot();
         if (!current) return;
@@ -171,10 +180,11 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
         }
         const inFrame = current.controlsPanes && current.actionsInFrame;
         // constraint: 描いた後の Effect から呼ばれるので、知らせる時点で枠の帯にボタンがある
-        if (inFrame && !placed) {
-          send({ type: "actions-placed", version: MESSAGE_VERSION, project });
+        if (inFrame && current.actionsRequest !== answered) {
+          answered = current.actionsRequest;
+          const request = answered;
+          send({ type: "actions-placed", version: MESSAGE_VERSION, project, request });
         }
-        placed = inFrame;
         const next = JSON.stringify(state);
         if (next === lastState) return;
         lastState = next;

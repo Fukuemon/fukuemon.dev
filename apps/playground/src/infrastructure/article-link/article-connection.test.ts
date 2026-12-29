@@ -47,7 +47,7 @@ describe("createArticleLink の枠の帯の知らせ", () => {
     panes: [{ id: "editor", available: true } as const],
     state,
   };
-  const place = { type: "place-actions", version: 1, inFrame: true } as const;
+  const place = { type: "place-actions", version: 1, inFrame: true, request: 1 } as const;
   const placedCount = (sent: FrameMessage[]) =>
     sent.filter((message) => message.type === "actions-placed").length;
 
@@ -62,6 +62,21 @@ describe("createArticleLink の枠の帯の知らせ", () => {
     report(value);
 
     expect([before, placedCount(sent)]).toStrictEqual([0, 1]);
+  });
+
+  it("要求の番号が進むたびに、同じ番号を付けて応答し直す", () => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive(connect);
+    link.receive(place);
+    report(value);
+    link.receive({ ...place, inFrame: false, request: 2 });
+    link.receive({ ...place, request: 3 });
+    report(value);
+
+    expect(
+      sent.flatMap((message) => (message.type === "actions-placed" ? [message.request] : [])),
+    ).toStrictEqual([1, 3]);
   });
 
   it.each([
