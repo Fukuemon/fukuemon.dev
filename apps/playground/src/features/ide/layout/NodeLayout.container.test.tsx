@@ -277,6 +277,14 @@ describe("NodeLayout の保存の状態", () => {
 });
 
 // constraint: articleLink の接続はファイルの中で残るので、接続の前の状態から始めるこの describe を、接続する describe の先に置く
+const isState = (message: unknown): message is { type: "state"; pane: unknown } =>
+  typeof message === "object" && message !== null && "type" in message && message.type === "state";
+
+const first = <T,>([head]: T[]): T => {
+  if (head === undefined) throw new Error("要素が無い");
+  return head;
+};
+
 describe("NodeLayout（記事の上下の配置と再接続）", () => {
   const posted = vi.fn();
   const receive = (message: Parameters<typeof articleLink.receive>[0]) =>
@@ -315,14 +323,14 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
 
   const statePane = (): unknown =>
     posted.mock.calls
-      .map(([message]) => message)
-      .reverse()
-      .find((message) => JSON.stringify(message).includes('"type":"state"'))?.pane;
+      .map(([message]: unknown[]) => message)
+      .filter(isState)
+      .at(-1)?.pane;
   const panelTabs = () => screen.getByTestId("playground-code-panel-tabs");
   const click = (container: HTMLElement, name: string) =>
     act(async () => {
       fireEvent.click(
-        within(container).getAllByRole("tab", { name: (label) => label.startsWith(name) })[0]!,
+        first(within(container).getAllByRole("tab", { name: (label) => label.startsWith(name) })),
       );
     });
   const selectedIn = (testId: string) =>
@@ -334,7 +342,7 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
   it("初めは runtimes の先頭が sql でも「プレビュー」を選び、下のタブを順に並べる", async () => {
     await mount();
 
-    const list = within(panelTabs()).getAllByRole("tablist")[0]!;
+    const list = first(within(panelTabs()).getAllByRole("tablist"));
     expect({
       labels: within(list)
         .getAllByRole("tab")

@@ -625,11 +625,16 @@ describe("SqlOnlyView（記事との接続）", () => {
     });
   };
 
+  const isState = (message: unknown): message is { pane: unknown; boot: unknown } =>
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === "state";
   const state = (): { pane?: unknown; boot?: unknown } =>
     posted.mock.calls
-      .map(([message]) => message)
-      .reverse()
-      .find((message) => JSON.stringify(message).includes('"type":"state"')) ?? {};
+      .map(([message]: unknown[]) => message)
+      .filter(isState)
+      .at(-1) ?? {};
   const selectedIn = (testId: string) =>
     byTestId(testId)?.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
   const clickIn = (testId: string, label: string) =>

@@ -67,8 +67,11 @@ const open = async (width: number, height: number) => {
   return { attachPreview, detach };
 };
 
-const bottomTabList = () =>
-  within(screen.getByTestId("playground-code-panel-tabs")).getAllByRole("tablist")[0]!;
+const bottomTabList = () => {
+  const [list] = within(screen.getByTestId("playground-code-panel-tabs")).getAllByRole("tablist");
+  if (!list) throw new Error("下のタブの並びが無い");
+  return list;
+};
 const bottomTab = (label: string) => within(bottomTabList()).getByRole("tab", { name: label });
 const press = (element: Element) => act(async () => userEvent.click(element));
 const rect = (element: Element) => element.getBoundingClientRect();
