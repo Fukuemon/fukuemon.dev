@@ -62,11 +62,6 @@ import shape from "./Shape.stories.module.css";
       var(--app-color-surface-raised) と 1px solid var(--app-color-border-field):
       ダイアログ、メニュー、候補の一覧
     </p>
-    <span aria-hidden="true" className={shape.card} />
-    <p className={docs.note}>
-      var(--app-color-surface-card)、1px solid var(--app-color-border)、var(--app-shadow-card):
-      一覧のカード（LinkCard）
-    </p>
     <span
       aria-hidden="true"
       className={`${docs.floating} ${glassSurfaceClassName({ shape: "menu" })}`}
@@ -116,8 +111,6 @@ import shape from "./Shape.stories.module.css";
       className={`${shape.cornerGlass} ${glassSurfaceClassName({ shape: "pill" })}`}
     />
     <p className={docs.note}>var(--app-radius-pill): カプセル形のバーとボタン（高さの半分）</p>
-    <span aria-hidden="true" className={shape.card} />
-    <p className={docs.note}>var(--app-radius-card): 一覧のカード（LinkCard、14px）</p>
     <span
       aria-hidden="true"
       className={`${shape.cornerGlass} ${glassSurfaceClassName({ shape: "menu" })}`}
