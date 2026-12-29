@@ -60,22 +60,24 @@ export type FollowAction = "none" | "select" | "navigate" | "offer";
 /**
  * 読み進めによる自動の切り替えを決める。
  *
- * @param input - 枠の状態、枠に出している教材の ID、読んでいる節の教材の ID
+ * @param input - 枠の状態、枠に出している教材の ID、読んでいる節の教材の ID、訪問者が選んだ教材の切り替えを終えていないか
  * @returns 取る動き
  * @example
- * followSection({ frame: { kind: "uncreated" }, shownId: "a", readingId: "b" }); // => "select"
+ * followSection({ frame: { kind: "uncreated" }, shownId: "a", readingId: "b", choosing: false }); // => "select"
  */
 export function followSection(input: {
   frame: FrameState;
   shownId: string;
   readingId: string;
+  choosing: boolean;
 }): FollowAction {
-  const { frame, shownId, readingId } = input;
+  const { frame, shownId, readingId, choosing } = input;
   if (shownId === readingId) return "none";
   if (frame.kind === "uncreated") return "select";
   if (frame.kind === "unconnected") return "none";
   if (frame.started) return "offer";
-  return frame.boot === "idle" ? "navigate" : "none";
+  // constraint: 自動の prepare-switch は前の要求を置き換えるので、訪問者が選んだ切り替えの間は始めない
+  return frame.boot === "idle" && !choosing ? "navigate" : "none";
 }
 
 /**

@@ -49,7 +49,12 @@ describe("読み進めによる自動の切り替え", () => {
     ["起動を始めた後はボタンを出す", connected("booting", true), "b", "offer"],
     ["起動を始めた後は、idle が届いても自動で切り替えない", connected("idle", true), "b", "offer"],
   ] as const)("%s", (_, frame, readingId, expected) => {
-    expect(followSection({ frame, shownId: "a", readingId })).toBe(expected);
+    expect(followSection({ frame, shownId: "a", readingId, choosing: false })).toBe(expected);
+  });
+
+  it("訪問者が選んだ切り替えを終えるまでは、自動で切り替えない", () => {
+    const input = { frame: connected("idle"), shownId: "a", readingId: "b", choosing: true };
+    expect(followSection(input)).toBe("none");
   });
 });
 
