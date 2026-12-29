@@ -34,6 +34,8 @@ type Target = {
   fullPage: boolean;
   open: (page: Page) => Promise<void>;
   absent: (viewport: ViewportName) => string[];
+  /** 画面をページの高さに変えた後、座標と画像を取る前に待つ。 */
+  settle?: (page: Page) => Promise<void>;
 };
 
 const SERIES_ARTICLE = "/articles/article-elements/body-and-figure";
@@ -56,6 +58,26 @@ const openSettings = async (page: Page) => {
   const dialog = page.getByTestId("site-settings-dialog");
   await expect(dialog).toBeVisible();
   await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+};
+
+const transitionsFinished = async (page: Page) => {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished),
+    ),
+  );
+};
+
+/** 面は画面の大きさが変わると段の高さを計算し直し、動いて新しい位置に移る。 */
+const resizeSettled = async (page: Page) => {
+  // constraint: resize の処理は次の描画で実行されるので、2 フレーム待ってから動きを集める
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  await transitionsFinished(page);
 };
 
 const LIVE_REGION = "読み上げ通知領域";
@@ -164,15 +186,9 @@ const TARGETS: Target[] = [
       await page.locator('[data-testid^="article-detail-playground-open-"]').click();
       await expect(page.locator(".playground-embed-frame")).toBeVisible();
       // constraint: 面は開く動きの途中だと背後の本文が透けて写る
-      await page.evaluate(() =>
-        Promise.all(
-          document
-            .getAnimations()
-            .filter((a) => a instanceof CSSTransition)
-            .map((a) => a.finished),
-        ),
-      );
+      await transitionsFinished(page);
     },
+    settle: resizeSettled,
     absent: (viewport) => [
       ...unbuiltNames("article-detail"),
       ...(viewport === "desktop" ? [...BAR, ...SHEET] : [CLOSE]),
@@ -299,6 +315,10 @@ for (const target of TARGETS) {
             await page.evaluate(() => document.documentElement.scrollHeight),
           )
         : viewport.height;
+      if (target.settle) {
+        await page.setViewportSize({ width: viewport.width, height });
+        await target.settle(page);
+      }
       await captureScreenSnapshot(page, {
         screenId: target.screenId,
         stateId: target.stateId,
