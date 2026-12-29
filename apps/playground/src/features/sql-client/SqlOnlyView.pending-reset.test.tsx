@@ -145,7 +145,7 @@ describe("記事からの操作", () => {
     await act(async () =>
       dispatchArticleCommand({ type: "prepare-switch", version: 1, requestId: "7" }),
     );
-    expect(postMessage.mock.calls.map(([message]) => message)).toStrictEqual([
+    expect(postMessage.mock.calls.map(([message]): unknown => message)).toStrictEqual([
       { type: "switch-result", version: 1, requestId: "7", result: "ready" },
     ]);
   });

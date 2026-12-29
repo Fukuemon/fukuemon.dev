@@ -41,7 +41,9 @@ test("記事の枠は、プレビューの中のコードから届いた保存�
     (body, src) =>
       new Promise<void>((resolve) => {
         window.addEventListener("message", (event) => {
-          if (event.data?.type === "done") resolve();
+          const data: unknown = event.data;
+          if (typeof data === "object" && data !== null && "type" in data && data.type === "done")
+            resolve();
         });
         const preview = document.createElement("iframe");
         preview.src = src;

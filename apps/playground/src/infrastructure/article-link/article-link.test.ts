@@ -1,4 +1,4 @@
-import { parseFrameMessage } from "@fukuemon/playground-project/messages";
+import { type FrameMessage, parseFrameMessage } from "@fukuemon/playground-project/messages";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SwitchDecision } from "../../domain/project/article-switch.logic";
@@ -82,7 +82,7 @@ describe("answerPrepareSwitch", () => {
   });
 
   it("後の要求の判定が先に終わっても、それぞれの requestId で返す", async () => {
-    const send = vi.fn();
+    const send = vi.fn<(message: FrameMessage) => void>();
     let finish = (_decision: SwitchDecision) => {};
     const first = answerPrepareSwitch(
       "1",
@@ -92,7 +92,10 @@ describe("answerPrepareSwitch", () => {
     await answerPrepareSwitch("2", async () => ({ result: "blocked" }), send);
     finish({ result: "ready" });
     await first;
-    expect(send.mock.calls.map(([sent]) => [sent.requestId, sent.result])).toStrictEqual([
+    const answered = send.mock.calls.map(([sent]) =>
+      sent.type === "switch-result" ? [sent.requestId, sent.result] : sent,
+    );
+    expect(answered).toStrictEqual([
       ["2", "blocked"],
       ["1", "ready"],
     ]);
