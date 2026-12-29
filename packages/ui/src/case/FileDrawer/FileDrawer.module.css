@@ -85,3 +85,17 @@
   flex: 1;
   flex-direction: column;
 }
+
+@media (width < 48rem) {
+  .drawer {
+    border-radius: 0 var(--app-radius-sheet-mobile) var(--app-radius-sheet-mobile) 0;
+  }
+
+  .stroke {
+    display: none;
+  }
+
+  .header {
+    padding-block-start: var(--app-space-sm);
+  }
+}

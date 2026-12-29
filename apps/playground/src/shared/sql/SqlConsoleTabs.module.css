@@ -57,3 +57,14 @@
   padding: var(--app-space-sm);
   --app-scroll-fade-bg: var(--app-color-surface-pane);
 }
+
+/* constraint: 教材名の帯とファイルのタブの帯をつなぐため、面の余白は入力欄の下の要素にだけ残す */
+@media (width < 48rem) {
+  :where([data-narrow-layout]) .input {
+    padding: 0 0 var(--app-space-sm);
+  }
+
+  :where([data-narrow-layout]) .input > :not(:first-child) {
+    margin-inline: var(--app-space-sm);
+  }
+}

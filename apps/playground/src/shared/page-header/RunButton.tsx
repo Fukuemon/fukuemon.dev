@@ -7,7 +7,7 @@ export function RunButton({
   narrow,
   ...props
 }: Omit<ButtonProps, "children" | "size" | "variant"> & {
-  /** 狭い配置のときは true にする。大きくする。 */
+  /** 狭い配置のときは true にする。幅 48rem 未満では低くし、それ以上では大きくする。 */
   narrow: boolean;
 }) {
   return (

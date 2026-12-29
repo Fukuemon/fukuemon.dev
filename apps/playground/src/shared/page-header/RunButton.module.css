@@ -54,3 +54,58 @@
     clip-path: inset(50%);
   }
 }
+
+@media (width < 48rem) {
+  .root[data-narrow] > button {
+    block-size: 2rem;
+    padding-inline: var(--app-space-sm) var(--app-space-md);
+    font-size: var(--app-text-label-compact-size);
+    line-height: var(--app-text-label-compact-line-height);
+  }
+
+  .root[data-narrow] > button::after {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm)) 0;
+  }
+
+  .root[data-narrow] .content {
+    gap: var(--app-space-xs);
+  }
+
+  .root[data-narrow] svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .root[data-narrow] {
+    margin-inline: var(--app-space-sm);
+  }
+
+  .root[data-narrow] > button {
+    inline-size: 2rem;
+    padding-inline: 0;
+  }
+
+  .root[data-narrow] > button::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm));
+  }
+}
+
+@media (width < 48rem) and (forced-colors: active) {
+  .root[data-narrow] > button::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset-block: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
+  }
+}
+
+@media (max-width: 374px) and (forced-colors: active) {
+  .root[data-narrow] > button::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset-inline: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
+  }
+}

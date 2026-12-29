@@ -26,6 +26,7 @@ export type FileDrawerProps = {
 /**
  * 狭い配置で、ファイルの木を画面の左から重ねて出すモーダルの面。`<dialog>` の `showModal` で開き、外を操作できなくする。
  * 面は横から滑らせず、濃度を上げて出す（packages/ui/adr/radius-shadow-and-stitch.md）。影を付けず、外を覆う薄い墨の面と右の縁の枠でペインと見分ける（packages/ui/design/components.md）。
+ * 幅 48rem 未満では右の 2 つの角を丸め、上端の筆の線を出さない。
  * 閉じると、ブラウザが開く前にフォーカスのあった要素へフォーカスを戻す。
  *
  * @param props - 開閉の状態、題と中身

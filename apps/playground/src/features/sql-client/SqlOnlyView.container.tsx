@@ -357,6 +357,7 @@ export function SqlOnlyView({
   return (
     <div
       className={narrow ? styles["contents"] : styles["wide"]}
+      data-narrow-layout={narrow || undefined}
       data-notice-return="tabs"
       ref={rootRef}
     >

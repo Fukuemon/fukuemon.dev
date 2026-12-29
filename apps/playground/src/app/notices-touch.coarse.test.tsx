@@ -249,16 +249,16 @@ describe("触る端末の件数のボタン", () => {
   });
 });
 
-it("触る端末の 320px でも、続く通知が出た Node のヘッダは 56px で折り返さない", async () => {
+it("触る端末の 320px でも、続く通知が出た Node のヘッダは 48px で折り返さない", async () => {
   await page.viewport(320, 700);
   await renderNode({ session: nodeSession() });
   const height = () =>
     Math.round(document.querySelector("main header")?.getBoundingClientRect().height ?? 0);
-  expect(height()).toBe(56);
+  expect(height()).toBe(48);
   cleanup();
 
   await renderNode({ session: noisyNodeSession() });
-  expect(height()).toBe(56);
+  expect(height()).toBe(48);
 });
 
 describe("触る端末の 320px の帯", () => {
@@ -277,7 +277,10 @@ describe("触る端末の 320px の帯", () => {
       await open();
       const theme = await screen.findByTestId("playground-code-theme");
       const header = theme.closest("header");
-      const buttons = [byId("header-list"), byId("run"), byId("menu"), theme].map(rect);
+      const buttons = [byId("header-list"), byId("run"), byId("menu"), theme].map((button) => ({
+        ...rect(button),
+        ...hitSize(button),
+      }));
       const actions = header?.lastElementChild;
       console.log(
         JSON.stringify({
