@@ -4,12 +4,27 @@
 ---
 
 <script>
-  import { readThemeChoice, withThemeParam } from "@fukuemon/ui/color-theme";
+  import type { ArticleMessage } from "@fukuemon/playground-project/messages";
+  import { readThemeChoice, THEME_CHANGE, withThemeParam } from "@fukuemon/ui/color-theme";
   import { limitIosInputZoom } from "@fukuemon/ui/ios-viewport";
   import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 
   // iframe の中の viewport の指定は記事のページの拡大を変えないので、埋め込みのある記事のページにも足す（docs/adr/no-input-zoom-on-ios.md）
   if (document.querySelector("[data-playground-embed]")) limitIosInputZoom();
+
+  const root = document.documentElement;
+
+  // constraint: 枠は別の origin で保存した値を読めないので、開いた後に選び直した値はメッセージで渡す
+  const sendTheme = (frame: HTMLIFrameElement) => {
+    const theme = readThemeChoice(root);
+    if (theme === undefined) return;
+    const message: ArticleMessage = { type: "set-theme", version: 1, theme };
+    frame.contentWindow?.postMessage(message, PLAYGROUND_ORIGIN);
+  };
+  root.addEventListener(THEME_CHANGE, () => {
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>(".playground-embed-frame"))
+      sendTheme(frame);
+  });
 
   document.addEventListener("click", (event) => {
     const { target } = event;
@@ -20,7 +35,9 @@
     // 原稿に直に書いた HTML の属性で、ほかの origin や javascript: を iframe に読ませない
     if (!playgroundSrc || new URL(playgroundSrc, location.href).origin !== PLAYGROUND_ORIGIN) return;
     const frame = document.createElement("iframe");
-    frame.src = withThemeParam(playgroundSrc, readThemeChoice(document.documentElement));
+    frame.src = withThemeParam(playgroundSrc, readThemeChoice(root));
+    // constraint: 枠を作ってから受け口が登録されるまでに選び直した値は届かないので、load でも送る
+    frame.addEventListener("load", () => sendTheme(frame));
     frame.title = playgroundTitle ?? "実行環境";
     frame.className = "playground-embed-frame";
     // コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ Node の実行環境を起動する
