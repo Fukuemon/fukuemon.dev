@@ -28,6 +28,7 @@ import {
   playgroundEmbedFrame,
   sectionSwitch,
   sheetGrab,
+  sheetPane,
 } from "../../selectors/article-body";
 
 const SWITCH_TIMEOUT_MS = 5000;
@@ -394,9 +395,14 @@ test.describe("接続した記事の面（幅 390）", () => {
     await check(page, "ならば ボタンは取っ手の上に出る", async () => {
       // constraint: 面の高さが遷移する間は位置が定まらないので、収まるまで測り直す
       await expect(async () => {
+        expect((await sheetPane(page).boundingBox())?.y).toBeCloseTo(844 - 549, 0);
         const offer = await sectionSwitch(page).boundingBox();
         const grab = await sheetGrab(page).boundingBox();
-        expect((offer?.y ?? 0) + (offer?.height ?? 0)).toBeLessThanOrEqual(grab?.y ?? 0);
+        expect(offer).not.toBeNull();
+        expect(grab).not.toBeNull();
+        expect((offer?.y ?? Number.NaN) + (offer?.height ?? Number.NaN)).toBeLessThanOrEqual(
+          grab?.y ?? Number.NaN,
+        );
       }).toPass();
     });
   });
