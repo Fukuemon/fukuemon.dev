@@ -97,6 +97,8 @@ export function PreviewFrame({
           )}
           <div className={styles["url"]}>
             <TextField
+              autoCapitalize="off"
+              autoCorrect="off"
               data-testid={testIds?.url}
               {...marks?.url}
               density="compact"
@@ -115,6 +117,7 @@ export function PreviewFrame({
                 if (event.key === "Enter" || event.key === "Escape") setDraft(undefined);
               }}
               readOnly={onNavigate === undefined}
+              spellCheck={false}
               value={draft ?? url}
             />
           </div>
