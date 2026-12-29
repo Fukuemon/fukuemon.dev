@@ -1,7 +1,12 @@
 import { ConfirmDialog, FileTree, Notice, useNoticeCenter, useToast } from "@fukuemon/ui";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { useRuntime, useSelection, useUnsavedPaths } from "../state/useRuntimeContext";
+import {
+  useRuntime,
+  useSelection,
+  useUnsavablePaths,
+  useUnsavedPaths,
+} from "../state/useRuntimeContext";
 import { shownFiles } from "../state/selection.logic";
 import { useFileStates } from "./useFileStates";
 import {
@@ -42,7 +47,9 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
     base: project.files,
     entries,
     unsaved: useUnsavedPaths(),
+    unsavable: useUnsavablePaths(),
   });
+  const { activeFile } = shownFiles(selection, live);
   const { setNotice, removeNotice } = useToast();
   const { operations, removing, failure, failureCount, cancelRemove, confirmRemove } =
     useFileOperations({
@@ -101,7 +108,7 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
           dispatch({ type: "select-item", path, isFile: kinds.get(path) === "file" })
         }
         selectedId={selection.treeItem}
-        currentId={shownFiles(selection, live).activeFile}
+        currentId={kinds.get(activeFile ?? "") === "file" ? activeFile : undefined}
         fileStates={fileStates}
       />
       <ConfirmDialog

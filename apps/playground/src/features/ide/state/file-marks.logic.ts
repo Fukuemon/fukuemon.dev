@@ -1,5 +1,6 @@
 import type { FileEntry } from "@fukuemon/node-runtime";
 import type { FileTreeState } from "@fukuemon/ui";
+import { isSafeFilePath } from "@fukuemon/playground-project";
 
 import {
   isExcludedFromSave,
@@ -32,12 +33,14 @@ export function pathsToRead(
  * @param entries - 今の一覧
  * @param contents - 元のコードにあるファイルの今の中身。読めていないファイルは入れない
  * @param unsaved - 保存が通っていないパス。ディレクトリのパスは、その下の全てのファイルに当たる
+ * @param unsavable - 中身が保存されないファイルのパス。パスの規則に合わないファイルと同じく、未保存を付けない
  */
 export function fileStates(
   base: Readonly<Record<string, string>>,
   entries: readonly FileEntry[],
   contents: ReadonlyMap<string, string>,
   unsaved: ReadonlySet<string>,
+  unsavable: ReadonlySet<string> = new Set(),
 ): ReadonlyMap<string, FileTreeState> {
   const states = new Map<string, FileTreeState>();
   const unsavedPaths = [...unsaved];
@@ -48,8 +51,8 @@ export function fileStates(
     let change: FileTreeState["change"];
     if (original === undefined) change = "add";
     else if (current !== undefined && !sameLines(original, current)) change = "change";
-    const isUnsaved =
-      !isExcludedFromSave(path) && unsavedPaths.some((target) => isWithin(path, target));
+    const isSaved = !isExcludedFromSave(path) && isSafeFilePath(path) && !unsavable.has(path);
+    const isUnsaved = isSaved && unsavedPaths.some((target) => isWithin(path, target));
     if (change === undefined && !isUnsaved) continue;
     states.set(path, { unsaved: isUnsaved, change });
     for (let at = path.lastIndexOf("/"); at > 0; at = path.lastIndexOf("/", at - 1)) {
