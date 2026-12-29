@@ -79,7 +79,14 @@ function readCode(element: HTMLElement): Code | undefined {
   const url = new URL(src, location.href);
   if (url.origin !== PLAYGROUND_ORIGIN) return undefined;
   const id = url.searchParams.get("project") ?? src;
-  return { id, name: id.split("/").at(-1) ?? id, src, title: title ?? "実行環境", element };
+  return {
+    id,
+    name: id.split("/").at(-1) ?? id,
+    src,
+    title: title ?? "実行環境",
+    sql: element.dataset["playgroundTool"] === "sql",
+    element,
+  };
 }
 
 /** 端末の「戻る」で面を閉じるために、面を開くときは履歴を 1 つ足す */

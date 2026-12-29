@@ -14,7 +14,15 @@ import {
 } from "./section-switch.logic";
 
 /** 本文の埋め込み 1 つの教材 */
-export type Code = { id: string; name: string; src: string; title: string; element: HTMLElement };
+export type Code = {
+  id: string;
+  name: string;
+  src: string;
+  title: string;
+  /** 枠の上端にタブが並ぶ、SQL だけの教材か */
+  sql: boolean;
+  element: HTMLElement;
+};
 
 const PANE_IDS = [
   "editor",
@@ -163,6 +171,7 @@ function renderConnection(context: Context): void {
   for (const button of elements.paneButtons) renderPaneButton(context, button, open);
   const actions = !!link.ready && open && !host.isWide();
   elements.actions.hidden = !actions;
+  elements.root.toggleAttribute("data-grab-row", !link.ready && link.shown.sql);
   elements.root.toggleAttribute("data-actions", actions);
   const canRun = !!link.report?.canRun && !link.report.running;
   if (canRun) elements.run.removeAttribute("aria-disabled");

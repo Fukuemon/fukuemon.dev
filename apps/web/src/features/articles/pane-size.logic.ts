@@ -8,7 +8,7 @@ export type SheetStop = "closed" | "half" | "full";
 
 const STOP_ORDER: readonly SheetStop[] = ["closed", "half", "full"];
 
-const HALF_RATIO = 0.58;
+const HALF_RATIO = 0.65;
 const HALF_MIN = 330;
 /** 半分の段を全面の段より、少なくともこれだけ低くする */
 const HALF_GAP = 24;
@@ -24,7 +24,7 @@ const LOW_VIEWPORT = 520;
  * @param keyboardHeight - 画面のキーボードが覆う高さ
  * @returns 段ごとの高さ
  * @example
- * sheetStops(800, 0).half; // => 464
+ * sheetStops(800, 0).half; // => 520
  */
 export function sheetStops(
   viewportHeight: number,

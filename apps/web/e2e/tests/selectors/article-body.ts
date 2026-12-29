@@ -130,3 +130,12 @@ export const stubFrameLink = (page: Page): Locator =>
 /** 枠の代わりのページ（`stubPlaygroundForm`）の、「メモ」の入力欄。 */
 export const stubFrameMemo = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "メモ" });
+
+/** 面。全面では role が dialog に変わるので、属性で引く */
+export const sheetPane = (page: Page): Locator => page.locator("[data-pane]");
+
+/** 面の取っ手 */
+export const sheetGrab = (page: Page): Locator => page.getByTestId("article-detail-sheet-height");
+
+/** 取っ手の線 */
+export const sheetGrabLine = (page: Page): Locator => sheetGrab(page).locator("span");

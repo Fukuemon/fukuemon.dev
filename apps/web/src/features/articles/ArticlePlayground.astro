@@ -38,20 +38,20 @@ import styles from "./ArticlePlayground.module.css";
     >
       <span aria-hidden="true">×</span>
     </button>
+    <button
+      type="button"
+      class={styles["grab"]}
+      data-grab
+      data-element="面の高さを変えるボタン"
+      data-kind="操作"
+      data-testid="article-detail-sheet-height"
+      data-focus-ring="inset"
+      aria-label="コードの画面の高さを変える"
+      aria-expanded="false"
+    >
+      <span aria-hidden="true"></span>
+    </button>
     <div class:list={[styles["window"], glassSurfaceClassName({ shape: "sheet" })]}>
-      <button
-        type="button"
-        class={styles["grab"]}
-        data-grab
-        data-element="面の高さを変えるボタン"
-        data-kind="操作"
-        data-testid="article-detail-sheet-height"
-        data-focus-ring="inset"
-        aria-label="コードの画面の高さを変える"
-        aria-expanded="false"
-      >
-        <span aria-hidden="true"></span>
-      </button>
       <div class={styles["slot"]} data-frame-slot></div>
     </div>
   </div>

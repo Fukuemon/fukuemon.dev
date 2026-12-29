@@ -36,3 +36,23 @@ export const frameSqlRun = (frame: FrameLocator) => frame.getByTestId("playgroun
 /** 枠の中の SQL の結果。 */
 export const frameSqlResult = (frame: FrameLocator) =>
   frame.getByTestId("playground-code-sql-result");
+
+/** 枠の中の教材名の帯の、教材の名前と「…」と、開いたメニューの項目 */
+export const frameBandName = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-toolbar").getByText("node-server", { exact: true });
+
+export const frameMenu = (frame: FrameLocator) => frame.getByTestId("playground-code-menu");
+
+export const frameMenuItem = (frame: FrameLocator, id: string) =>
+  frame.getByTestId(`playground-code-menu-${id}`);
+
+/** 枠の中のエディタの行 */
+export const frameCodeLines = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-editor").locator(".cm-line");
+
+export const frameCodeScroller = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-editor").locator(".cm-scroller");
+
+/** 狭い SQL の枠の上端に並ぶ「エディタ」「結果」などのタブ */
+export const frameSqlTopTab = (frame: FrameLocator, name: string) =>
+  frame.getByRole("tab", { name, exact: true });
