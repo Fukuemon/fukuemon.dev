@@ -63,10 +63,11 @@ export const discardDialog = (page: Page): Locator => page.getByRole("dialog");
 export const mainIncludingHidden = (page: Page): Locator =>
   page.getByRole("main", { includeHidden: true });
 
-/** 確認の取り消しと、捨てて切り替える操作。 */
+/** 書き換えを捨てるかの確認の、「キャンセル」のボタン。 */
 export const discardCancel = (page: Page): Locator =>
   discardDialog(page).getByRole("button", { name: "キャンセル" });
 
+/** 書き換えを捨てるかの確認の、「捨てて切り替える」のボタン。 */
 export const discardConfirm = (page: Page): Locator =>
   discardDialog(page).getByRole("button", { name: "捨てて切り替える" });
 
@@ -86,9 +87,10 @@ export const paneBar = (page: Page): Locator => barPane(page, "article").locator
 /** 「保存」「実行」とペインのボタンを持つバー全体。ペインの帯の親で指す。 */
 export const dock = (page: Page): Locator => paneBar(page).locator("xpath=..");
 
-/** 「保存」と「実行」。 */
+/** バーの「保存」のボタン。 */
 export const barSave = (page: Page): Locator => page.getByTestId("article-detail-bar-save");
 
+/** バーの「実行」のボタン。 */
 export const barRun = (page: Page): Locator => page.getByTestId("article-detail-bar-run");
 
 /** 本文に出る、使えないペインの理由の吹き出し。 */
@@ -121,9 +123,10 @@ export const scriptNotice = (page: Page): Locator =>
 export const articlePlaygroundRoot = (page: Page): Locator =>
   page.locator("[data-article-playground]");
 
-/** 枠の代わりのページ（`stubPlaygroundForm`）の、次のページへのリンクと入力欄。 */
+/** 枠の代わりのページ（`stubPlaygroundForm`）の、次のページへのリンク。 */
 export const stubFrameLink = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("link", { name: "次のページ" });
 
+/** 枠の代わりのページ（`stubPlaygroundForm`）の、「メモ」の入力欄。 */
 export const stubFrameMemo = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "メモ" });
