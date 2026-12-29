@@ -70,8 +70,11 @@ test.describe("記事の一覧の行を押す", () => {
     const link = rows(page).first();
     await expect(link).toHaveAttribute("href", /^\/articles\//);
     const href = await link.evaluate((a: HTMLAnchorElement) => a.pathname);
-    const points = await link.evaluate((a) => {
-      const box = a.getBoundingClientRect();
+    // constraint: 余白は行の位置で決める。リンクの箱を基準にすると、リンクが行より小さくても通る
+    const row = () => page.getByTestId(/^article-list-row-/).first();
+    const points = await row().evaluate((li) => {
+      const a = li.firstElementChild ?? li;
+      const box = li.getBoundingClientRect();
       const [head, meta] = [...a.children];
       const [title, date] = [...(head?.children ?? [])];
       const center = (element: Element | undefined) => {
@@ -95,7 +98,7 @@ test.describe("記事の一覧の行を押す", () => {
 
     for (const position of points) {
       await page.goto("/articles");
-      await rows(page).first().click({ position });
+      await row().click({ position });
       await check(page, "ならば その記事のページが開く", async () => {
         await expect(page).toHaveURL(new RegExp(`${href}/?$`));
       });
