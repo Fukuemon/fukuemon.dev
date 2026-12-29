@@ -13,6 +13,7 @@ import { connectRealPlayground, firstEmbedAsSql } from "../../fixtures/real-play
 import {
   articlePane,
   barPane,
+  barRun,
   barSave,
   discardConfirm,
   discardDialog,
@@ -33,7 +34,6 @@ import {
   framePreview,
   frameRun,
   frameSave,
-  frameSaveStatus,
   frameSqlResult,
   frameSqlRun,
   frameSqlTopTab,
@@ -97,12 +97,11 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
       await tabTo(page, editorContent(frame));
       await page.keyboard.type(EDIT);
       await page.keyboard.press("Escape");
-      await page.keyboard.press("Tab");
-      await expect(barSave(page)).toBeFocused();
+      await frameSave(frame).focus();
       await page.keyboard.press("Enter");
     });
     await check(page, "ならば 保存される", async () => {
-      await expect(frameSaveStatus(frame)).toContainText("保存済み");
+      await expect(frameSave(frame)).toHaveAccessibleDescription("保存済み");
     });
     await step(page, "もし 「記事」を押す", async () => {
       await tabTo(page, barPane(page, "article"));
@@ -124,7 +123,7 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
     });
   });
 
-  test("下のバーでペインを選ぶと枠の中が替わり、枠のタブと「保存」「実行」は出ないこと", async ({
+  test("下のバーでペインを選ぶと枠の中が替わり、枠の帯に「実行」と、エディタでだけ「保存」が出ること", async ({
     page,
     baseURL,
   }) => {
@@ -134,9 +133,16 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
     await waitForEditor(page);
     await expect(barPane(page, "log")).toBeVisible();
 
+    await expect(frameRun(frame)).toBeVisible();
+    await expect(frameSave(frame)).toBeVisible();
+    await expect(barSave(page)).toBeHidden();
+    await expect(barRun(page)).toBeHidden();
+
     await pressBar(page, "log");
     await expect(frameLog(frame)).toBeVisible();
     await expect(editorContent(frame)).toBeHidden();
+    await expect(frameRun(frame)).toBeVisible();
+    await expect(frameSave(frame)).toBeHidden();
 
     await pressBar(page, "terminal");
     await expect(terminalTextarea(frame)).toBeFocused();
@@ -152,8 +158,6 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
 
     await expect(paneTabs(frame)).toBeHidden();
     await expect(framePanelTabs(frame)).toBeHidden();
-    await expect(frameSave(frame)).toBeHidden();
-    await expect(frameRun(frame)).toBeHidden();
   });
 });
 
@@ -260,13 +264,14 @@ async function visibleCodeLines(page: Page) {
   const frame = realFrame(page);
   const scroller = await boxOf(frameCodeScroller(frame));
   const line = await boxOf(frameCodeLines(frame).first());
-  const bottom = Math.min(scroller.y + scroller.height, (await boxOf(barSave(page))).y);
+  const bar = await boxOf(barPane(page, "article"));
+  const bottom = Math.min(scroller.y + scroller.height, bar.y);
   return (bottom - line.y) / line.height;
 }
 
 for (const [width, height, top, lines] of [
-  [390, 664, 232, 7],
-  [320, 568, 199, 4],
+  [390, 664, 232, 12],
+  [320, 568, 199, 9],
 ] as const) {
   test.describe(`実際の枠をつないだ記事の半分の面（${width}×${height}）`, () => {
     test.use({ viewport: { width, height } });
@@ -279,7 +284,8 @@ for (const [width, height, top, lines] of [
       const frame = realFrame(page);
       await press(page, SERVER);
       await waitForEditor(page);
-      await expect(barSave(page)).toBeVisible();
+      await expect(frameRun(frame)).toBeVisible();
+      await expect(barSave(page)).toBeHidden();
 
       // constraint: 面の高さが遷移する間は位置が定まらないので、上端が着くまで測り直す
       await expect(async () => {
@@ -287,6 +293,7 @@ for (const [width, height, top, lines] of [
         expect(await visibleCodeLines(page)).toBeGreaterThanOrEqual(lines);
 
         expect(overlaps(await boxOf(sheetGrab(page)), await boxOf(frameMenu(frame)))).toBe(false);
+        expect(overlaps(await boxOf(sheetGrab(page)), await boxOf(frameRun(frame)))).toBe(false);
         // constraint: 教材名は押せないので、取っ手の線と字が重ならないことを見る
         const line = await boxOf(sheetGrabLine(page));
         expect(line.y + line.height).toBeLessThanOrEqual((await boxOf(frameBandName(frame))).y);
@@ -409,7 +416,8 @@ test.describe("記事と接続した SQL の枠の全面（390×664）", () => {
     await openArticle(page, baseURL ?? "", firstEmbedAsSql);
     await press(page, SERVER);
     await expect(sqlContent(realFrame(page))).toBeVisible();
-    await expect(barSave(page)).toBeVisible();
+    await expect(frameSave(realFrame(page))).toBeVisible();
+    await expect(frameRun(realFrame(page))).toBeVisible();
 
     await press(page, "article-detail-sheet-height");
     await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
@@ -417,5 +425,24 @@ test.describe("記事と接続した SQL の枠の全面（390×664）", () => {
       expect((await boxOf(sheetPane(page))).y).toBeCloseTo(14, 0);
       expect((await boxOf(realFrameElement(page))).y).toBeCloseTo(14, 0);
     }).toPass();
+  });
+});
+
+test.describe("高さの低い、幅の狭い記事（667×375）", () => {
+  test.use({ viewport: { width: 667, height: 375 } });
+
+  test("「保存」と「実行」は下のバーの段に出て、枠の帯には出ないこと", async ({
+    page,
+    baseURL,
+  }) => {
+    await openArticle(page, baseURL ?? "");
+    const frame = realFrame(page);
+    await press(page, SERVER);
+    await waitForEditor(page);
+
+    await expect(barSave(page)).toBeVisible();
+    await expect(barRun(page)).toBeVisible();
+    await expect(frameSave(frame)).toBeHidden();
+    await expect(frameRun(frame)).toBeHidden();
   });
 });

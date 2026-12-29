@@ -555,3 +555,25 @@ test.describe("接続した記事の面（幅 1280）", () => {
     });
   });
 });
+
+test.describe("帯にボタンを出せる枠をつないだ記事（幅 390）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("枠が出したと知らせると、バーの上の「保存」「実行」の段を外し、低くすると戻すこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesActions: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(barPane(page, "terminal")).toBeVisible();
+    await expect(barSave(page)).toBeHidden();
+    await expect(barRun(page)).toBeHidden();
+
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(barSave(page)).toBeVisible();
+    await expect(barRun(page)).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(barSave(page)).toBeHidden();
+  });
+});

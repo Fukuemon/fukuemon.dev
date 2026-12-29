@@ -96,6 +96,11 @@ const openNode = async (width: number, height: number, session = noisyNodeSessio
 
 const countButton = () => byId("notice-count");
 
+/** 幅 48rem 未満は状態の行が無く、件数のボタンが浮かぶ。 */
+const isNarrow = (width: number) => width < 768;
+
+const statusBar = () => screen.queryByTestId("playground-code-status-bar");
+
 const panel = () => byId("notice-panel");
 
 const openPanel = () => {
@@ -133,10 +138,10 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
       await screen.findByTestId("playground-code-notice-count");
       const header = found(document.querySelector("main header"));
       expect(header.contains(countButton())).toBe(false);
-      expect(byId("status-bar").contains(countButton())).toBe(true);
+      expect(statusBar()?.contains(countButton()) ?? false).toBe(!isNarrow(w));
       expect(countButton().textContent).toBe("失敗 2 注意 2 お知らせ 1");
       expect(noHorizontalOverflow()).toBe(true);
-      expect(rect(byId("status-bar")).bottom).toBeLessThanOrEqual(window.innerHeight);
+      expect(rect(countButton()).bottom).toBeLessThanOrEqual(window.innerHeight);
       const text = openPanel().textContent ?? "";
       for (const title of [
         "npm install が失敗しました",
@@ -177,7 +182,7 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
     await screen.findAllByRole("tab");
     const positions = () => [
       rect(found(screen.getAllByRole("tabpanel")[0])).top,
-      rect(byId("status-bar")).top,
+      isNarrow(w) ? rect(tabBar()).top : rect(byId("status-bar")).top,
     ];
     const before = positions();
     act(() => versionChanged.set(true));
@@ -199,20 +204,25 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
 
 describe("状態の行の位置", () => {
   it.each([
-    [320, 700, false],
-    [390, 844, false],
-  ])("Node の %d×%d（埋め込み %s）で、下のタブの並びの直上に置く", async (w, h, embedded) => {
-    await page.viewport(w, h);
-    await renderNode({ session: nodeSession(), embedded });
-    await screen.findAllByRole("tab");
-    const bar = rect(byId("status-bar"));
-    const tabs = rect(tabBar());
-    expect(Math.round(tabs.top - bar.bottom)).toBeLessThanOrEqual(1);
-  });
+    [320, 700],
+    [390, 844],
+  ])(
+    "Node の %d×%d は状態の行を置かず、下のタブの並びの 12px 上の右端にボタンを浮かべる",
+    async (w, h) => {
+      await page.viewport(w, h);
+      await renderNode({ session: noisyNodeSession() });
+      await screen.findByTestId("playground-code-notice-count");
+      const button = rect(countButton());
+      expect({
+        row: statusBar() !== null,
+        above: Math.round(rect(tabBar()).top - button.bottom),
+        right: Math.round(window.innerWidth - button.right),
+      }).toStrictEqual({ row: false, above: 12, right: 12 });
+    },
+  );
 
   it.each([
     [1280, 800, false, 12],
-    [640, 560, true, 0],
     [844, 360, false, 0],
   ])("Node の %d×%d（埋め込み %s）で、画面の下端から %dpx に置く", async (w, h, embedded, gap) => {
     await page.viewport(w, h);
@@ -231,7 +241,8 @@ describe("状態の行の位置", () => {
     await page.viewport(w, h);
     await renderSql({ session: noisySqlSession(), embedded });
     await screen.findByTestId("playground-code-notice-count");
-    const bar = rect(byId("status-bar"));
+    expect(statusBar() !== null).toBe(!isNarrow(w));
+    const bar = rect(isNarrow(w) ? countButton() : byId("status-bar"));
     expect({
       top: bar.top >= 0,
       bottom: Math.round(bar.bottom) <= window.innerHeight,
@@ -269,8 +280,6 @@ describe("SQL の広い配置の状態の行", () => {
 describe("マウスの画面の状態の行", () => {
   it.each([
     [1280, 800, false],
-    [640, 560, true],
-    [390, 844, false],
     [844, 360, false],
   ])("Node の %d×%d（埋め込み %s）で、高さは 26px のまま", async (w, h, embedded) => {
     await page.viewport(w, h);

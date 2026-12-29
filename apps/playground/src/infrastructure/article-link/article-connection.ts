@@ -14,7 +14,12 @@ import { settlePendingReset } from "../../shared/store/settle-pending-reset";
 import { createStore } from "../../shared/store/store";
 
 /** 記事から受けた接続の要求。count は `connect` を受けた回数で、同じ値の要求でも増える。 */
-export type ArticleConnection = { controlsPanes: boolean; count: number };
+export type ArticleConnection = {
+  controlsPanes: boolean;
+  count: number;
+  /** 記事が「保存」と「実行」を枠の帯に出すよう求めたか。 */
+  actionsInFrame: boolean;
+};
 
 /** 記事が枠に頼む操作のメッセージ。 */
 export type ArticleCommand = Extract<ArticleMessage, { type: "save" | "run" | "prepare-switch" }>;
@@ -117,8 +122,14 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
           connection.set({
             controlsPanes: message.controlsPanes,
             count: (connection.getSnapshot()?.count ?? 0) + 1,
+            actionsInFrame: false,
           });
           return;
+        case "place-actions": {
+          const current = connection.getSnapshot();
+          if (current) connection.set({ ...current, actionsInFrame: message.inFrame });
+          return;
+        }
         case "show-pane":
           paneRequest.set({ pane: message.pane, focus: message.focus });
           return;
@@ -148,6 +159,7 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
     createReporter: () => {
       let reported = 0;
       let lastState: string | undefined;
+      let placed = false;
       return ({ project, panes, state }: ArticleReport) => {
         const current = connection.getSnapshot();
         if (!current) return;
@@ -157,6 +169,12 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
           readySent = true;
           send({ type: "ready", version: MESSAGE_VERSION, project, panes: [...panes] });
         }
+        const inFrame = current.controlsPanes && current.actionsInFrame;
+        // constraint: 描いた後の Effect から呼ばれるので、知らせる時点で枠の帯にボタンがある
+        if (inFrame && !placed) {
+          send({ type: "actions-placed", version: MESSAGE_VERSION, project });
+        }
+        placed = inFrame;
         const next = JSON.stringify(state);
         if (next === lastState) return;
         lastState = next;

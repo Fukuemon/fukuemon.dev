@@ -1,4 +1,5 @@
 import { Button } from "@fukuemon/ui";
+import { useId } from "react";
 
 import styles from "./SaveButton.module.css";
 
@@ -8,15 +9,20 @@ export function SaveButton({
   pending,
   failed,
   done,
+  status,
 }: {
   onSave: () => void;
   pending: boolean;
   failed: boolean;
   done: boolean;
+  /** 保存の状態の文。見せずに、ボタンの説明として読み上げる。 */
+  status?: string | undefined;
 }) {
+  const statusId = useId();
   return (
     <span className={styles["root"]} data-failed={failed || undefined}>
       <Button
+        aria-describedby={status === undefined ? undefined : statusId}
         data-element="「保存」ボタン"
         data-kind="操作"
         data-testid="playground-code-save"
@@ -29,6 +35,11 @@ export function SaveButton({
         </svg>
         <span className={styles["label"]}>保存</span>
       </Button>
+      {status !== undefined && (
+        <span className={styles["status"]} id={statusId}>
+          {status}
+        </span>
+      )}
       {pending || failed ? (
         <span aria-hidden="true" className={styles["dot"]} data-testid="playground-code-save-dot" />
       ) : (

@@ -59,6 +59,8 @@ const targetSize = () => {
 
 const FULL_TARGET = { visualHeight: 24, wide: true, tall: true };
 
+const statusBar = () => screen.queryByTestId("playground-code-status-bar");
+
 /** 件数のボタンが、縦も横も 44px 以上を押せるか。 */
 const expectTarget = () => {
   expect(targetSize()).toStrictEqual(FULL_TARGET);
@@ -92,7 +94,7 @@ describe("触る端末の件数のボタン", () => {
     [844, 360, true],
     [844, 360, false],
   ])(
-    "Node の %d×%d（埋め込み %s）は、行を 44px にして、縦も横も 44px 以上を押せる",
+    "Node の %d×%d（埋め込み %s）は、縦も横も 44px 以上を押せて、幅 48rem 以上は行を 44px にする",
     async (w, h, embedded) => {
       await page.viewport(w, h);
       await renderNode({
@@ -101,8 +103,13 @@ describe("触る端末の件数のボタン", () => {
       });
       await screen.findByTestId("playground-code-notice-count");
       expect(matchMedia("(pointer: coarse)").matches).toBe(true);
-      expect(statusBarHeight()).toBe(44);
       expectTarget();
+      // constraint: 幅 48rem 未満は状態の行が無く、件数のボタンが浮かぶ
+      if (w < 768) {
+        expect(statusBar()).toBeNull();
+        return;
+      }
+      expect(statusBarHeight()).toBe(44);
       expectAboveClear();
     },
   );
@@ -115,13 +122,18 @@ describe("触る端末の件数のボタン", () => {
     [844, 360, true],
     [844, 360, false],
   ])(
-    "SQL の %d×%d（埋め込み %s）は、行を 44px にして、縦も横も 44px 以上を押せる",
+    "SQL の %d×%d（埋め込み %s）は、縦も横も 44px 以上を押せて、幅 48rem 以上は行を 44px にする",
     async (w, h, embedded) => {
       await page.viewport(w, h);
       await renderSql({ session: noisySqlSession(), embedded });
       await screen.findByTestId("playground-code-notice-count");
-      expect(statusBarHeight()).toBe(44);
       expectTarget();
+      // constraint: 幅 48rem 未満は状態の行が無く、件数のボタンが浮かぶ
+      if (w < 768) {
+        expect(statusBar()).toBeNull();
+        return;
+      }
+      expect(statusBarHeight()).toBe(44);
       expectAboveClear();
     },
   );
@@ -129,25 +141,28 @@ describe("触る端末の件数のボタン", () => {
   it.each([
     [390, 844],
     [320, 700],
-  ])("下にタブがある単独のページの %d×%d は、行を 26px のままにする", async (w, h) => {
-    await page.viewport(w, h);
-    await renderNode({
-      session: noisyNodeSession({ reloadNotice: createStore(undefined) }),
-    });
-    await screen.findByTestId("playground-code-notice-count");
-    expect(statusBarHeight()).toBe(26);
-    expectTarget();
-    fireEvent.click(screen.getByRole("tab", { name: "ターミナル" }));
-    const keys = await screen.findByTestId("playground-code-terminal-keys");
-    await waitFor(() => {
-      const buttons = [...keys.querySelectorAll("button")].filter((button) => {
-        const { left, right, width } = button.getBoundingClientRect();
-        return width > 0 && left >= 0 && right <= w;
+  ])(
+    "下にタブがある単独のページの %d×%d は、状態の行を置かず、ボタンが端末の補助のキーを覆わない",
+    async (w, h) => {
+      await page.viewport(w, h);
+      await renderNode({
+        session: noisyNodeSession({ reloadNotice: createStore(undefined) }),
       });
-      expect(buttons.length).toBeGreaterThan(0);
-      expect(covered(buttons)).toStrictEqual([]);
-    });
-  });
+      await screen.findByTestId("playground-code-notice-count");
+      expect(statusBar()).toBeNull();
+      expectTarget();
+      fireEvent.click(screen.getByRole("tab", { name: "ターミナル" }));
+      const keys = await screen.findByTestId("playground-code-terminal-keys");
+      await waitFor(() => {
+        const buttons = [...keys.querySelectorAll("button")].filter((button) => {
+          const { left, right, width } = button.getBoundingClientRect();
+          return width > 0 && left >= 0 && right <= w;
+        });
+        expect(buttons.length).toBeGreaterThan(0);
+        expect(covered(buttons)).toStrictEqual([]);
+      });
+    },
+  );
 
   it.each([
     [390, 844],

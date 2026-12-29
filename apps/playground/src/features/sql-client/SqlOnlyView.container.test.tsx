@@ -115,18 +115,18 @@ const byTestId = (id: string) => container.querySelector<HTMLElement>(`[data-tes
 
 describe("SqlOnlyView の保存", () => {
   it.each([
-    ["単独の画面の狭い配置では、", true, false, true],
-    ["単独の画面の広い配置では、", false, false, true],
-    ["記事の枠の狭い配置では、", true, true, false],
-    ["記事の枠の広い配置では、", false, true, false],
-  ])("%s「保存」と状態の行の保存の状態の有無がそろう", async (_, narrow, embedded, shown) => {
+    ["単独の画面の狭い配置では、「保存」を出し、状態の行を出さない", true, false, true, false],
+    ["単独の画面の広い配置では、「保存」と保存の状態を出す", false, false, true, true],
+    ["記事の枠の狭い配置では、「保存」も保存の状態も出さない", true, true, false, false],
+    ["記事の枠の広い配置では、「保存」も保存の状態も出さない", false, true, false, false],
+  ])("%s", async (_, narrow, embedded, save, line) => {
     layout.narrow = narrow;
     await mount(createSession(), undefined, embedded);
     const status = byTestId("playground-code-save-status");
     expect({
       save: byTestId("playground-code-save") !== null,
       status: status !== null,
-    }).toStrictEqual({ save: shown, status: shown });
+    }).toStrictEqual({ save, status: line });
     if (status) expect(status.closest('[data-element="ステータスバー"]')).not.toBeNull();
   });
 });
@@ -688,6 +688,37 @@ describe("SqlOnlyView（記事との接続）", () => {
       }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
     },
   );
+
+  it("記事が枠の帯を求める間は「保存」と「実行」を出して知らせ、取り下げると両方を外す", async () => {
+    layout.narrow = true;
+    await mountArticle(createSession());
+    await connect(true);
+    const place = (inFrame: boolean) =>
+      act(async () => {
+        articleLink.receive({ type: "place-actions", version: 1, inFrame });
+      });
+    const parts = () => ({
+      save: byTestId("playground-code-save") !== null,
+      run: byTestId("playground-code-run") !== null,
+      row: byTestId("playground-code-status-bar") !== null,
+    });
+    await place(true);
+    const placed = parts();
+    const told = posted.mock.calls.some(
+      ([message]: unknown[]) =>
+        typeof message === "object" &&
+        message !== null &&
+        "type" in message &&
+        message.type === "actions-placed",
+    );
+    await place(false);
+
+    expect({ placed, told, removed: parts() }).toStrictEqual({
+      placed: { save: true, run: true, row: false },
+      told: true,
+      removed: { save: false, run: false, row: false },
+    });
+  });
 
   it("DB の読み込みの後の boot は idle で、1 回実行した後は ready である", async () => {
     await mountArticle(createSession());

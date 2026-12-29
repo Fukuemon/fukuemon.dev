@@ -26,6 +26,8 @@ export type StubFrame = {
   sql?: boolean;
   /** 本物の枠が保存の状態の変化を伝えるように、切り替えの確認の応答の前に `state` を送る */
   stateOnPrepare?: boolean;
+  /** 「保存」と「実行」を帯に出せる枠にする */
+  placesActions?: boolean;
 };
 
 /** 切り替えの確認の理由 */
@@ -38,6 +40,7 @@ const connectedBody = ({
   switchAnswer: answer = "ready",
   sql = false,
   stateOnPrepare = false,
+  placesActions = false,
 }: StubFrame) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
 <div><h1>スタブの枠</h1><textarea aria-label="コード"></textarea><ul></ul></div>
 <script>
@@ -64,6 +67,9 @@ addEventListener("message", (event) => {
       ...(${sql} ? [{ id: "sql", available: true }] : []),
     ] });
     state();
+  }
+  if (type === "place-actions" && ${placesActions} && event.data.inFrame) {
+    send({ type: "actions-placed", project });
   }
   if (type === "show-pane") { pane = event.data.pane; state(); }
   if (type === "run") { boot = "ready"; state(); }

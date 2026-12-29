@@ -41,6 +41,43 @@ describe("createArticleLink の知らせ", () => {
   });
 });
 
+describe("createArticleLink の枠の帯の知らせ", () => {
+  const value = {
+    project: "intro/hello",
+    panes: [{ id: "editor", available: true } as const],
+    state,
+  };
+  const place = { type: "place-actions", version: 1, inFrame: true } as const;
+  const placedCount = (sent: FrameMessage[]) =>
+    sent.filter((message) => message.type === "actions-placed").length;
+
+  it("place-actions を受けた後の描画で、actions-placed を 1 回だけ送る", () => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive(connect);
+    report(value);
+    const before = placedCount(sent);
+    link.receive(place);
+    report(value);
+    report(value);
+
+    expect([before, placedCount(sent)]).toStrictEqual([0, 1]);
+  });
+
+  it.each([
+    ["ペインを切り替えない記事", { ...connect, controlsPanes: false }, place],
+    ["帯に出さないよう求めた記事", connect, { ...place, inFrame: false }],
+  ])("%sには、actions-placed を送らない", (_, connection, request) => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive(connection);
+    link.receive(request);
+    report(value);
+
+    expect(placedCount(sent)).toBe(0);
+  });
+});
+
 describe("記事でない送り元のメッセージ", () => {
   it.each([connect, { type: "show-pane", version: 1, pane: "log", focus: true }])(
     "$type を受けても、何も変わらない",

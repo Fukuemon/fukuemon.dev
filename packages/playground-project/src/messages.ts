@@ -29,6 +29,12 @@ export const articleMessageSchema = z.discriminatedUnion("type", [
     pane: paneIdSchema,
     focus: z.boolean(),
   }),
+  z.strictObject({
+    type: z.literal("place-actions"),
+    version,
+    /** 「保存」と「実行」を枠の帯に出すか。false の枠は出さず、記事のバーが持つ */
+    inFrame: z.boolean(),
+  }),
   z.strictObject({ type: z.literal("save"), version }),
   z.strictObject({ type: z.literal("run"), version }),
   z.strictObject({
@@ -72,6 +78,8 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     canRun: z.boolean(),
     save: z.enum(["saved", "unsaved", "failed", "over-limit", "unavailable"]),
   }),
+  // constraint: 記事はこれを受けるまでバーの「保存」と「実行」を残すので、place-actions を知らない枠でも操作できる
+  z.strictObject({ type: z.literal("actions-placed"), version, project: embedIdSchema }),
   z.strictObject({ type: z.literal("expand"), version }),
   z.discriminatedUnion("result", [
     z.strictObject({ ...switchResult, result: z.literal("ready") }),

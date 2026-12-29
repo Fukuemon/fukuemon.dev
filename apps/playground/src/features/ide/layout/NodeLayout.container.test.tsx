@@ -236,32 +236,17 @@ const stubNarrowScreen = () => {
 };
 
 describe("NodeLayout の保存の状態", () => {
-  it("狭い配置のどのタブでも、状態の行に保存の状態を出す", async () => {
+  it("狭い配置は状態の行を出さず、保存の状態を「保存」の説明にする", async () => {
     stubNarrowScreen();
     await open();
 
-    const names = within(screen.getByTestId("playground-code-mobile-tabs"))
-      .getAllByRole("tab")
-      .map((tab) => tab.textContent);
-    expect(names).toStrictEqual(["エディタ", "プレビュー", "ログ", "ターミナル"]);
+    const save = screen.getByTestId("playground-code-save");
+    const description = document.getElementById(save.getAttribute("aria-describedby") ?? "");
 
-    const shown: Record<string, boolean> = {};
-    for (const name of names) {
-      await act(async () => {
-        fireEvent.click(screen.getByRole("tab", { name }));
-      });
-      const status = screen.getByTestId("playground-code-save-status");
-      shown[name] =
-        screen.getByTestId("playground-code-status-bar").contains(status) &&
-        status.closest("[hidden], [inert]") === null;
-    }
-
-    expect(shown).toStrictEqual({
-      エディタ: true,
-      プレビュー: true,
-      ログ: true,
-      ターミナル: true,
-    });
+    expect({
+      row: screen.queryByTestId("playground-code-status-bar") !== null,
+      description: description?.textContent,
+    }).toStrictEqual({ row: false, description: "保存済み" });
   });
 
   it("配置を替えても、手動の保存の完了の印を保つ", async () => {
@@ -365,6 +350,25 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
       }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
     },
   );
+
+  it("記事が枠の帯を求めると、ペインを切り替える間も「保存」と「実行」を出し、取り下げると外す", async () => {
+    await mount();
+    await connect(true);
+    const parts = () => ({
+      save: screen.queryByTestId("playground-code-save") !== null,
+      run: screen.queryByTestId("playground-code-run") !== null,
+    });
+    await receive({ type: "place-actions", version: 1, inFrame: true });
+    const placed = parts();
+    await receive({ type: "place-actions", version: 1, inFrame: false });
+    const removed = parts();
+    await connect(false);
+
+    expect({ placed, removed }).toStrictEqual({
+      placed: { save: true, run: true },
+      removed: { save: false, run: false },
+    });
+  });
 
   it("初めは runtimes の先頭が sql でも「プレビュー」を選び、下のタブを順に並べる", async () => {
     await mount();

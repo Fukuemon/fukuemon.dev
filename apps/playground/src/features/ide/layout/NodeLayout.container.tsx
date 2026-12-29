@@ -10,6 +10,7 @@ import {
 
 import type { Panes, RuntimeSelection } from "../../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
+import { FloatingNoticeButton } from "../../../shared/notices/FloatingNoticeButton";
 import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { useLayoutMode, useNarrowWidth } from "../../../shared/layout/useLayoutMode";
@@ -90,6 +91,7 @@ export function NodeLayout({
   const connection = useStore(articleLink.connection);
   const connected = projectId !== undefined && connection !== undefined;
   const controlled = connected && connection.controlsPanes;
+  const actionsInFrame = controlled && connection.actionsInFrame;
   const stacked = connected && !controlled && mode !== "short";
   const wide = mode === "wide" && !connected;
   const narrowWidth = useNarrowWidth();
@@ -193,6 +195,7 @@ export function NodeLayout({
           embedded={embedded}
           narrow={!wide && !stacked}
           controlled={controlled}
+          actionsInFrame={actionsInFrame}
           article={
             projectId === undefined
               ? undefined
@@ -222,11 +225,18 @@ export function NodeLayout({
                 ) : (
                   <NarrowPanes
                     controlled={controlled}
+                    actionsInFrame={actionsInFrame}
                     rootRef={rootRef}
                     focusEditor={focusEditor}
                     database={panes.sql}
                     embedded={embedded}
-                    footer={<StatusBar details={false} embedded={embedded} />}
+                    footer={
+                      narrowWidth ? (
+                        <FloatingNoticeButton />
+                      ) : (
+                        <StatusBar details={false} embedded={embedded} />
+                      )
+                    }
                     mode={mode === "wide" ? "narrow" : mode}
                     onSelectPane={choosePane}
                     pane={narrowPane}
