@@ -59,7 +59,7 @@ JSON は、次の値を持つ。
 - `playground.json` は、JSON から `version` と `files` を除いた形である。`initialSql` には SQL のファイルのパスを書き、ビルドが中身に置き換える。
 - 記事のバーと埋め込み枠の `postMessage` メッセージの型、バージョン（`MESSAGE_VERSION = 1`）、検証の schema を `src/messages.ts` に置く。両アプリが送信元の origin と window を確認した後に、`parseArticleMessage` と `parseFrameMessage` で検証する。
   - ペインの ID（`paneIdSchema`）は `editor`、`preview`、`log`、`terminal`、`sql` である。
-  - 記事から枠（`articleMessageSchema`）は `connect`、`show-pane`、`place-actions`、`save`、`run`、`set-theme`、`prepare-switch` を持つ。`connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
+  - 記事から枠（`articleMessageSchema`）は `connect`、`show-pane`、`place-actions`、`set-typing`、`save`、`run`、`set-theme`、`prepare-switch` を持つ。`connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。`set-typing` は `typing` と `hideFileTabs`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
   - 枠から記事（`frameMessageSchema`）は `ready`（`project`、`panes`）、`state`、`actions-placed`、`expand`、`switch-result` を持つ。`state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。`actions-placed` は `project` と `request` を持つ。`switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
 
 ## Constraints

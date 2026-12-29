@@ -61,10 +61,11 @@ status: draft
 
 ### 記事のバーとペイン
 
-記事では、バーから枠に `connect`（`controlsPanes`）、`show-pane`、`save`、`run`、`set-theme`、`prepare-switch` を送る。  
+記事では、バーから枠に `connect`（`controlsPanes`）、`show-pane`、`set-typing`、`save`、`run`、`set-theme`、`prepare-switch` を送る。  
 枠は使えるペインと使えない理由（`ready`）、選択中のペインと保存・実行・起動の状態（`state`）、面を広げる要求（`expand`）、教材切り替えの判定結果（`switch-result`）を返す。  
 `controlsPanes: true`（幅 48rem 未満）の接続中は幅と高さにかかわらずタブの帯を出さず、選んだペインと枠の「…」メニューを表示する。Node の「…」には「実行環境を起動し直す」「キーの一覧」「保存の状態について」「ライセンス」と、保存があるときの末尾の「初期の状態に戻す」を置く。SQL だけの「…」には「キーの一覧」「保存の状態について」と、保存や変更があるときの末尾の「初期の状態に戻す」を置く。  
 `controlsPanes: false`（幅 48rem 以上）の接続中は、高さ 500px 以上なら幅にかかわらず上下の配置にし、高さ 500px 未満なら左の縦のタブの狭い配置にする。  
+画面のキーボードで入力している間（幅 48rem 未満または高さ 500px 未満）は、記事が `set-typing` で知らせ、枠は教材名の帯、ペインのタブの帯、状態の行、浮かぶ件数のボタンを隠す。  
 枠から `ready` が届かないときやバージョンが合わないときは、記事のバーに「記事」と「コード」の 2 つを残し、枠のタブで操作させる。  
 メッセージの型とデータの検証は `@fukuemon/playground-project` に置き、[記事](../../../../apps/web/DesignDoc.md#記事と埋め込み枠)と[枠](../../../../apps/playground/DesignDoc.md#記事との通信)がそれぞれ送信元を確認する。
 
