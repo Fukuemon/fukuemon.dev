@@ -39,7 +39,7 @@ type Ready = Extract<FrameMessage, { type: "ready" }>;
 type FrameReport = Extract<FrameMessage, { type: "state" }>;
 
 /** 枠に知らせる、入力中かどうかと、ファイルのタブを隠すかどうか */
-export type Typing = { typing: boolean; hideFileTabs: boolean };
+type Typing = { typing: boolean; hideFileTabs: boolean };
 
 /** 面の側が受け持つ操作 */
 export type PaneHost = {

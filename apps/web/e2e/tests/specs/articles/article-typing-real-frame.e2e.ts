@@ -24,9 +24,7 @@ const SERVER = "article-detail-playground-open-node-server";
 /** 足す行の数。低くした枠に収まらない長さにする */
 const ADDED_LINES = 30;
 
-type Box = { x: number; y: number; width: number; height: number };
-
-const boxOf = async (target: Locator): Promise<Box> => {
+const boxOf = async (target: Locator) => {
   const box = await target.boundingBox();
   if (!box) throw new Error("要素が出ていない");
   return box;
