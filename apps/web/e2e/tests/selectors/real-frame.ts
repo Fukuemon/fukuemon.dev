@@ -47,3 +47,6 @@ export const frameMenuItem = (frame: FrameLocator, id: string) =>
 /** 枠の中のエディタの行 */
 export const frameCodeLines = (frame: FrameLocator) =>
   frame.getByTestId("playground-code-editor").locator(".cm-line");
+
+export const frameCodeScroller = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-editor").locator(".cm-scroller");

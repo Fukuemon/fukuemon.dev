@@ -185,7 +185,7 @@ test.describe("記事の面（幅 390）", () => {
 /** 面の上端の位置。面が下に隠れた分は含めない */
 const paneTop = async (page: Page) => (await sheetPane(page).boundingBox())?.y ?? Number.NaN;
 
-/** 取っ手を押して上下に引く。指を止めてから離し、速さでは段を送らない */
+/** 取っ手を押して上下に引いて離す */
 async function dragGrab(page: Page, dy: number) {
   const box = await sheetGrab(page).boundingBox();
   if (!box) throw new Error("取っ手が出ていない");
@@ -194,8 +194,6 @@ async function dragGrab(page: Page, dy: number) {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + dy, { steps: 5 });
-  // constraint: 離す直前の速さが段を決めるので、速さを数える時間より長く止める
-  await page.waitForTimeout(150);
   await page.mouse.up();
 }
 

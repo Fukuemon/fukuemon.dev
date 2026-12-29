@@ -22,6 +22,7 @@ import {
 import {
   frameBandName,
   frameCodeLines,
+  frameCodeScroller,
   frameLog,
   frameMenu,
   frameMenuItem,
@@ -253,12 +254,13 @@ const boxOf = async (target: Locator): Promise<Box> => {
 const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** 下のバーより上に、全体が見えているコードの行の数 */
+/** 下のバーより上で、エディタのスクロールの領域に収まって見えるコードの行数。端の行は見える割合で数える */
 async function visibleCodeLines(page: Page) {
-  const dockTop = (await boxOf(barSave(page))).y;
-  const lines = await frameCodeLines(realFrame(page)).all();
-  const boxes = await Promise.all(lines.map(boxOf));
-  return boxes.filter((box) => box.y + box.height <= dockTop).length;
+  const frame = realFrame(page);
+  const scroller = await boxOf(frameCodeScroller(frame));
+  const line = await boxOf(frameCodeLines(frame).first());
+  const bottom = Math.min(scroller.y + scroller.height, (await boxOf(barSave(page))).y);
+  return (bottom - line.y) / line.height;
 }
 
 for (const [width, height, lines] of [
