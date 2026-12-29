@@ -168,7 +168,7 @@ export function SqlConsole({
   const editor = (
     <SqlInput
       fileName={fileName}
-      dense={dense || mode === "wide"}
+      dense={dense || controlled || mode === "wide"}
       describedBy={hintId}
       value={value}
       onChange={onChange}

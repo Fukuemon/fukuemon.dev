@@ -2,3 +2,8 @@
   min-block-size: 0;
   flex: 1;
 }
+
+/* constraint: 記事の低い枠では 12rem の下限がペインの高さを超え、補助のキーが下で切れる */
+.controlled {
+  --terminal-frame-min-block-size: 3rem;
+}

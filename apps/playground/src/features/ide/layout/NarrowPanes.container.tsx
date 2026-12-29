@@ -66,7 +66,10 @@ export function NarrowPanes({
     }
   };
   return (
-    <div className={styles["root"]} ref={rootRef}>
+    <div
+      className={controlled ? `${styles["root"]} ${styles["controlled"]}` : styles["root"]}
+      ref={rootRef}
+    >
       <PaneTabs
         footer={footer}
         items={
@@ -79,6 +82,7 @@ export function NarrowPanes({
                 <Pane editorFocusRing fallback={editorFallback}>
                   <EditorPane
                     saveButton={!controlled}
+                    minBodyHeight={controlled ? "none" : "default"}
                     filesButton={
                       <IconButton
                         data-element="ファイルを選ぶボタン"

@@ -180,9 +180,12 @@ export const noisySqlSession = (overrides: Partial<SqlSession> = {}) =>
 export const renderSql = async ({
   session,
   embedded,
+  projectId,
 }: {
   session: SqlSession;
   embedded: boolean;
+  /** 記事の枠の教材の ID。あるときだけ記事と接続する。 */
+  projectId?: string;
 }) =>
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   act(async () =>
@@ -193,6 +196,7 @@ export const renderSql = async ({
             embedded={embedded}
             nodeDatabase
             projectName="postgresql"
+            projectId={projectId}
             session={session}
           />
         </CodeMain>
