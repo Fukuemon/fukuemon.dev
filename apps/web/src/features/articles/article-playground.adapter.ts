@@ -1,10 +1,9 @@
 /**
  * 記事の面（スマホは下から引き上がる面、PC は右の列）と下のバーの操作。
- * 枠とは接続しないので、面の開閉、教材の読み込み、読み進めに合わせた教材の ID の切り替えだけを持つ。
+ * 面の開閉と大きさ、読んでいる節の判定を持つ。枠の読み込みと接続は article-connection.adapter.ts が持つ。
  */
-import type { ArticleMessage } from "@fukuemon/playground-project/messages";
-import { readThemeChoice, THEME_CHANGE, withThemeParam } from "@fukuemon/ui/color-theme";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
+import { createConnection, type Code, type Connection } from "./article-connection.adapter";
 import {
   clampPaneWidth,
   keyboardHeight,
@@ -13,12 +12,7 @@ import {
   sheetStops,
   type SheetStop,
 } from "./pane-size.logic";
-import {
-  followSection,
-  readingSection,
-  requestSwitch,
-  type FrameState,
-} from "./section-switch.logic";
+import { readingSection } from "./section-switch.logic";
 
 /** この位置より上では、バーを縮めない */
 const SHRINK_AFTER = 40;
@@ -30,33 +24,33 @@ const SPLIT_STEP = 40;
 const MS_PER_SECOND = 1000; /** 離した速さを測る時間の幅 */
 const VELOCITY_WINDOW_MS = 90;
 
-type Code = { id: string; name: string; src: string; title: string; element: HTMLElement };
-
 type Parts = {
   root: HTMLElement;
   pane: HTMLElement;
   split: HTMLElement;
   grab: HTMLButtonElement;
-  slot: HTMLElement;
   dock: HTMLElement;
   articleButton: HTMLButtonElement;
   codeButton: HTMLButtonElement;
-  codeName: HTMLElement;
+  dismiss: HTMLButtonElement;
   dialog: HTMLDialogElement;
 };
 
 type State = {
   codes: Code[];
-  shown: Code;
-  reading: Code;
-  frame: HTMLIFrameElement | undefined;
   stop: SheetStop;
   opener: HTMLElement | undefined;
   paneWidth: number | undefined;
   keyboard: number;
 };
 
-type Context = { parts: Parts; state: State; wide: MediaQueryList; history: BackStop };
+type Context = {
+  parts: Parts;
+  state: State;
+  wide: MediaQueryList;
+  history: BackStop;
+  connection: Connection;
+};
 
 function find<T extends Element>(root: ParentNode, selector: string): T {
   const element = root.querySelector<T>(selector);
@@ -70,11 +64,10 @@ function readParts(root: HTMLElement): Parts {
     pane: find(root, "[data-pane]"),
     split: find(root, "[data-split]"),
     grab: find(root, "[data-grab]"),
-    slot: find(root, "[data-frame-slot]"),
     dock: find(root, "[data-dock]"),
     articleButton: find(root, '[data-bar="article"]'),
     codeButton: find(root, '[data-bar="editor"]'),
-    codeName: find(root, "[data-code-name]"),
+    dismiss: find(root, "[data-dismiss]"),
     dialog: find(root, "[data-discard]"),
   };
 }
@@ -87,46 +80,6 @@ function readCode(element: HTMLElement): Code | undefined {
   if (url.origin !== PLAYGROUND_ORIGIN) return undefined;
   const id = url.searchParams.get("project") ?? src;
   return { id, name: id.split("/").at(-1) ?? id, src, title: title ?? "実行環境", element };
-}
-
-const frameState = (state: State): FrameState =>
-  state.frame ? { kind: "unconnected" } : { kind: "uncreated" };
-
-const themedSrc = (code: Code) =>
-  withThemeParam(code.src, readThemeChoice(document.documentElement));
-
-// constraint: 枠は別の origin で保存した値を読めないので、開いた後に選び直した値はメッセージで渡す
-function sendTheme(frame: HTMLIFrameElement): void {
-  const theme = readThemeChoice(document.documentElement);
-  if (theme === undefined) return;
-  const message: ArticleMessage = { type: "set-theme", version: 1, theme };
-  frame.contentWindow?.postMessage(message, PLAYGROUND_ORIGIN);
-}
-
-function createFrame(parts: Parts, code: Code): HTMLIFrameElement {
-  const frame = document.createElement("iframe");
-  frame.src = themedSrc(code);
-  // constraint: 枠を作ってから受け口が登録されるまでに選び直した値は届かないので、load でも送る
-  frame.addEventListener("load", () => sendTheme(frame));
-  frame.title = code.title;
-  frame.className = "playground-embed-frame";
-  // constraint: コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ Node の実行環境を起動する
-  frame.allow = "cross-origin-isolated";
-  parts.slot.append(frame);
-  return frame;
-}
-
-/** iframe の src を書き換えると履歴が増え、「戻る」が記事でなく iframe を戻すので、replace で読み替える */
-function loadInFrame(context: Context, code: Code): void {
-  const { state, parts } = context;
-  if (!state.frame) {
-    state.frame = createFrame(parts, code);
-    state.frame.addEventListener("blur", () => refitKeyboard(context));
-  } else {
-    state.frame.title = code.title;
-    state.frame.contentWindow?.location.replace(themedSrc(code));
-  }
-  state.shown = code;
 }
 
 /** 端末の「戻る」で面を閉じるために、面を開くときは履歴を 1 つ足す */
@@ -210,13 +163,16 @@ function render(context: Context): void {
   parts.pane.inert = !open;
   parts.grab.setAttribute("aria-expanded", String(full));
   parts.articleButton.setAttribute("aria-pressed", String(!open));
-  parts.codeButton.setAttribute("aria-pressed", String(open));
-  parts.codeName.textContent = state.frame ? state.shown.name : state.reading.name;
   document.documentElement.toggleAttribute("data-article-pane", open);
   setBackgroundInert(parts.root, full);
+  // constraint: 全面の面は背後を inert にするので、支援技術にもモーダルのダイアログとして伝える
+  parts.pane.setAttribute("role", full ? "dialog" : "complementary");
+  if (full) parts.pane.setAttribute("aria-modal", "true");
+  else parts.pane.removeAttribute("aria-modal");
   back.sync(open && !wide.matches);
   renderSheet(context);
   renderSplit(context);
+  context.connection.render();
 }
 
 function close(context: Context): void {
@@ -250,33 +206,10 @@ function show(context: Context, opener: HTMLElement): void {
   }
   delete parts.dock.dataset["small"];
   render(context);
-  state.frame?.focus({ preventScroll: true });
+  context.connection.frame()?.focus({ preventScroll: true });
 }
 
-/** 書き換えを捨てて切り替えるかを確認する。保存できたかは、枠と接続するまで確かめられない */
-function confirmDiscard(dialog: HTMLDialogElement): Promise<boolean> {
-  dialog.returnValue = "";
-  dialog.showModal();
-  return new Promise((resolve) => {
-    dialog.addEventListener("close", () => resolve(dialog.returnValue === "discard"), {
-      once: true,
-    });
-  });
-}
-
-async function openCode(context: Context, code: Code, opener: HTMLElement): Promise<void> {
-  const { parts, state } = context;
-  const action = requestSwitch({
-    frame: frameState(state),
-    shownId: state.shown.id,
-    targetId: code.id,
-  });
-  if (action === "confirm" && !(await confirmDiscard(parts.dialog))) return;
-  if (action !== "open") loadInFrame(context, code);
-  show(context, opener);
-}
-
-/** 読み進めに合わせて、iframe を作る前だけ開く教材の ID を替える */
+/** 読んでいる節を判定して、接続の側に渡す */
 function follow(context: Context): void {
   const { state, wide } = context;
   const visible =
@@ -286,15 +219,7 @@ function follow(context: Context): void {
       (code.element.closest(".playground-code") ?? code.element).getBoundingClientRect().top,
   );
   const reading = state.codes[readingSection(tops, visible)];
-  if (!reading) return;
-  state.reading = reading;
-  const action = followSection({
-    frame: frameState(state),
-    shownId: state.shown.id,
-    readingId: reading.id,
-  });
-  if (action === "select") state.shown = reading;
-  if (!state.frame) context.parts.codeName.textContent = reading.name;
+  if (reading) context.connection.follow(reading);
 }
 
 /** 本文を読み進めるとバーを縮め、戻ると広げる。面を開いている間と、動きを減らす設定では縮めない */
@@ -407,7 +332,7 @@ function watchSplit(context: Context): void {
 /** 画面のキーボードが出たら、面をキーボードの上に寄せ、バーを隠す */
 function fitKeyboard(context: Context, viewport: VisualViewport): void {
   const { state, parts } = context;
-  const typing = state.stop !== "closed" && document.activeElement === state.frame;
+  const typing = state.stop !== "closed" && document.activeElement === context.connection.frame();
   state.keyboard = typing
     ? keyboardHeight(innerHeight, viewport.height, viewport.offsetTop, viewport.scale)
     : 0;
@@ -429,17 +354,29 @@ function watchButtons(context: Context): void {
       target instanceof Element ? target.closest<HTMLElement>(".playground-embed-open") : null;
     const embed = button?.closest<HTMLElement>("[data-playground-embed]");
     const code = state.codes.find((candidate) => candidate.element === embed);
-    if (button && code) void openCode(context, code, button);
+    if (button && code) context.connection.open(code, button);
   });
   parts.articleButton.addEventListener("click", () => close(context));
-  parts.codeButton.addEventListener("click", () => {
-    if (state.stop !== "closed") return;
-    void openCode(context, state.frame ? state.shown : state.reading, parts.codeButton);
-  });
+  parts.dismiss.addEventListener("click", () => close(context));
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || parts.dialog.open || state.stop === "closed") return;
     setStop(context, state.stop === "full" && !context.wide.matches ? "half" : "closed");
   });
+}
+
+/** 横に収まらないコードの枠は Expressive Code が名前の無い region にするので、埋め込みごとの名前を付ける */
+function nameCodeRegions(codes: Code[]): void {
+  for (const code of codes) {
+    const pre = code.element.closest(".playground-code")?.querySelector("pre");
+    if (!pre) continue;
+    const name = () => {
+      if (pre.getAttribute("role") === "region")
+        pre.setAttribute("aria-label", `${code.name} のコード`);
+      else pre.removeAttribute("aria-label");
+    };
+    new MutationObserver(name).observe(pre, { attributeFilter: ["role"] });
+    name();
+  }
 }
 
 /**
@@ -464,11 +401,18 @@ export function mountArticlePlayground(): void {
       () => close(context),
       () => !wide.matches && context.state.stop !== "closed",
     ),
+    connection: createConnection(root, [first, ...codes.slice(1)], {
+      isOpen: () => context.state.stop !== "closed",
+      isWide: () => wide.matches,
+      show: (opener) => show(context, opener),
+      expand: () => {
+        if (!wide.matches && context.state.stop !== "closed") setStop(context, "full");
+      },
+      rerender: () => render(context),
+      refitKeyboard: () => refitKeyboard(context),
+    }),
     state: {
       codes,
-      shown: first,
-      reading: first,
-      frame: undefined,
       stop: "closed",
       opener: undefined,
       paneWidth: undefined,
@@ -476,9 +420,7 @@ export function mountArticlePlayground(): void {
     },
   };
   root.hidden = false;
-  document.documentElement.addEventListener(THEME_CHANGE, () => {
-    if (context.state.frame) sendTheme(context.state.frame);
-  });
+  nameCodeRegions(codes);
   watchButtons(context);
   watchScroll(context);
   watchGrab(context);
@@ -487,7 +429,10 @@ export function mountArticlePlayground(): void {
   viewport?.addEventListener("resize", () => fitKeyboard(context, viewport));
   viewport?.addEventListener("scroll", () => fitKeyboard(context, viewport));
   document.addEventListener("focusin", () => refitKeyboard(context));
-  wide.addEventListener("change", () => render(context));
+  wide.addEventListener("change", () => {
+    render(context);
+    context.connection.reconnect();
+  });
   addEventListener("resize", () => {
     renderSheet(context);
     renderSplit(context);

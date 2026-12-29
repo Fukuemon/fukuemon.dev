@@ -86,11 +86,12 @@ viewports: [desktop, mobile]
 | 4-1 | シリーズの位置表示 | 表示 | `article-detail-series-progress` |
 | 4-2 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
 | 4-3 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
-| 5 | 面の高さを変えるボタン | 操作 | `article-detail-sheet-height` |
-| 6 | 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch` |
-| 7 | バーのペインボタン | 操作 | `article-detail-bar-pane-{pane}` |
+| 5 | コードの面を閉じるボタン | 操作 | `article-detail-pane-close` |
+| 6 | 面の高さを変えるボタン | 操作 | `article-detail-sheet-height` |
+| 7 | 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch` |
 | 8 | バーの「保存」ボタン | 操作 | `article-detail-bar-save` |
 | 9 | バーの「実行」ボタン | 操作 | `article-detail-bar-run` |
+| 10 | バーのペインボタン | 操作 | `article-detail-bar-pane-{pane}` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
