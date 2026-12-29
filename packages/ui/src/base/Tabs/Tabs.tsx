@@ -39,6 +39,8 @@ export type TabsProps = {
   start?: ReactNode | undefined;
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
   end?: ReactNode | undefined;
+  /** true のときは、タブの並びと左右の操作を隠し、パネルだけを出す。パネルは作り直さない。 */
+  hideBar?: boolean | undefined;
   /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
   band?: "plain" | "subtle" | undefined;
   /** タブの並び（`tablist`）に付ける `data-testid`。 */
@@ -74,6 +76,7 @@ export function Tabs({
   start,
   end,
   band = "plain",
+  hideBar = false,
   testId,
   mark,
 }: TabsProps) {
@@ -117,6 +120,7 @@ export function Tabs({
       className={clsx(styles["list"], hasBar ? styles["listWithEnd"] : [bordered, bandColor])}
       data-testid={testId}
       {...mark}
+      hidden={hideBar}
       role="tablist"
     >
       {items.map((item, index) => {
@@ -200,7 +204,7 @@ export function Tabs({
         tabList
       ) : (
         // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
-        <div className={clsx(styles["bar"], bordered, bandColor)}>
+        <div className={clsx(styles["bar"], bordered, bandColor)} hidden={hideBar}>
           {hasStart && <div className={styles["start"]}>{start}</div>}
           {tabList}
           {hasEnd && <div className={styles["end"]}>{end}</div>}

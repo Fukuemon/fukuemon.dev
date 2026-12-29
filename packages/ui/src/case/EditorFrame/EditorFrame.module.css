@@ -46,3 +46,7 @@
   font-size: var(--app-text-body-compact-size);
   line-height: var(--app-text-body-compact-line-height);
 }
+
+.emptyBar[hidden] {
+  display: none;
+}

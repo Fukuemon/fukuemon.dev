@@ -26,6 +26,8 @@ export type EditorFrameProps = {
   keepActions?: boolean | undefined;
   /** ファイルのタブの並びの左に置く操作。ファイルが無いときも、帯を残して出す。state を渡している間は出さない。 */
   start?: ReactNode | undefined;
+  /** true のときは、ファイルのタブの帯を隠す。エンジンは作り直さない。低い画面で入力している間に使う。 */
+  hideTabs?: boolean | undefined;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName | undefined;
   /** 渡すと、エンジンの代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
@@ -72,6 +74,7 @@ export function EditorFrame({
   actions,
   keepActions = false,
   start,
+  hideTabs = false,
   themeName = "light",
   state,
   minBodyHeight = "default",
@@ -96,7 +99,7 @@ export function EditorFrame({
     <ToolPane footer={status} state={paneState} title={title}>
       {bare && (
         <>
-          <div className={styles["emptyBar"]}>
+          <div className={styles["emptyBar"]} hidden={hideTabs}>
             {start}
             {keepActions && <div className={styles["emptyActions"]}>{actions}</div>}
           </div>
@@ -123,6 +126,7 @@ export function EditorFrame({
           band="subtle"
           density="compact"
           end={actions}
+          hideBar={hideTabs}
           start={start}
           label="開いたファイル"
           labelFont="code"
