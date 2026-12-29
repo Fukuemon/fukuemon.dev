@@ -68,12 +68,21 @@ export function ActionMenu({
   const rootRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<HTMLButtonElement[]>([]);
+  const focusedIdRef = useRef<string>(undefined);
   const [isOpen, setOpen] = useState(false);
   const ordered = [...items.filter((i) => !i.isDanger), ...items.filter((i) => i.isDanger)];
 
   useEffect(() => {
     if (isOpen) itemRefs.current[0]?.focus();
   }, [isOpen]);
+
+  // constraint: フォーカスのある項目が消えると body へ移り、Escape キーが届かない。要素が消えるときの focusout はブラウザで揃わないので、id で調べる
+  useEffect(() => {
+    const id = focusedIdRef.current;
+    if (!isOpen || id === undefined || items.some((item) => item.id === id)) return;
+    setOpen(false);
+    buttonRef.current?.focus();
+  }, [isOpen, items]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -190,6 +199,9 @@ export function ActionMenu({
                 if (item.isDisabled) return;
                 item.onSelect();
                 closeAndFocusButton();
+              }}
+              onFocus={() => {
+                focusedIdRef.current = item.id;
               }}
               ref={(node) => {
                 if (node) itemRefs.current[index] = node;

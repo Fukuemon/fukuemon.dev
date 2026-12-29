@@ -147,7 +147,15 @@ export function NarrowPanes({
         description="ファイルを選ぶと、エディタで開きます"
         initialFocus='[role="treeitem"][tabindex="0"]'
         isOpen={isDrawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => {
+          setDrawerOpen(false);
+          // constraint: 開いた時のボタンは、最後のタブが消えると作り直されるので、閉じた後にある方へ移す
+          requestAnimationFrame(() => {
+            rootRef.current
+              ?.querySelector<HTMLElement>('[data-testid="playground-code-file-picker"]')
+              ?.focus();
+          });
+        }}
         marks={{
           drawer: { "data-element": "ファイルの一覧のドロワー" },
           close: { "data-element": "ドロワーを閉じるボタン", "data-kind": "操作" },
