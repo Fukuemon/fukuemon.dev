@@ -47,7 +47,8 @@ E2E は Playwright（`@playwright/test`）で書く。
   - 付与先は `apps/web/src/shared/site-header/SiteHeader.astro` である。
   - ヘッダーの「記事」と「プレイグラウンド」は、リンクの役割と表示名も確認するため `selectors/site-header.ts` の関数で指す。
 - 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。
-  - 行は `<画面 ID>-row-<contentId>`、題のリンクは `<画面 ID>-open-<contentId>`、シリーズは `<画面 ID>-series-<contentId>` である。
+  - 行には `<画面 ID>-row-<contentId>`、リンクには `<画面 ID>-open-<contentId>` を付ける。記事一覧では行の全体のリンクに、シリーズの詳細では題のリンクに付ける。
+  - 記事の詳細の終わりにあるシリーズのページへのリンクには `article-detail-series-link` を付ける。
   - `@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
 - 記事本文の実行環境の埋め込みは、`rehype-playground.adapter.ts`（`apps/web/src/features/playground-catalog/`）が付ける。
   - 枠は `article-detail-embed-<name>`、起動のボタンは `article-detail-playground-open-<name>` である。
