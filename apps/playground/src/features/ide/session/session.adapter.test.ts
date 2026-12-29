@@ -37,6 +37,7 @@ import { createStore } from "../../../shared/store/store";
 import { type InstallWarning, createInstallWarning } from "./launch/install-warning.adapter";
 import type { EditorDocument } from "../editor/CodeEditor.container";
 import { syncFile } from "../editor/file-sync.adapter";
+import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import type { NodeRecord } from "../../../infrastructure/persistence/node-record.logic";
 import {
   PREVIOUS_EDIT_PENDING_MESSAGE,
@@ -6277,6 +6278,13 @@ describe("手動の保存", () => {
   });
 });
 
+/** `oauth/demo` の保存する DB に、書き換えていない印を置く。 */
+const stubCleanMark = () => {
+  const storage = fakeStorage();
+  storage.setItem("fukuemon-playground:database-clean:node/oauth/demo", "clean");
+  vi.stubGlobal("localStorage", storage);
+};
+
 describe("確認を出さない初期の状態に戻す", () => {
   const saved: WorkspaceLoad<unknown> = { kind: "saved", record: savedRecord };
 
@@ -6328,12 +6336,199 @@ describe("確認を出さない初期の状態に戻す", () => {
   });
 
   it("ページを離れる確定は、保存と DB を消すだけで起動し直さない", async () => {
-    const { session, workspace, runtimes } = setup(saved);
+    // constraint: 保存する DB の印が無いと、前に書き換えた扱いになり、確定が確認に替わる
+    stubCleanMark();
+    const { session, workspace, runtimes, databases } = setup(saved, { database: true });
     await settle(session);
     session.pendingReset.start();
 
     await session.pendingReset.commit({ leaving: true });
 
     expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([1, 1]);
+    expect(databases.clears.map((clear) => clear.mock.calls.length)).toStrictEqual([1]);
+  });
+
+  it.each([
+    ["1 回目", 1],
+    ["やり直した後", 2],
+  ])(
+    "起動し直しに失敗しても、確定待ちの間の編集と SQL は、%s の起動と読み込み直しに残る",
+    async (_, restarts) => {
+      // constraint: 保存する DB の印が無いと、前に書き換えた扱いになり、確定が確認に替わる
+      stubCleanMark();
+      const page = setup(saved, { database: true });
+      await settle(page.session);
+      for (let i = 0; i < restarts; i++) {
+        page.boot.mockRejectedValueOnce(new Error("起動できない"));
+      }
+      page.session.pendingReset.start();
+
+      page.session.setSqlQuery("select 9;");
+      await page.session.pendingReset.files.getSnapshot()?.write("index.js", "typed");
+      await vi.waitFor(() => expect(page.session.pendingReset.state.getSnapshot()).toBe("none"));
+      await vi.advanceTimersByTimeAsync(0);
+      const record = present(page.saves.at(-1));
+      for (let i = 0; i < restarts; i++) {
+        await page.session.restart();
+      }
+      await settle(page.session);
+      const reloaded = setup({ kind: "saved", record }, { database: true });
+      await settle(reloaded.session);
+
+      expect([
+        record.files["index.js"],
+        record.sql,
+        page.booted.at(-1)?.["index.js"],
+        page.session.sqlQuery.getSnapshot(),
+        reloaded.booted.at(-1)?.["index.js"],
+        reloaded.session.sqlQuery.getSnapshot(),
+      ]).toStrictEqual(["typed", "select 9;", "typed", "select 9;", "typed", "select 9;"]);
+    },
+  );
+});
+
+describe("確定の前の DB の書き換えの確認", () => {
+  const saved: WorkspaceLoad<unknown> = { kind: "saved", record: savedRecord };
+  const UNCHANGED = ["10", "f"];
+  const WRITTEN = ["10", "t"];
+  const never = () => new Promise<never>(() => undefined);
+  const answered = async () => ({ results: [], ms: 0 });
+
+  const open = async () => {
+    const run = vi.fn<WorkerSqlDatabase["run"]>(answered);
+    const probe = vi.fn<WorkerSqlDatabase["probe"]>(async () => UNCHANGED);
+    const clear = vi.fn(async () => undefined);
+    const { workspace, saves } = fakeWorkspace();
+    const session = createNodeSession({
+      project: { ...project, database: true },
+      saved,
+      storage: workspace,
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+      createDatabase: () => fakeWorkerSqlDatabase({ run, probe, clear }),
+      bridge: fakeBridge().bridge,
+      now: () => 9,
+    });
+    await settle(session);
+    const send = () => {
+      void present(session.database).run("insert into t values (1)");
+    };
+    const outcome = () => ({
+      cleared: clear.mock.calls.length,
+      confirm: session.pendingReset.confirmRequested.getSnapshot(),
+      failed: session.pendingReset.failed.getSnapshot(),
+    });
+    return { session, run, probe, clear, saves, send, outcome };
+  };
+
+  it.each([
+    ["run の応答", (page: Awaited<ReturnType<typeof open>>) => page.run.mockImplementation(never)],
+    [
+      "判定の応答",
+      (page: Awaited<ReturnType<typeof open>>) => page.probe.mockImplementation(never),
+    ],
+  ])("%sが 3 秒を超えて無いときは、消さずに確認を求める", async (_, hold) => {
+    const page = await open();
+    hold(page);
+    page.send();
+    page.session.pendingReset.start();
+
+    const first = page.session.pendingReset.commit();
+    const second = page.session.pendingReset.commit();
+    await vi.advanceTimersByTimeAsync(2_999);
+    const waiting = page.session.pendingReset.state.getSnapshot();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect([waiting, await first, await second, page.outcome()]).toStrictEqual([
+      "pending",
+      false,
+      false,
+      { cleared: 0, confirm: true, failed: false },
+    ]);
+  });
+
+  it.each([
+    ["書き換えた", async () => WRITTEN],
+    [
+      "判定できない",
+      async () => {
+        throw new Error("読めない");
+      },
+    ],
+  ])("判定が「%s」のときは、消さずに確認を求める", async (_, judged) => {
+    const page = await open();
+    page.probe.mockResolvedValueOnce(UNCHANGED).mockImplementation(judged);
+    page.send();
+    page.session.pendingReset.start();
+
+    const result = page.session.pendingReset.commit();
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect([await result, page.outcome()]).toStrictEqual([
+      false,
+      { cleared: 0, confirm: true, failed: false },
+    ]);
+  });
+
+  it("判定が書き換えなしのときは、1 回だけ消す", async () => {
+    const page = await open();
+    page.send();
+    page.session.pendingReset.start();
+
+    const results = Promise.all([
+      page.session.pendingReset.commit(),
+      page.session.pendingReset.commit(),
+    ]);
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect([await results, page.outcome()]).toStrictEqual([
+      [true, true],
+      { cleared: 1, confirm: false, failed: false },
+    ]);
+  });
+
+  it("判定を待つ間に取り消すと、何も消えない", async () => {
+    const page = await open();
+    page.run.mockImplementation(never);
+    page.send();
+    page.session.pendingReset.start();
+
+    const result = page.session.pendingReset.commit();
+    page.session.pendingReset.undo();
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect([await result, page.outcome()]).toStrictEqual([
+      false,
+      { cleared: 0, confirm: false, failed: false },
+    ]);
+  });
+
+  it("消す直前に書き込みが来たときは、消さずに確認を求め、その後の編集を保存する", async () => {
+    const page = await open();
+    page.session.pendingReset.start();
+
+    const result = page.session.pendingReset.commit();
+    page.run.mockImplementation(never);
+    page.send();
+    const committed = await result;
+    const current = await page.session.runtime.getSnapshot();
+    if (current.kind !== "running") throw new Error("起動していない");
+    await present(current.editorFiles).write("index.js", "after");
+    await vi.advanceTimersByTimeAsync(SAVE_MAX_DELAY_MS);
+
+    expect([committed, page.outcome(), page.saves.at(-1)?.files["index.js"]]).toStrictEqual([
+      false,
+      { cleared: 0, confirm: true, failed: false },
+      "after",
+    ]);
+  });
+
+  it("確認のダイアログの「戻す」は、判定が済んでいなくても消す", async () => {
+    const page = await open();
+    page.run.mockImplementation(never);
+    page.send();
+
+    await page.session.reset();
+
+    expect(page.clear).toHaveBeenCalledTimes(1);
   });
 });

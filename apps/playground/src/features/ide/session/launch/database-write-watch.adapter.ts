@@ -22,10 +22,17 @@ export type WatchedDatabase = WorkerSqlDatabase & {
   databaseWritten: Store<boolean>;
   /** SQL のペインか Node のコードの接続が、トランザクションを開いたままにしているか。 */
   inTransaction: Store<boolean>;
+  /** 送った要求のうち、書き換えたかの判定が済んでいないものがあるか。 */
+  unjudged: () => boolean;
+  /** 判定が済むか、変えた扱いか、トランザクションが開いていると分かるまで待つ。timeoutMs を超えたら待つのをやめる。 */
+  judge: (timeoutMs: number) => Promise<void>;
 };
 
 /** run で開いたトランザクションの持ち主。 */
 const SQL_PANE = Symbol("sql-pane");
+
+/** 応答が無くて判定が進まないときに、次に判定を試すまでの間（ms）。 */
+const JUDGE_RETRY_MS = 50;
 
 /**
  * SQL のペインの run と、Node のコードの exchange の両方を見て、DB の書き換えと未確定のトランザクションを追う。
@@ -110,6 +117,25 @@ export function watchDatabaseWrites(
     baseline ??= probe();
   };
 
+  const unjudged = () => sent > judged;
+  const judge = async (timeoutMs: number) => {
+    const deadline = Date.now() + timeoutMs;
+    const waiting = () => unjudged() && !written && owner === undefined && Date.now() < deadline;
+    const retry = async () => {
+      while (waiting()) {
+        // constraint: check は判定を進めずに終わることがあるので、checks を待つだけにせず、判定を足してから確かめる
+        scheduleCheck();
+        await checks;
+        if (waiting()) await new Promise((resolve) => setTimeout(resolve, JUDGE_RETRY_MS));
+      }
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // constraint: 長い SQL の実行中の判定は Worker で待たされるので、checks の外で打ち切る
+    const timeout = new Promise<void>((resolve) => (timer = setTimeout(resolve, timeoutMs)));
+    await Promise.race([retry(), timeout]);
+    clearTimeout(timer);
+  };
+
   database.status.subscribe(() => {
     if (database.status.getSnapshot().kind !== "stopped") return;
     // constraint: 停止した DB のトランザクションは残らない。作り直した DB の ID は、前の印と比べられない
@@ -131,6 +157,8 @@ export function watchDatabaseWrites(
     ...database,
     databaseWritten,
     inTransaction,
+    unjudged,
+    judge,
     run: async (sql) => {
       prepare();
       const at = clears;
@@ -188,7 +216,7 @@ export function watchDatabaseWrites(
     },
     clear: async () => {
       const upto = sent;
-      const unjudged = sent > judged;
+      const lost = unjudged();
       clears += 1;
       connections.clear();
       baseline = undefined;
@@ -196,7 +224,7 @@ export function watchDatabaseWrites(
       try {
         await database.clear();
       } catch (error) {
-        if (unjudged) markWritten();
+        if (lost) markWritten();
         throw error;
       }
       judged = upto;

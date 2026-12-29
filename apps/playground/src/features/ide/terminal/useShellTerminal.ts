@@ -44,10 +44,11 @@ const send = (
   onInput: ((data: string) => boolean | void) | undefined,
   data: string,
 ) => {
+  let dropped = false;
   try {
-    if (onInput?.(data) === false) return;
+    dropped = onInput?.(data) === false;
   } finally {
-    shell.write(data);
+    if (!dropped) shell.write(data);
   }
 };
 

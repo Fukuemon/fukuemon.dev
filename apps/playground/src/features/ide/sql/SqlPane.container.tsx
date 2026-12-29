@@ -32,7 +32,7 @@ export const sqlFallback = (
  * 実行環境を起動できなかったときは、理由だけを出す。
  */
 export function SqlPane({ tables }: { tables: "toggle" | "switch" }) {
-  const { reason } = useRuntime();
+  const { reason } = useRuntime({ keepsInput: true });
   const database = useDatabase();
   if (reason !== undefined) {
     return (

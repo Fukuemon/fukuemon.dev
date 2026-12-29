@@ -33,7 +33,8 @@ function useConsoleRecords() {
 
 /** コンソールの記録の件数。件数が変わらない間は、読んだコンポーネントを描き直さない。 */
 export function useConsoleCount() {
-  const { runtime } = useRuntime();
+  // constraint: 下のパネルのタブが読む。起動の Promise を待つと、タブの中の SQL のペインが作り直される
+  const { runtime } = useRuntime({ keepsInput: true });
   const store = runtime?.consoleEntries ?? noRecords;
   return useSyncExternalStore(store.subscribe, () => store.getSnapshot().length);
 }
