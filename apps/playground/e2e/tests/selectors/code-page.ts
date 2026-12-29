@@ -1,7 +1,7 @@
 import type { FrameLocator, Page } from "@playwright/test";
 
 /** エディタの本文。CodeMirror が作る要素には testid を付けられない。 */
-export const editorContent = (page: Page) =>
+export const editorContent = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-editor").locator(".cm-content");
 
 /** SQL の入力欄の本文。 */
