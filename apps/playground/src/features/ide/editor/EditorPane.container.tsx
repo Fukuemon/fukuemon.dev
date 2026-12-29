@@ -1,5 +1,13 @@
 import { EditorFrame, HelpButton, type LiveAnnouncement, LiveRegion } from "@fukuemon/ui";
-import { use, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  use,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { EditorStatesContext } from "../../../shared/code-editor/editor-states";
 
@@ -45,9 +53,15 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
 
 /**
  * エディタのペイン。開いたファイルをタブで並べ、選んだファイルを実行環境から読んで編集させる。
- * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。
+ * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。filesButton は、タブの帯の左に置く。
  */
-export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
+export function EditorPane({
+  breadcrumbs = false,
+  filesButton,
+}: {
+  breadcrumbs?: boolean;
+  filesButton?: ReactNode;
+}) {
   const { project, embedded, runtime, files, editorFiles, start } = useRuntime();
   const { resets } = useSqlEditorHistory();
   const { selection, dispatch } = useSelection();
@@ -114,6 +128,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
       onClose={(path) => dispatch({ type: "close-tab", path })}
       onSelect={(path) => dispatch({ type: "select-tab", path })}
       selectedId={activeFile}
+      start={filesButton}
       emptyMessage="ファイルの一覧からファイルを開いてください。"
       tabsMark={{ "data-element": "ファイルのタブ", "data-kind": "操作" }}
       tabsTestId="playground-code-file-tabs"

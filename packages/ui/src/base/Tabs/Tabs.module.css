@@ -38,6 +38,19 @@
   display: flex;
 }
 
+.start {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding-inline: var(--app-space-xs);
+}
+
+@media (pointer: coarse) {
+  .start {
+    padding-inline: var(--app-space-xs-sm);
+  }
+}
+
 .end {
   display: flex;
   flex-shrink: 0;

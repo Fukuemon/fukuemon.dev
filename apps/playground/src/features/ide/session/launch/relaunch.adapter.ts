@@ -30,6 +30,13 @@ const hasSavableEdit = (edits: readonly RecordedDraftEdit[]): boolean =>
     ({ edit, timing }) => timing !== "before-read" && !editPaths(edit).every(isExcludedFromSave),
   );
 
+/** 読み込みの間の操作が触ったパスのうち、保存するもの。監視を止めていた間の変更を、未保存の印に残すためである。 */
+const savablePaths = (edits: readonly RecordedDraftEdit[]): string[] =>
+  edits
+    .filter(({ timing }) => timing !== "before-read")
+    .flatMap(({ edit }) => editPaths(edit))
+    .filter((path) => !isExcludedFromSave(path));
+
 /** 起動失敗後など、実行環境が無い状態で表に待っている書き換えを保存する。 */
 const saveDraftBeforeRelaunch = async (state: SessionState, old: Instance) => {
   const { draft, recordSaver } = state;
@@ -191,7 +198,7 @@ const restartEmbedded = async (
       old.disposed = true;
       old.cancelPendingWrites();
       recordSaver.clearFailedWrites();
-      if (hasSavableEdit(edits)) recordSaver.noteChange();
+      if (hasSavableEdit(edits)) recordSaver.noteChange(savablePaths(edits));
       const skipSaveNow = droppedSaveFile && recordSaver.overLimit.getSnapshot();
       const saveNow = nextInstance.touched && recordSaver.savePending.getSnapshot() && !skipSaveNow;
       attachSaveWatch(state, nextInstance, draft.files, { saveNow });

@@ -183,3 +183,63 @@ describe("EditorFrame", () => {
     expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
   });
 });
+
+describe("EditorFrame の帯の左の操作", () => {
+  const start = <button type="button">一覧</button>;
+
+  it("ファイルが無いときは、左の操作と keepActions の右の操作を同じ帯に出す", () => {
+    render(
+      <EditorFrame
+        actions={<button type="button">保存</button>}
+        files={[]}
+        keepActions
+        onSelect={() => undefined}
+        start={start}
+      >
+        {() => null}
+      </EditorFrame>,
+    );
+    const left = screen.getByRole("button", { name: "一覧" }).getBoundingClientRect();
+    const right = screen.getByRole("button", { name: "保存" }).getBoundingClientRect();
+    expect(left.right).toBeLessThan(right.left);
+    expect(Math.abs(left.top + left.height / 2 - (right.top + right.height / 2))).toBeLessThan(1);
+  });
+
+  it("ファイルが無いときも、左の操作と案内を出し、読み込み中は出さない", () => {
+    const { rerender } = render(
+      <EditorFrame
+        emptyMessage="開いてください"
+        files={[]}
+        onSelect={() => undefined}
+        start={start}
+      >
+        {() => null}
+      </EditorFrame>,
+    );
+    expect(screen.getByRole("button", { name: "一覧" })).toBeInTheDocument();
+    expect(screen.getByText("開いてください")).toBeInTheDocument();
+    rerender(
+      <EditorFrame
+        files={[]}
+        onSelect={() => undefined}
+        start={start}
+        state={{ kind: "loading", label: "読み込み中" }}
+      >
+        {() => null}
+      </EditorFrame>,
+    );
+    expect(screen.queryByRole("button", { name: "一覧" })).toBeNull();
+  });
+
+  it("タブがあるときは、左の操作をタブの前に置く", async () => {
+    render(
+      <EditorFrame files={[{ id: "a", label: "a.js" }]} onSelect={() => undefined} start={start}>
+        {() => null}
+      </EditorFrame>,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "一覧" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("tab", { name: "a.js" })).toHaveFocus();
+  });
+});

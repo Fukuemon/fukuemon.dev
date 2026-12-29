@@ -34,6 +34,19 @@ const GRAM = 2;
 const split = (text: string): string[] => (text === "" ? [] : text.split(/\r\n|\r|\n/));
 
 /**
+ * 2 つのファイルの行の並びが同じかを返す。行の区切りの違いだけのファイルは同じとみなす。差分の表は作らない。
+ *
+ * @param base - 元のコード
+ * @param current - 今のコード
+ * @returns diffLines の marks と removed が空になるときは true
+ */
+export function sameLines(base: string, current: string): boolean {
+  const a = split(base);
+  const b = split(current);
+  return a.length === b.length && a.every((line, i) => line === b[i]);
+}
+
+/**
  * 元のコードと今のコードを、最長共通部分列で行ごとに比べる。
  *
  * @param base - 元のコード。元のコードに無いファイルは undefined を渡す

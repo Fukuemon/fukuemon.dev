@@ -36,6 +36,8 @@ export type RuntimeValue = {
   onSqlRun?: ((resets: number, response: SqlResponse) => void) | undefined;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。SQL のペインと Node のコードが共有し、起動し直しても変わらない。 */
   database?: SqlDatabase;
+  /** 保存が通っていない変更があるパス。 */
+  unsavedPaths?: NodeSession["unsavedPaths"];
   /** 今の実行環境の起動の進み。 */
   startup: Store<Startup>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。確定待ちの間は、ファイルと SQL の入力欄に初期の内容を出す。 */
@@ -62,6 +64,7 @@ const NO_PENDING_FILES = createStore<NodeRuntime["files"] | undefined>(undefined
 const NO_PENDING_SQL = createStore<string | undefined>(undefined);
 const NO_PENDING_STATE = createStore<PendingResetState>("none");
 const NO_COMMITS = createStore(0);
+const NO_UNSAVED = createStore<ReadonlySet<string>>(new Set());
 const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
 
 /** `useRuntime` が返す、今の実行環境とファイル操作、端末の状態。 */
@@ -214,6 +217,14 @@ export function useSettlePendingReset(): () => Promise<boolean> {
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const pending = value.pendingReset;
   return async () => (pending ? pending.commit() : true);
+}
+
+/** 保存が通っていない変更があるパス。provider が渡さないときは空である。 */
+export function useUnsavedPaths(): ReadonlySet<string> {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const paths = value.unsavedPaths ?? NO_UNSAVED;
+  return useSyncExternalStore(paths.subscribe, paths.getSnapshot, paths.getSnapshot);
 }
 
 /** 今の実行環境の起動の進み。起動を待たずに読める。 */
