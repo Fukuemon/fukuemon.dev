@@ -206,8 +206,8 @@ export function SqlOnlyView({
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
   const narrowWidth = useNarrowWidth();
   const compact = narrowWidth && !stacked;
-  // constraint: 幅 48rem 未満の記事の枠と単独の画面は状態の行を置かない。PC の記事の枠は狭くても行を残す
-  const statusRow = !narrowWidth || (connected && !controlled);
+  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
+  const statusRow = !narrowWidth || (connected && !actionsInFrame);
   const statusLabel = saveStatusLabel({
     canSave: session.canSave,
     installing: false,

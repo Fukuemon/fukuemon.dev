@@ -82,6 +82,8 @@ export function NarrowPanes({
             {
               id: "editor",
               label: "エディタ",
+              // constraint: 帯が無いときのパネルの名前が、中のエディタの区画の「エディタ」と重ならないようにする
+              regionLabel: "エディタのペイン",
               icon: EDITOR_ICON,
               content: (
                 <Pane editorFocusRing fallback={editorFallback}>

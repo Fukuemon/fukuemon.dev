@@ -693,9 +693,11 @@ describe("SqlOnlyView（記事との接続）", () => {
     layout.narrow = true;
     await mountArticle(createSession());
     await connect(true);
+    let request = 0;
     const place = (inFrame: boolean) =>
       act(async () => {
-        articleLink.receive({ type: "place-actions", version: 1, inFrame });
+        request += 1;
+        articleLink.receive({ type: "place-actions", version: 1, inFrame, request });
       });
     const parts = () => ({
       save: byTestId("playground-code-save") !== null,
@@ -716,8 +718,27 @@ describe("SqlOnlyView（記事との接続）", () => {
     expect({ placed, told, removed: parts() }).toStrictEqual({
       placed: { save: true, run: true, row: false },
       told: true,
-      removed: { save: false, run: false, row: false },
+      removed: { save: false, run: false, row: true },
     });
+  });
+
+  it.each([
+    ["PC の記事の枠は、幅が狭く低くても", false, undefined, true],
+    ["帯に置くよう求めない記事の枠は", true, undefined, true],
+    ["帯に出さないよう求めた記事の枠は", true, false, true],
+    ["帯に出すよう求めた記事の枠は", true, true, false],
+  ])("%s、状態の行の有無が「保存」の置き場に合う", async (_, controlsPanes, inFrame, row) => {
+    layout.narrow = true;
+    layout.short = true;
+    await mountArticle(createSession());
+    await connect(controlsPanes);
+    if (inFrame !== undefined) {
+      await act(async () =>
+        articleLink.receive({ type: "place-actions", version: 1, inFrame, request: 1 }),
+      );
+    }
+
+    expect(byTestId("playground-code-status-bar") !== null).toBe(row);
   });
 
   it("DB の読み込みの後の boot は idle で、1 回実行した後は ready である", async () => {

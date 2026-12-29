@@ -59,7 +59,7 @@ export function TerminalView({
         >
           {focused ? terminalLeaveHint(isMac) : null}
         </p>
-        <div className={styles["inset"]}>
+        <div className={styles["inset"]} data-float-inset>
           <div className={styles["terminal"]} ref={parentRef} />
         </div>
       </div>
@@ -95,6 +95,7 @@ export function TerminalView({
           <pre
             aria-label="端末の出力の文字"
             className={styles["text"]}
+            data-float-inset
             data-element="文字の面"
             data-testid="playground-code-terminal-text"
             ref={textRef}

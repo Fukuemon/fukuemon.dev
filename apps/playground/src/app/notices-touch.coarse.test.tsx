@@ -70,6 +70,19 @@ const expectTarget = () => {
 const toastGapAbove = (below: Element) =>
   Math.round(below.getBoundingClientRect().top - byId("toast").getBoundingClientRect().bottom);
 
+/** 下の操作の行、浮かべた件数のボタン、Toast の並び。Toast はボタンの上に出るので、間隔はボタンの上端から測る。 */
+const stackAbove = (row: Element) => {
+  const button = byId("notice-count");
+  return {
+    gap: toastGapAbove(button),
+    toastRow: overlap(byId("toast"), row),
+    toastButton: overlap(byId("toast"), button),
+    buttonRow: overlap(button, row),
+  };
+};
+
+const STACKED = { gap: 10, toastRow: 0, toastButton: 0, buttonRow: 0 };
+
 /** 件数のボタンの押せる領域が、行のすぐ上の要素に重ならないか。 */
 const expectAboveClear = () => {
   const button = byId("notice-count");
@@ -160,6 +173,7 @@ describe("触る端末の件数のボタン", () => {
         });
         expect(buttons.length).toBeGreaterThan(0);
         expect(covered(buttons)).toStrictEqual([]);
+        expect(overlap(byId("notice-count"), keys)).toBe(0);
       });
     },
   );
@@ -206,10 +220,40 @@ describe("触る端末の件数のボタン", () => {
         atBottom: Math.abs(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop) <= 1,
         hasButtons: buttons.length > 0,
         covered: covered(buttons),
+        overlapped: buttons.filter((button) => overlap(button, byId("notice-count")) > 0).length,
         target: targetSize(),
-      }).toStrictEqual({ atBottom: true, hasButtons: true, covered: [], target: FULL_TARGET });
+      }).toStrictEqual({
+        atBottom: true,
+        hasButtons: true,
+        covered: [],
+        overlapped: 0,
+        target: FULL_TARGET,
+      });
     });
   });
+
+  it.each([
+    [390, 844],
+    [320, 700],
+  ])(
+    "SQL の埋め込みの %d×%d で、件数のボタンは「初期の状態に戻す」と実行の行を覆わない",
+    async (w, h) => {
+      await page.viewport(w, h);
+      await renderSql({ session: noisySqlSession(), embedded: true });
+      await screen.findByTestId("playground-code-notice-count");
+      const reset = await screen.findByTestId("playground-code-reset");
+      const row = byId("sql-run").parentElement;
+      if (!row) throw new Error("実行の行が無い");
+      await waitFor(() => {
+        expect({
+          reset: hitsItself(reset),
+          resetOverlap: overlap(byId("notice-count"), reset),
+          rowOverlap: overlap(byId("notice-count"), row),
+          target: targetSize(),
+        }).toStrictEqual({ reset: true, resetOverlap: 0, rowOverlap: 0, target: FULL_TARGET });
+      });
+    },
+  );
 
   it("広い配置の端末のペインで、件数のボタンは補助のキーに重ならない", async () => {
     await page.viewport(1280, 800);
@@ -384,11 +428,10 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
       const row = run.parentElement;
       if (!row) throw new Error("実行の行が無い");
       expect({
-        gap: toastGapAbove(row),
-        overlap: overlap(byId("toast"), row),
+        ...stackAbove(row),
         run: hitsItself(run),
         help: hitsItself(help()),
-      }).toStrictEqual({ gap: 10, overlap: 0, run: true, help: true });
+      }).toStrictEqual({ ...STACKED, run: true, help: true });
     });
   });
 
@@ -445,11 +488,121 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     await waitFor(() => {
       const bar = back.parentElement;
       if (!bar) throw new Error("文字の面の下の行が無い");
+      // constraint: 幅 48rem 以上は状態の行に件数のボタンがあり、行の上に浮かない
+      const stack =
+        w < 768
+          ? stackAbove(bar)
+          : { gap: toastGapAbove(bar), toastRow: overlap(byId("toast"), bar) };
+      expect({ ...stack, back: hitsItself(back) }).toStrictEqual({
+        ...(w < 768 ? STACKED : { gap: 10, toastRow: 0 }),
+        back: true,
+      });
+    });
+  });
+});
+
+/** 出力が下端まで埋まった端末を開く。返す store で、知らせを 1 件出し入れする。 */
+const openFilledTerminal = async (embedded: boolean) => {
+  let push: ((chunk: string) => void) | undefined;
+  const runtime = fakeRuntime();
+  const log = createStore([]);
+  const terminal = fakeShellTerminal({
+    output: {
+      read: () => "$ ",
+      subscribe: (listener) => {
+        push = listener;
+        return () => {};
+      },
+    },
+  });
+  const versionChanged = createStore(true);
+  await renderNode({
+    session: nodeSession({
+      versionChanged,
+      runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log, terminal })),
+      workspace: createStore<WorkspaceState>({
+        runtime,
+        files: runtime.files,
+        editorFiles: runtime.files,
+        log,
+        terminal,
+      }),
+    }),
+    embedded,
+  });
+  fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+  await screen.findByTestId("playground-code-terminal-keys");
+  const cursor = await waitFor(() => {
+    const input = document.querySelector(".xterm-helper-textarea");
+    if (!input) throw new Error("端末のカーソルが無い");
+    return input;
+  });
+  await waitFor(() => expect(push).toBeDefined());
+  act(() => push?.(`${Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\r\n")}\r\n$ `));
+  return { cursor, versionChanged };
+};
+
+/** 浮かべた件数のボタンと、今打っている行、端末の表示の下端の関係。 */
+const terminalStack = (cursor: Element) => {
+  const screenElement = cursor.closest(".xterm")?.querySelector(".xterm-screen");
+  if (!screenElement) throw new Error("端末の表示が無い");
+  const button = byId("notice-count").getBoundingClientRect();
+  const row = cursor.getBoundingClientRect();
+  return {
+    inputRow: Math.max(0, Math.min(button.bottom, row.bottom) - Math.max(button.top, row.top)),
+    // constraint: 余白を足した後に行の数を決め直すと、最後の行は端末の表示の中に残る
+    lastRowVisible: row.bottom <= screenElement.getBoundingClientRect().bottom + 1,
+    keys: overlap(byId("notice-count"), byId("terminal-keys")),
+  };
+};
+
+const insetOf = (cursor: Element) =>
+  cursor.closest("[data-float-inset]")?.getAttribute("style") ?? "";
+
+describe("浮かべた件数のボタンと端末", () => {
+  it.each([
+    [390, 844, false],
+    [390, 844, true],
+    [320, 700, false],
+    [320, 700, true],
+  ])(
+    "%d×%d（埋め込み %s）で、下端まで埋まった入力の行に重ならず、知らせが無くなると余白を戻す",
+    async (w, h, embedded) => {
+      await page.viewport(w, h);
+      const { cursor, versionChanged } = await openFilledTerminal(embedded);
+      await waitFor(() => {
+        expect(terminalStack(cursor)).toStrictEqual({
+          inputRow: 0,
+          lastRowVisible: true,
+          keys: 0,
+        });
+        expect(insetOf(cursor)).toContain("--float-inset");
+      });
+
+      act(() => versionChanged.set(false));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId("playground-code-notice-count")).toBeNull();
+        expect(insetOf(cursor)).not.toContain("--float-inset");
+      });
+    },
+  );
+
+  it.each([
+    [390, 844],
+    [320, 700],
+  ])("%d×%d の文字の面で、文字の面と「端末に戻る」の行に重ならない", async (w, h) => {
+    await page.viewport(w, h);
+    await openFilledTerminal(false);
+    fireEvent.click(byId("terminal-key-select"));
+    const back = await screen.findByTestId("playground-code-terminal-text-close");
+    await waitFor(() => {
+      const bar = back.parentElement;
+      if (!bar) throw new Error("文字の面の下の行が無い");
       expect({
-        gap: toastGapAbove(bar),
-        overlap: overlap(byId("toast"), bar),
-        back: hitsItself(back),
-      }).toStrictEqual({ gap: 10, overlap: 0, back: true });
+        text: overlap(byId("notice-count"), byId("terminal-text")),
+        bar: overlap(byId("notice-count"), bar),
+      }).toStrictEqual({ text: 0, bar: 0 });
     });
   });
 });

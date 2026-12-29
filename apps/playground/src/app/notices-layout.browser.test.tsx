@@ -894,12 +894,16 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     expect({
       pagerOverlap: overlap(toast, pager),
       footerOverlap: overlap(toast, footer),
-      gapAboveFooter: Math.round(rect(footer).top - rect(toast).bottom),
+      buttonOverlap: overlap(toast, countButton()),
+      buttonOnFooter: overlap(countButton(), footer),
+      gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
       inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
     }).toStrictEqual({
       pagerOverlap: 0,
       footerOverlap: 0,
-      gapAboveFooter: 10,
+      buttonOverlap: 0,
+      buttonOnFooter: 0,
+      gapAboveButton: 10,
       inViewport: true,
     });
   });
@@ -951,12 +955,16 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     expect({
       pagerOverlap: overlap(toast, pager),
       footerOverlap: overlap(toast, footer),
-      gapAboveFooter: Math.round(rect(footer).top - rect(toast).bottom),
+      buttonOverlap: overlap(toast, countButton()),
+      buttonOnFooter: overlap(countButton(), footer),
+      gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
       inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
     }).toStrictEqual({
       pagerOverlap: 0,
       footerOverlap: 0,
-      gapAboveFooter: 10,
+      buttonOverlap: 0,
+      buttonOnFooter: 0,
+      gapAboveButton: 10,
       inViewport: true,
     });
   });

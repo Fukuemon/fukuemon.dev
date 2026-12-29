@@ -95,6 +95,8 @@ export function NodeLayout({
   const stacked = connected && !controlled && mode !== "short";
   const wide = mode === "wide" && !connected;
   const narrowWidth = useNarrowWidth();
+  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
+  const statusRow = !narrowWidth || (connected && !actionsInFrame);
   const filesOpen = chosenFilesOpen ?? (hasDirectory && !(stacked && narrowWidth));
   // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める。記事と接続した枠は、選んでいるペインを変えない
   if (!connected && mode === "wide" && chosenPane !== undefined) setNarrowPane(undefined);
@@ -231,10 +233,10 @@ export function NodeLayout({
                     database={panes.sql}
                     embedded={embedded}
                     footer={
-                      narrowWidth ? (
-                        <FloatingNoticeButton />
-                      ) : (
+                      statusRow ? (
                         <StatusBar details={false} embedded={embedded} />
+                      ) : (
+                        <FloatingNoticeButton />
                       )
                     }
                     mode={mode === "wide" ? "narrow" : mode}
