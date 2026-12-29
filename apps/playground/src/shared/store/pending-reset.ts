@@ -30,6 +30,44 @@ export type PendingReset = {
   commit: (options?: CommitOptions) => Promise<boolean>;
 };
 
+/** 確定する。isDirty の確認から apply の呼び出しまでは、同期で進む。 */
+async function applyReset(
+  {
+    state,
+    confirmRequested,
+    failed,
+    commits,
+    isDirty,
+    apply,
+    end,
+  }: Pick<PendingReset, "state" | "confirmRequested" | "failed" | "commits"> & {
+    isDirty: () => boolean;
+    apply: (options: CommitOptions) => Promise<void>;
+    end: () => void;
+  },
+  options: CommitOptions,
+): Promise<boolean> {
+  const askConfirm = () => {
+    end();
+    confirmRequested.set(true);
+    return false;
+  };
+  if (isDirty()) return askConfirm();
+  state.set("committing");
+  try {
+    await apply(options);
+  } catch (error) {
+    if (error === resetNeedsConfirm) return askConfirm();
+    console.error("初期の状態に戻せない", error);
+    end();
+    failed.set(true);
+    return false;
+  }
+  end();
+  commits.set(commits.getSnapshot() + 1);
+  return true;
+}
+
 /**
  * PendingReset を作る。isDirty が true のときは確定せず、確定待ちをやめて確認を求める。
  * judge は、isDirty を読む前に待つものがあるときに Promise を返す。待つ間の state は pending のままである。
@@ -59,6 +97,8 @@ export function createPendingReset({
     onEnd();
     state.set("none");
   };
+  const finish = (options: CommitOptions) =>
+    applyReset({ state, confirmRequested, failed, commits, isDirty, apply, end }, options);
   return {
     state,
     confirmRequested,
@@ -93,26 +133,4 @@ export function createPendingReset({
       return run;
     },
   };
-
-  async function finish(options: CommitOptions) {
-    const askConfirm = () => {
-      end();
-      confirmRequested.set(true);
-      return false;
-    };
-    if (isDirty()) return askConfirm();
-    state.set("committing");
-    try {
-      await apply(options);
-    } catch (error) {
-      if (error === resetNeedsConfirm) return askConfirm();
-      console.error("初期の状態に戻せない", error);
-      end();
-      failed.set(true);
-      return false;
-    }
-    end();
-    commits.set(commits.getSnapshot() + 1);
-    return true;
-  }
 }
