@@ -8,3 +8,18 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+/* 触る端末では、XS のボタンが外へ広げる押せる領域が重ならないように空ける */
+@media (pointer: coarse) {
+  .actions {
+    gap: var(--app-space-md);
+  }
+}

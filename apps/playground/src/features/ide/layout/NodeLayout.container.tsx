@@ -21,6 +21,7 @@ import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
 import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "../session/messages.logic";
 import { type BottomTab, initialSelection, selectionReducer } from "../state/selection.logic";
 import type { NodeSession } from "../session/session.adapter";
+import { ProjectSaveProvider } from "../state/useProjectSave";
 import { StatusBar } from "../controls/StatusBar.container";
 import { projectEntries } from "../state/tree.logic";
 import { Toolbar } from "../controls/Toolbar.container";
@@ -125,46 +126,47 @@ export function NodeLayout({
         ...(session.database && { database: session.database }),
       }}
     >
-      <Toolbar
-        embedded={embedded}
-        narrow={mode !== "wide"}
-        onShowKeys={showKeys}
-        onShowLog={showLog}
-        session={session}
-        shortcutsRef={shortcutsRef}
-        title={title}
-      />
-      <ShortcutsDialog isOpen={keysOpen} onClose={() => setKeysOpen(false)} screen="node" />
-      <SelectionContext value={{ selection, dispatch }}>
-        <EditorStatesContext value={editorStates}>
-          <EditorStatusContext value={editorStatus}>
-            <ShortcutActionsContext value={shortcutsRef}>
-              {mode === "wide" ? (
-                <WidePanes
-                  embedded={embedded}
-                  filesOpen={filesOpen}
-                  onToggleFiles={() => setFilesOpen((open) => !open)}
-                  initialBottom={initialBottomTab(runtimes, panes)}
-                  session={session}
-                  sql={panes.sql}
-                />
-              ) : (
-                <NarrowPanes
-                  database={panes.sql}
-                  embedded={embedded}
-                  footer={<StatusBar details={false} embedded={embedded} />}
-                  mode={mode}
-                  onSelectPane={setNarrowPane}
-                  pane={narrowPane}
-                />
+      <ProjectSaveProvider embedded={embedded} session={session}>
+        <Toolbar
+          embedded={embedded}
+          narrow={mode !== "wide"}
+          onShowKeys={showKeys}
+          onShowLog={showLog}
+          session={session}
+          shortcutsRef={shortcutsRef}
+          title={title}
+        />
+        <ShortcutsDialog isOpen={keysOpen} onClose={() => setKeysOpen(false)} screen="node" />
+        <SelectionContext value={{ selection, dispatch }}>
+          <EditorStatesContext value={editorStates}>
+            <EditorStatusContext value={editorStatus}>
+              <ShortcutActionsContext value={shortcutsRef}>
+                {mode === "wide" ? (
+                  <WidePanes
+                    embedded={embedded}
+                    filesOpen={filesOpen}
+                    onToggleFiles={() => setFilesOpen((open) => !open)}
+                    initialBottom={initialBottomTab(runtimes, panes)}
+                    sql={panes.sql}
+                  />
+                ) : (
+                  <NarrowPanes
+                    database={panes.sql}
+                    embedded={embedded}
+                    footer={<StatusBar details={false} embedded={embedded} />}
+                    mode={mode}
+                    onSelectPane={setNarrowPane}
+                    pane={narrowPane}
+                  />
+                )}
+              </ShortcutActionsContext>
+              {mode === "wide" && (
+                <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
               )}
-            </ShortcutActionsContext>
-            {mode === "wide" && (
-              <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
-            )}
-          </EditorStatusContext>
-        </EditorStatesContext>
-      </SelectionContext>
+            </EditorStatusContext>
+          </EditorStatesContext>
+        </SelectionContext>
+      </ProjectSaveProvider>
     </RuntimeContext>
   );
 }

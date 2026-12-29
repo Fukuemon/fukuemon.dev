@@ -9,7 +9,7 @@ import { noticeReturnFocusRef } from "../shared/notices/return-focus";
 import { CodeMain } from "./CodeMain";
 import { LoadError } from "./LoadError";
 import { type ScreenLoad, createScreenOpener } from "./open";
-import { bandTitle, srTitle, title } from "./Titles";
+import { srTitle } from "./Titles";
 
 const openStandaloneScreen = createScreenOpener();
 const openEmbeddedScreen = createScreenOpener({ embedded: true });
@@ -33,7 +33,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
           <SqlOnlyView
             embedded={embedded}
             session={load.session}
-            title={!embedded && (mode === "wide" ? title : srTitle)}
+            title={!embedded && srTitle}
             projectName={load.projectName}
             sample={load.sample}
             nodeDatabase={load.nodeDatabase}
@@ -48,7 +48,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
             panes={load.panes}
             selection={load.selection}
             session={load.session}
-            title={!embedded && (mode === "wide" ? bandTitle : srTitle)}
+            title={!embedded && srTitle}
           />
         </CodeMain>
       );

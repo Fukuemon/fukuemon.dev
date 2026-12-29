@@ -19,8 +19,6 @@ type Panes = {
   sql?: ReactNode;
   /** ER 図のパネル。sql と一緒に渡す。 */
   er?: ReactNode;
-  /** タブの並びの右端に置く操作（「実行環境を起動し直す」）。 */
-  actions?: ReactNode;
   /** 選んでいないときに開くタブ。`runtimes` の先頭の値で決める。 */
   initial: BottomTab;
   /**
@@ -66,7 +64,6 @@ function BottomTabsView({
   http,
   sql,
   er,
-  actions,
   initial,
   variant = "panel",
   consoleCount,
@@ -116,7 +113,6 @@ function BottomTabsView({
           const tab = panes.find((pane) => pane.id === id)?.id;
           if (tab !== undefined) dispatch({ type: "select-bottom", tab });
         }}
-        end={actions}
         panel="flush"
         selectedId={selected}
       />

@@ -43,7 +43,7 @@ describe("ファイルの一覧", () => {
   it("最後のタブのファイルを消して閉じると、「ファイル」のボタンにフォーカスを戻す", async () => {
     await page.viewport(390, 844);
     const { session } = sessionWithTree([INDEX, { path: "package.json", kind: "file" }]);
-    await renderNode({ session, narrow: true });
+    await renderNode({ session });
     await userEvent.click(await screen.findByTestId("playground-code-file-picker"));
     (await item("index.js")).focus();
     await userEvent.keyboard("{Delete}");
@@ -63,7 +63,7 @@ describe("ファイルの一覧", () => {
   it("開いているファイルと同じ名前のディレクトリは、開いているファイルとして示さない", async () => {
     await page.viewport(1280, 800);
     const { session, tree } = sessionWithTree([INDEX]);
-    await renderNode({ session, narrow: false });
+    await renderNode({ session });
     const toggle = screen.queryByTestId("playground-code-files-toggle");
     if (toggle?.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
     await waitFor(async () =>

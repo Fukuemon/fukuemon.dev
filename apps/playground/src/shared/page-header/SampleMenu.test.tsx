@@ -52,6 +52,28 @@ describe("SampleMenu", () => {
     });
   };
 
+  it("長い名前のサンプルは、メニューで全文を読める", () => {
+    const name = "PostgreSQL のトランザクションの分離レベルと行ロックの挙動を確かめるサンプル";
+    act(() =>
+      root.render(
+        <SampleMenu
+          currentId="long"
+          needsConfirm={false}
+          options={[{ id: "long", name, url: "/code/?sample=long" }]}
+          projectName={name}
+        />,
+      ),
+    );
+    act(() =>
+      container
+        .querySelector<HTMLButtonElement>("[data-testid=playground-code-sample-menu]")
+        ?.click(),
+    );
+    expect(
+      document.querySelector("[data-testid=playground-code-sample-item-long]")?.textContent,
+    ).toContain(name);
+  });
+
   it("bfcache から戻ったとき（pageshow の persisted が true）は、switching と確認のダイアログをリセットする", () => {
     stubDialog();
     const assign = vi.fn();
