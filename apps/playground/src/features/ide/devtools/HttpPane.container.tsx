@@ -10,8 +10,8 @@ const NO_RECORDS: readonly HttpRecord[] = [];
 const noRecords = { subscribe: () => () => undefined, getSnapshot: () => NO_RECORDS };
 
 /** HTTP の記録と、起動中や起動失敗のときに一覧に出す状態。 */
-export function useHttpRecords() {
-  const { runtime, reason } = useRuntime();
+export function useHttpRecords(options?: { keepsInput: boolean }) {
+  const { runtime, reason } = useRuntime(options);
   const startup = useStartup();
   const store = runtime?.httpExchanges ?? noRecords;
   const records = useSyncExternalStore(store.subscribe, store.getSnapshot);

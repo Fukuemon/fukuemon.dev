@@ -15,11 +15,14 @@ export function SampleMenu({
   currentId,
   projectName,
   needsConfirm,
+  beforeSwitch,
 }: {
   options: readonly SampleOption[];
   currentId: string;
   projectName: string;
   needsConfirm: boolean;
+  /** 切り替える直前に呼ぶ。Promise を返すときは待ち、false で解決したら切り替えない。 */
+  beforeSwitch?: (() => Promise<boolean> | undefined) | undefined;
 }) {
   const [target, setTarget] = useState<SampleOption>();
   const [switching, setSwitching] = useState(false);
@@ -37,7 +40,19 @@ export function SampleMenu({
 
   const go = (next: SampleOption) => {
     setSwitching(true);
-    window.location.assign(next.url);
+    const ready = beforeSwitch?.();
+    if (ready === undefined) {
+      window.location.assign(next.url);
+      return;
+    }
+    void ready.then((proceed) => {
+      if (proceed) {
+        window.location.assign(next.url);
+        return;
+      }
+      setSwitching(false);
+      setTarget(undefined);
+    });
   };
 
   return (

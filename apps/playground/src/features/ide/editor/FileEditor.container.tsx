@@ -54,6 +54,12 @@ type FileEditorProps = {
   baseText?: string | undefined;
   /** 消えた行を並べて出すか。 */
   showRemoved?: boolean;
+  /** 作ったときに入力欄へフォーカスを移す。 */
+  focusOnMount?: boolean | (() => boolean);
+  /** true を返すと、ファイルを読み終える前から入力を受け付ける。 */
+  editableOnMount?: (() => boolean) | undefined;
+  /** 入力欄にフォーカスがあるまま、画面から外すときに呼ぶ。 */
+  onRemoveFocused?: (() => void) | undefined;
 };
 
 /** 1 つのファイルを開くエディタ。開くファイルを替えるときは、呼ぶ側が key を替える。 */
@@ -68,6 +74,9 @@ export function FileEditor({
   onDiff,
   baseText,
   showRemoved = false,
+  focusOnMount = false,
+  editableOnMount,
+  onRemoveFocused,
 }: FileEditorProps) {
   const shortcuts = use(ShortcutActionsContext);
   return (
@@ -91,6 +100,9 @@ export function FileEditor({
       label={path}
       stateKey={stateKey ?? path}
       showRemoved={showRemoved}
+      focusOnMount={focusOnMount}
+      editableOnMount={editableOnMount}
+      onRemoveFocused={onRemoveFocused}
       extensions={[
         ...languageExtension(path),
         shortcutKeymap(shortcuts),

@@ -1,4 +1,5 @@
 /** テストで使う偽物。全部のメンバーを既定値で埋め、テストが見るメンバーだけを差し替える。 */
+import { createPendingReset } from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
 import type { SqlSession } from "./session.adapter";
 
@@ -26,6 +27,10 @@ export const fakeSqlSession = (overrides: Partial<SqlSession> = {}): SqlSession 
   databaseWritten: createStore(false),
   inTransaction: createStore(false),
   reset: done,
+  pendingReset: {
+    ...createPendingReset({ isDirty: () => false, apply: done }),
+    sqlQuery: createStore(undefined),
+  },
   shown: createStore(undefined),
   databaseVersion: createStore(0),
   readSchema: async () => ({ schema: { tables: [] } }),

@@ -3,11 +3,12 @@ import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useEffect, useRef } from "react";
 
-import { type EditorStates, keepState, restoreState } from "../../code-editor/editor-states";
+import { type EditorStates, restoreState } from "../../code-editor/editor-states";
 import { codeEditorExtensions } from "../../code-editor/extensions";
 import styles from "./SqlEditor.module.css";
 
 const STATE_KEY = "query";
+const PENDING_STATE_KEY = "pending-query";
 
 /** SQL の入力欄の props。入力欄の値は呼ぶ側が持つ。 */
 export type SqlEditorProps = {
@@ -21,6 +22,8 @@ export type SqlEditorProps = {
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、value が変わらなくても元に戻す履歴を消す。 */
   resets?: number | undefined;
+  /** 確認を出さない戻しの確定待ちの間は true である。戻した回数を増やさずに終わると、始まる前の状態に戻す。 */
+  pending?: boolean | undefined;
 };
 
 /**
@@ -35,6 +38,7 @@ export function SqlEditor({
   describedBy,
   editorStates,
   resets = 0,
+  pending = false,
 }: SqlEditorProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
@@ -44,6 +48,10 @@ export function SqlEditor({
   const initialDescribedBy = useRef(describedBy);
   const statesRef = useRef(editorStates);
   const resetsRef = useRef(resets);
+  const initialPending = useRef(pending);
+  // constraint: 確定待ちの間だけ、始まる前の戻した回数を持つ
+  const pendingFrom = useRef<number | undefined>(pending ? resets : undefined);
+  const stateKeyRef = useRef(pending ? PENDING_STATE_KEY : STATE_KEY);
   const extensionsRef = useRef<Extension[]>([]);
 
   useEffect(() => {
@@ -61,12 +69,19 @@ export function SqlEditor({
       EditorView.updateListener.of((update) => {
         if (update.docChanged) handlers.current.onChange(update.state.doc.toString());
       }),
-      keepState(statesRef.current, STATE_KEY),
+      EditorView.updateListener.of((update) => {
+        statesRef.current?.set(stateKeyRef.current, update.state);
+      }),
     ];
     extensionsRef.current = extensions;
     const view = new EditorView({
       ...(parentRef.current && { parent: parentRef.current }),
-      state: restoreState(statesRef.current, STATE_KEY, initialValue.current, extensions),
+      state: restoreState(
+        statesRef.current,
+        initialPending.current ? PENDING_STATE_KEY : STATE_KEY,
+        initialValue.current,
+        extensions,
+      ),
     });
     viewRef.current = view;
     return () => view.destroy();
@@ -75,7 +90,26 @@ export function SqlEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    const isReset = resetsRef.current !== resets;
+    if (pending && pendingFrom.current === undefined) {
+      pendingFrom.current = resetsRef.current;
+      stateKeyRef.current = PENDING_STATE_KEY;
+      view.setState(EditorState.create({ doc: value, extensions: extensionsRef.current }));
+      statesRef.current?.set(PENDING_STATE_KEY, view.state);
+    }
+    let isReset = false;
+    if (!pending && pendingFrom.current !== undefined) {
+      const committed = pendingFrom.current !== resets;
+      pendingFrom.current = undefined;
+      stateKeyRef.current = STATE_KEY;
+      // constraint: 確定したときは入力中の状態を引き継いで、カーソルを保つ。取り消したときは、始まる前の状態に戻す
+      if (committed) statesRef.current?.set(STATE_KEY, view.state);
+      else {
+        view.setState(restoreState(statesRef.current, STATE_KEY, value, extensionsRef.current));
+      }
+      statesRef.current?.delete(PENDING_STATE_KEY);
+    } else if (!pending) {
+      isReset = resetsRef.current !== resets;
+    }
     resetsRef.current = resets;
     const current = view.state.doc.toString();
     if (!isReset && current === value) return;
@@ -90,8 +124,8 @@ export function SqlEditor({
         scrollIntoView: true,
       });
     }
-    statesRef.current?.set(STATE_KEY, view.state);
-  }, [value, resets]);
+    statesRef.current?.set(stateKeyRef.current, view.state);
+  }, [value, resets, pending]);
 
   return <div className={styles["root"]} ref={parentRef} />;
 }

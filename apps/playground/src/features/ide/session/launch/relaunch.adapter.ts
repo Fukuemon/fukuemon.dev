@@ -253,13 +253,17 @@ const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared
 /**
  * DB と保存したファイルを消す。消せなかったときは、待っていた保存を捨てたので、前の実行環境（起動前は表）で今の中身の保存を始めてから失敗する。
  * 保存のための読み込みは待たない。待つと、読み込みが終わるまで busy が戻らない。
+ * guard は DB を消す直前に呼ぶ。投げると消さない。
  */
 const clearSaved = async (
   state: SessionState,
   database: WorkerSqlDatabase | undefined,
   old: Instance,
+  guard: () => void = () => undefined,
 ) => {
   try {
+    // constraint: guard と clear の間に await を挟まない。挟むと、その間の書き込みを確かめずに消す
+    guard();
     await database?.clear();
     await state.recordSaver.clear();
   } catch (error) {
@@ -267,6 +271,17 @@ const clearSaved = async (
     if (target) attachSaveWatch(state, old, target, { saveNow: old.touched });
     throw error;
   }
+};
+
+/** 保存を止め、DB と保存したファイルを消す。起動し直さないので、ページを離れる直前に呼ぶ。 */
+export const discardSaved = async (
+  state: SessionState,
+  database: WorkerSqlDatabase | undefined,
+  guard?: () => void,
+) => {
+  const old = state.current;
+  old.stopSaving();
+  await clearSaved(state, database, old, guard);
 };
 
 /** SQL のリセット回数を増やす。枠では、書き込み先と表を替えた後の同じ同期区間で呼ぶ。 */
@@ -298,6 +313,7 @@ const resetEmbedded = async (
   runtimeStore: WritableStore<Promise<RuntimeResult>>,
   database: WorkerSqlDatabase | undefined,
   onTerminalInput: () => void,
+  guard?: () => void,
 ) => {
   const { busy, commandFailed, recordSaver, draft, workspaceFiles } = state;
   if (!draft || !workspaceFiles || busy.getSnapshot()) return;
@@ -311,7 +327,7 @@ const resetEmbedded = async (
     old.stopSaving();
     old.unregisterBridge();
     try {
-      await clearSaved(state, database, old);
+      await clearSaved(state, database, old, guard);
     } catch (error) {
       if (old.runtime) {
         old.unregisterBridge = state.bridge.register("node", old.runtime);
@@ -376,13 +392,14 @@ export const resetToInitial = (
   runtimeStore: WritableStore<Promise<RuntimeResult>>,
   database: WorkerSqlDatabase | undefined,
   onTerminalInput: () => void = () => undefined,
+  guard?: () => void,
 ) =>
   state.embedded
-    ? resetEmbedded(state, runtimeStore, database, onTerminalInput)
+    ? resetEmbedded(state, runtimeStore, database, onTerminalInput, guard)
     : relaunch(
         state,
         runtimeStore,
         () => toInitialState(state),
         true,
-        (old) => clearSaved(state, database, old),
+        (old) => clearSaved(state, database, old, guard),
       );
