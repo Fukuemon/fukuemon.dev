@@ -378,7 +378,7 @@ test.describe("入力中の、幅の狭い低い記事（734×330）", () => {
   }) => {
     const frame = realFrame(page);
     await openCode(page, baseURL ?? "");
-    // 低い横向きは状態の行を出さないので、入力の前から隠れている
+    // constraint: 低い横向きは状態の行を出さないので、入力の前から隠れている
     const shown = async () => {
       await expect(frameFileTabs(frame)).toBeVisible();
       await expect(frameStatusBar(frame)).toBeHidden();
@@ -463,7 +463,7 @@ for (const [from, to] of [
       expect(await mainInert(page)).toBe(true);
       await openKeyboard(page, 0, { scale: 2 });
       await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
-      // 低い横向きは半分で止まらない。低い横向きで開いた面は、縦向きに回しても全面のままにする
+      // constraint: 低い横向きは半分で止まらない。低い横向きで開いた面は、縦向きに回しても全面のままにする
       const low = (size: typeof PORTRAIT) => size.height < 500 && size.width < 768;
       const full = low(from) || low(to);
       await expect(sheetPane(page)).toHaveAttribute("data-at", full ? "full" : "half");

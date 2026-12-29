@@ -326,7 +326,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
     await step(page, "もし 「実行」を押し、記事に戻る", async () => {
       await barRun(page).click();
-      // 低い横向きなので、面は全面で開いたままになる
+      // constraint: 低い横向きなので、面は全面で開いたままになる
       await expect(mainIncludingHidden(page)).toHaveAttribute("inert", "");
       await barPane(page, "article").click();
     });
