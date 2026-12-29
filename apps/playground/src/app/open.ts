@@ -16,6 +16,7 @@ import {
   usesNode,
 } from "../domain/runtime/runtimes";
 import { type NodeSession, createNodeSessionOpener } from "../features/ide/session/session.adapter";
+import { createDatabaseWrittenMark } from "../infrastructure/persistence/database-written-mark";
 import { databaseStorageName } from "../features/ide/session/launch/session-database.adapter";
 import {
   type SqlSession,
@@ -102,7 +103,12 @@ export async function openNodeDatabaseSqlSession(
         ...(initialSql !== undefined && { initialSql }),
         ...(storageName !== undefined && { storageName }),
       }),
-    { saved: await storage.load(), storage, keepsDatabase: true },
+    {
+      saved: await storage.load(),
+      storage,
+      keepsDatabase: true,
+      ...(storageName !== undefined && { writtenMark: createDatabaseWrittenMark(storageName) }),
+    },
   );
 }
 

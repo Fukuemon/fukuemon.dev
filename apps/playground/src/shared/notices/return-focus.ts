@@ -3,8 +3,6 @@ import type { RefObject } from "react";
 /** 戻し先の候補。先に書いた要素を優先する。 */
 const TARGETS = [
   '[data-notice-return="more"] button',
-  '[data-notice-return="help"] button',
-  '[data-notice-return="licenses"]',
   '[data-notice-return="tabs"] [role="tab"][aria-selected="true"]',
 ];
 

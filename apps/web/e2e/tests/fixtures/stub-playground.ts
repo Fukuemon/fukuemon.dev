@@ -20,7 +20,13 @@ export const stubPlaygroundReceiver = (page: Page) =>
   );
 
 /** 接続したスタブの枠の振る舞い。`switchAnswer` の silent は応答しない */
-export type StubFrame = { switchAnswer?: "ready" | "confirm" | "blocked" | "silent" };
+export type StubFrame = {
+  switchAnswer?: "ready" | "confirm" | "blocked" | "silent";
+  /** SQL のペインを持つ教材にする */
+  sql?: boolean;
+  /** 本物の枠が保存の状態の変化を伝えるように、切り替えの確認の応答の前に `state` を送る */
+  stateOnPrepare?: boolean;
+};
 
 /** 切り替えの確認の理由 */
 export const STUB_REASON = "SQL で書き換えた DB が消えます。";
@@ -28,9 +34,11 @@ export const STUB_REASON = "SQL で書き換えた DB が消えます。";
 /** ログが使えない理由 */
 export const STUB_LOG_REASON = "この教材はログを出しません。";
 
-const connectedBody = (
-  answer: string,
-) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
+const connectedBody = ({
+  switchAnswer: answer = "ready",
+  sql = false,
+  stateOnPrepare = false,
+}: StubFrame) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
 <div><h1>スタブの枠</h1><textarea aria-label="コード"></textarea><ul></ul></div>
 <script>
 const project = new URLSearchParams(location.search).get("project");
@@ -53,11 +61,13 @@ addEventListener("message", (event) => {
       { id: "preview", available: true },
       { id: "log", available: false, reason: "${STUB_LOG_REASON}" },
       { id: "terminal", available: true },
+      ...(${sql} ? [{ id: "sql", available: true }] : []),
     ] });
     state();
   }
   if (type === "show-pane") { pane = event.data.pane; state(); }
   if (type === "run") { boot = "ready"; state(); }
+  if (type === "prepare-switch" && ${stateOnPrepare}) state();
   if (type === "prepare-switch" && "${answer}" !== "silent") {
     send({ type: "switch-result", requestId, result: "${answer}", ...("${answer}" === "confirm" ? { reason: "${STUB_REASON}" } : {}) });
   }
@@ -65,7 +75,7 @@ addEventListener("message", (event) => {
 </script></html>`;
 
 /** 接続の取り決めに沿って応答する枠を返す。受け取ったメッセージは一覧に並ぶ */
-export const stubConnectedPlayground = (page: Page, { switchAnswer = "ready" }: StubFrame = {}) =>
+export const stubConnectedPlayground = (page: Page, frame: StubFrame = {}) =>
   page.route("https://play.fukuemon.dev/**", (route) =>
     route.fulfill({
       contentType: "text/html",
@@ -73,6 +83,19 @@ export const stubConnectedPlayground = (page: Page, { switchAnswer = "ready" }: 
         "Cross-Origin-Embedder-Policy": "require-corp",
         "Cross-Origin-Resource-Policy": "cross-origin",
       },
-      body: connectedBody(switchAnswer),
+      body: connectedBody(frame),
+    }),
+  );
+
+/** 次のページへのリンクと入力欄を持つページを返す */
+export const stubPlaygroundForm = (page: Page) =>
+  page.route("https://play.fukuemon.dev/**", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      headers: {
+        "Cross-Origin-Embedder-Policy": "require-corp",
+        "Cross-Origin-Resource-Policy": "cross-origin",
+      },
+      body: '<!doctype html><title>stub</title><a href="/next">次のページ</a><label>メモ<input></label>',
     }),
   );

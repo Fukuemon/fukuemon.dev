@@ -10,6 +10,7 @@ import {
   type WorkerSqlDatabase,
   createBrowserDatabase,
 } from "@fukuemon/sql-runtime/worker";
+import type { DatabaseWrittenMark } from "../../infrastructure/persistence/database-written-mark";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { LoadFailed, ProjectLoad } from "../../infrastructure/project/project";
@@ -29,7 +30,7 @@ import {
   checkWrite,
   parseCommitted,
   parseWriteMark,
-} from "./write-probe.logic";
+} from "../../domain/database/write-probe.logic";
 
 /**
  * SQL だけを動かすツールの、React の外の状態と操作。入力欄の SQL、実行中かどうか、DB を持つ。
@@ -74,15 +75,15 @@ export type SqlSession = {
    */
   queryUnsaved: Store<boolean>;
   /**
-   * DB を変える SQL を実行したか。書き込みでトランザクション ID が振られ、取り消されずに確定したときに true に、初期の状態に戻すと false になる。
+   * DB を変える SQL を実行したか。書き込みでトランザクション ID が振られ、取り消されずに確定したときに true に、初期の状態に戻す操作で DB を消せると false になる。
    * SELECT だけの実行や、ROLLBACK とエラーで取り消された書き込みでは変えない。振られたかや状態を読めないときは、変えた扱いにする。
    */
   databaseWritten: Store<boolean>;
   /**
-   * トランザクションを開いたままにしているか。開いている間は true に、COMMIT、ROLLBACK、エラー時の自動ロールバック、初期の状態に戻す操作で false になる。
+   * トランザクションを開いたままにしているか。開いている間は true に、COMMIT、ROLLBACK、エラー時の自動ロールバック、初期の状態に戻す操作で DB を消せたときに false になる。
    */
   inTransaction: Store<boolean>;
-  /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
+  /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。DB を消せた後に保存した SQL を消せないときも失敗し、トランザクションと DB の書き換えの扱いは戻して、入力欄と保存の状態は変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
   shown: Store<{ id: number; response: SqlResponse } | undefined>;
@@ -99,6 +100,8 @@ export type SqlPersistence = {
   now?: () => number;
   /** DB を IndexedDB に残すときは true にする。前に開いたときに DB を変えたかを知れないので、開いたときから変えた扱いにする。 */
   keepsDatabase?: boolean;
+  /** Node の実行環境と同じ DB を使うときの、DB を書き換えた印。 */
+  writtenMark?: DatabaseWrittenMark;
 };
 
 const noStorage: Workspace<SqlRecord> = {
@@ -117,7 +120,7 @@ export function createSqlSession(
   project: SqlProject,
   createDatabase: (initialSql?: string) => WorkerSqlDatabase = (initialSql) =>
     createBrowserDatabase(initialSql === undefined ? {} : { initialSql }),
-  { saved, storage, now = Date.now, keepsDatabase = false }: SqlPersistence = {
+  { saved, storage, now = Date.now, keepsDatabase = false, writtenMark }: SqlPersistence = {
     saved: { kind: "empty" },
     storage: noStorage,
   },
@@ -159,15 +162,43 @@ export function createSqlSession(
   const databaseWritten = createStore(false);
   const inTransaction = createStore(false);
   let txStartMark: WriteMark | undefined;
+  const running = createStore(false);
+  const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
+  const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
+  const markWritten = () => {
+    databaseWritten.set(true);
+    writtenMark?.written();
+  };
+  // constraint: 保存しない DB は停止すると初期の状態に戻るので、判定の前の書き換えを残すのは保存する DB だけにする
+  const unjudged = () =>
+    writtenMark !== undefined && (running.getSnapshot() || inTransaction.getSnapshot());
+  const forgetTransaction = () => {
+    txStartMark = undefined;
+    inTransaction.set(false);
+  };
+  let stops = 0;
   // constraint: 停止した DB のトランザクションは残らないので、戻った後に開いたままと扱わない
   database.status.subscribe(() => {
     if (database.status.getSnapshot().kind !== "stopped") return;
-    txStartMark = undefined;
-    inTransaction.set(false);
+    stops += 1;
+    if (unjudged()) markWritten();
+    forgetTransaction();
   });
-  const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
-  const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
-  const running = createStore(false);
+  const clearDatabase = () => {
+    // constraint: clear は待っている実行を解決するので、呼ぶ前に未判定かを読む
+    const lost = unjudged();
+    return database.clear().catch((error: unknown) => {
+      if (lost) markWritten();
+      forgetTransaction();
+      throw error;
+    });
+  };
+  database.phase.subscribe(() => {
+    const { kind } = database.phase.getSnapshot();
+    // constraint: 実行せずに閉じた新しい DB が、次に開いたときに書き換えた扱いにならないようにする
+    if (kind === "ready" && !running.getSnapshot() && !databaseWritten.getSnapshot())
+      writtenMark?.unchanged();
+  });
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
   const databaseVersion = createStore(0);
@@ -220,16 +251,20 @@ export function createSqlSession(
       if (running.getSnapshot()) return { error: { message: "前の SQL を実行しています" }, ms: 0 };
       running.set(true);
       try {
+        writtenMark?.beforeRequest();
         const wasInTransaction = inTransaction.getSnapshot();
         // トランザクションが開いている間は検出用の SQL を実行しない。BEGIN の直後の SET TRANSACTION は最初のクエリより前に呼ぶ必要があり、SELECT を挟むと 25001 で失敗するため
         const before = wasInTransaction ? undefined : await readWriteMark();
+        const stopsBeforeRun = stops;
+        // constraint: 保存しない DB は停止すると初期の状態に戻るので、SQL を送った後に停止したときは書き換えた扱いを足さない
+        const reverted = () => writtenMark === undefined && stops !== stopsBeforeRun;
         let response: SqlResponse;
         try {
           response = await database.run(sql);
         } catch (error) {
           txStartMark = undefined;
           inTransaction.set(false);
-          databaseWritten.set(true);
+          if (!reverted()) markWritten();
           throw error;
         }
         const nowInTransaction = response.inTransaction === true;
@@ -242,12 +277,12 @@ export function createSqlSession(
           inTransaction.set(false);
           const after = await readWriteMark();
           const check = checkWrite(startMark, after, databaseWritten.getSnapshot());
-          if (
+          const changed =
             check.kind === "written" ||
-            (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)))
-          ) {
-            databaseWritten.set(true);
-          }
+            (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)));
+          if (changed && !reverted()) {
+            markWritten();
+          } else if (!databaseWritten.getSnapshot()) writtenMark?.unchanged();
         }
         shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
         return response;
@@ -271,9 +306,13 @@ export function createSqlSession(
     readSchema: () => readSchema(database),
     reset: () => {
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
-      resetting ??= database
-        .clear()
+      resetting ??= clearDatabase()
         .then(() => {
+          // constraint: 保存した SQL の削除を待つ間にほかのタブが書く written を消さないように、印は DB を消せた直後に消す
+          // limit: DB の削除の完了からこの行までの間にほかのタブが書いた written は消える
+          writtenMark?.reset();
+          databaseWritten.set(false);
+          forgetTransaction();
           // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
           unfinished = undefined;
           return saver.clear();
@@ -283,9 +322,6 @@ export function createSqlSession(
           hasSaved.set(false);
           savedAt.set(undefined);
           databaseChanged.set(false);
-          databaseWritten.set(false);
-          txStartMark = undefined;
-          inTransaction.set(false);
           queryUnsaved.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);

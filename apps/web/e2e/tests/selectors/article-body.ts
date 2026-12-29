@@ -80,6 +80,9 @@ export const barPane = (
   pane: "article" | "editor" | "preview" | "log" | "terminal" | "sql",
 ): Locator => page.getByTestId(`article-detail-bar-pane-${pane}`);
 
+/** バーのペインのボタンを並べる帯。「記事」のボタンの親で指す。 */
+export const paneBar = (page: Page): Locator => barPane(page, "article").locator("xpath=..");
+
 /** バーの「保存」と「実行」。 */
 export const barSave = (page: Page): Locator => page.getByTestId("article-detail-bar-save");
 
@@ -110,3 +113,14 @@ export const frameCode = (page: Page): Locator =>
 /** JavaScript が無効なときに本文に出す案内。Playwright の文字の検索は noscript の中を拾わないので、要素で指す。 */
 export const scriptNotice = (page: Page): Locator =>
   page.locator(".playground-code noscript p").first();
+
+/** 記事の面とバーの根。画面のキーボードの状態を属性で持つ。 */
+export const articlePlaygroundRoot = (page: Page): Locator =>
+  page.locator("[data-article-playground]");
+
+/** 枠の代わりのページ（`stubPlaygroundForm`）の、次のページへのリンクと入力欄。 */
+export const stubFrameLink = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("link", { name: "次のページ" });
+
+export const stubFrameMemo = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "メモ" });

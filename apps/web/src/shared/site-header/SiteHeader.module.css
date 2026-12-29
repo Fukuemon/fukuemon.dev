@@ -207,6 +207,56 @@
   }
 }
 
+/* constraint: 記事の面を開くと画面の幅を変えずにヘッダーだけが狭くなるので、面を開いている間はヘッダー自身の幅で余白を切り替える。.header 自身の余白は自分の幅を問えないので、.inner に移す */
+@media (min-width: 48rem) {
+  :global(html[data-article-pane]) .header {
+    container-type: inline-size;
+    padding-inline: 0;
+  }
+
+  :global(html[data-article-pane]) .inner {
+    max-inline-size: calc(68rem + var(--app-space-xl) * 2);
+    padding-inline: var(--app-space-xl);
+  }
+
+  @container (max-width: 47.999rem) {
+    :global(html[data-article-pane]) .inner {
+      column-gap: var(--app-space-xs);
+      padding-inline: var(--app-space-sm);
+    }
+
+    :global(html[data-article-pane]) .end {
+      column-gap: var(--app-space-xs);
+    }
+
+    :global(html[data-article-pane]) .sign {
+      block-size: 1.5rem;
+    }
+
+    :global(html[data-article-pane]) .link {
+      padding-inline: var(--app-space-md);
+    }
+  }
+
+  @container (max-width: 22.499rem) {
+    :global(html[data-article-pane]) .inner {
+      padding-inline: var(--app-space-xs);
+    }
+
+    :global(html[data-article-pane]) .nav {
+      padding-inline: var(--app-space-2xs);
+    }
+
+    :global(html[data-article-pane]) .link {
+      padding-inline: var(--app-space-xs);
+    }
+
+    :global(html[data-article-pane]) .link[href="/playground"] {
+      padding-inline: var(--app-space-xs-sm);
+    }
+  }
+}
+
 @media (forced-colors: active) {
   .nav {
     border-color: CanvasText !important;

@@ -91,7 +91,9 @@ const watchForSave = (
       return;
     }
     // constraint: 再訪では操作の前から保存するが、npm install が書いたファイルは訪問者の変更に数えない。数えると、訪問者が何も変えていないのに保存待ちになる
-    if (state.visitorActed) recordSaver.noteChange();
+    if (state.visitorActed) {
+      recordSaver.noteChange(paths.filter((path) => !isExcludedFromSave(path)));
+    }
     schedule();
   });
   if (saveNow) void save();

@@ -71,6 +71,10 @@ export type NodeSession = {
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページでは、変更の後は戻らない。 */
   savePending: Store<boolean>;
+  /** 保存が通っていない変更があるパス。 */
+  unsavedPaths: Store<ReadonlySet<string>>;
+  /** 中身が保存されないファイルのパス。未保存の印を付けない。 */
+  unsavablePaths: Store<ReadonlySet<string>>;
   /** このページで最後に保存が通った時刻。 */
   savedAt: Store<number | undefined>;
   /**
@@ -104,6 +108,13 @@ export type NodeSession = {
   startup: Store<Startup>;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。起動し直しても同じものを使い、初期の状態に戻すと中身を作り直す。 */
   database?: SqlDatabase;
+  /**
+   * SQL のペインか Node のコードが DB を変えたか。取り消されずに確定したときに true に、初期の状態に戻すと false になる。起動し直しでは変えない。
+   * DB を使わないプロジェクトでは、いつも false である。
+   */
+  databaseWritten: Store<boolean>;
+  /** SQL のペインか Node のコードが、トランザクションを開いたままにしているか。DB を使わないプロジェクトでは、いつも false である。 */
+  inTransaction: Store<boolean>;
   /** SQL のペインの入力欄の SQL。起動し直すときは残し、初期の状態に戻すと最初の SQL に戻る。 */
   sqlQuery: Store<string>;
   /** SQL のペインの入力欄の SQL を替える。訪問者の操作とみなして保存を予約する。レコードに SQL を入れるのは、DB を使うプロジェクトだけである。 */
@@ -374,10 +385,14 @@ export function createNodeSession({
     runtime: runtimeStore,
     workspace,
     ...(database && { database }),
+    databaseWritten: database?.databaseWritten ?? createStore(false),
+    inTransaction: database?.inTransaction ?? createStore(false),
     canSave,
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,
     savePending: recordSaver.savePending,
+    unsavedPaths: recordSaver.unsavedPaths,
+    unsavablePaths: recordSaver.unsavablePaths,
     savedAt: recordSaver.savedAt,
     save: () =>
       save({

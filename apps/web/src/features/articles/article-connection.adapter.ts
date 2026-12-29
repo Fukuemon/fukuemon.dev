@@ -37,6 +37,7 @@ export type PaneHost = {
   show: (opener: HTMLElement) => void;
   expand: () => void;
   rerender: () => void;
+  refitKeyboard: () => void;
 };
 
 type Elements = {
@@ -243,6 +244,7 @@ function createFrame(context: Context, code: Code): HTMLIFrameElement {
   // constraint: コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ Node の実行環境を起動する
   frame.allow = "cross-origin-isolated";
   frame.addEventListener("load", () => void onLoad(context));
+  frame.addEventListener("blur", () => context.host.refitKeyboard());
   context.elements.slot.append(frame);
   return frame;
 }

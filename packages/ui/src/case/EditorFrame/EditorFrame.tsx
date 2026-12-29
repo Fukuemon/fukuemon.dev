@@ -20,8 +20,12 @@ export type EditorFrameProps = {
   onClose?: ((id: string) => void) | undefined;
   /** 渡すと、エディタの下の帯に出す（カーソルの位置、言語）。 */
   status?: ReactNode | undefined;
-  /** ファイルのタブの並びの右に置く操作（操作の説明の `HelpButton`）。タブがあるときだけ出す。 */
+  /** ファイルのタブの並びの右に置く操作（「差分」ボタン、操作の説明の `HelpButton`）。keepActions を渡さないときは、タブがあるときだけ出す。 */
   actions?: ReactNode | undefined;
+  /** true のときは、開いたファイルが無くても帯を残し、actions を置く。state を渡したときは出さない。 */
+  keepActions?: boolean | undefined;
+  /** ファイルのタブの並びの左に置く操作。ファイルが無いときも、帯を残して出す。state を渡している間は出さない。 */
+  start?: ReactNode | undefined;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName | undefined;
   /** 渡すと、エンジンの代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
@@ -66,6 +70,8 @@ export function EditorFrame({
   onClose,
   status,
   actions,
+  keepActions = false,
+  start,
   themeName = "light",
   state,
   minBodyHeight = "default",
@@ -77,13 +83,26 @@ export function EditorFrame({
   children,
 }: EditorFrameProps) {
   const selected = files.find((file) => file.id === selectedId) ?? files[0];
+  const hasStart = start !== undefined && start !== null && start !== false;
+  const bare = selected === undefined && state === undefined && (keepActions || hasStart);
   const paneState: ToolPaneState =
     state ??
-    (selected === undefined ? { kind: "empty", message: emptyMessage } : { kind: "ready" });
+    (selected === undefined && !bare
+      ? { kind: "empty", message: emptyMessage }
+      : { kind: "ready" });
   const theme = toVsCodeTheme(themeName);
 
   return (
     <ToolPane footer={status} state={paneState} title={title}>
+      {bare && (
+        <>
+          <div className={styles["emptyBar"]}>
+            {start}
+            {keepActions && <div className={styles["emptyActions"]}>{actions}</div>}
+          </div>
+          <p className={styles["empty"]}>{emptyMessage}</p>
+        </>
+      )}
       {selected !== undefined && (
         <Tabs
           items={files.map((file) => ({
@@ -104,6 +123,7 @@ export function EditorFrame({
           band="subtle"
           density="compact"
           end={actions}
+          start={start}
           label="開いたファイル"
           labelFont="code"
           onClose={onClose}

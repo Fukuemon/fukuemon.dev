@@ -69,8 +69,10 @@ describe("ファイル操作の失敗の通知", () => {
     async (w, h, embedded) => {
       await page.viewport(w, h);
       const { session, recoveries } = failingFilesSession();
-      await renderNode({ session, embedded, narrow: narrowOf(w) });
+      await renderNode({ session, embedded });
       if (narrowOf(w)) fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+      // constraint: ディレクトリの無い教材の記事の枠は、一覧を閉じて始まる
+      else if (embedded) fireEvent.click(await screen.findByTestId("playground-code-files-toggle"));
       await createFile("a.txt");
       await waitFor(() => expect(noticeCount()).toContain("ファイルを操作できませんでした"));
       if (narrowOf(w)) fireEvent.click(byId("file-drawer-close"));
@@ -88,7 +90,7 @@ describe("読み上げ", () => {
   it("npm install の失敗は、プレビューに本文を出し、alert の読み上げは 1 回にする", async () => {
     await page.viewport(1280, 800);
     const startup = createStore<Startup>({ kind: "installing", autoStart: true });
-    await renderNode({ session: nodeSession({ startup }), narrow: false });
+    await renderNode({ session: nodeSession({ startup }) });
     await screen.findByTestId("playground-code-booting");
     act(() => startup.set({ kind: "install-failed" }));
     expect(byId("booting").textContent).toContain(INSTALL_FAILED_TITLE);
@@ -111,7 +113,6 @@ describe("止まった DB のトランザクション", () => {
         }),
       }),
       sql: true,
-      narrow: false,
     });
     fireEvent.click(await screen.findByRole("tab", { name: "SQL" }));
     const run = await screen.findByRole("button", { name: "SQL を実行" });
@@ -136,7 +137,6 @@ describe("ログを見る", () => {
     await page.viewport(w, h);
     await renderNode({
       session: nodeSession({ startup: createStore<Startup>({ kind: "install-failed" }) }),
-      narrow: narrowOf(w),
     });
     if (narrowOf(w)) {
       expect(screen.getByTestId("playground-code-log").checkVisibility()).toBe(false);
@@ -166,7 +166,6 @@ describe("通知の操作の後のフォーカス", () => {
           },
         }),
         embedded,
-        narrow: true,
       });
       await openPanelAction("初期の状態に戻す");
       await act(async () => fireEvent.click(byId("reset-dialog-submit")));
@@ -176,9 +175,9 @@ describe("通知の操作の後のフォーカス", () => {
 
   it.each([
     [390, 844, false, "playground-code-menu"],
-    [1280, 800, false, "playground-code-help"],
+    [1280, 800, false, "playground-code-menu"],
     [640, 560, true, "playground-code-menu"],
-    [1280, 800, true, "playground-code-help"],
+    [1280, 800, true, "playground-code-menu"],
   ])(
     "%d×%d（埋め込み %s）で起動し直して通知が無くなると、%s へ移す",
     async (w, h, embedded, expected) => {
@@ -190,7 +189,6 @@ describe("通知の操作の後のフォーカス", () => {
           restart: async () => commandFailed.set(false),
         }),
         embedded,
-        narrow: narrowOf(w),
       });
       await openPanelAction("実行環境を起動し直す");
       await waitFor(() => expect(focusedId()).toBe(expected));
@@ -198,9 +196,9 @@ describe("通知の操作の後のフォーカス", () => {
   );
 
   it.each([
-    ["「?」にあるときは、ライセンスのリンクへ移す", false, "playground-code-licenses"],
+    ["「…」にあるときは、「…」に残す", false, "playground-code-menu"],
     ["別の要素にあるときは、動かさない", true, "other"],
-  ])("起動の失敗で「?」が消えるとき、フォーカスが%s", async (_, moveAway, expected) => {
+  ])("起動の失敗で保存の状態が消えるとき、フォーカスが%s", async (_, moveAway, expected) => {
     await page.viewport(1280, 800);
     const commandFailed = createStore(true);
     const bootFailed = createStore(false);
@@ -210,20 +208,19 @@ describe("通知の操作の後のフォーカス", () => {
         bootFailed,
         restart: async () => commandFailed.set(false),
       }),
-      narrow: false,
     });
     await openPanelAction("実行環境を起動し直す");
     await waitFor(() => {
-      if (focusedId() !== "playground-code-help")
-        throw new Error("「?」にフォーカスが移っていない");
+      if (focusedId() !== "playground-code-menu")
+        throw new Error("「…」にフォーカスが移っていない");
     });
     const other = screen.getByRole("tab", { name: /コンソール/u });
     if (moveAway) act(() => other.focus());
     act(() => bootFailed.set(true));
     expect({
-      helpShown: screen.queryByTestId("playground-code-help") !== null,
+      statusShown: screen.queryByTestId("playground-code-save-status") !== null,
       focused: document.activeElement === other ? "other" : focusedId(),
-    }).toStrictEqual({ helpShown: false, focused: expected });
+    }).toStrictEqual({ statusShown: false, focused: expected });
   });
 
   it("ヘッダの無い SQL の埋め込みは、選んでいるタブへ移す", async () => {

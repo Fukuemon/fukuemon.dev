@@ -1,5 +1,5 @@
 /**
- * 記事の面の高さ（スマホ）と幅（PC）の計算。値は確定した画面の見本に合わせる。
+ * 記事の面の高さ（スマホ）と幅（PC）、画面のキーボードの高さの計算。値は確定した画面の見本に合わせる。
  * DOM を読まず、値を受けて値を返す。
  */
 
@@ -66,11 +66,40 @@ export function releasedStop(
   );
 }
 
+/** 画面のキーボードが覆うとみなす高さの下限。アドレス欄の伸び縮みは超えない */
+const KEYBOARD_MIN = 120;
+/** この拡大率までは、端数の誤差として拡大していないとみなす */
+const SCALE_TOLERANCE = 1.01;
+
+/**
+ * 画面のキーボードが覆う高さを返す。ピンチの拡大でも表示領域は低くなるので、拡大中は 0 にする。
+ *
+ * @param viewportHeight - 拡大とキーボードを含まない表示領域の高さ
+ * @param visibleHeight - 見えている領域の高さ
+ * @param offsetTop - 見えている領域の上端の位置
+ * @param scale - ピンチの拡大率
+ * @returns キーボードが覆う高さ。出ていないとみなすときは 0
+ * @example
+ * keyboardHeight(800, 500, 0, 1); // => 300
+ */
+export function keyboardHeight(
+  viewportHeight: number,
+  visibleHeight: number,
+  offsetTop: number,
+  scale: number,
+): number {
+  if (scale > SCALE_TOLERANCE) return 0;
+  const covered = Math.round(viewportHeight - visibleHeight - offsetTop);
+  return covered > KEYBOARD_MIN ? covered : 0;
+}
+
 const PANE_INITIAL_RATIO = 0.52;
 const PANE_MIN = 420;
 const ARTICLE_MIN = 440;
-/** 面と本文の 2 つの最小幅が収まらない画面幅。これより狭いときは両方を `NARROW_MIN` にする */
-const NARROW_VIEWPORT = PANE_MIN + ARTICLE_MIN;
+/** 面の左右の余白の合計。ArticlePlayground.module.css の `--app-space-md` の 2 つ分 */
+const PANE_MARGINS = 24;
+/** 面と本文の 2 つの最小幅と余白が収まらない画面幅。これより狭いときは両方の最小幅を `NARROW_MIN` にする */
+const NARROW_VIEWPORT = PANE_MIN + ARTICLE_MIN + PANE_MARGINS;
 const NARROW_MIN = 360;
 
 /**
@@ -80,6 +109,7 @@ const NARROW_MIN = 360;
  * @returns 下限、上限、初期値
  * @example
  * paneWidthRange(1280).initial; // => 666
+ * paneWidthRange(1280).max; // => 816
  */
 export function paneWidthRange(viewportWidth: number): {
   min: number;
@@ -88,7 +118,8 @@ export function paneWidthRange(viewportWidth: number): {
 } {
   const narrow = viewportWidth < NARROW_VIEWPORT;
   const min = narrow ? NARROW_MIN : PANE_MIN;
-  const max = Math.max(min, viewportWidth - (narrow ? NARROW_MIN : ARTICLE_MIN));
+  const articleMin = narrow ? NARROW_MIN : ARTICLE_MIN;
+  const max = Math.max(min, viewportWidth - PANE_MARGINS - articleMin);
   return { min, max, initial: clampPaneWidth(viewportWidth * PANE_INITIAL_RATIO, min, max) };
 }
 

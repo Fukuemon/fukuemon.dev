@@ -166,6 +166,9 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
     const session = await open();
 
     await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ファイルの一覧" }));
+    });
+    await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
     });
     const field = document.querySelector<HTMLInputElement>(
@@ -179,5 +182,89 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
 
     const tree = session.workspace.getSnapshot().files?.tree.getSnapshot();
     expect(tree?.map((entry) => entry.path)).toContain("added.js");
+  });
+
+  it("ディレクトリの無い教材は一覧を閉じて開き、ボタンで開閉してもエディタを作り直さない", async () => {
+    await open();
+    const toggle = screen.getByRole("button", { name: "ファイルの一覧" });
+    const files = () => screen.getByTestId("playground-code-files").closest("[hidden]");
+    const before = editorView();
+    const closed = { expanded: toggle.getAttribute("aria-expanded"), hidden: files() !== null };
+
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+
+    expect({
+      closed,
+      open: { expanded: toggle.getAttribute("aria-expanded"), hidden: files() !== null },
+      controls: document.getElementById(toggle.getAttribute("aria-controls") ?? "") !== null,
+      sameEditor: editorView() === before,
+    }).toStrictEqual({
+      closed: { expanded: "false", hidden: true },
+      open: { expanded: "true", hidden: false },
+      controls: true,
+      sameEditor: true,
+    });
+  });
+});
+
+/** 幅を切り替えられる matchMedia を置き、狭い画面で始める。返す関数で幅を替える。 */
+const stubNarrowScreen = () => {
+  let narrow = true;
+  const listeners = new Set<(event: Event) => void>();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return narrow && query.includes("max-width");
+    },
+    addEventListener: (_: string, listener: (event: Event) => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: (event: Event) => void) =>
+      listeners.delete(listener),
+  }));
+  return (next: boolean) =>
+    act(async () => {
+      narrow = next;
+      for (const listener of listeners) listener(new Event("change"));
+    });
+};
+
+describe("NodeLayout の保存の状態", () => {
+  it("狭い配置のどのタブでも、状態の行に保存の状態を出す", async () => {
+    stubNarrowScreen();
+    await open();
+
+    const shown: Record<string, boolean> = {};
+    for (const name of ["エディタ", "プレビュー", "ログ", "ターミナル"]) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("tab", { name }));
+      });
+      const status = screen.getByTestId("playground-code-save-status");
+      shown[name] =
+        screen.getByTestId("playground-code-status-bar").contains(status) &&
+        status.closest("[hidden], [inert]") === null;
+    }
+
+    expect(shown).toStrictEqual({
+      エディタ: true,
+      プレビュー: true,
+      ログ: true,
+      ターミナル: true,
+    });
+  });
+
+  it("配置を替えても、手動の保存の完了の印を保つ", async () => {
+    const resize = stubNarrowScreen();
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("playground-code-save"));
+    });
+    const narrow = screen.queryByTestId("playground-code-save-done") !== null;
+
+    await resize(false);
+
+    expect({
+      narrow,
+      wide: screen.queryByTestId("playground-code-save-done") !== null,
+    }).toStrictEqual({ narrow: true, wide: true });
   });
 });

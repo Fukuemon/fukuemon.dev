@@ -38,9 +38,9 @@ export const firstTreeItem = (page: Page) =>
 /** 通知と状態の行を含むページ全体。 */
 export const pageBody = (page: Page) => page.locator("body");
 
-/** 保存のボタンを持つページのヘッダ。狭い配置のヘッダには testid が無い。 */
+/** 「…」を持つページのヘッダ。ページのヘッダには testid が無い。 */
 export const pageHeader = (page: Page) =>
-  page.locator("header").filter({ has: page.getByTestId("playground-code-save") });
+  page.locator("header").filter({ has: page.getByTestId("playground-code-menu") });
 
 /** 埋め込みの iframe の本文。 */
 export const embeddedBody = (frame: FrameLocator) => frame.locator("body");
@@ -58,3 +58,6 @@ export const editorSurface = (page: Page) =>
 /** 端末の面。xterm が作る。 */
 export const terminalSurface = (page: Page) =>
   page.getByTestId("playground-code-terminal").locator(".xterm-scrollable-element");
+
+/** ページの本文の地。テストの都合で testid を付けない。 */
+export const mainRegion = (page: Page) => page.locator("main");
