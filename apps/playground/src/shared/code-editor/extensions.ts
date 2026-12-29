@@ -3,7 +3,9 @@ import {
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
+  closeCompletion,
   completionKeymap,
+  completionStatus,
 } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import {
@@ -29,6 +31,7 @@ import {
 import { tags } from "@lezer/highlight";
 import { isAcceptedKey, shortcutKey } from "../lib/shortcuts.logic";
 import { createSearchPanel } from "./search-panel";
+import { overlapsArea } from "./visible-area.logic";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 
 /**
@@ -174,6 +177,36 @@ const highlight = HighlightStyle.define([
 
 const guide = "var(--app-color-border)";
 
+// constraint: CodeMirror が Esc の後に tab focus mode にする時間と同じにする
+const TAB_FOCUS_MS = 2000;
+
+// constraint: CodeMirror は、配置の前の一覧と、補完の位置が見える範囲の外にある一覧を、画面の外に置いて DOM に残す。DOM の有無ではなく矩形で見る
+const isListOnScreen = (view: EditorView) => {
+  const list = view.dom.querySelector(".cm-tooltip-autocomplete");
+  if (!list) return false;
+  const viewport = window.visualViewport;
+  return overlapsArea(
+    list.getBoundingClientRect(),
+    viewport
+      ? {
+          left: viewport.offsetLeft,
+          top: viewport.offsetTop,
+          width: viewport.width,
+          height: viewport.height,
+        }
+      : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight },
+  );
+};
+
+// constraint: closeCompletion は候補を準備している間の Esc も受け取り、CodeMirror の tab focus mode に進ませない。一覧が画面に見えないときは、ここで両方を行う。一覧が出たまま次の候補を準備していると completionStatus は "pending" になるので、状態だけでは一覧が見えているかを判定できない
+const leaveWhileHidden = (view: EditorView) => {
+  if (completionStatus(view.state) === null) return false;
+  if (isListOnScreen(view)) return false;
+  closeCompletion(view);
+  view.setTabFocusMode(TAB_FOCUS_MS);
+  return true;
+};
+
 // 置換と行への移動の読み上げ、行へ移動のパネルの文言
 const phrases = EditorState.phrases.of({
   "current match": "今の一致",
@@ -197,6 +230,7 @@ export type CodeEditorOptions = {
  * プレイグラウンドのツールのエディタに共通の、CodeMirror 6 の拡張。言語の拡張は、呼ぶ側が足す。
  * 行番号、アクティブ行のハイライト、インデントガイド、対応する括弧のハイライトを出し、折りたたみのガターは出さない。
  * Tab キーでインデントする。Esc の後 2 秒の間の Tab で、エディタの外へ移る（CodeMirror の tab focus mode）。
+ * 補完の一覧が画面に見えるときの Esc は一覧を閉じるだけにする。補完が動いていて一覧が画面に見えない間の Esc は、補完を取り消し、同じ 2 秒を始める。
  * 検索と置換のパネルは、Ctrl か ⌘ と F で上端に出す。パネルは search-panel.ts が組む。
  * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `data-focus-ring="editor"` を付けるか、ペインの包みに `data-focus-ring="editor-inset"` を付けて ::after に内側の輪を引く。輪をキーの操作で入ったときだけ引くときは、`useEditorFocusOrigin` を使う。
  */
@@ -221,6 +255,8 @@ export function codeEditorExtensions({
     indentOnInput(),
     bracketMatching(),
     closeBrackets(),
+    // constraint: autocompletion の Escape より先に受けるため、autocompletion より前に置く
+    Prec.highest(keymap.of([{ key: "Escape", run: leaveWhileHidden }])),
     autocompletion({ icons: false }),
     indentationMarkers({
       colors: { light: guide, dark: guide, activeLight: guide, activeDark: guide },

@@ -39,7 +39,8 @@ export const editorFallback = (
   </EditorFrame>
 );
 
-const EDITOR_HINT = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
+const EDITOR_HINT =
+  "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。候補が出ているときの Esc は、候補を閉じるだけです。";
 
 const PENDING_KEY = "pending";
 
