@@ -163,6 +163,8 @@ export function Toolbar({
   const licensesUrl = `/licenses/?material=${encodeURIComponent(session.materialId)}`;
   return (
     <div className={band.root}>
+      {/* constraint: 入力中は帯を隠すので、題を帯の外に置く。帯の中のままだと、h1 が読み上げからも消える */}
+      {typing && title}
       <header
         className={band.header}
         data-element={embedded ? "ツールバー" : undefined}
@@ -171,7 +173,7 @@ export function Toolbar({
         hidden={typing}
       >
         {!embedded && <ListBackLink />}
-        {title}
+        {!typing && title}
         <div className={bandStyles["course"]}>
           {embedded ? (
             <span className={bandStyles["embeddedName"]}>{session.projectName}</span>

@@ -9,8 +9,10 @@ import {
   editorContent,
   editorSurface,
   focusedInput,
+  headingInBand,
   keyBarButton,
   keyBarKeys,
+  levelOneHeadings,
   newFileButton,
   paneTabs,
   paneTerminalTab,
@@ -337,6 +339,32 @@ for (const [width, height] of [
       await openCode(page);
       await startTyping(page, 160);
       await expectOneRow(page, height - 160);
+    });
+  });
+}
+
+for (const path of ["/code/", "/code/?runtimes=sql"]) {
+  test.describe(`入力中の題（${path}）`, () => {
+    test.use({ viewport: { width: 390, height: 664 } });
+
+    test("帯を隠す間も見えない h1 が 1 つだけあり、閉じると帯の中の h1 に戻ること", async ({
+      page,
+    }) => {
+      await openCode(page, path.replace("/code/", ""));
+      const heading = page.getByTestId("playground-code-heading");
+      const inBand = headingInBand(page);
+      await expect(inBand).toHaveCount(1);
+      const content = path.includes("sql") ? sqlContent(page) : editorContent(page);
+      await content.click();
+      await openKeyboard(page, KEYBOARD);
+      await expect(keyBar(page)).toBeVisible();
+      await expect(heading).toHaveCount(1);
+      await expect(inBand).toHaveCount(0);
+      await expect(levelOneHeadings(page)).toHaveCount(1);
+      expect((await boxOf(heading)).width).toBeLessThanOrEqual(1);
+      await closeKeyboard(page);
+      await expect(inBand).toHaveCount(1);
+      await expect(heading).toHaveCount(1);
     });
   });
 }

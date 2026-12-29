@@ -118,3 +118,10 @@ export const paneTerminalTab = (page: Page) =>
 
 /** 結果の表の、name のセル。 */
 export const resultCell = (page: FrameLocator, name: string) => page.getByRole("cell", { name });
+
+/** 帯の中の、ページの題。 */
+export const headingInBand = (page: Page) =>
+  page.locator("header").getByTestId("playground-code-heading");
+
+/** 読み上げに出る、段 1 の見出し。 */
+export const levelOneHeadings = (page: Page) => page.getByRole("heading", { level: 1 });
