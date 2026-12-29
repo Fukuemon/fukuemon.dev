@@ -147,6 +147,7 @@ export function EditorPane({
       bodyMark={{ "data-element": "エディタ", "data-kind": "入力" }}
       bodyTestId="playground-code-editor"
       keepActions={saveShown}
+      minBodyHeight={breadcrumbs ? "none" : "default"}
       actions={
         <span className={styles["actions"]}>
           {/* constraint: 知らせたときの差分のまま、オンの間だけ渡す。編集、ファイルの切り替え、戻す操作の後に、古い件数を残さないためである */}
