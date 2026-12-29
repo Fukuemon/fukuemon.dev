@@ -133,3 +133,6 @@ export const sheetPane = (page: Page): Locator => page.locator("[data-pane]");
 
 /** 面の取っ手 */
 export const sheetGrab = (page: Page): Locator => page.getByTestId("article-detail-sheet-height");
+
+/** 取っ手の線 */
+export const sheetGrabLine = (page: Page): Locator => sheetGrab(page).locator("span");

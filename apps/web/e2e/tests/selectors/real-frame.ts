@@ -50,3 +50,7 @@ export const frameCodeLines = (frame: FrameLocator) =>
 
 export const frameCodeScroller = (frame: FrameLocator) =>
   frame.getByTestId("playground-code-editor").locator(".cm-scroller");
+
+/** 狭い SQL の枠の上端に並ぶ「エディタ」「結果」などのタブ */
+export const frameSqlTopTab = (frame: FrameLocator, name: string) =>
+  frame.getByRole("tab", { name, exact: true });

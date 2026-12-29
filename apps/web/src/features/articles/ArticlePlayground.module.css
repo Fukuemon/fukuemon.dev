@@ -60,7 +60,7 @@
   padding-block-end: 0;
 }
 
-/* constraint: 帯の字は面の上端から 12px 下より始まるので、帯には 12px だけ重ねる。幅は 108px にして、右の「…」と「実行」に重ねない */
+/* constraint: 帯の字は面の上端から 12px 下より始まるので、帯には 12px だけ重ねる。幅は 88px にして、右の「…」と「実行」に重ねない */
 .grab {
   --grab-overhang: 2rem;
 
@@ -69,8 +69,8 @@
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上端より上に出す高さ */
   inset-block-start: calc(-1 * var(--grab-overhang));
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 帯の中央に置く */
-  inset-inline-start: calc(50% - 3.375rem);
-  inline-size: 6.75rem;
+  inset-inline-start: calc(50% - 2.75rem);
+  inline-size: 5.5rem;
   block-size: 2.75rem;
   border: 0;
   background: none;
@@ -86,6 +86,14 @@
 @media (max-height: 519.98px) {
   .pane[data-at="full"] .grab {
     --grab-overhang: 0.375rem;
+  }
+}
+
+@media not all and (min-width: 48rem) {
+  /* constraint: 接続できない SQL の枠は上端にタブが並び、全面では取っ手がタブに重なるので、取っ手の段を空ける。接続すると枠のタブは出ない */
+  .root[data-grab-row] .pane[data-at="full"] .window {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 取っ手の押せる範囲の高さ */
+    padding-block-start: 2.75rem;
   }
 }
 

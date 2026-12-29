@@ -206,12 +206,12 @@ test.describe("半分の面（390×664）", () => {
     await expect.poll(() => paneTop(page)).toBeCloseTo(664 - 432, 0);
   });
 
-  test("面の高さは画面の約 65% で、取っ手は面の上端をまたいで 108×44px であること", async ({
+  test("面の高さは画面の約 65% で、取っ手は面の上端をまたいで 88×44px であること", async ({
     page,
   }) => {
     const top = await paneTop(page);
     const grab = await sheetGrab(page).boundingBox();
-    expect(grab?.width).toBeCloseTo(108, 0);
+    expect(grab?.width).toBeCloseTo(88, 0);
     expect(grab?.height).toBeCloseTo(44, 0);
     expect((grab?.y ?? 0) - top).toBeCloseTo(-32, 0);
     expect((grab?.x ?? 0) + (grab?.width ?? 0) / 2).toBeCloseTo(195, 0);
@@ -227,7 +227,8 @@ test.describe("半分の面（390×664）", () => {
     await dragGrab(page, 150);
     await expect.poll(() => paneTop(page)).toBeCloseTo(664 - 432, 0);
     await dragGrab(page, 380);
-    await expect(articlePane(page)).toBeHidden();
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "closed");
+    await expect(sheetPane(page)).toBeHidden();
   });
 
   test("取っ手にフォーカスして Enter を押すと、半分と全面が入れ替わること", async ({ page }) => {
