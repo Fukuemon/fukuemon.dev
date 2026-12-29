@@ -89,6 +89,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。触る端末（`pointer: coarse`）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: デフォルト、hover、フォーカス、選択。選んだタブの下には、緑の筆の線を左から 1 回引く。
+  - 例外として、幅 48rem 未満の狭い配置のファイルのタブ（`EditorFrame`、`band="subtle"` と `labelFont="code"`）では、選んだタブの上の 2 つの角を 6px で丸める。下の線は筆の形にせず、左右 12px 空けた緑の 2px の直線にする。
 - 内容の制約: `label` をタブの並びの名前に渡す。
 - キーボード: 左右の矢印のキーで隣のタブへ移り、端から反対の端へ回る。Home と End で端のタブへ移る。
   - DADS のタブには閉じるボタンがない。エディタのファイルのタブは、開いたファイルを閉じる操作が要るため、閉じるボタンを足す。
@@ -584,8 +585,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: なし。
 - 状態: 開いている、閉じている。閉じると、開く前にフォーカスがあった要素へフォーカスを戻す。
   - 幅は画面の 5/6 で、20rem を超えない。残りの画面は、薄い墨の面（`overlay`）で覆う。
-  - `surface-raised` の面と、右の縁の 1px の枠で示し、影を付けない。角を丸めない。
-  - 開くと、横から滑らせず、濃度を上げて出て、上端に墨の筆の線を 1 回引く。指でなぞって閉じる操作は付けない。面を指に付いて動かすと、[Design Doc の「動きを付けない所」](../DesignDoc.md#動きを付けない所)の、位置を動かさない規則に反するためである。
+  - `surface-raised` の面と、右の縁の 1px の枠で示し、影を付けない。幅 48rem 以上では角を丸めず、幅 48rem 未満では右の 2 つの角を 26px（`--app-radius-sheet-mobile`）で丸める。
+  - 開くと、横から滑らせず、濃度を上げて出る。幅 48rem 以上では上端に墨の筆の線を 1 回引き、幅 48rem 未満では上端の筆の線を引かない。指でなぞって閉じる操作は付けない。面を指に付いて動かすと、[Design Doc の「動きを付けない所」](../DesignDoc.md#動きを付けない所)の、位置を動かさない規則に反するためである。
 - 内容の制約: `title` を必ず渡す。題にはツールの名前を、`description` には何を選ぶかを書く。
   - `initialFocus` に、開いたときにフォーカスを移す要素のセレクタを渡す。ファイルの木では、選んでいる行に移す。
 - キーボード: Esc で閉じる。開いている間、Tab のキーのフォーカスはドロワーの中に留まる。
