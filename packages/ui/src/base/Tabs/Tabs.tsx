@@ -35,6 +35,8 @@ export type TabsProps = {
   density?: "default" | "compact" | undefined;
   /** code は、タブの文字を等幅の標準の太さにする。ファイルの名前を出すエディタのタブに使う。 */
   labelFont?: "default" | "code" | undefined;
+  /** タブの並びの左に置く操作（ファイルの一覧を開くボタン）。並びを横に送っても、左に残す。タブの並びの外に置くので、Tab のキーの順はタブの前になる。 */
+  start?: ReactNode | undefined;
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
   end?: ReactNode | undefined;
   /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
@@ -69,6 +71,7 @@ export function Tabs({
   panel = "padded",
   density = "default",
   labelFont = "default",
+  start,
   end,
   band = "plain",
   testId,
@@ -104,12 +107,14 @@ export function Tabs({
 
   // 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
   const hasEnd = end !== undefined && end !== null && end !== false;
+  const hasStart = start !== undefined && start !== null && start !== false;
+  const hasBar = hasStart || hasEnd;
   const bordered = clsx(styles["bordered"], isCompact && styles["borderedCompact"]);
   const bandColor = band === "subtle" && styles["bandSubtle"];
   const tabList = (
     <div
       aria-label={label}
-      className={clsx(styles["list"], hasEnd ? styles["listWithEnd"] : [bordered, bandColor])}
+      className={clsx(styles["list"], hasBar ? styles["listWithEnd"] : [bordered, bandColor])}
       data-testid={testId}
       {...mark}
       role="tablist"
@@ -191,13 +196,14 @@ export function Tabs({
 
   return (
     <div className={clsx(styles["root"], panel === "flush" && styles["rootFlush"])}>
-      {!hasEnd ? (
+      {!hasBar ? (
         tabList
       ) : (
         // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
         <div className={clsx(styles["bar"], bordered, bandColor)}>
+          {hasStart && <div className={styles["start"]}>{start}</div>}
           {tabList}
-          <div className={styles["end"]}>{end}</div>
+          {hasEnd && <div className={styles["end"]}>{end}</div>}
         </div>
       )}
       {/* パネルに key を付けない。どのタブにも同じ中身を渡す呼び出し側（apps/playground の BottomTabs）が、タブを替えても中身の状態を残せるようにするためである */}

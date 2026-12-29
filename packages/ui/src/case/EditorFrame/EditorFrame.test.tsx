@@ -166,3 +166,45 @@ describe("EditorFrame", () => {
     expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
   });
 });
+
+describe("EditorFrame の帯の左の操作", () => {
+  const start = <button type="button">一覧</button>;
+
+  it("ファイルが無いときも、左の操作と案内を出し、読み込み中は出さない", () => {
+    const { rerender } = render(
+      <EditorFrame
+        emptyMessage="開いてください"
+        files={[]}
+        onSelect={() => undefined}
+        start={start}
+      >
+        {() => null}
+      </EditorFrame>,
+    );
+    expect(screen.getByRole("button", { name: "一覧" })).toBeInTheDocument();
+    expect(screen.getByText("開いてください")).toBeInTheDocument();
+    rerender(
+      <EditorFrame
+        files={[]}
+        onSelect={() => undefined}
+        start={start}
+        state={{ kind: "loading", label: "読み込み中" }}
+      >
+        {() => null}
+      </EditorFrame>,
+    );
+    expect(screen.queryByRole("button", { name: "一覧" })).toBeNull();
+  });
+
+  it("タブがあるときは、左の操作をタブの前に置く", async () => {
+    render(
+      <EditorFrame files={[{ id: "a", label: "a.js" }]} onSelect={() => undefined} start={start}>
+        {() => null}
+      </EditorFrame>,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "一覧" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("tab", { name: "a.js" })).toHaveFocus();
+  });
+});

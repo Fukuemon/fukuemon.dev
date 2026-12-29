@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diffLines, diffRows } from "./line-diff.logic";
+import { diffLines, diffRows, sameLines } from "./line-diff.logic";
 
 const summary = (base: string | undefined, current: string) => {
   const diff = diffLines(base, current);
@@ -100,6 +100,16 @@ describe("diffLines", () => {
       { kind: "remove", text: "const port = 3000;", paired: true },
       { kind: "remove", text: "b", paired: false },
       { kind: "change", line: 2, text: "const port = 4000;" },
+    ]);
+  });
+});
+
+describe("sameLines", () => {
+  it("行の区切りの違いだけなら同じとし、末尾の改行の有無は違いとする", () => {
+    expect([sameLines("a\nb", "a\r\nb"), sameLines("a", "a\n"), sameLines("", "")]).toEqual([
+      true,
+      false,
+      true,
     ]);
   });
 });

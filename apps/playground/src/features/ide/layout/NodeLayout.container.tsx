@@ -22,6 +22,7 @@ import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "../session/message
 import { type BottomTab, initialSelection, selectionReducer } from "../state/selection.logic";
 import type { NodeSession } from "../session/session.adapter";
 import { StatusBar } from "../controls/StatusBar.container";
+import { projectEntries } from "../state/tree.logic";
 import { Toolbar } from "../controls/Toolbar.container";
 import { WidePanes } from "./WidePanes.container";
 
@@ -59,6 +60,12 @@ export function NodeLayout({
   const [sqlEditorStates] = useState<EditorStates>(() => new Map());
   const [editorStatus] = useState(() => createEditorStatusStore({ autoFocus: !embedded }));
   const mode = useLayoutMode();
+  // constraint: 記事の一覧は、開いた時点（保存から戻したファイルを含む）にディレクトリがあれば開く。配置が替わっても、初期の状態に戻しても、訪問者が選んだ開閉を保つ
+  const [filesOpen, setFilesOpen] = useState(() =>
+    (
+      session.workspace.getSnapshot().files?.tree.getSnapshot() ?? projectEntries(project.files)
+    ).some((entry) => entry.kind === "directory"),
+  );
   const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
   const [narrowPane, setNarrowPane] = useState<NarrowPane>("editor");
   // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める
@@ -107,6 +114,8 @@ export function NodeLayout({
         sqlEditorStates,
         sqlResets: session.sqlResets,
         startup: session.startup,
+        unsavedPaths: session.unsavedPaths,
+        unsavablePaths: session.unsavablePaths,
         installWarning: session.installWarning,
         onSqlRun: (resets, response) =>
           setTransaction({
@@ -132,6 +141,9 @@ export function NodeLayout({
             <ShortcutActionsContext value={shortcutsRef}>
               {mode === "wide" ? (
                 <WidePanes
+                  embedded={embedded}
+                  filesOpen={filesOpen}
+                  onToggleFiles={() => setFilesOpen((open) => !open)}
                   initialBottom={initialBottomTab(runtimes, panes)}
                   session={session}
                   sql={panes.sql}

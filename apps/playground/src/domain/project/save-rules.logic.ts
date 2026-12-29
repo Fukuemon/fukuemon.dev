@@ -47,6 +47,9 @@ const isSecretFile = (path: string) => {
   return SECRET_FILES.has(name) || name.startsWith(".env.");
 };
 
+/** 保存しないディレクトリの下か。シークレットのファイルは当たらない。 */
+export const isInExcludedDirectory = (path: string) => isExcludedPath(path, EXCLUDED_DIRECTORIES);
+
 /** そのパスのファイルを保存しないか。変更の通知が、保存しないパスだけのときは、保存を予約しない。 */
 export const isExcludedFromSave = (path: string) =>
   isExcludedPath(path, EXCLUDED_DIRECTORIES) || isSecretFile(path);

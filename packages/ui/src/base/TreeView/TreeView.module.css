@@ -52,6 +52,12 @@
   border-left: 2px solid transparent;
 }
 
+@media (pointer: fine) {
+  .treeOutline .rowBodyCompact {
+    min-height: 1.625rem;
+  }
+}
+
 @media (pointer: coarse) {
   .rowCompact {
     min-height: 2.75rem;
@@ -85,6 +91,48 @@
 .rowBodyCompact[aria-selected="true"] {
   border-color: var(--app-color-primary);
   font-weight: var(--app-text-body-weight);
+}
+
+/* 開いた項目を持つ木では、選んだ項目（多くはディレクトリ）を灰色にし、開いている項目だけを主の色にする */
+.treeOutline .row {
+  position: relative;
+}
+
+.treeOutline .row[aria-selected="true"]:not(.rowDropTarget) {
+  border-color: transparent;
+  background-color: var(--app-color-surface-ground);
+}
+
+.treeOutline .row[aria-current="true"]:not(.rowDropTarget) {
+  border-color: var(--app-color-primary);
+  background-color: var(--app-color-primary-surface);
+}
+
+@media (hover: hover) {
+  .treeOutline .rowClickable[aria-current="true"]:hover {
+    background-color: var(--app-color-primary-surface);
+  }
+}
+
+.guide {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: 1px solid var(--app-color-border);
+  pointer-events: none;
+}
+
+.name {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.trail {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  align-self: center;
+  gap: var(--app-space-xs);
 }
 
 .mark {
@@ -126,5 +174,16 @@
     border-color: var(--app-forced-on) !important;
     background-color: var(--app-forced-on) !important;
     color: CanvasText !important;
+  }
+
+  /* 選んだだけの項目は塗らずに左の罫だけを引き、開いている項目の塗りと見分ける */
+  .treeOutline .row[aria-selected="true"]:not([aria-current="true"], .rowDropTarget) {
+    border-color: CanvasText !important;
+    background-color: Canvas !important;
+  }
+
+  .treeOutline .row[aria-current="true"] {
+    border-color: var(--app-forced-on) !important;
+    background-color: var(--app-forced-on) !important;
   }
 }

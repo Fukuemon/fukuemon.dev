@@ -34,6 +34,10 @@ export type RuntimeValue = {
   onSqlRun?: ((resets: number, response: SqlResponse) => void) | undefined;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。SQL のペインと Node のコードが共有し、起動し直しても変わらない。 */
   database?: SqlDatabase;
+  /** 保存が通っていない変更があるパス。 */
+  unsavedPaths?: NodeSession["unsavedPaths"];
+  /** 中身が保存されないファイルのパス。 */
+  unsavablePaths?: NodeSession["unsavablePaths"];
   /** 今の実行環境の起動の進み。 */
   startup: Store<Startup>;
   /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
@@ -54,6 +58,7 @@ const NO_TERMINAL: ShellTerminal = {
   write: () => undefined,
   resize: () => undefined,
 };
+const NO_UNSAVED = createStore<ReadonlySet<string>>(new Set());
 const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
 
 /** `useRuntime` が返す、今の実行環境とファイル操作、端末の状態。 */
@@ -151,6 +156,22 @@ export function useSqlQuery(): [string, (sql: string) => void] {
     value.sqlQuery.getSnapshot,
   );
   return [query, value.setSqlQuery];
+}
+
+/** 保存が通っていない変更があるパス。provider が渡さないときは空である。 */
+export function useUnsavedPaths(): ReadonlySet<string> {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const paths = value.unsavedPaths ?? NO_UNSAVED;
+  return useSyncExternalStore(paths.subscribe, paths.getSnapshot, paths.getSnapshot);
+}
+
+/** 中身が保存されないファイルのパス。provider が渡さないときは空である。 */
+export function useUnsavablePaths(): ReadonlySet<string> {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const paths = value.unsavablePaths ?? NO_UNSAVED;
+  return useSyncExternalStore(paths.subscribe, paths.getSnapshot, paths.getSnapshot);
 }
 
 /** 今の実行環境の起動の進み。起動を待たずに読める。 */
