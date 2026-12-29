@@ -68,32 +68,64 @@ const pressed = (page: Page, pane: Parameters<typeof barPane>[1]) =>
   expect(barPane(page, pane)).toHaveAttribute("aria-pressed", "true");
 
 test.describe("下のバーを上下に引く", () => {
-  test("面が指に付いて下がり、離すと近い段に止まること", async ({ page }) => {
+  test("短く下へ引くと面が指に付いて下がり、離すと元の段に戻ること", async ({ page }) => {
     await openSheet(page);
-    await sheetGrab(page).press("Enter");
-    const full = await settledHeight(page);
+    const half = await paneHeight(page);
     const finger = await fingers(page);
     const from = await center(barPane(page, "editor"));
-    await step(page, "もし 下のバーを 180px 下に引く", async () => {
+    await step(page, "もし 下のバーを 30px 下に引く", async () => {
       await finger.start(from);
-      await finger.move(from, { x: from.x, y: from.y + 180 });
+      await finger.move(from, { x: from.x, y: from.y + 30 });
     });
     await check(page, "ならば 面が指の分だけ下がる", async () => {
-      await expect.poll(() => paneHeight(page)).toBeCloseTo(full - 180, -1);
+      await expect.poll(() => paneHeight(page)).toBeCloseTo(half - 30, -1);
     });
+    await rest(page);
     await finger.end();
-    await finger.drag(from, from);
-    await check(page, "ならば 近い段の半分に止まる", async () => {
+    await check(page, "ならば 近い段の半分に戻る", async () => {
       await expect(at(page)).toHaveAttribute("data-at", "half");
+      expect(await settledHeight(page)).toBeCloseTo(half, 0);
     });
   });
 
-  test("閉じる側まで引くと面が閉じること", async ({ page }) => {
+  test("上へ引いて離すと、全面で止まること", async ({ page }) => {
     await openSheet(page);
     const finger = await fingers(page);
     const from = await center(barPane(page, "editor"));
-    await finger.drag(from, { x: from.x, y: from.y + 400 });
+    await finger.drag(from, { x: from.x, y: from.y - 200 });
+    await expect(at(page)).toHaveAttribute("data-at", "full");
+  });
+
+  test("全面から下へ速く払うと半分、もう一度払うと閉じること", async ({ page }) => {
+    await openSheet(page);
+    await sheetGrab(page).press("Enter");
+    await settledHeight(page);
+    const finger = await fingers(page);
+    const from = await center(barPane(page, "editor"));
+    const flick = async () => {
+      await finger.start(from);
+      // constraint: 画面の中で届く短い移動を速い払いにするため、指の知らせを 1 回にする
+      await finger.move(from, { x: from.x, y: from.y + 35 }, 1);
+      await finger.end();
+    };
+    await flick();
+    await expect(at(page)).toHaveAttribute("data-at", "half");
+    await settledHeight(page);
+    await flick();
     await expect(at(page)).toHaveAttribute("data-at", "closed");
+  });
+
+  test("引いている途中で指を取られると、引く前の段に戻ること", async ({ page }) => {
+    await openSheet(page);
+    const half = await paneHeight(page);
+    const finger = await fingers(page);
+    const from = await center(barPane(page, "editor"));
+    await finger.start(from);
+    await finger.move(from, { x: from.x, y: from.y - 200 });
+    await finger.cancel();
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
+    await expect(at(page)).toHaveAttribute("data-at", "half");
+    expect(await settledHeight(page)).toBeCloseTo(half, 0);
   });
 
   test("面を閉じた状態のバーを上に引いても、面は開かないこと", async ({ page }) => {
@@ -130,6 +162,21 @@ test.describe("下のバーを上下に引く", () => {
       await pressed(page, "editor");
       await expect(frameReceived(page, "show-pane")).toHaveCount(1);
     });
+  });
+});
+
+test("画面の端から始めてバーのボタンの中で離しても、ボタンは押されないこと", async ({ page }) => {
+  await openSheet(page);
+  const box = present(await barPane(page, "article").boundingBox());
+  const y = box.y + box.height / 2;
+  await step(page, "もし 端の 16px から横へ 20px 動かして離す", async () => {
+    await page.mouse.move(16, y);
+    await page.mouse.down();
+    await page.mouse.move(36, y, { steps: 4 });
+    await page.mouse.up();
+  });
+  await check(page, "ならば 面は閉じない", async () => {
+    await expect(at(page)).toHaveAttribute("data-at", "half");
   });
 });
 
@@ -195,6 +242,97 @@ test.describe("下のバーを左右に払う", () => {
     const from = await center(playgroundEmbedFrame(page));
     await finger.drag(from, { x: from.x - 150, y: from.y });
     await pressed(page, "editor");
+  });
+});
+
+test.describe("動いている途中の面に、下のバーで触れる", () => {
+  /** 半分から全面へゆっくり動かし、動いている途中にする */
+  async function startSliding(page: Page) {
+    await openSheet(page);
+    await sheetPane(page).evaluate((element) => {
+      element.style.transitionDuration = "4s";
+    });
+    const half = await settledHeight(page);
+    await sheetGrab(page).press("Enter");
+    await expect.poll(() => paneHeight(page)).toBeGreaterThan(half + 20);
+  }
+
+  /** 引く操作が残らず、面が全面の段の高さにある */
+  async function expectAtFull(page: Page) {
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
+    await expect(at(page)).toHaveAttribute("data-at", "full");
+    expect(await settledHeight(page)).toBeCloseTo(PORTRAIT.height - 14, 0);
+  }
+
+  test("触れた位置で止まり、引くと指に付くこと", async ({ page }) => {
+    await startSliding(page);
+    const finger = await fingers(page);
+    const from = await center(barPane(page, "editor"));
+    await finger.start(from);
+    const held = await paneHeight(page);
+    expect(held).toBeLessThan(PORTRAIT.height - 60);
+    await check(page, "ならば 触れた位置で止まる", async () => {
+      await rest(page, 300);
+      expect(await paneHeight(page)).toBeCloseTo(held, 0);
+    });
+    await finger.move(from, { x: from.x, y: from.y + 30 });
+    await expect.poll(() => paneHeight(page)).toBeCloseTo(held - 30, -1);
+    await rest(page);
+    await finger.end();
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
+  });
+
+  test("押しただけで離すと、行き先の段まで動き、押したボタンも働くこと", async ({ page }) => {
+    await startSliding(page);
+    const finger = await fingers(page);
+    await finger.start(await center(barPane(page, "terminal")));
+    await finger.end();
+    await pressed(page, "terminal");
+    await expectAtFull(page);
+  });
+
+  test("指を取られても、行き先の段まで動くこと", async ({ page }) => {
+    await startSliding(page);
+    const finger = await fingers(page);
+    await finger.start(await center(barPane(page, "editor")));
+    await finger.cancel();
+    await expectAtFull(page);
+  });
+
+  test("動かす前にマウスがバーの外で離れても、行き先の段まで動くこと", async ({ page }) => {
+    await startSliding(page);
+    const bar = present(await paneBar(page).boundingBox());
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width / 2, bar.y - 3);
+    await page.mouse.up();
+    await expectAtFull(page);
+  });
+
+  test("左右に払うと、隣の画面へ移り、面は行き先の段まで動くこと", async ({ page }) => {
+    await startSliding(page);
+    const finger = await fingers(page);
+    const from = await center(paneBar(page));
+    await finger.drag(from, { x: from.x - 120, y: from.y });
+    await pressed(page, "terminal");
+    await expectAtFull(page);
+  });
+
+  test("閉じている途中の面は、止めないこと", async ({ page }) => {
+    await openSheet(page);
+    await sheetPane(page).evaluate((element) => {
+      element.style.transitionDuration = "2s";
+    });
+    const from = await center(barPane(page, "editor"));
+    const finger = await fingers(page);
+    await barPane(page, "article").press("Enter");
+    await finger.start(from);
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
+    await finger.move(from, { x: from.x, y: from.y - 200 });
+    await rest(page);
+    await finger.end();
+    await expect(at(page)).toHaveAttribute("data-at", "closed");
+    await expect(sheetPane(page)).toBeHidden();
   });
 });
 
@@ -345,6 +483,16 @@ test.describe("低い横向き", () => {
     await expect(at(page)).toHaveAttribute("data-at", "closed");
   });
 
+  test("取っ手を横に動かして中で離しても、面は閉じないこと", async ({ page }) => {
+    await openSheet(page);
+    const from = await center(sheetGrab(page));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 20, from.y, { steps: 4 });
+    await page.mouse.up();
+    await expect(at(page)).toHaveAttribute("data-at", "full");
+  });
+
   test("途中まで引いて離すと、全面か閉じた状態で止まること", async ({ page }) => {
     await openSheet(page);
     const finger = await fingers(page);
@@ -398,6 +546,24 @@ test.describe("低い横向き", () => {
     await expect(barPane(page, "editor")).toBeFocused();
   });
 });
+
+for (const viewport of [PORTRAIT, LOW, { width: 195, height: 332 }]) {
+  test(`本文を読み進めて縮んだバーは、縦向きと同じ幅で画面に収まること（${viewport.width}×${viewport.height}）`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await page.mouse.wheel(0, 600);
+    const width = () => paneBar(page).evaluate((element) => element.getBoundingClientRect().width);
+    const wanted = Math.min(276, viewport.width - 24);
+    await expect.poll(width).toBeLessThanOrEqual(wanted + SUBPIXEL);
+    if (viewport.width > 300) await expect.poll(width).toBeCloseTo(276, 0);
+    const bar = present(await paneBar(page).boundingBox());
+    expect(bar.x).toBeGreaterThanOrEqual(0);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(viewport.width);
+  });
+}
 
 test("半分の高さのまま横向きにすると全面になり、縦向きに戻すと半分に戻ること", async ({ page }) => {
   await openSheet(page);

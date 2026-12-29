@@ -459,6 +459,11 @@
     overflow-x: auto;
   }
 
+  /* constraint: 縮んだバーは縦向きと同じ幅にする。幅の狭い画面では、はみ出さないように縮める */
+  .dock[data-small] .bar {
+    flex: 0 1 auto;
+  }
+
   .actions {
     flex: none;
     block-size: 3.625rem;

@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 
+import { KEY_BAR_TEST_ID } from "../key-bar/useKeyBarTarget";
+
 /** 記事が「保存」と「実行」を自分のバーに出すかを持つ Store。 */
 export type ActionsPlacementStore = {
   subscribe: (onChange: () => void) => () => void;
@@ -8,6 +10,12 @@ export type ActionsPlacementStore = {
 
 /** 帯の「保存」と「実行」のボタン。 */
 const ACTION_BUTTONS = '[data-element="「保存」ボタン"], [data-element="「実行」ボタン"]';
+
+// constraint: キーの列の「保存」と「実行」は記事のバーへ移らないので、対象から外す
+const isLeavingButton = (element: Element | null): boolean =>
+  element !== null &&
+  element.matches(ACTION_BUTTONS) &&
+  !element.closest(`[data-testid="${KEY_BAR_TEST_ID}"]`);
 
 /**
  * 「保存」と「実行」が記事のバーへ移るとき、帯のそのボタンにあったフォーカスを、選んでいるペインへ移す。
@@ -27,7 +35,7 @@ export function useFocusPaneWhenActionsLeave(
       const left = next && !inBar;
       inBar = next;
       // constraint: ボタンは次の描画で消え、フォーカスが body に移るので、消える前に持ち主を確かめる
-      if (left && document.activeElement?.matches(ACTION_BUTTONS)) focus();
+      if (left && isLeavingButton(document.activeElement)) focus();
     });
   }, [store]);
 }

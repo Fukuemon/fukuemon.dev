@@ -404,15 +404,32 @@ function switchPane({ parts }: Context, direction: 1 | -1): void {
   if (next !== undefined) items[next]?.click();
 }
 
+/** 面の高さか位置が、動いている途中か */
+const isSliding = (pane: HTMLElement): boolean =>
+  pane.getAnimations().some(
+    (animation) =>
+      animation instanceof CSSTransition &&
+      // constraint: block-size の transition を、ブラウザは height の名前で返すことがある
+      ["translate", "block-size", "height"].includes(animation.transitionProperty),
+  );
+
 /** 下のバーを上下に引くと、開いている面の高さが指に追い、左右に払うと隣の画面へ移る */
 function watchBar(context: Context): void {
   const { parts, state, wide } = context;
   const drag = sheetDrag(context);
   context.abortDrags.push(
     watchGesture(parts.bar, {
+      press() {
+        // constraint: 閉じている途中の面を止めると、面が消え、上へ引くと開けてしまう
+        if (state.stop !== "closed" && !wide.matches && isSliding(parts.pane)) drag.hold();
+      },
       accept(axis) {
         const open = state.stop !== "closed";
-        if (axis === "x") return (open || SWIPES_CLOSED_BAR) && !scrollsSideways(parts.bar);
+        if (axis === "x") {
+          // constraint: 左右の動きは面を引かず、release も面を戻さないので、止めた面はここで戻す
+          drag.restore();
+          return (open || SWIPES_CLOSED_BAR) && !scrollsSideways(parts.bar);
+        }
         if (!open || wide.matches) return false;
         drag.hold();
         return true;
@@ -421,7 +438,7 @@ function watchBar(context: Context): void {
         if (axis === "y") drag.move(dy);
       },
       release(axis, release, cancelled) {
-        if (axis === "y") return drag.release(release);
+        if (axis === "y") return cancelled ? drag.restore() : drag.release(release);
         if (cancelled) return;
         const direction = swipeDirection(release.dx, release.velocityX);
         if (direction) switchPane(context, direction);

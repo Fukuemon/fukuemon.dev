@@ -41,7 +41,7 @@ export function dragAxis(dx: number, dy: number): Axis | undefined {
  * startsAtEdge(10, 390); // => true
  */
 export const startsAtEdge = (x: number, width: number): boolean =>
-  x < EDGE_WIDTH || x > width - EDGE_WIDTH;
+  x <= EDGE_WIDTH || x >= width - EDGE_WIDTH;
 
 /**
  * 左右に払って移る向きを返す。左に払うと右隣（1）、右に払うと左隣（-1）へ移る。
@@ -53,7 +53,8 @@ export const startsAtEdge = (x: number, width: number): boolean =>
  * swipeDirection(-60, 0); // => 1
  */
 export function swipeDirection(dx: number, velocity: number): 1 | -1 | undefined {
-  if (Math.abs(dx) < SWIPE_DISTANCE && Math.abs(velocity) < SWIPE_VELOCITY) return undefined;
+  const flicked = Math.abs(velocity) >= SWIPE_VELOCITY && Math.sign(velocity) === Math.sign(dx);
+  if (Math.abs(dx) < SWIPE_DISTANCE && !flicked) return undefined;
   return dx < 0 ? 1 : -1;
 }
 

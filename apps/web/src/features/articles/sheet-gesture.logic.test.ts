@@ -24,10 +24,10 @@ describe("指の動きの向き", () => {
 describe("画面の端で始まる動き", () => {
   it.each([
     [0, true],
-    [23, true],
-    [24, false],
-    [366, false],
-    [367, true],
+    [24, true],
+    [25, false],
+    [365, false],
+    [366, true],
   ] as const)("幅 390 の %s は %s", (x, expected) => {
     expect(startsAtEdge(x, 390)).toBe(expected);
   });
@@ -39,6 +39,9 @@ describe("左右に払って移る向き", () => {
     ["右に 48px", 48, 0, -1],
     ["短くて遅い", -47, 0, undefined],
     ["短くても速い", -20, -600, 1],
+    ["左へ引いて速く戻す", -10, 600, undefined],
+    ["始点まで速く戻す", 0, 600, undefined],
+    ["長く引けば戻す速さを問わない", -60, 600, 1],
   ] as const)("%s", (_, dx, velocity, expected) => {
     expect(swipeDirection(dx, velocity)).toBe(expected);
   });

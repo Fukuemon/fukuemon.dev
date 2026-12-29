@@ -29,14 +29,14 @@ export const rest = (page: Page, ms = REST_MS) =>
 /** ブラウザの指の入力を送る。`touch-action` と pointer のイベントが実機と同じように働く */
 export async function fingers(page: Page) {
   const session = await page.context().newCDPSession(page);
-  const send = (type: "touchStart" | "touchMove" | "touchEnd", points: Point[]) =>
+  const send = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", points: Point[]) =>
     session.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: points.map((point, id) => ({ ...point, id })),
     });
-  const move = async (from: Point, to: Point) => {
-    for (let step = 1; step <= STEPS; step += 1) {
-      const ratio = step / STEPS;
+  const move = async (from: Point, to: Point, steps = STEPS) => {
+    for (let step = 1; step <= steps; step += 1) {
+      const ratio = step / steps;
       await send("touchMove", [
         { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio },
       ]);
@@ -46,6 +46,8 @@ export async function fingers(page: Page) {
     start: (...points: Point[]) => send("touchStart", points),
     move,
     end: () => send("touchEnd", []),
+    /** 端末の操作に指を取られたときの pointercancel を起こす */
+    cancel: () => send("touchCancel", []),
     /** from から to まで指を動かし、止めてから離す */
     async drag(from: Point, to: Point) {
       await send("touchStart", [from]);

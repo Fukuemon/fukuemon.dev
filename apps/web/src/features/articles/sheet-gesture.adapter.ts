@@ -49,7 +49,7 @@ function releaseOf(track: Track, event: PointerEvent): Release {
 }
 
 /**
- * 要素の上で始まる指の動きを受ける。2 本目の指は受けず、動かした後の click は止める。
+ * 要素の上で始まる指の動きを受ける。2 本目の指は受けず、8px 以上動かした後の click は、受けない動きでも止める。
  *
  * @param element - 指が触れ始める要素
  * @param handlers - 動きを受ける側の操作
@@ -70,12 +70,13 @@ export function watchGesture(element: HTMLElement, handlers: GestureHandlers): (
     const dx = event.clientX - start.x;
     const axis = dragAxis(dx, event.clientY - start.y);
     if (!axis) return false;
+    // constraint: 受けない動きでも、指を動かした後の click はボタンを押す意図ではないので止める
+    dragged = true;
     if ((axis === "x" && startsAtEdge(start.x, innerWidth)) || !handlers.accept(axis)) {
       drop();
       return false;
     }
     current.axis = axis;
-    dragged = true;
     element.setPointerCapture(current.pointer);
     return true;
   };
@@ -103,8 +104,9 @@ export function watchGesture(element: HTMLElement, handlers: GestureHandlers): (
     track = undefined;
     handlers.release(current.axis, releaseOf(current, event), event.type === "pointercancel");
   };
-  element.addEventListener("pointerup", end);
-  element.addEventListener("pointercancel", end);
+  // constraint: 捕まえていない指は要素の外で離れることがあるので、window で受ける
+  addEventListener("pointerup", end);
+  addEventListener("pointercancel", end);
   // constraint: キーボードと読み上げの click は detail が 0 なので、指を動かした後でも止めない
   element.addEventListener(
     "click",
