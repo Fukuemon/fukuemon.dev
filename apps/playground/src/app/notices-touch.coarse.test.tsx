@@ -5,6 +5,7 @@ import { page } from "vitest/browser";
 
 import { fakeRuntime, fakeShellTerminal } from "../features/ide/session/fake-session.adapter";
 import type { WorkspaceState } from "../features/ide/session/session-state.logic";
+import { NOT_TYPING, typingStore } from "../shared/layout/typing";
 import { createStore } from "../shared/store/store";
 import {
   nodeSession,
@@ -578,6 +579,24 @@ const insetOf = (cursor: Element) =>
   cursor.closest("[data-float-inset]")?.getAttribute("style") ?? "";
 
 describe("浮かべた件数のボタンと端末", () => {
+  it("画面のキーボードで入力している間は、件数のボタンと端末の余白を消し、閉じると戻す", async () => {
+    await page.viewport(390, 844);
+    const { cursor } = await openFilledTerminal(true);
+    await waitFor(() => expect(insetOf(cursor)).toContain("--float-inset"));
+
+    act(() => typingStore.set({ typing: true, hideFileTabs: false }));
+    await waitFor(() => {
+      expect(byId("notice-count").checkVisibility()).toBe(false);
+      expect(insetOf(cursor)).not.toContain("--float-inset");
+    });
+
+    act(() => typingStore.set(NOT_TYPING));
+    await waitFor(() => {
+      expect(byId("notice-count").checkVisibility()).toBe(true);
+      expect(insetOf(cursor)).toContain("--float-inset");
+    });
+  });
+
   it.each([
     [390, 844, false],
     [390, 844, true],

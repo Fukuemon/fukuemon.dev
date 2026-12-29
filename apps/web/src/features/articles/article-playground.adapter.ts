@@ -2,11 +2,11 @@
  * 記事の面（スマホは下から引き上がる面、PC は右の列）と下のバーの操作。
  * 面の開閉と大きさ、読んでいる節の判定を持つ。枠の読み込みと接続は article-connection.adapter.ts が持つ。
  */
+import { keyboardHeight, LOW_HEIGHT } from "@fukuemon/ui/keyboard";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import { createConnection, type Code, type Connection } from "./article-connection.adapter";
 import {
   clampPaneWidth,
-  keyboardHeight,
   paneWidthRange,
   releasedStop,
   sheetStops,
@@ -39,6 +39,10 @@ type Parts = {
 type State = {
   codes: Code[];
   stop: SheetStop;
+  /** 取っ手やバーで訪問者が選んだ段。エディタを押して広がった面は、入力を終えるとこの段に戻す */
+  chosen: SheetStop;
+  /** 入力中で、面を画面いっぱいに広げているか */
+  expanded: boolean;
   opener: HTMLElement | undefined;
   paneWidth: number | undefined;
   keyboard: number;
@@ -135,10 +139,11 @@ function renderSheet(context: Context): void {
   const { parts, state, wide } = context;
   if (wide.matches) return;
   const stops = sheetStops(innerHeight, state.keyboard);
-  const height = stops[state.stop];
+  const stop = state.expanded ? "full" : state.stop;
+  const height = stops[stop];
   parts.root.style.setProperty("--sheet-height", `${Math.max(height, stops.half)}px`);
   parts.root.style.setProperty("--sheet-offset", `${Math.max(0, stops.half - height)}px`);
-  parts.root.style.setProperty("--sheet-full-ratio", state.stop === "full" ? "1" : "0");
+  parts.root.style.setProperty("--sheet-full-ratio", stop === "full" ? "1" : "0");
   document.documentElement.style.setProperty(
     "--article-room",
     state.stop === "closed" ? "6rem" : `${stops.half}px`,
@@ -187,6 +192,7 @@ function close(context: Context): void {
   if (state.stop === "closed") return;
   const hadFocus = parts.pane.contains(document.activeElement);
   state.stop = "closed";
+  state.chosen = "closed";
   render(context);
   refitKeyboard(context);
   const opener = state.opener;
@@ -202,6 +208,7 @@ function setStop(context: Context, stop: SheetStop): void {
     return;
   }
   context.state.stop = stop;
+  context.state.chosen = stop;
   render(context);
 }
 
@@ -210,6 +217,7 @@ function show(context: Context, opener: HTMLElement): void {
   if (state.stop === "closed") {
     state.opener = opener;
     state.stop = "half";
+    state.chosen = "half";
   }
   delete parts.dock.dataset["small"];
   render(context);
@@ -336,7 +344,10 @@ function watchSplit(context: Context): void {
   });
 }
 
-/** 画面のキーボードが出たら、面をキーボードの上に寄せ、バーを隠す */
+/**
+ * 画面のキーボードが出たら、面をキーボードの上に寄せ、バーを隠す。
+ * 幅 48rem 未満の画面と高さ 500px 未満の画面では、面も画面いっぱいに広げて枠に知らせ、閉じると訪問者が選んだ段に戻す。
+ */
 function fitKeyboard(context: Context, viewport: VisualViewport): void {
   const { state, parts } = context;
   const typing = state.stop !== "closed" && document.activeElement === context.connection.frame();
@@ -346,7 +357,18 @@ function fitKeyboard(context: Context, viewport: VisualViewport): void {
   if (state.keyboard > 0) parts.root.style.setProperty("--keyboard", `${state.keyboard}px`);
   else parts.root.style.removeProperty("--keyboard");
   parts.root.toggleAttribute("data-typing", state.keyboard > 0);
-  renderSheet(context);
+  const low = innerHeight < LOW_HEIGHT;
+  const expanded = state.keyboard > 0 && (!context.wide.matches || low);
+  const collapsed = state.expanded && !expanded && state.stop !== "closed";
+  state.expanded = expanded;
+  parts.root.toggleAttribute("data-expanded", expanded);
+  context.connection.setTyping({ typing: expanded, hideFileTabs: expanded && low });
+  if (collapsed && state.stop !== state.chosen) {
+    state.stop = state.chosen;
+    render(context);
+  } else {
+    renderSheet(context);
+  }
 }
 
 function refitKeyboard(context: Context): void {
@@ -412,8 +434,11 @@ export function mountArticlePlayground(): void {
       isOpen: () => context.state.stop !== "closed",
       isWide: () => wide.matches,
       show: (opener) => show(context, opener),
+      // constraint: 枠はエディタを押すと面を広げるよう求める。訪問者が選んだ段ではないので、chosen は変えない
       expand: () => {
-        if (!wide.matches && context.state.stop !== "closed") setStop(context, "full");
+        if (wide.matches || context.state.stop === "closed") return;
+        context.state.stop = "full";
+        render(context);
       },
       rerender: () => render(context),
       refitKeyboard: () => refitKeyboard(context),
@@ -421,6 +446,8 @@ export function mountArticlePlayground(): void {
     state: {
       codes,
       stop: "closed",
+      chosen: "closed",
+      expanded: false,
       opener: undefined,
       paneWidth: undefined,
       keyboard: 0,

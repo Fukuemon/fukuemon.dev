@@ -9,6 +9,7 @@ import {
   PREVIEW_ICON,
   TERMINAL_ICON,
 } from "../../../shared/layout/Icons";
+import { useTyping } from "../../../shared/layout/typing";
 import type { LayoutMode } from "../../../shared/layout/useLayoutMode";
 import { SelectionContext, useSelection } from "../state/useRuntimeContext";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
@@ -61,6 +62,8 @@ export function NarrowPanes({
 }) {
   const { selection, dispatch } = useSelection();
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const { typing } = useTyping();
+  const hideTabs = controlled || typing;
   const dispatchInDrawer = (action: SelectionAction) => {
     dispatch(action);
     if (action.type === "select-item" && action.isFile) {
@@ -71,7 +74,7 @@ export function NarrowPanes({
   };
   return (
     <div
-      className={controlled ? `${styles["root"]} ${styles["controlled"]}` : styles["root"]}
+      className={hideTabs ? `${styles["root"]} ${styles["compact"]}` : styles["root"]}
       data-narrow-layout
       ref={rootRef}
     >
@@ -89,7 +92,7 @@ export function NarrowPanes({
                 <Pane editorFocusRing fallback={editorFallback}>
                   <EditorPane
                     saveButton={!controlled || actionsInFrame}
-                    minBodyHeight={controlled ? "none" : "default"}
+                    minBodyHeight={hideTabs ? "none" : "default"}
                     filesButton={
                       <IconButton
                         data-element="ファイルを選ぶボタン"
@@ -149,7 +152,7 @@ export function NarrowPanes({
         }
         label="ペイン"
         onSelect={(id) => onSelectPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
-        placement={controlled ? "none" : mode === "short" ? "start" : embedded ? "top" : "bottom"}
+        placement={hideTabs ? "none" : mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
         testId="playground-code-mobile-tabs"
         mark={{ "data-element": "下のタブ", "data-kind": "操作" }}

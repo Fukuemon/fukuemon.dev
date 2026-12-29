@@ -1,5 +1,5 @@
 /**
- * 記事の面の高さ（スマホ）と幅（PC）、画面のキーボードの高さの計算。値は確定した画面の見本に合わせる。
+ * 記事の面の高さ（スマホ）と幅（PC）の計算。値は確定した画面の見本に合わせる。
  * DOM を読まず、値を受けて値を返す。
  */
 
@@ -64,33 +64,6 @@ export function releasedStop(
   return STOP_ORDER.reduce((best, name) =>
     Math.abs(stops[name] - ahead) < Math.abs(stops[best] - ahead) ? name : best,
   );
-}
-
-/** 画面のキーボードが覆うとみなす高さの下限。アドレス欄の伸び縮みは超えない */
-const KEYBOARD_MIN = 120;
-/** この拡大率までは、端数の誤差として拡大していないとみなす */
-const SCALE_TOLERANCE = 1.01;
-
-/**
- * 画面のキーボードが覆う高さを返す。ピンチの拡大でも表示領域は低くなるので、拡大中は 0 にする。
- *
- * @param viewportHeight - 拡大とキーボードを含まない表示領域の高さ
- * @param visibleHeight - 見えている領域の高さ
- * @param offsetTop - 見えている領域の上端の位置
- * @param scale - ピンチの拡大率
- * @returns キーボードが覆う高さ。出ていないとみなすときは 0
- * @example
- * keyboardHeight(800, 500, 0, 1); // => 300
- */
-export function keyboardHeight(
-  viewportHeight: number,
-  visibleHeight: number,
-  offsetTop: number,
-  scale: number,
-): number {
-  if (scale > SCALE_TOLERANCE) return 0;
-  const covered = Math.round(viewportHeight - visibleHeight - offsetTop);
-  return covered > KEYBOARD_MIN ? covered : 0;
 }
 
 const PANE_INITIAL_RATIO = 0.52;

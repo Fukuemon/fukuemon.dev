@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 
 import { articleLink, watchEditorUse } from "../infrastructure/article-link/article-connection";
 import { listenToArticle } from "../infrastructure/article-link/article-link";
+import { watchStandaloneTyping } from "../shared/layout/standalone-typing.adapter";
 import { CodePage } from "./CodePage";
 
 const embedded = window.self !== window.top;
@@ -17,6 +18,8 @@ if (embedded) {
     else articleLink.receive(message);
   });
   watchEditorUse(document);
+} else {
+  watchStandaloneTyping();
 }
 
 const root = document.getElementById("root");

@@ -30,6 +30,7 @@ import {
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { isAcceptedKey, shortcutKey } from "../lib/shortcuts.logic";
+import { keepCursorVisible } from "./keep-cursor-visible";
 import { createSearchPanel } from "./search-panel";
 import { overlapsArea } from "./visible-area.logic";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
@@ -255,6 +256,7 @@ export function codeEditorExtensions({
     indentOnInput(),
     bracketMatching(),
     closeBrackets(),
+    keepCursorVisible,
     // constraint: autocompletion の Escape より先に受けるため、autocompletion より前に置く
     Prec.highest(keymap.of([{ key: "Escape", run: leaveWhileHidden }])),
     autocompletion({ icons: false }),

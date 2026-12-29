@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { EditorStatesContext } from "../../../shared/code-editor/editor-states";
+import { useTyping } from "../../../shared/layout/typing";
 
 import { SaveButton } from "../../../shared/page-header/SaveButton";
 import type { DiffReport } from "../../../shared/code-editor/line-diff-extension";
@@ -73,6 +74,7 @@ export function EditorPane({
     keepsInput: true,
   });
   const { resets } = useSqlEditorHistory();
+  const { hideFileTabs } = useTyping();
   const { selection, dispatch } = useSelection();
   const status = useEditorStatus();
   const tree = files?.tree ?? noTree;
@@ -153,6 +155,7 @@ export function EditorPane({
       bodyMark={{ "data-element": "エディタ", "data-kind": "入力" }}
       bodyTestId="playground-code-editor"
       keepActions={saveShown}
+      hideTabs={hideFileTabs}
       minBodyHeight={breadcrumbs ? "none" : minBodyHeight}
       actions={
         <span className={styles["actions"]}>

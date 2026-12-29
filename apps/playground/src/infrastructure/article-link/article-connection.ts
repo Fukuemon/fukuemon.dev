@@ -7,11 +7,12 @@ import {
 
 import { type SwitchDecision, switchDecision } from "../../domain/project/article-switch.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
+import { NOT_TYPING, type Typing, typingStore } from "../../shared/layout/typing";
 import type { PaneRequest } from "../../shared/lib/pane-request";
 import { SITE_ORIGIN } from "../../shared/lib/site-origin";
 import type { PendingReset } from "../../shared/store/pending-reset";
 import { settlePendingReset } from "../../shared/store/settle-pending-reset";
-import { createStore } from "../../shared/store/store";
+import { createStore, type WritableStore } from "../../shared/store/store";
 
 /** 記事から受けた接続の要求。count は `connect` を受けた回数で、同じ値の要求でも増える。 */
 export type ArticleConnection = {
@@ -106,7 +107,10 @@ export async function answerPrepareSwitch(
  * @param send - 枠から記事へ送る関数
  * @returns 接続と開くペインの要求の Store、受けたメッセージの取り込み、操作の登録、画面ごとの知らせ、面を広げる要求
  */
-export function createArticleLink(send: (message: FrameMessage) => void = sendToArticle) {
+export function createArticleLink(
+  send: (message: FrameMessage) => void = sendToArticle,
+  typing: WritableStore<Typing> = typingStore,
+) {
   const connection = createStore<ArticleConnection | undefined>(undefined);
   const paneRequest = createStore<PaneRequest<PaneId> | undefined>(undefined);
   let readySent = false;
@@ -117,10 +121,12 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
   return {
     connection,
     paneRequest,
-    /** 記事から受けたメッセージのうち、接続、開くペイン、操作を取り込む。操作は、登録が無いときは捨てる。 */
+    /** 記事から受けたメッセージのうち、接続、開くペイン、入力中の知らせ、操作を取り込む。操作は、登録が無いときは捨てる。 */
     receive: (message: ArticleMessage) => {
       switch (message.type) {
         case "connect":
+          // constraint: 記事は入力中のときだけ ready の後に知らせ直すので、接続し直したら入力中でない状態に戻す
+          typing.set(NOT_TYPING);
           connection.set({
             controlsPanes: message.controlsPanes,
             count: (connection.getSnapshot()?.count ?? 0) + 1,
@@ -139,6 +145,9 @@ export function createArticleLink(send: (message: FrameMessage) => void = sendTo
           }
           return;
         }
+        case "set-typing":
+          typing.set({ typing: message.typing, hideFileTabs: message.hideFileTabs });
+          return;
         case "show-pane":
           paneRequest.set({ pane: message.pane, focus: message.focus });
           return;

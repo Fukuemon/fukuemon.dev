@@ -7,11 +7,12 @@
   padding: var(--app-space-xs-sm) var(--app-space-xs-sm) 0;
 }
 
+/* constraint: 単独の画面は、キーボードが出ても 100dvh が縮まないので、覆われる高さを引く */
 .stack,
 .panes,
 .ground {
   display: flex;
-  block-size: calc(100dvh - var(--playground-header-size, 0px));
+  block-size: calc(100dvh - var(--playground-header-size, 0px) - var(--playground-keyboard, 0px));
   min-inline-size: 0;
   flex-direction: column;
 }

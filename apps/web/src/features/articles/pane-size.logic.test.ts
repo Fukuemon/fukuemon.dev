@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  clampPaneWidth,
-  keyboardHeight,
-  paneWidthRange,
-  releasedStop,
-  sheetStops,
-} from "./pane-size.logic";
+import { clampPaneWidth, paneWidthRange, releasedStop, sheetStops } from "./pane-size.logic";
 
 describe("面の段の高さ", () => {
   it.each([
@@ -32,18 +26,6 @@ describe("面を離したときの段", () => {
     ["少し速いと進む先の近い段", 600, 500, "full"],
   ] as const)("%s", (_, height, velocity, expected) => {
     expect(releasedStop(stops, height, velocity)).toBe(expected);
-  });
-});
-
-describe("画面のキーボードが覆う高さ", () => {
-  it.each([
-    ["見えている領域が低くなった分", 500, 0, 1, 300],
-    ["上端の位置の分は引く", 500, 100, 1, 200],
-    ["アドレス欄の伸び縮みは数えない", 700, 0, 1, 0],
-    ["ピンチで拡大している間は 0", 400, 0, 2, 0],
-    ["拡大率の端数の誤差は 1 とみなす", 500, 0, 1.01, 300],
-  ] as const)("%s", (_, visible, offsetTop, scale, expected) => {
-    expect(keyboardHeight(800, visible, offsetTop, scale)).toBe(expected);
   });
 });
 

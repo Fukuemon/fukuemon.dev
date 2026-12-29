@@ -38,6 +38,9 @@ const paneIdOf = (button: HTMLElement): PaneId =>
 type Ready = Extract<FrameMessage, { type: "ready" }>;
 type FrameReport = Extract<FrameMessage, { type: "state" }>;
 
+/** 枠に知らせる、入力中かどうかと、ファイルのタブを隠すかどうか */
+export type Typing = { typing: boolean; hideFileTabs: boolean };
+
 /** 面の側が受け持つ操作 */
 export type PaneHost = {
   isOpen: () => boolean;
@@ -86,6 +89,8 @@ type Link = {
   framePlaced: boolean;
   /** 読み進めによる切り替えの、応答を待っている教材の ID */
   following: string | undefined;
+  /** 面の側が判定した、入力中かどうかとファイルのタブを隠すかどうか */
+  typing: Typing;
   /** 訪問者が選んだ切り替えのうち、応答か破棄の確認を待っている数。後から選んだ方が前の要求を置き換えても、両方を数える */
   choosing: number;
 };
@@ -147,6 +152,18 @@ function sendPlaceActions(context: Context): void {
   const request = context.link.actionsRequest;
   send(context, { type: "place-actions", version: 1, inFrame, request });
   context.host.rerender();
+}
+
+function sendTyping(context: Context): void {
+  send(context, { type: "set-typing", version: 1, ...context.link.typing });
+}
+
+/** 変わったときだけ知らせる。接続していない枠には送らず、`ready` の後に送る */
+function setTyping(context: Context, next: Typing): void {
+  const { link } = context;
+  if (link.typing.typing === next.typing && link.typing.hideFileTabs === next.hideFileTabs) return;
+  link.typing = next;
+  if (link.ready) sendTyping(context);
 }
 
 function sendConnect(context: Context): void {
@@ -224,6 +241,7 @@ function onReady(context: Context, message: Ready): void {
   const { wanted } = link;
   link.wanted = undefined;
   link.ready = message;
+  if (link.typing.typing) sendTyping(context);
   if (!link.paneSent && !host.isWide()) {
     link.paneSent = true;
     link.pane = preferredPane(message, wanted ?? link.pane);
@@ -509,6 +527,7 @@ export type Connection = {
   follow: (reading: Code) => void;
   render: () => void;
   reconnect: () => void;
+  setTyping: (typing: Typing) => void;
 };
 
 /**
@@ -548,6 +567,7 @@ export function createConnection(
       actionsRequest: 0,
       framePlaced: false,
       following: undefined,
+      typing: { typing: false, hideFileTabs: false },
       choosing: 0,
     },
   };
@@ -566,5 +586,6 @@ export function createConnection(
     follow: (reading) => follow(context, reading),
     render: () => renderConnection(context),
     reconnect: () => sendConnect(context),
+    setTyping: (typing) => setTyping(context, typing),
   };
 }

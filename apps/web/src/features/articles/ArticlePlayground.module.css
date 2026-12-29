@@ -97,6 +97,16 @@
   }
 }
 
+.root[data-expanded] .grab,
+.root[data-expanded] .offer {
+  display: none;
+}
+
+/* constraint: 取っ手を隠すので、接続できない SQL の枠の取っ手の段も空けない。上の段の指定より詳細度を高くする */
+.root[data-expanded][data-grab-row] .pane[data-at] .window {
+  padding-block-start: 0;
+}
+
 .grab > span {
   position: absolute;
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上端から 6px に線を置く */
@@ -477,6 +487,23 @@
     display: inline-flex;
     /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の左の本文の中央に置く */
     inset-inline-end: calc(var(--article-pane-width, 50vw) + var(--app-space-md) * 2);
+  }
+
+  /* constraint: 高さ 500px 未満で入力している間は、左右に並ぶ面を画面の幅いっぱいにして、キーボードの上に置く */
+  .root[data-expanded] .pane {
+    inset-block: 0 var(--keyboard, 0);
+    inset-inline: 0;
+    inline-size: auto;
+  }
+
+  .root[data-expanded] .window {
+    border-radius: 0;
+  }
+
+  .root[data-expanded] .split,
+  .root[data-expanded] .dismiss,
+  .root[data-expanded] .pane:not([data-at="closed"]) ~ .offer {
+    display: none;
   }
 
   :global(html[data-article-pane] body:has([data-article-playground]:not([hidden]))) {
