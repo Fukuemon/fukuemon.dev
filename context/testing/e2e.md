@@ -96,8 +96,9 @@ pnpm --filter @fukuemon/web e2e
     `BASE_URL` を渡したときも起動する。
 - `apps/web/e2e/playwright.config.ts` は `chromium`、`real-frame`、`garden` の project を持つ。
   - `chromium` は `tests/specs/garden/` と `*-real-frame.e2e.ts` を除く spec を実行する。
-  - `real-frame` は `*-real-frame.e2e.ts` を実行する。  
-    `apps/web/e2e/tests/fixtures/real-playground.ts` の `connectRealPlayground` で、本番の 2 つの origin をローカル環境の配信につなぐ。
+  - `real-frame` は `*-real-frame.e2e.ts` を実行し、`apps/web/e2e/tests/fixtures/real-playground.ts` の `connectRealPlayground` を使う。
+    - サイトの origin は `BASE_URL` の指定先（指定が無ければローカル環境の `astro preview`）につなぐ。
+    - 枠の origin はローカル環境の `apps/playground` の `vp dev` につなぐ。
   - `pnpm --filter @fukuemon/web e2e` は `chromium` と `real-frame` を実行する。
   - `garden` は [トップの庭の E2E](e2e-garden.md) のコマンドで実行する。
 - E2E の型チェックは `pnpm --filter @fukuemon/web typecheck`（`astro check` の後に `tsc -p e2e/tsconfig.json`）で行う。
