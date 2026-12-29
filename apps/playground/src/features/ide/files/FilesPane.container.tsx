@@ -18,10 +18,11 @@ import { canMoveInto, projectEntries, toTreeNodes } from "../state/tree.logic";
 import { useFileOperations } from "./useFileOperations";
 import styles from "./FilesPane.module.css";
 
-/** 読み込みを待つ間の、ファイルの木。sidebar は広い配置の左の列に置くときのものである。 */
+/** 読み込みを待つ間の、面を塗らないファイルの木。狭い配置の引き出しの中で使う。 */
 export const filesFallback = (
   <FileTree items={[]} onSelect={() => undefined} state={{ kind: "pending" }} />
 );
+/** 読み込みを待つ間の、面を地の色で塗ったファイルの木。広い配置の左の列で使う。 */
 export const sidebarFilesFallback = (
   <FileTree items={[]} onSelect={() => undefined} sidebar state={{ kind: "pending" }} />
 );

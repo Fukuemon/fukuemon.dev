@@ -49,6 +49,7 @@ export type TreeEditor =
       content: ReactNode;
     };
 
+/** TreeView の props。選んだ項目は呼ぶ側が selectedId で持ち、開いている枝は TreeView が持つ。defaultExpandedIds は最初の状態だけを決める。 */
 export type TreeViewProps = {
   /** 木の読み上げる名前。 */
   label: string;
@@ -104,13 +105,13 @@ export type TreeViewProps = {
    */
   onDropItem?: ((id: string, targetId: string | undefined) => void) | undefined;
   /**
-   * 渡すと、その項目が木に出たときに、祖先の枝を開き、フォーカスをその項目へ移す。欄を使わない操作（項目を移す操作）の後に、移した項目へ移るときに使う。
-   * 同じ値では 1 度だけ移す。移る前にフォーカスがほかの要素へ移っても、項目が出たら移す。
-   */
-  /**
    * 渡すと、false を返す枝（根は undefined）を、ドラッグ＆ドロップの落とす先にしない。その枝の上では、行を塗らず、開かず、落としても onDropItem を呼ばない。
    */
   canDropOn?: ((targetId: string | undefined) => boolean) | undefined;
+  /**
+   * 渡すと、その項目が木に出たときに、祖先の枝を開き、フォーカスをその項目へ移す。欄を使わない操作（項目を移す操作）の後に、移した項目へ移るときに使う。
+   * 同じ値では 1 度だけ移す。移る前にフォーカスがほかの要素へ移っても、項目が出たら移す。
+   */
   revealId?: string | undefined;
   /** revealId の項目へフォーカスを移した後に呼ぶ。呼ぶ側は revealId を undefined に戻す。戻すと、同じ id をもう一度渡したときにも移る。 */
   onRevealed?: ((id: string) => void) | undefined;
@@ -123,6 +124,18 @@ export type TreeViewProps = {
  * Enter のキーは、onSelect を渡すと項目を選び、渡さないと枝を開閉する。onSelect を渡さないときは、Space のキーでも枝を開閉する。
  * 文字を打つと、その文字で始まるラベルの項目へ移る（タイプアヘッド）。続けて打つと、打った文字の並びで探す。同じ文字だけを繰り返すと、その文字で始まる項目を順に巡る。
  * 見えている項目を `aria-level` 付きで平らに並べる。`group` で入れ子にすると、フォーカスの枠が子の項目まで囲むためである。
+ *
+ * @param props - 木の名前と項目、選択と開閉の扱い、キーとマウスの操作で呼ぶ関数
+ * @returns `role="tree"` の `<ul>` 要素。items が空で、足す名前の欄も無いときは、項目を持たない
+ * @example
+ * ```tsx
+ * <TreeView
+ *   label="ファイル"
+ *   items={[{ id: "src", label: "src", children: [{ id: "src/index.ts", label: "index.ts" }] }]}
+ *   selectedId={selectedId}
+ *   onSelect={setSelectedId}
+ * />
+ * ```
  */
 export function TreeView({
   label,

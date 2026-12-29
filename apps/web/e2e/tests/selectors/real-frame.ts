@@ -12,9 +12,10 @@ export const frameLog = (frame: FrameLocator) => frame.getByTestId("playground-c
 /** 枠の中のプレビューの URL の欄。サーバーが待ち受ける前から、プレビューのペインに出る。 */
 export const framePreview = (frame: FrameLocator) => frame.getByTestId("playground-code-url");
 
-/** 枠の「保存」と「実行」。 */
+/** 枠の「保存」。 */
 export const frameSave = (frame: FrameLocator) => frame.getByTestId("playground-code-save");
 
+/** 枠の「実行」。 */
 export const frameRun = (frame: FrameLocator) => frame.getByTestId("playground-code-run");
 
 /** 枠の中の保存の状態。 */
@@ -29,8 +30,9 @@ export const framePanelTabs = (frame: FrameLocator) =>
 export const framePanelTab = (frame: FrameLocator, name: string) =>
   framePanelTabs(frame).getByRole("tab", { name }).first();
 
-/** 枠の中の SQL の「実行」と結果。 */
+/** 枠の中の SQL の「実行」。 */
 export const frameSqlRun = (frame: FrameLocator) => frame.getByTestId("playground-code-sql-run");
 
+/** 枠の中の SQL の結果。 */
 export const frameSqlResult = (frame: FrameLocator) =>
   frame.getByTestId("playground-code-sql-result");
