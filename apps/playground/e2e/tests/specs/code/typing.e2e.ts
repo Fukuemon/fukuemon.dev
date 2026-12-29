@@ -61,6 +61,12 @@ test.describe("入力中の単独の画面（390×664）", () => {
       await expectCursorVisible(page, range);
       await page.keyboard.press("ControlOrMeta+Home");
       await expectCursorVisible(page, range);
+      await page.keyboard.press("ControlOrMeta+s");
+      await expect(async () => {
+        const toast = await page.getByTestId("playground-code-save-toast").boundingBox();
+        expect(toast?.y).toBeGreaterThanOrEqual(range.top);
+        expect((toast?.y ?? 0) + (toast?.height ?? 0)).toBeLessThanOrEqual(range.bottom);
+      }).toPass();
       await closeKeyboard(page);
       await expect(paneTabs(page)).toBeVisible();
     });
