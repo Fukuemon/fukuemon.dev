@@ -3,9 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { check } from "@fukuemon/e2e/caption";
 import { codeBlocks } from "../../selectors/article-body";
+import { listRowTitle, seriesPosition } from "../../selectors/article-list";
 import { presetTheme } from "../../widgets/actions/preset-theme";
 
 const SERIES_ARTICLE = "/articles/article-elements/playground-node";
+const SERIES_ARTICLE_ID = "article-elements-playground-node";
+const SERIES_NAME = "このサイトの記事で使われる構成要素";
 
 const rows = (page: Page) => page.getByTestId(/^article-list-open-/);
 
@@ -34,29 +37,37 @@ for (const width of [390, 1280]) {
     }) => {
       await page.goto("/articles");
       await check(page, "ならば 行は題名と日付の下にシリーズの名前の 2 行になる", async () => {
-        const lines = await rows(page).evaluateAll((links) =>
-          links.map((link) => {
+        const dates = await rows(page).evaluateAll((links) =>
+          links.map((link) => link.querySelector("time")?.textContent ?? ""),
+        );
+        expect(dates.length).toBeGreaterThan(1);
+        for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(dates).toStrictEqual([...dates].sort().reverse());
+        const row = await page
+          .getByTestId(`article-list-open-${SERIES_ARTICLE_ID}`)
+          .evaluate((link) => {
             const [head, meta] = [...link.children];
             const [title, date] = [...(head?.children ?? [])];
+            const titleBox = title?.getBoundingClientRect();
+            const dateBox = date?.getBoundingClientRect();
+            const headBottom = head?.getBoundingClientRect().bottom ?? 0;
             return {
+              parts: [link.children.length, head?.children.length],
               title: title?.textContent,
-              date: date?.textContent,
               meta: meta?.textContent,
-              metaBelowHead:
-                (meta?.getBoundingClientRect().top ?? 0) >=
-                (head?.getBoundingClientRect().bottom ?? 0),
+              dateInTitleLine:
+                (dateBox?.top ?? 0) < (titleBox?.bottom ?? 0) &&
+                (dateBox?.left ?? 0) >= (titleBox?.right ?? Infinity),
+              metaBelowHead: (meta?.getBoundingClientRect().top ?? 0) >= headBottom,
             };
-          }),
-        );
-        expect(lines.length).toBeGreaterThan(1);
-        const dates = lines.map((line) => line.date ?? "");
-        expect(dates).toStrictEqual([...dates].sort().reverse());
-        for (const line of lines) {
-          expect(line.title).toMatch(/\S/);
-          expect(line.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-          expect(line.meta).toMatch(/^シリーズ \S/);
-          expect(line.metaBelowHead).toBe(true);
-        }
+          });
+        expect(row).toStrictEqual({
+          parts: [2, 2],
+          title: expect.stringMatching(/\S/),
+          meta: `シリーズ ${SERIES_NAME}`,
+          dateInTitleLine: true,
+          metaBelowHead: true,
+        });
       });
     });
   });
@@ -67,11 +78,8 @@ test.describe("記事の一覧の行を押す", () => {
     page,
   }) => {
     await page.goto("/articles");
-    const link = rows(page).first();
-    await expect(link).toHaveAttribute("href", /^\/articles\//);
-    const href = await link.evaluate((a: HTMLAnchorElement) => a.pathname);
     // constraint: 余白は行の位置で決める。リンクの箱を基準にすると、リンクが行より小さくても通る
-    const row = () => page.getByTestId(/^article-list-row-/).first();
+    const row = () => page.getByTestId(`article-list-row-${SERIES_ARTICLE_ID}`);
     const points = await row().evaluate((li) => {
       const a = li.firstElementChild ?? li;
       const box = li.getBoundingClientRect();
@@ -100,7 +108,7 @@ test.describe("記事の一覧の行を押す", () => {
       await page.goto("/articles");
       await row().click({ position });
       await check(page, "ならば その記事のページが開く", async () => {
-        await expect(page).toHaveURL(new RegExp(`${href}/?$`));
+        await expect(page).toHaveURL(new RegExp(`${SERIES_ARTICLE}/?$`));
       });
     }
   });
@@ -126,6 +134,19 @@ test.describe("記事の一覧の行を押す", () => {
   });
 });
 
+test.describe("記事の一覧の行にマウスを載せる", () => {
+  test("行にマウスを載せた場合、題名の下線が 2px になること", async ({ page }) => {
+    await page.goto("/articles");
+    const link = page.getByTestId(`article-list-open-${SERIES_ARTICLE_ID}`);
+    const title = listRowTitle(link);
+    await expect(title).not.toHaveCSS("text-decoration-thickness", "2px");
+    await link.hover();
+    await check(page, "ならば 題名の下線が 2px になる", async () => {
+      await expect(title).toHaveCSS("text-decoration-thickness", "2px");
+    });
+  });
+});
+
 test.describe("幅 320 の表示", () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
@@ -137,12 +158,16 @@ test.describe("幅 320 の表示", () => {
       const measured = await rows(page).evaluateAll((links) =>
         links.map((link) => {
           const [title, date] = [...(link.firstElementChild?.children ?? [])];
-          const dateLeft = date?.getBoundingClientRect().left ?? 0;
-          const rects = [...(title?.getClientRects() ?? [])];
+          const dateBox = (date ?? link).getBoundingClientRect();
           const range = document.createRange();
           range.selectNodeContents(title ?? link);
-          const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-          return { lines, overlaps: rects.some((r) => r.right > dateLeft) };
+          const rects = [...range.getClientRects()];
+          return {
+            lines: new Set(rects.map((r) => Math.round(r.top))).size,
+            overlaps: rects.some(
+              (r) => r.right > dateBox.left && r.bottom > dateBox.top && r.top < dateBox.bottom,
+            ),
+          };
         }),
       );
       expect(measured.some((row) => row.lines > 1)).toBe(true);
@@ -159,6 +184,7 @@ test.describe("幅 320 の表示", () => {
     await progress.scrollIntoViewIfNeeded();
     await check(page, "ならば 位置の表示が画面の幅に収まる", async () => {
       await expect(page.getByTestId("article-detail-series-link")).toBeVisible();
+      await expect(seriesPosition(page, "3 / 5")).toBeVisible();
       expect(await progress.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(0);
       expect(await horizontalOverflow(page)).toBe(0);
     });

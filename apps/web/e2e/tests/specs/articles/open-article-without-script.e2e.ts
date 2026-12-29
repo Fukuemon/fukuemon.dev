@@ -21,13 +21,11 @@ test.describe("JavaScript が動かない記事", () => {
     page,
   }) => {
     await page.goto("/articles");
-    await page
-      .getByTestId(/^article-list-open-/)
-      .first()
-      .click();
+    await page.getByTestId("article-list-open-article-elements-playground-node").click();
+    await expect(page).toHaveURL(/\/articles\/article-elements\/playground-node\/?$/);
     await expect(page.getByTestId("article-detail-title")).toHaveText(/\S/);
     await page.getByTestId("article-detail-series-link").click();
-    await expect(page).toHaveURL(/\/series\/.+/);
+    await expect(page).toHaveURL(/\/series\/article-elements\/?$/);
     await expect(page.getByTestId("series-detail-title")).toHaveText(/\S/);
   });
 });
