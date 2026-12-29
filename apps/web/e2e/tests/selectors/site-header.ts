@@ -33,3 +33,7 @@ export const siteHeaderNavList = (page: Page) => siteHeader(page).getByRole("lis
 
 /** ヘッダーの全ての操作（ロゴ、移動のリンク、ボタン）。 */
 export const siteHeaderOperations = (page: Page) => siteHeader(page).locator("a, button");
+
+/** 明るさのメニューの項目。 */
+export const siteHeaderThemeItem = (page: Page, value: string) =>
+  page.getByTestId(`site-header-theme-${value}`);

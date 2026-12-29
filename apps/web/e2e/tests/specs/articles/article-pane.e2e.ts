@@ -15,7 +15,12 @@ import {
   stubFrameLink,
   stubFrameMemo,
 } from "../../selectors/article-body";
-import { siteHeader, siteHeaderOperations } from "../../selectors/site-header";
+import {
+  siteHeader,
+  siteHeaderOperations,
+  siteHeaderThemeItem,
+  siteHeaderThemeReady,
+} from "../../selectors/site-header";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
@@ -242,6 +247,22 @@ test.describe("記事の面の履歴と読んでいた位置（幅 390）", () =
     });
   });
 
+  test("「戻る」で閉じた後にほかのページへ移って戻ると、読んでいた位置が復元されること", async ({
+    page,
+  }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    await page.goBack();
+    await expect(articlePane(page)).toBeHidden();
+    const position = await scrollToRatio(page, 0.6);
+    await page.goto("/articles/");
+    await page.goBack();
+    await check(page, "ならば 位置が復元される", async () => {
+      await expect.poll(() => scrollTop(page)).toBe(position);
+    });
+  });
+
   test("面を開いたまま読み込み直しても、開き直して「戻る」で記事に残ること", async ({ page }) => {
     await page.goto(ARTICLE);
     await page.getByTestId(SERVER).click();
@@ -338,6 +359,34 @@ test.describe("記事の面とヘッダー", () => {
       });
     });
   }
+
+  test("ヘッダーの幅が 336px でも、全ての操作と明るさのメニューが面に隠れないこと", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 800 });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    // 768px の画面でヘッダーが 336px になるのは、面が 408px のとき
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty("--article-pane-width", "408px"),
+    );
+    await siteHeaderThemeReady(page).click();
+    await check(page, "ならば ヘッダーの中に収まる", async () => {
+      const header = await siteHeader(page).boundingBox();
+      if (!header) throw new Error("ヘッダーが無い");
+      expect(header.width).toBe(336);
+      for (const operation of [
+        ...(await siteHeaderOperations(page).all()),
+        siteHeaderThemeItem(page, "auto"),
+      ]) {
+        const box = await operation.boundingBox();
+        if (!box) continue;
+        expect(box.x).toBeGreaterThanOrEqual(header.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(header.x + header.width);
+      }
+    });
+  });
 
   test("仕切りを広げてから画面を縮めても、右の矢印のキー 1 回で幅が変わること", async ({
     page,
