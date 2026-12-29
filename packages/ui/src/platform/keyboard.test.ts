@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { keyboardInsets } from "./keyboard";
+import { keyboardInsets, placedInsets } from "./keyboard";
 
 const at = (height: number, offsetTop = 0, scale = 1) => ({
   layoutHeight: 800,
@@ -170,5 +170,17 @@ describe("拡大中に回す途中の知らせの順", () => {
       insets = keyboardInsets(viewport, insets, mayClose);
       expect(insets).toStrictEqual(expected);
     }
+  });
+});
+
+describe("直前の値を保っている間に置く値", () => {
+  const held = { covered: 400, bottom: 300, top: 100, layoutWidth: 390, rotated: false };
+
+  it.each([
+    ["覆う高さが大きすぎると、面の高さを残す", 390, { ...held, covered: 270, bottom: 270, top: 0 }],
+    ["覆う高さが表示領域より低ければ、そのままにする", 844, held],
+    ["表示領域がとても低くても、負にしない", 100, { ...held, covered: 0, bottom: 0, top: 0 }],
+  ] as const)("%s", (_, layoutHeight, expected) => {
+    expect(placedInsets(held, layoutHeight)).toStrictEqual(expected);
   });
 });

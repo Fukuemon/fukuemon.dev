@@ -4,6 +4,7 @@ import {
   type KeyboardInsets,
   keyboardInsets,
   LOW_HEIGHT,
+  placedInsets,
 } from "@fukuemon/ui/keyboard";
 
 import type { WritableStore } from "../store/store";
@@ -32,14 +33,18 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
   const root = document.documentElement;
   let insets: KeyboardInsets | undefined;
   let settleTimer: number | undefined;
+  let measuredHeight = 0;
   const setProperty = (name: string, value: number | undefined) => {
     if (value) root.style.setProperty(name, `${value}px`);
     else root.style.removeProperty(name);
   };
   const apply = (next: KeyboardInsets | undefined, typing: Typing) => {
+    const held = next === insets && window.innerHeight !== measuredHeight;
+    if (next !== insets) measuredHeight = window.innerHeight;
     insets = next;
-    setProperty(KEYBOARD_PROPERTY, next?.covered);
-    setProperty(TOP_PROPERTY, next?.top);
+    const placed = next && held ? placedInsets(next, window.innerHeight) : next;
+    setProperty(KEYBOARD_PROPERTY, placed?.covered);
+    setProperty(TOP_PROPERTY, placed?.top);
     const last = store.getSnapshot();
     if (last.typing !== typing.typing || last.hideFileTabs !== typing.hideFileTabs) {
       store.set(typing);

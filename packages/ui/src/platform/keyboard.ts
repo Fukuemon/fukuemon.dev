@@ -73,6 +73,23 @@ export function keyboardInsets(
   };
 }
 
+/**
+ * 直前の値を保っている間に、置く値を返す。覆う高さが今の表示領域に対して大きすぎるときは、
+ * 面の高さが残るように抑え、下端だけを覆う値にする。判定に使う直前の値は変えない。
+ *
+ * @param insets - 保っている直前の値
+ * @param layoutHeight - 今の表示領域の高さ
+ * @returns 置く値。抑える必要が無いときは insets
+ * @example
+ * placedInsets({ covered: 400, bottom: 300, top: 100, layoutWidth: 390, rotated: false }, 390);
+ * // => { covered: 270, bottom: 270, top: 0, layoutWidth: 390, rotated: false }
+ */
+export function placedInsets(insets: KeyboardInsets, layoutHeight: number): KeyboardInsets {
+  const covered = Math.max(0, layoutHeight - KEYBOARD_MIN);
+  if (insets.covered <= covered) return insets;
+  return { ...insets, covered, bottom: covered, top: 0 };
+}
+
 /** 拡大中の値。拡大中の height は拡大した分だけ低いので、呼ぶ側で掛け戻した差を受け取る */
 function zoomedInsets(
   difference: number,

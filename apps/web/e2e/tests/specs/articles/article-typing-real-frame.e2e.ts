@@ -451,6 +451,9 @@ for (const [from, to] of [
       await holdKeyboard(page, { width: to.width, height: to.height });
       await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
       expect(await sheetHeight(page)).toBeGreaterThanOrEqual(0);
+      await expect(async () => {
+        expect((await boxOf(frameCodeScroller(realFrame(page)))).height).toBeGreaterThan(0);
+      }).toPass();
       await openKeyboard(page, to.keyboard, { scale: 2 });
       await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
       await expect(frameToolbar(realFrame(page))).toBeHidden();
