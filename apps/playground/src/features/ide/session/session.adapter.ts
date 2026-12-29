@@ -1,4 +1,9 @@
-import { type BootOptions, type NodeRuntime, type Store } from "@fukuemon/node-runtime";
+import {
+  type BootOptions,
+  type NodeRuntime,
+  ReadLimitError,
+  type Store,
+} from "@fukuemon/node-runtime";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
@@ -48,8 +53,13 @@ import type {
 import { forVisitor } from "./save/visitor-files.adapter";
 import { createWorkspaceFiles } from "./save/workspace-files.adapter";
 import { createStore, untilFalse } from "../../../shared/store/store";
+import { resetNeedsConfirm } from "../../../shared/store/pending-reset";
+import { SAVE_READ, filesForRestart } from "../../../domain/project/save-rules.logic";
 import { coalesce } from "../../../shared/lib/coalesce.logic";
 import type { ManualSave, ManualSaveResult } from "../../../shared/lib/manual-save";
+
+/** 確定の前に、DB の書き換えの判定を待つ上限（ms）。 */
+const JUDGE_TIMEOUT_MS = 3_000;
 
 /** Node の実行環境のページの、React の外の状態と操作。起動の Promise、保存、実行のボタン、起動し直す操作、初期の状態に戻す操作を持つ。 */
 export type NodeSession = {
@@ -74,6 +84,8 @@ export type NodeSession = {
   savePending: Store<boolean>;
   /** 保存が通っていない変更があるパス。 */
   unsavedPaths: Store<ReadonlySet<string>>;
+  /** 中身が保存されないファイルのパス。未保存の印を付けない。 */
+  unsavablePaths: Store<ReadonlySet<string>>;
   /** このページで最後に保存が通った時刻。 */
   savedAt: Store<number | undefined>;
   /**
@@ -363,19 +375,49 @@ export function createNodeSession({
     if (busy.getSnapshot()) state.sqlChangedWhileRelaunching = true;
     current.requestSave();
   };
-  const reset = async () => {
+  const resetWith = async (guard?: () => void) => {
     runRequested = false;
     const ignored = busy.getSnapshot();
-    await resetToInitial(state, runtimeStore, database, onTerminalInput);
+    await resetToInitial(state, runtimeStore, database, onTerminalInput, guard);
     if (!ignored) countRecovery();
+  };
+  const reset = () => resetWith();
+  const isDirty = () =>
+    database !== undefined &&
+    (database.unjudged() ||
+      database.databaseWritten.getSnapshot() ||
+      database.inTransaction.getSnapshot());
+  const assertClean = () => {
+    if (isDirty()) throw resetNeedsConfirm;
+  };
+  /** 起動できなかったときに、確定待ちの間の書き換えを、次に起動するファイルとして保存する。 */
+  const keepDraft = async (draft: NodeRuntime["files"]) => {
+    current.touched = true;
+    state.visitorActed = true;
+    const readAt = recordSaver.changeCount();
+    try {
+      const entries = await draft.readAll(SAVE_READ);
+      state.bootFiles = filesForRestart(entries);
+      state.lastRead = state.bootFiles;
+      recordSaver.persist({ kind: "read", entries }, readAt);
+    } catch (error) {
+      if (!(error instanceof ReadLimitError)) throw error;
+      recordSaver.persist({ kind: "over-limit" }, readAt);
+    }
   };
   const pendingReset = createNodePendingReset({
     initialFiles: project.files,
-    isDirty: () =>
-      (database?.databaseWritten.getSnapshot() ?? false) ||
-      (database?.inTransaction.getSnapshot() ?? false),
-    reset,
-    discard: () => discardSaved(state, database),
+    isDirty,
+    judge: () =>
+      database?.unjudged() &&
+      !database.databaseWritten.getSnapshot() &&
+      !database.inTransaction.getSnapshot()
+        ? database.judge(JUDGE_TIMEOUT_MS)
+        : undefined,
+    reset: () => resetWith(assertClean),
+    discard: () => discardSaved(state, database, assertClean),
+    keepDraft,
+    currentRuntime: () => runtimeStore.getSnapshot(),
     currentFiles: async () => {
       if (embedded) return workspace.getSnapshot().editorFiles;
       const result = await runtimeStore.getSnapshot();
@@ -432,6 +474,7 @@ export function createNodeSession({
     overLimit: recordSaver.overLimit,
     savePending: recordSaver.savePending,
     unsavedPaths: recordSaver.unsavedPaths,
+    unsavablePaths: recordSaver.unsavablePaths,
     savedAt: recordSaver.savedAt,
     save: async () => {
       if (pendingReset.state.getSnapshot() !== "none" && !(await pendingReset.commit())) {

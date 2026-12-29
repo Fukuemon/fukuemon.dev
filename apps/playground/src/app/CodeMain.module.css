@@ -1,7 +1,7 @@
 .column {
   display: flex;
   flex-direction: column;
-  min-block-size: 100dvh;
+  min-block-size: calc(100dvh - var(--playground-header-size, 0px));
   min-inline-size: 0;
   background-color: var(--app-color-surface-ground);
   padding: var(--app-space-xs-sm) var(--app-space-xs-sm) 0;
@@ -11,7 +11,7 @@
 .panes,
 .ground {
   display: flex;
-  block-size: 100dvh;
+  block-size: calc(100dvh - var(--playground-header-size, 0px));
   min-inline-size: 0;
   flex-direction: column;
 }
@@ -28,4 +28,20 @@
 
 .ground {
   background-color: var(--app-color-surface-ground);
+}
+
+/* PC の配置の単独のページのペインは、余白を取った角丸と影の枠で囲む。ペインの角は丸めない */
+.framed {
+  overflow: hidden;
+  margin: var(--app-space-md);
+  block-size: calc(100dvh - var(--playground-header-size, 0px) - 2 * var(--app-space-md));
+  border-radius: var(--app-radius-sheet);
+  box-shadow:
+    0 4px 1rem var(--app-color-glass-shadow),
+    0 0 0 1px var(--app-color-border);
+}
+
+/* constraint: PC の配置の単独のページは、上に SiteHeader を置くので、その高さ（SiteHeader.module.css の 4rem）を引く */
+.belowHeader {
+  --playground-header-size: 4rem;
 }

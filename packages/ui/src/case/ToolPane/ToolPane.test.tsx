@@ -44,7 +44,7 @@ describe("ToolPane", () => {
       </ToolPane>,
     );
     expect(getComputedStyle(screen.getByRole("region", { name: "ファイル" })).backgroundColor).toBe(
-      tokenColor("surface-pane-subtle"),
+      tokenColor("surface-pane-side"),
     );
   });
 

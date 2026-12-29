@@ -100,6 +100,7 @@ export function NodeLayout({
   const showKeys = () => setKeysOpen(true);
   const showLog = () => {
     dispatch({ type: "select-bottom", tab: "log" });
+    dispatch({ type: "select-log", tab: "log" });
     setNarrowPane("log");
   };
   return (
@@ -116,6 +117,7 @@ export function NodeLayout({
         sqlResets: session.sqlResets,
         startup: session.startup,
         unsavedPaths: session.unsavedPaths,
+        unsavablePaths: session.unsavablePaths,
         installWarning: session.installWarning,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>

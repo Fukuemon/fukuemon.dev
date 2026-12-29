@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { signSvg } from "./sign";
-
-const file = readFileSync(new URL("./sign.svg", import.meta.url), "utf8");
+import file from "./sign.svg?raw";
 
 describe("sign.svg", () => {
   it("viewBox を持つ svg と、線を持たない塗った path が 1 本である", () => {

@@ -82,15 +82,15 @@ viewports: [desktop, mobile]
 | 3 | 記事本文 | 表示 | `article-detail-body` |
 | 3-1 | 実行環境の埋め込み枠 | 表示 | `article-detail-embed-{name}` |
 | 3-2 | 実行環境を開く操作 | 操作 | `article-detail-playground-open-{name}` |
-| 4 | バーのペインボタン | 操作 | `article-detail-bar-pane-{pane}` |
-| 5 | バーの「保存」ボタン | 操作 | `article-detail-bar-save` |
-| 6 | バーの「実行」ボタン | 操作 | `article-detail-bar-run` |
-| 7 | 面の高さを変えるボタン | 操作 | `article-detail-sheet-height` |
-| 8 | 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch` |
-| 9 | シリーズの案内 | 表示 | `article-detail-series` |
-| 9-1 | シリーズの位置表示 | 表示 | `article-detail-series-progress` |
-| 9-2 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
-| 9-3 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
+| 4 | シリーズの案内 | 表示 | `article-detail-series` |
+| 4-1 | シリーズの位置表示 | 表示 | `article-detail-series-progress` |
+| 4-2 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
+| 4-3 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
+| 5 | 面の高さを変えるボタン | 操作 | `article-detail-sheet-height` |
+| 6 | 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch` |
+| 7 | バーのペインボタン | 操作 | `article-detail-bar-pane-{pane}` |
+| 8 | バーの「保存」ボタン | 操作 | `article-detail-bar-save` |
+| 9 | バーの「実行」ボタン | 操作 | `article-detail-bar-run` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 

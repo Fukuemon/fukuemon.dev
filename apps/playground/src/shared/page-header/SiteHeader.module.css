@@ -1,0 +1,149 @@
+/* constraint: 高さは CodeMain が画面の高さから引く 4rem と同じにし、寸法は apps/web の SiteHeader.module.css にそろえる */
+.header {
+  block-size: 4rem;
+  flex-shrink: 0;
+  padding-inline: var(--app-space-sm);
+  border-block-end: 1px solid var(--app-color-border);
+}
+
+.inner {
+  display: flex;
+  block-size: 100%;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--app-space-xs);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  column-gap: var(--app-space-xs);
+}
+
+.logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  align-items: center;
+  color: var(--app-color-text);
+}
+
+.sign {
+  inline-size: auto;
+  block-size: 1.5rem;
+  fill: currentColor;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-surface-subtle);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-label-line-height);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.link {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--app-space-xs);
+  border-radius: var(--app-radius-pill);
+  color: var(--app-color-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link[aria-current="true"] {
+  font-weight: var(--app-text-label-weight);
+}
+
+.link[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--app-space-xs);
+  inset-inline: var(--app-space-2xs);
+  z-index: -1;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-primary-surface);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
+/* constraint: 360px 未満では、ナビの余白を広げると 1 段に収まらないので、画面の端を詰めて余白を分ける */
+@media not (min-width: 22.5rem) {
+  .header {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .nav {
+    padding-inline: var(--app-space-2xs);
+  }
+
+  .link[aria-current="true"] {
+    padding-inline: var(--app-space-xs-sm);
+  }
+}
+
+@media (min-width: 22.5rem) {
+  .nav {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .link {
+    padding-inline: var(--app-space-md);
+  }
+}
+
+@media (min-width: 48rem) {
+  .header {
+    padding-inline: var(--app-space-xl);
+  }
+
+  .inner {
+    column-gap: var(--app-space-xl);
+  }
+
+  .end {
+    column-gap: var(--app-space-sm);
+  }
+
+  .sign {
+    block-size: 2.25rem;
+  }
+
+  .link {
+    padding-inline: var(--app-space-lg);
+  }
+}
+
+@media (forced-colors: active) {
+  .nav {
+    border-color: CanvasText !important;
+    background-color: Canvas !important;
+  }
+
+  .link[aria-current="true"] {
+    color: CanvasText !important;
+  }
+
+  .link[aria-current="true"]::before {
+    background-color: var(--app-forced-on) !important;
+  }
+}

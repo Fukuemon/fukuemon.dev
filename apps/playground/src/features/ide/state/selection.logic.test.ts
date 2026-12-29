@@ -128,9 +128,19 @@ describe("selectionReducer", () => {
   });
 
   it("下のペインのタブを選ぶ", () => {
-    expect(selectionReducer(state(), { type: "select-bottom", tab: "http" })).toStrictEqual({
+    expect(selectionReducer(state(), { type: "select-bottom", tab: "terminal" })).toStrictEqual({
       ...state(),
-      bottom: "http",
+      bottom: "terminal",
+    });
+  });
+
+  it("「ログ」の中のタブを選んでも、下のペインの選択は変わらない", () => {
+    const terminal = selectionReducer(state(), { type: "select-bottom", tab: "terminal" });
+
+    expect(selectionReducer(terminal, { type: "select-log", tab: "http" })).toStrictEqual({
+      ...state(),
+      bottom: "terminal",
+      logTab: "http",
     });
   });
 });

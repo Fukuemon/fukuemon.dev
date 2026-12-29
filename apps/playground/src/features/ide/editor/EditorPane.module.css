@@ -11,6 +11,8 @@
 
 .actions {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--app-space-sm);
 }

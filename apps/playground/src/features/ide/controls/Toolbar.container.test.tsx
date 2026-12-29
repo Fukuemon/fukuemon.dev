@@ -124,6 +124,7 @@ describe("Toolbar", () => {
       "playground-code-project-name",
       "playground-code-run",
       "playground-code-menu",
+      "playground-code-theme",
     ]);
     expect(markup).not.toContain("flex-wrap");
   });
@@ -201,6 +202,7 @@ describe("Toolbar", () => {
       "playground-code-project-name",
       "playground-code-run",
       "playground-code-menu",
+      "playground-code-theme",
     ]);
   });
   // constraint: 起動に失敗した後も、起動の進みは installing のままになる
@@ -285,6 +287,7 @@ describe("Toolbar", () => {
       "playground-code-project-name",
       "playground-code-run",
       "playground-code-menu",
+      "playground-code-theme",
     ]);
   });
 
@@ -304,6 +307,7 @@ describe("Toolbar", () => {
       "playground-code-sample-menu",
       "playground-code-run",
       "playground-code-menu",
+      "playground-code-theme",
     ]);
     expect(markup).toContain("todo-app");
   });

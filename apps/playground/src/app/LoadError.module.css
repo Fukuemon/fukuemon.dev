@@ -3,6 +3,7 @@
   inline-size: 100%;
   max-inline-size: 68rem;
   min-inline-size: 0;
+  flex: 1;
   margin-inline: auto;
   flex-direction: column;
   gap: var(--app-space-lg);
@@ -15,15 +16,19 @@
   }
 }
 
+/* 案内は、題を除いた領域の中央に置く */
 .failed,
 .notFound {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   padding: var(--app-space-md);
+  text-align: center;
 }
 
 .failed {
-  align-items: flex-start;
   gap: var(--app-space-md);
 }
 

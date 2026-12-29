@@ -15,6 +15,7 @@ import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-it
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
 import { usePendingResetToast } from "../../../shared/notices/usePendingResetToast";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
+import { ThemeButton } from "../../../shared/theme/ThemeButton";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
 import type { NodeSession } from "../session/session.adapter";
 import { useToolbarNotices } from "./ToolbarNotices.container";
@@ -25,6 +26,7 @@ import { useToolbar } from "./useToolbar";
  * ペインの上に置く帯。一覧へ戻る矢印、教材の名前、「実行」、「…」のメニューを 1 段に並べる。
  * 「保存」はエディタのタブの帯に、保存の状態は状態の行に置く。手動の保存のショートカットと、保存の通知はここで扱う。
  * 「保存」、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
+ * 狭い配置の単独のページは、右端に明るさのボタンを置く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出し、戻る矢印を置かない。
  */
 export function Toolbar({
@@ -201,6 +203,7 @@ export function Toolbar({
               },
             ]}
           />
+          {!embedded && narrow && <ThemeButton density="compact" />}
         </div>
       </header>
       <ConfirmDialog

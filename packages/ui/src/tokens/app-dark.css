@@ -26,6 +26,7 @@
     --app-color-surface-raised-subtle: var(--app-dark-color-surface-raised-subtle);
     --app-color-surface-ground: var(--app-dark-color-surface-ground);
     --app-color-surface-pane: var(--app-dark-color-surface-pane);
+    --app-color-surface-pane-side: var(--app-dark-color-surface-pane-side);
     --app-color-surface-pane-subtle: var(--app-dark-color-surface-pane-subtle);
     --app-color-surface-card: var(--app-dark-color-surface-card);
     --app-color-surface-glass: var(--app-dark-color-surface-glass);
@@ -120,6 +121,7 @@
   --app-color-surface-raised-subtle: var(--app-dark-color-surface-raised-subtle);
   --app-color-surface-ground: var(--app-dark-color-surface-ground);
   --app-color-surface-pane: var(--app-dark-color-surface-pane);
+  --app-color-surface-pane-side: var(--app-dark-color-surface-pane-side);
   --app-color-surface-pane-subtle: var(--app-dark-color-surface-pane-subtle);
   --app-color-surface-card: var(--app-dark-color-surface-card);
   --app-color-surface-glass: var(--app-dark-color-surface-glass);

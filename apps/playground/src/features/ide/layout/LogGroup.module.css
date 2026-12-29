@@ -1,0 +1,28 @@
+.root {
+  position: relative;
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane);
+}
+
+/* 下のパネルのタブの帯と、左の余白をそろえる */
+.root > div > div > [role="tablist"] {
+  padding-inline: var(--app-space-xs);
+}
+
+.content {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane-side);
+  --app-tool-pane-bg: var(--app-color-surface-pane-side);
+}
+
+.content > * {
+  min-block-size: 0;
+  flex: 1;
+}
