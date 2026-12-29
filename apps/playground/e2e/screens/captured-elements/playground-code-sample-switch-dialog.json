@@ -271,16 +271,6 @@
       "kind": "入力",
       "testid": "playground-code-editor",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "switching.desktop": [
@@ -555,16 +545,6 @@
       "kind": "入力",
       "testid": "playground-code-editor",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ]
 }
