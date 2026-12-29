@@ -37,6 +37,8 @@ export default defineConfig({
         "src/domain/article-list.ts",
         "src/domain/article-pages.ts",
         "src/features/articles/rss.logic.ts",
+        "src/features/articles/pane-size.logic.ts",
+        "src/features/articles/section-switch.logic.ts",
         "src/features/playground-catalog/embeds.logic.ts",
         "src/features/playground-catalog/isolation-headers.adapter.ts",
         "src/features/playground-catalog/project.adapter.ts",

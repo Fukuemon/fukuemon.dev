@@ -18,3 +18,16 @@ export const stubPlaygroundReceiver = (page: Page) =>
       body: '<!doctype html><title>stub</title><ul></ul><script>addEventListener("message",(event)=>{const item=document.createElement("li");item.textContent=JSON.stringify(event.data);document.querySelector("ul").append(item)})</script>',
     }),
   );
+
+/** 次のページへのリンクと入力欄を持つページを返す */
+export const stubPlaygroundForm = (page: Page) =>
+  page.route("https://play.fukuemon.dev/**", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      headers: {
+        "Cross-Origin-Embedder-Policy": "require-corp",
+        "Cross-Origin-Resource-Policy": "cross-origin",
+      },
+      body: '<!doctype html><title>stub</title><a href="/next">次のページ</a><label>メモ<input></label>',
+    }),
+  );

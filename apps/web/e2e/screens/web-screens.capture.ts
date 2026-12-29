@@ -60,6 +60,10 @@ const openSettings = async (page: Page) => {
 
 const LIVE_REGION = "読み上げ通知領域";
 
+const BAR = ["バーのペインボタン"];
+/** 面の中の操作。閉じた面と、幅 48rem 以上では見えない */
+const SHEET = ["面の高さを変えるボタン"];
+
 const GARDEN_ONLY = [
   "立体の庭ステージ",
   "立体の庭の描画領域",
@@ -121,6 +125,8 @@ const TARGETS: Target[] = [
       ...unbuiltNames("article-detail"),
       "実行環境の埋め込み枠",
       "実行環境を開く操作",
+      ...BAR,
+      ...SHEET,
       "「前の記事」リンク",
     ],
   },
@@ -132,7 +138,12 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto(EMBED_ARTICLE);
     },
-    absent: () => [...unbuiltNames("article-detail"), "「次の記事」リンク"],
+    absent: (viewport) => [
+      ...unbuiltNames("article-detail"),
+      ...(viewport === "desktop" ? BAR : []),
+      ...SHEET,
+      "「次の記事」リンク",
+    ],
   },
   {
     screenId: "article-detail",
@@ -145,7 +156,11 @@ const TARGETS: Target[] = [
       await page.locator('[data-testid^="article-detail-playground-open-"]').click();
       await expect(page.locator(".playground-embed-frame")).toBeVisible();
     },
-    absent: () => [...unbuiltNames("article-detail"), "実行環境を開く操作", "「次の記事」リンク"],
+    absent: (viewport) => [
+      ...unbuiltNames("article-detail"),
+      ...(viewport === "desktop" ? [...BAR, ...SHEET] : []),
+      "「次の記事」リンク",
+    ],
   },
   {
     screenId: "playground-list",

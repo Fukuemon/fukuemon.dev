@@ -206,28 +206,32 @@
 }
 
 /*
- * rehype-playground が書く実行環境の埋め込み。押す前はボタンだけを罫の枠に置き、押した後は枠を iframe で埋める。
+ * rehype-playground が書く、実行環境の面を開くボタン。iframe は本文に置かず、ArticlePlayground.astro の面に置く。
  * 開くボタンは Node で動く rehype が書く素の button なので、CSS Modules の class を渡せない。
  * packages/ui の Button（secondary、M）と同じ見た目を、ここで描く。
  */
+.prose :global(.playground-code) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
 .prose :global(.playground-embed) {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--app-space-lg);
-  border: 1px solid var(--app-color-border);
+  justify-content: flex-end;
 }
 
-.prose :global(.playground-embed:has(> iframe)) {
-  display: block;
-  padding: 0;
+.prose :global(.playground-code > noscript > p) {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
 }
 
-.prose :global(.playground-embed-frame) {
-  display: block;
-  border: 0;
-  inline-size: 100%;
-  block-size: 40rem;
+/* JavaScript が無効なときは、押しても動かないボタンを出さない */
+@media (scripting: none) {
+  .prose :global(.playground-embed) {
+    display: none;
+  }
 }
 
 .prose :global(.playground-embed-open) {
@@ -302,15 +306,5 @@
   .prose :global(.playground-embed-open) {
     background-image: none;
     border: 1px solid CanvasText !important;
-  }
-}
-
-@media (min-width: 48rem) {
-  .prose :global(.playground-embed) {
-    padding: var(--app-space-xl);
-  }
-
-  .prose :global(.playground-embed:has(> iframe)) {
-    padding: 0;
   }
 }
