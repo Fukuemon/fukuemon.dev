@@ -1,5 +1,12 @@
 import type { VsCodeTheme } from "@fukuemon/ui";
-import { memo, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  memo,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 
 import type { CommandLog } from "../session/launch/log-terminal.adapter";
 import type { LogColor, LogLine, LogSpan } from "../session/launch/log-lines.logic";
@@ -9,7 +16,19 @@ import styles from "./LogView.module.css";
 const ANSI = ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"] as const;
 /** 0 からこの番号の前までが、テーマの色である。 */
 const THEME_COLORS = ANSI.length + ANSI.length;
-const MARKS: Record<LogLine["kind"], string> = { command: "$", error: "!", output: "" };
+const ERROR_MARK = (
+  <svg aria-label="エラー" height="15" role="img" viewBox="0 0 24 24" width="15">
+    <circle cx="12" cy="12" fill="none" r="8" stroke="currentColor" strokeWidth="2" />
+    <path
+      d="M12 7.8v5M12 16h.01"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeWidth="2"
+    />
+  </svg>
+);
+const MARKS: Record<LogLine["kind"], ReactNode> = { command: "$", error: ERROR_MARK, output: "" };
 /** 末尾からこの距離（px）以内を見ているときは、行が増えたら末尾に合わせる。 */
 const FOLLOW_DISTANCE = 30;
 
@@ -50,7 +69,9 @@ const CLOCK = new Intl.DateTimeFormat("en-GB", {
 const Line = memo(function Line({ line, theme }: { line: LogLine; theme: VsCodeTheme }) {
   return (
     <div className={styles["line"]} data-kind-of-line={line.kind}>
-      <time className={styles["time"]}>{CLOCK.format(line.time)}</time>
+      <time className={styles["time"]}>
+        <span className={styles["clock"]}>{CLOCK.format(line.time)}</span>
+      </time>
       <span className={styles["mark"]}>{MARKS[line.kind]}</span>
       <span className={styles["text"]}>
         {withOffsets(line.spans).map(([offset, span]) => (

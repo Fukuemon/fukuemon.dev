@@ -29,7 +29,7 @@
 .wideHeader {
   min-block-size: 3.375rem;
   border-bottom: 1px solid var(--app-color-border);
-  background-color: var(--app-color-surface-pane);
+  background-color: var(--app-color-surface-pane-subtle);
   padding-inline: var(--app-space-md) var(--app-space-sm);
 }
 

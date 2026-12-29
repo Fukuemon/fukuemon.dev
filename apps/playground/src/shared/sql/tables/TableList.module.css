@@ -7,7 +7,8 @@
   overflow-y: auto;
   font-size: var(--app-text-body-compact-size);
   line-height: var(--app-text-body-compact-line-height);
-  --app-scroll-fade-bg: var(--app-color-surface-pane);
+  --app-scroll-fade-bg: var(--app-color-surface-pane-side);
+  background-color: var(--app-color-surface-pane-side);
 }
 
 .srOnly {

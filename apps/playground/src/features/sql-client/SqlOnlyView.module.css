@@ -21,7 +21,7 @@
   min-block-size: 0;
   flex: 1;
   flex-direction: column;
-  background-color: var(--app-color-surface-pane);
+  background-color: var(--app-color-surface-pane-side);
   padding: var(--app-space-md);
 }
 
@@ -40,7 +40,7 @@
   flex-direction: column;
   overflow: auto;
   border-inline-end: 1px solid var(--app-color-border);
-  background-color: var(--app-color-surface-pane);
+  background-color: var(--app-color-surface-pane-side);
   padding: var(--app-space-sm);
 }
 

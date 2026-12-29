@@ -18,6 +18,8 @@
   min-block-size: 0;
   flex: 1;
   flex-direction: column;
+  background-color: var(--app-color-surface-pane-side);
+  --app-tool-pane-bg: var(--app-color-surface-pane-side);
 }
 
 .content > * {

@@ -21,6 +21,9 @@
         "$value": "{base.color.slate-900}"
       },
       "surface-pane": {
+        "$value": "{base.color.slate-950}"
+      },
+      "surface-pane-side": {
         "$value": "{base.color.slate-850}"
       },
       "surface-pane-subtle": {

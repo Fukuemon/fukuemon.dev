@@ -116,7 +116,7 @@ describe("LogView", () => {
         span.style.color,
         span.style.backgroundColor,
       ]),
-      mark: line("error").querySelector("span")?.textContent,
+      mark: line("error").querySelector("svg")?.getAttribute("aria-label"),
     }).toStrictEqual({
       spans: [
         ["red", "maroon", ""],
@@ -126,7 +126,7 @@ describe("LogView", () => {
         ["start", "", cssColor(hexColor(8, 8, 8))],
         ["end", "", cssColor(hexColor(238, 238, 238))],
       ],
-      mark: "!",
+      mark: "エラー",
     });
     act(() => root.unmount());
     container.remove();
