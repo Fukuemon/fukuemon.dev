@@ -61,19 +61,19 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `isLargeTarget` のリンクの文字は、折り返さない短い名前にする。折り返すと、罫が最後の行の下にだけ出る。
 - キーボード: Enter で移る。
 
-### LinkCard
+### LinkRow
 
-- 使う場面: 一覧から別の画面を開くリンクに、題と 1〜2 文の説明を添えて並べるとき。使う技術の名前を添えてもよい。プレイグラウンドの一覧のサンプルが当たる。
+- 使う場面: 一覧から別の画面を開くリンクに、名前と 1〜2 文の説明を添えて並べるとき。使う技術の名前を添えてもよい。プレイグラウンドの一覧のサンプルが当たる。
 - 使わない場面と、代わりに使うもの: 説明の無い一覧と記事の一覧の題は `Link`。画面の中で何かを起こす操作は `Button`。
-- 構造: カードの全体を 1 つのリンクにし、中に題、説明、技術の名前を置く。技術の名前（`technologies`）を渡すと、見た目は題の右に並べ、入りきらないときは題の下へ折り返す。読み上げの名前は、題、説明、技術の名前の順につながる。
-  - 枠は `border` の 1px、角は `--app-radius-card`、面は `--app-color-surface-card`、影は `--app-shadow-card` にする。内側の余白は上下を `--app-space-md`、左右を `--app-space-lg` にし、要素の間は縦を `--app-space-2xs`、横を `--app-space-md` にする。ステッチは付けない。
-  - 題は `--app-text-course-title-*` の見出しの書体で本文の色（`text`）にする。説明は `text-secondary` で `--app-text-caption-size`（行高 `--app-text-notice-panel-line-height`）にする。
+- 構造: 行の全体を 1 つのリンクにし、中に名前、説明、技術の名前を置く。技術の名前（`technologies`）を渡すと、見た目は名前の右に並べ、入りきらないときは名前の下へ折り返す。読み上げの名前は、名前、説明、技術の名前の順につながる。
+  - 下に `border` の 1px の罫を引き、面、影、角丸は付けない。最小の高さは 2.75rem、内側の余白は上下 `--app-space-sm`・左右 `--app-space-xs`、要素の間は縦 `--app-space-2xs`・横 `--app-space-md` にする。
+  - 名前は `--app-text-course-title-*` の見出しの書体でリンクの色（`link`）にする。説明は `text-secondary` で `--app-text-caption-size`（行高 `--app-text-notice-panel-line-height`）にする。
   - 技術の名前は `StatusBadge` を使わず、`text-secondary` の `--app-text-font-mono`（`--app-text-compact-*`）の文字で、間を `--app-space-sm` にして折り返して並べる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
-  - 並べるときは、幅 56.25rem 未満は 1 列、幅 56.25rem 以上は 3 列にする。カードの高さは行の中でそろう。
+  - 並べるときは、一覧の上端に `border` の 1px の罫を引き、幅 56.25rem 未満は 1 列、幅 56.25rem 以上は 2 列（列の間は `--app-space-xl`）にする。行の高さは同じ段の中でそろう。
 - 状態: デフォルト、hover、フォーカス。
-  - hover では枠を `link` の色にするだけで、面の色、影、罫は変えない。
-  - フォーカスの表示は、カードの箱に `data-focus-ring` で引く。
-  - ハイコントラストでは枠の色の違いが消えるので、枠を `CanvasText` にし、hover は題の 2px の下線で表す。
+  - hover（`@media (hover: hover)` の中だけ）では、名前に 2px の下線を引く。面の色、影、罫は変えない。
+  - フォーカスの表示は、行の内側に `data-focus-ring="inset"` で引く。
+  - ハイコントラストでは、行の罫と一覧の上の罫を `CanvasText` にする。
 - 内容の制約: `href`、`title`、`description` を必ず渡す。説明は 1〜2 文にする。
 - キーボード: Enter で移る。
 

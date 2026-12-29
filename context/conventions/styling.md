@@ -67,7 +67,7 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
   - 薄い色の背景は `--app-scroll-fade-bg` で渡し、未設定なら `surface` になる。緩急は `--app-scroll-fade-ease` で、動きを減らす設定では `step-end` になる。
   - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有しない。
     使う `*.module.css` が持つ。
-    持つ部品は、`LiveRegion`、`TextField`、`Link`、`LinkCard`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
+    持つ部品は、`LiveRegion`、`TextField`、`Link`、`LinkRow`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
     `apps/playground` では、`titles`、`EditorPane`、`RowsTable`、`SqlRunRow`、`TableList` が持つ。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
     例外として、下線と筆の線を引く hover の装飾は囲まない。対象は `Link`、`Breadcrumb`、`SeriesPager`、`TableOfContents` と、記事本文と庭のプロフィールのリンクの罫である。タップした後に線が残っても、リンクの操作を妨げないためである。
