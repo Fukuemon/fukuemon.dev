@@ -973,9 +973,30 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
 
+    // constraint: 出した直後は測り直しが予約されたままで、この時点で送ると scroll を見なくても通る。置き終えてから送る
+    await waitFor(() => {
+      expect({
+        pagerBelowView: rect(pager).top >= rect(scroller).bottom,
+        gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
+      }).toStrictEqual({ pagerBelowView: true, gapAboveButton: 10 });
+    });
+    const before = { toast: rect(toast).top, button: rect(countButton()).top };
+
     scroller.scrollTop = scroller.scrollHeight;
 
     await expectAbovePager(toast, pager);
+    expect({
+      toastRose: rect(toast).top < before.toast,
+      buttonRose: rect(countButton()).top < before.button,
+    }).toStrictEqual({ toastRose: true, buttonRose: true });
+
+    // constraint: Toast がある間は、Toast の置き直しが書く style でボタンも測り直す。ボタンの scroll の監視は、Toast を閉じて確かめる
+    fireEvent.click(byId("toast-close"));
+    await waitFor(() => expect(screen.queryByTestId("playground-code-toast")).toBeNull());
+    await nextFrames();
+    const raised = rect(countButton()).top;
+    scroller.scrollTop = 0;
+    await waitFor(() => expect(rect(countButton()).top).toBeGreaterThan(raised));
   });
 });
 
