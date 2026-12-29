@@ -348,6 +348,7 @@ test.describe("記事と接続できない枠の面（375×667）", () => {
       await expect(sheetPane(page)).toHaveAttribute("data-at", stop);
       await expect(async () => {
         expect((await boxOf(sheetPane(page))).y).toBeCloseTo(top, 0);
+        expect((await boxOf(realFrameElement(page))).y).toBeCloseTo(top, 0);
         expect(overlaps(await boxOf(sheetGrab(page)), await boxOf(frameRun(frame)))).toBe(false);
       }).toPass();
     };
