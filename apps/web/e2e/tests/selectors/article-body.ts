@@ -69,3 +69,7 @@ export const discardCancel = (page: Page): Locator =>
 
 export const discardConfirm = (page: Page): Locator =>
   discardDialog(page).getByRole("button", { name: "捨てて切り替える" });
+
+/** 記事に埋め込んだ枠の中の、受け取ったメッセージの一覧。枠は代わりのページ（`stubPlaygroundReceiver`）にする。 */
+export const embedReceivedMessages = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("listitem");
