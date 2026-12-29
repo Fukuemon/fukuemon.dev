@@ -4,23 +4,23 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 import { tokenColor } from "../../test/token-color";
 
-import * as stories from "./LinkCard.stories";
+import * as stories from "./LinkRow.stories";
 import { present } from "../../test/present";
 
 const { Default, Grid } = composeStories(stories);
 
-const card = () => screen.getByRole("link", { name: /^React（Vite）/ });
+const row = () => screen.getByRole("link", { name: /^React（Vite）/ });
 
-describe("LinkCard", () => {
-  it("カードの全体が 1 つのリンクで、名前は題、説明、技術の名前の順に読む", () => {
+describe("LinkRow", () => {
+  it("行の全体が 1 つのリンクで、名前は名前、説明、技術の名前の順に読む", () => {
     render(<Default />);
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(card()).toHaveAccessibleName(
+    expect(row()).toHaveAccessibleName(
       /^React（Vite）\s*React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。\s*使う技術:\s*React\s*Vite$/,
     );
   });
 
-  it("技術の名前を題の右に 8px の間で並べ、説明をその下に置く", () => {
+  it("技術の名前を名前の右に 8px の間で並べ、説明をその下に置く", () => {
     render(<Default />);
     const title = screen.getByText("React（Vite）").getBoundingClientRect();
     const react = screen.getByText("React").getBoundingClientRect();
@@ -32,8 +32,8 @@ describe("LinkCard", () => {
     expect(description.top).toBeGreaterThanOrEqual(Math.max(title.bottom, vite.bottom));
   });
 
-  it("3 列の並びで説明の高さが違うカードを並べても、カードの高さをそろえる", async () => {
-    // constraint: 3 列になる 56.25rem 以上の幅で確かめ、ほかのテストのために既定の幅に戻す
+  it("2 列の並びで説明の高さが違う行を並べても、行の高さをそろえる", async () => {
+    // constraint: 2 列になる 56.25rem 以上の幅で確かめ、ほかのテストのために既定の幅に戻す
     await page.viewport(1024, 896);
     try {
       render(
@@ -58,55 +58,65 @@ describe("LinkCard", () => {
   it.each([
     ["渡さない", undefined],
     ["空の配列", []],
-  ])("技術を%sときは技術の名前の並びを出さず、名前は題と説明だけを読む", (_, technologies) => {
+  ])("技術を%sときは技術の名前の並びを出さず、名前は名前と説明だけを読む", (_, technologies) => {
     render(<Default technologies={technologies} />);
-    expect(card()).toHaveAccessibleName(
+    expect(row()).toHaveAccessibleName(
       /^React（Vite）\s*React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。$/,
     );
   });
 
-  it("カードは 44×44 px 以上を押せる", () => {
+  it("行は 44×44 px 以上を押せる", () => {
     render(<Default />);
-    const box = card().getBoundingClientRect();
+    const box = row().getBoundingClientRect();
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
   });
 
-  it("枠は border の 1px で、題は本文の色", () => {
+  it("下の罫を border の 1px で引き、名前は link の色にする", () => {
     render(<Default />);
-    const style = getComputedStyle(card());
-    expect(style.borderTopWidth).toBe("1px");
-    const border = tokenColor("border");
-    expect(style.borderTopColor).toBe(border);
-    expect(getComputedStyle(screen.getByText("React（Vite）")).color).toBe(tokenColor("text"));
+    const style = getComputedStyle(row());
+    expect(style.borderBottomWidth).toBe("1px");
+    expect(style.borderBottomColor).toBe(tokenColor("border"));
+    expect(getComputedStyle(screen.getByText("React（Vite）")).color).toBe(tokenColor("link"));
   });
 
-  it("角は 14px で、面は surface-card の色にし、薄い影を付ける", () => {
+  it("面、影、角丸、上と左右の枠を付けない", () => {
     render(<Default />);
-    const style = getComputedStyle(card());
-    expect(style.borderTopLeftRadius).toBe("14px");
-    expect(style.backgroundColor).toBe(tokenColor("surface-card"));
-    const probe = document.body.appendChild(document.createElement("div"));
-    probe.style.boxShadow = "var(--app-shadow-card)";
-    const shadow = getComputedStyle(probe).boxShadow;
-    probe.remove();
-    expect(shadow).not.toBe("none");
-    expect(style.boxShadow).toBe(shadow);
+    const style = getComputedStyle(row());
+    expect({
+      background: style.backgroundColor,
+      shadow: style.boxShadow,
+      radius: style.borderTopLeftRadius,
+      top: style.borderTopWidth,
+      left: style.borderLeftWidth,
+      right: style.borderRightWidth,
+    }).toStrictEqual({
+      background: getComputedStyle(document.body.appendChild(document.createElement("div")))
+        .backgroundColor,
+      shadow: "none",
+      radius: "0px",
+      top: "0px",
+      left: "0px",
+      right: "0px",
+    });
   });
 
-  it("hover すると枠を link の色にする", async () => {
-    const link = tokenColor("link");
+  it("hover すると名前に 2px の下線を引く", async () => {
     render(<Default />);
-    await userEvent.hover(card());
-    await expect.poll(() => getComputedStyle(card()).borderTopColor).toBe(link);
+    const title = screen.getByText("React（Vite）");
+    expect(getComputedStyle(title).textDecorationLine).toBe("none");
+    await userEvent.hover(row());
+    await expect.poll(() => getComputedStyle(title).textDecorationLine).toBe("underline");
+    expect(getComputedStyle(title).textDecorationThickness).toBe("2px");
   });
 
-  it("フォーカスの輪を引く", async () => {
+  it("フォーカスの輪を行の全体の内側に引く", async () => {
     render(<Default />);
     await userEvent.tab();
-    expect(card()).toHaveFocus();
-    const style = getComputedStyle(card());
+    expect(row()).toHaveFocus();
+    const style = getComputedStyle(row());
     expect(style.outlineStyle).toBe("solid");
     expect(style.outlineWidth).toBe("2px");
+    expect(style.outlineOffset).toBe("-2px");
   });
 });

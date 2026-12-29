@@ -35,13 +35,6 @@ function ShapeTokens() {
             </code>
           </li>
           <li className={styles["itemCenter"]}>
-            <span aria-hidden="true" className={styles["card"]} data-testid="shape-card" />
-            <code className={styles["name"]}>
-              border-radius: var(--app-radius-card); background-color:
-              var(--app-color-surface-card); box-shadow: var(--app-shadow-card)
-            </code>
-          </li>
-          <li className={styles["itemCenter"]}>
             <span
               aria-hidden="true"
               className={clsx(styles["floating"], glassSurfaceClassName({ shape: "menu" }))}

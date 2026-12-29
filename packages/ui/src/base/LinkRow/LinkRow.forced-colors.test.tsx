@@ -10,21 +10,21 @@ import {
   style,
   useForcedColors,
 } from "../../test/forced-colors";
-import * as stories from "./LinkCard.stories";
+import * as stories from "./LinkRow.stories";
 
 const { Default } = composeStories(stories);
 
-describe("LinkCard の forced-colors: active", () => {
+describe("LinkRow の forced-colors: active", () => {
   useForcedColors();
 
-  it("枠を背景と違う色の 1px で引く", () => {
+  it("下の罫を背景と違う色の 1px で引く", () => {
     render(<Default />);
-    const card = style(screen.getByRole("link"));
-    expect(card.borderTopWidth).toBe("1px");
-    expect(card.borderTopColor).not.toBe(canvas());
+    const row = style(screen.getByRole("link"));
+    expect(row.borderBottomWidth).toBe("1px");
+    expect(row.borderBottomColor).not.toBe(canvas());
   });
 
-  it("hover を枠の色だけで表さず、題に 2px の下線を引く", async () => {
+  it("hover で名前に 2px の下線を引く", async () => {
     render(<Default />);
     const title = screen.getByText("React（Vite）");
     expect(style(title).textDecorationLine).toBe("none");

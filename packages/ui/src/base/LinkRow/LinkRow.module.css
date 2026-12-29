@@ -7,33 +7,30 @@
   align-content: flex-start;
   align-items: baseline;
   gap: var(--app-space-2xs) var(--app-space-md);
-  padding: var(--app-space-md) var(--app-space-lg);
-  border: 1px solid var(--app-color-border);
-  border-radius: var(--app-radius-card);
-  background-color: var(--app-color-surface-card);
-  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-sm) var(--app-space-xs);
+  border-block-end: 1px solid var(--app-color-border);
   color: var(--app-color-text);
-  transition-property: border-color;
-  transition-duration: var(--app-motion-duration-transition);
-  transition-timing-function: var(--app-motion-ease-standard);
 }
 
 @media (hover: hover) {
-  .root:hover {
-    border-color: var(--app-color-link);
+  .root:hover .title {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: var(--app-space-xs);
   }
 }
 
 .title {
   flex: 1 1 auto;
   min-width: 0;
+  color: var(--app-color-link);
   font-family: var(--app-text-font-heading);
   font-size: var(--app-text-course-title-size);
   font-weight: var(--app-text-course-title-weight);
   line-height: var(--app-text-course-title-line-height);
 }
 
-/* constraint: 読み上げの順は題、説明、技術の名前のまま、見た目だけ技術の名前を題の右に置く */
+/* constraint: 読み上げの順は名前、説明、技術の名前のまま、見た目だけ技術の名前を名前の右に置く */
 .description {
   order: 1;
   flex-basis: 100%;
@@ -65,17 +62,9 @@
   white-space: nowrap;
 }
 
-/* constraint: 枠の色の違いが消えるので、枠を CanvasText にし、hover は題の 2px の下線で表す */
+/* constraint: ハイコントラストでも行の区切りが見えるように、罫を CanvasText にする */
 @media (forced-colors: active) {
   .root {
-    border: 1px solid CanvasText !important;
-  }
-
-  @media (hover: hover) {
-    .root:hover .title {
-      text-decoration-line: underline;
-      text-decoration-thickness: 2px;
-      text-underline-offset: var(--app-space-xs);
-    }
+    border-block-end-color: CanvasText;
   }
 }

@@ -364,9 +364,6 @@
       },
       "shadow-dark": {
         "$value": "rgba(232, 235, 239, 0.24)"
-      },
-      "shadow-card": {
-        "$value": "rgba(26, 27, 28, 0.06)"
       }
     },
     "font": {
