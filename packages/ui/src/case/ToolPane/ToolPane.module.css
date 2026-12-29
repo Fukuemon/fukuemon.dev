@@ -4,15 +4,15 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--app-color-surface-pane);
+  background-color: var(--app-tool-pane-bg, var(--app-color-surface-pane));
   color: var(--app-color-text);
-  --app-scroll-fade-bg: var(--app-color-surface-pane);
+  --app-scroll-fade-bg: var(--app-tool-pane-bg, var(--app-color-surface-pane));
 }
 
-/* surface-pane-subtle で塗った面の中で、行の hover の面を surface-ground にし、置いた面と同じ色になるのを防ぐ */
+/* surface-pane-side で塗った面の中で、行の hover の面を surface-ground にし、置いた面と同じ色になるのを防ぐ */
 .rootSidebar {
-  background-color: var(--app-color-surface-pane-subtle);
-  --app-scroll-fade-bg: var(--app-color-surface-pane-subtle);
+  background-color: var(--app-color-surface-pane-side);
+  --app-scroll-fade-bg: var(--app-color-surface-pane-side);
   --app-pane-hover-bg: var(--app-color-surface-ground);
 }
 
@@ -57,7 +57,7 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  background-color: var(--app-color-surface-pane);
+  background-color: var(--app-tool-pane-bg, var(--app-color-surface-pane));
 }
 
 .bodyCode {
@@ -68,7 +68,7 @@
 }
 
 .bodySidebar {
-  background-color: var(--app-color-surface-pane-subtle);
+  background-color: var(--app-color-surface-pane-side);
 }
 
 .empty {
@@ -80,6 +80,15 @@
 
 .notice {
   padding: var(--app-space-md);
+}
+
+.noticeCentered {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 .footer {

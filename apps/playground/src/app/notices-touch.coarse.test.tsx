@@ -400,10 +400,10 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     await waitFor(() => {
       const cursor = document.querySelector(".xterm-helper-textarea");
       if (!cursor) throw new Error("端末のカーソルが無い");
-      const consoleTab = screen.getByRole("tab", { name: /^コンソール/ });
-      const tabList = consoleTab.closest('[role="tablist"]');
+      const logTab = screen.getByRole("tab", { name: "ログ" });
+      const tabList = logTab.closest('[role="tablist"]');
       if (!tabList) throw new Error("タブの列が無い");
-      const buttons = [consoleTab, screen.getByRole("tab", { name: /^ネットワーク/ })];
+      const buttons = [logTab, screen.getByRole("tab", { name: "ターミナル" })];
       expect({
         gap: toastGapAbove(tabList),
         aboveCursor:

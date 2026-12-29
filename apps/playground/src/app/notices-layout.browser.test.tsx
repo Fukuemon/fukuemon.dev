@@ -211,14 +211,15 @@ describe("状態の行の位置", () => {
   });
 
   it.each([
-    [1280, 800, false],
-    [640, 560, true],
-    [844, 360, false],
-  ])("Node の %d×%d（埋め込み %s）で、画面の下端に置く", async (w, h, embedded) => {
+    [1280, 800, false, 12],
+    [640, 560, true, 0],
+    [844, 360, false, 0],
+  ])("Node の %d×%d（埋め込み %s）で、画面の下端から %dpx に置く", async (w, h, embedded, gap) => {
     await page.viewport(w, h);
     await renderNode({ session: nodeSession(), embedded });
     await screen.findAllByRole("tab");
-    expect(Math.round(window.innerHeight - rect(byId("status-bar")).bottom)).toBe(0);
+    // constraint: PC の配置の単独のページは、ペインを 12px の余白の枠で囲むので、下端にも余白が付く
+    expect(Math.round(window.innerHeight - rect(byId("status-bar")).bottom)).toBe(gap);
   });
 
   it.each([
@@ -242,9 +243,12 @@ describe("状態の行の位置", () => {
 });
 
 describe("SQL の広い配置の状態の行", () => {
-  it.each([false, true])(
-    "埋め込み %s で、中身が画面より低くても下端に置き、ページを送れるようにしない",
-    async (embedded) => {
+  it.each([
+    [false, 12],
+    [true, 0],
+  ])(
+    "埋め込み %s で、中身が画面より低くても下端から %dpx に置き、ページを送れるようにしない",
+    async (embedded, gap) => {
       await page.viewport(1280, 800);
       await renderSql({
         session: noisySqlSession({ shown: createStore(undefined) }),
@@ -257,7 +261,7 @@ describe("SQL の広い配置の状態の行", () => {
         pageBottom: Math.round(rect(found(document.querySelector("main"))).bottom),
         // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
         notScrollable: root.scrollHeight - window.innerHeight <= 1,
-      }).toStrictEqual({ gap: 0, pageBottom: window.innerHeight, notScrollable: true });
+      }).toStrictEqual({ gap, pageBottom: window.innerHeight - gap, notScrollable: true });
     },
   );
 });
@@ -981,7 +985,8 @@ describe("ペインの位置", () => {
     await renderNode({
       session: nodeSession({ installWarning: { shown, read: () => {} } }),
     });
-    const tab = await screen.findByRole("tab", { name: w < 768 ? "エディタ" : "ログ" });
+    const [tab] = await screen.findAllByRole("tab", { name: w < 768 ? "エディタ" : "ログ" });
+    if (!tab) throw new Error("タブが無い");
     const before = rect(tab).top;
     act(() => shown.set(true));
     await screen.findByTestId("playground-code-toast");
@@ -1010,7 +1015,7 @@ describe("読み上げ", () => {
     await renderNode({
       session: nodeSession({ commandFailed, reloadNotice, startup }),
     });
-    await screen.findByRole("tab", { name: "ログ" });
+    await screen.findAllByRole("tab", { name: "ログ" });
     const alerts = record("alert");
     act(() => commandFailed.set(true));
     await waitFor(() => expect(alerts.length).toBe(1));
@@ -1244,7 +1249,7 @@ describe("通知はペインを切り替えても残る", () => {
     await waitFor(() => expect(countButton().textContent).toContain("トランザクション中"));
     expect(openPanel().textContent).toContain("それまで、Node のコードの DB の接続は待ちます。");
     fireEvent.click(byId("notice-panel-close"));
-    fireEvent.click(screen.getByRole("tab", { name: "ログ" }));
+    fireEvent.click(found(screen.getAllByRole("tab", { name: "ログ" })[0]));
     expect(countButton().textContent).toContain("トランザクション中");
     act(() => sqlResets.set(1));
     await waitFor(() => expect(screen.queryByTestId("playground-code-notice-count")).toBeNull());
@@ -1284,5 +1289,62 @@ describe("通知はペインを切り替えても残る", () => {
     fail = false;
     await create("b.txt");
     await waitFor(() => expect(screen.queryByTestId("playground-code-notice-count")).toBeNull());
+  });
+});
+
+describe("プレビューの案内の位置", () => {
+  const center = (element: Element) => {
+    const { left, right, top, bottom } = rect(element);
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+  };
+
+  it.each([
+    ["起動の失敗", "プレビューを開けません"],
+    ["サーバーの待ち受けを待つ状態", "サーバーが待ち受けるのを待っています"],
+  ])("%sは、ペインの中央に置く", async (kind, text) => {
+    await page.viewport(1280, 800);
+    const session =
+      kind === "起動の失敗"
+        ? nodeSession({
+            runtime: createStore(
+              Promise.resolve({ kind: "unavailable" as const, reason: "unsupported-engine" }),
+            ),
+          })
+        : nodeSession();
+    await renderNode({ session });
+    const section = found(screen.getByRole("heading", { name: "プレビュー" }).closest("section"));
+    await waitFor(() => expect(section.textContent).toContain(text));
+    await document.fonts.ready;
+    await nextFrames();
+
+    const body = found(section.lastElementChild);
+    const content = found(body.firstElementChild?.firstElementChild);
+    expect(Math.abs(center(content).x - center(body).x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(center(content).y - center(body).y)).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("幅 320px の下の帯", () => {
+  it("DB を使う教材の 5 項目が、横に送らず帯の中に収まる", async () => {
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ database: fakeSqlDatabase() }),
+      sql: true,
+    });
+    await screen.findByTestId("playground-code-mobile-tabs");
+    await document.fonts.ready;
+    await nextFrames();
+
+    const list = tabBar();
+    const scroller = found(list.parentElement);
+    const bar = rect(byId("mobile-tabs"));
+    const tabs = list.querySelectorAll('[role="tab"]');
+    expect(tabs).toHaveLength(5);
+    expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
+    for (const tab of tabs) {
+      const { left, right } = rect(tab);
+      expect(left).toBeGreaterThanOrEqual(bar.left);
+      expect(right).toBeLessThanOrEqual(bar.right);
+    }
   });
 });

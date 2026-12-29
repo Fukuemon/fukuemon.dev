@@ -21,10 +21,13 @@
         "$value": "{base.color.paper-150}"
       },
       "surface-pane": {
-        "$value": "{base.color.paper-50}"
+        "$value": "{base.color.paper-25}"
+      },
+      "surface-pane-side": {
+        "$value": "{base.color.paper-75}"
       },
       "surface-pane-subtle": {
-        "$value": "{base.color.paper-100}"
+        "$value": "{base.color.paper-125}"
       },
       "surface-card": {
         "$value": "{base.color.paper-25}"

@@ -100,6 +100,7 @@ export function NodeLayout({
   const showKeys = () => setKeysOpen(true);
   const showLog = () => {
     dispatch({ type: "select-bottom", tab: "log" });
+    dispatch({ type: "select-log", tab: "log" });
     setNarrowPane("log");
   };
   return (

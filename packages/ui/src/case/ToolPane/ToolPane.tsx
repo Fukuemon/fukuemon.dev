@@ -29,9 +29,11 @@ export type ToolPaneProps = {
   /** 中身の下に置く 1 行の帯（カーソルの位置、言語）。ready のときだけ出す。 */
   footer?: ReactNode | undefined;
   state?: ToolPaneState | undefined;
+  /** 真のときは、loading と error の知らせを中身の領域の中央に置く。省くと左上に置く。 */
+  isStatusCentered?: boolean | undefined;
   /**
    * code はペインの面と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
-   * sidebar は面を `surface-pane-subtle` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
+   * sidebar は面を `surface-pane-side` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
    */
   surface?: "plain" | "code" | "sidebar" | undefined;
   /** 中身の領域に付ける `data-testid`。空、読み込み中、エラーの知らせも、この領域に出す。 */
@@ -55,6 +57,7 @@ export function ToolPane({
   toolbar,
   footer,
   state = { kind: "ready" },
+  isStatusCentered = false,
   surface = "plain",
   bodyTestId,
   bodyMark,
@@ -64,6 +67,7 @@ export function ToolPane({
   // 条件で出す操作は false か null で渡るので、描くものが無いときは操作の行を出さない
   const hasActions =
     actions !== undefined && actions !== null && actions !== false && state.kind !== "pending";
+  const noticeClass = clsx(styles["notice"], isStatusCentered && styles["noticeCentered"]);
   return (
     <section
       aria-labelledby={titleId}
@@ -86,12 +90,12 @@ export function ToolPane({
         {state.kind === "ready" && children}
         {state.kind === "empty" && <p className={styles["empty"]}>{state.message}</p>}
         {state.kind === "loading" && (
-          <div className={styles["notice"]}>
+          <div className={noticeClass}>
             <Loading density="compact" label={state.label} />
           </div>
         )}
         {state.kind === "error" && (
-          <div className={styles["notice"]}>
+          <div className={noticeClass}>
             <Notice density="compact" isAlert title={state.title} tone="danger">
               {state.message}
             </Notice>

@@ -11,13 +11,11 @@ import {
 } from "../../../shared/layout/Icons";
 import type { LayoutMode } from "../../../shared/layout/useLayoutMode";
 import { usePaneFocus } from "../../../shared/layout/usePaneFocus";
-import { BottomTabs } from "./BottomTabs.container";
-import { ConsolePane, consoleFallback } from "../devtools/ConsolePane.container";
 import { SelectionContext, useSelection } from "../state/useRuntimeContext";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
 import { FilesPane, filesFallback } from "../files/FilesPane.container";
-import { HttpPanes } from "./HttpPanes.container";
-import { LogPane, terminalFallback } from "../terminal/LogPane.container";
+import { terminalFallback } from "../terminal/LogPane.container";
+import { LogGroup } from "./LogGroup.container";
 import { Pane } from "./Pane.container";
 import { PreviewPane } from "../preview/PreviewPane.container";
 import { PreviewPending } from "../preview/PreviewPending.container";
@@ -31,7 +29,7 @@ export type NarrowPane = (typeof NARROW_PANES)[number];
 
 /**
  * 狭い配置。ファイルの木をドロワーで出し、エディタ、プレビュー、ログ、ターミナル、SQL を下のタブで 1 つずつ全幅に出す。SQL のタブは、SQL のパネルを出すときだけ足す。
- * ターミナルのタブでは、「ターミナルの切り替え」で、コンソール、ネットワーク、ターミナルを切り替える。
+ * ログのタブでは、ログ、コンソール、ネットワークを切り替える。
  * ドロワーでファイルを選ぶと、ドロワーを閉じてエディタのタブに替える。フォルダの行は開閉だけをし、ドロワーを閉じない。
  */
 export function NarrowPanes({
@@ -103,32 +101,16 @@ export function NarrowPanes({
               id: "log",
               label: "ログ",
               icon: LOG_ICON,
-              content: (
-                <Pane fallback={terminalFallback}>
-                  <LogPane />
-                </Pane>
-              ),
+              content: <LogGroup orientation={mode === "narrow" ? "vertical" : "horizontal"} />,
             },
             {
               id: "terminal",
               label: "ターミナル",
               icon: TERMINAL_ICON,
               content: (
-                <BottomTabs
-                  consolePane={
-                    <Pane fallback={consoleFallback}>
-                      <ConsolePane />
-                    </Pane>
-                  }
-                  http={<HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />}
-                  initial="terminal"
-                  terminal={
-                    <Pane fallback={terminalFallback}>
-                      <TerminalPane />
-                    </Pane>
-                  }
-                  variant="switch"
-                />
+                <Pane fallback={terminalFallback}>
+                  <TerminalPane />
+                </Pane>
               ),
             },
             ...(database
