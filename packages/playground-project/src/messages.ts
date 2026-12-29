@@ -17,7 +17,12 @@ const reason = z.string().min(1).max(REASON_MAX_LENGTH);
 
 /** 記事のページが枠へ送るメッセージ。知らないキーを持つものは受け付けない */
 export const articleMessageSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("connect"), version }),
+  z.strictObject({
+    type: z.literal("connect"),
+    version,
+    /** 記事のバーがペインを切り替えるか。false の枠は、自身のタブでペインを切り替える */
+    controlsPanes: z.boolean(),
+  }),
   z.strictObject({
     type: z.literal("show-pane"),
     version,

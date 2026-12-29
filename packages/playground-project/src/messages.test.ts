@@ -11,7 +11,8 @@ import {
 const version = MESSAGE_VERSION;
 
 const articleMessages = [
-  { type: "connect", version },
+  { type: "connect", version, controlsPanes: true },
+  { type: "connect", version, controlsPanes: false },
   { type: "show-pane", version, pane: "editor", focus: true },
   { type: "show-pane", version, pane: "preview", focus: false },
   { type: "save", version },
@@ -126,6 +127,7 @@ describe("値の境界", () => {
   });
 
   it.each([
+    ["型の違う controlsPanes", { type: "connect", version, controlsPanes: "true" }],
     ["型の違う focus", { type: "show-pane", version, pane: "editor", focus: "true" }],
     ["知らないペイン", { type: "show-pane", version, pane: "files", focus: true }],
     ["知らない theme", { type: "set-theme", version, theme: "sepia" }],
