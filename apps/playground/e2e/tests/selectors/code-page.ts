@@ -16,9 +16,9 @@ export const terminalInput = (page: Page) =>
 export const terminalTab = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ターミナル" });
 
-/** 下のパネルの「ログ」のタブ。 */
+/** 下のパネルの「ログ」のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
 export const logTab = (page: Page) =>
-  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ログ" });
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ログ" }).first();
 
 /** ログの中で、出力の文字が text の最初の並び。色は並びごとの要素が持つ。 */
 export const logText = (page: Page, text: string) =>

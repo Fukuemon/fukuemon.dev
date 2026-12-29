@@ -10,14 +10,19 @@ export type Selection = {
   preview?: number;
   /** HTTP の一覧で選んだ記録の id。 */
   exchange?: string;
-  /** 下のパネルか、ターミナルのタブの切り替えで選んだタブ。 */
+  /** 下のパネルで選んだタブ。 */
   bottom?: BottomTab;
+  /** 「ログ」の中で選んだタブ。 */
+  logTab?: LogTab;
   /** 「差分」をオンにしたときの、初期の状態に戻した回数。オフのときは undefined。回数が変わると、オンとみなさない。 */
   diffShownAt?: number | undefined;
 };
 
-/** 下のパネルと、狭い配置のターミナルの切り替えのタブ。ログ、コンソール、HTTP、ターミナル、SQL、ER 図。 */
-export type BottomTab = "log" | "console" | "http" | "terminal" | "sql" | "er";
+/** 下のパネルのタブ。ログ、ターミナル、SQL、ER 図。 */
+export type BottomTab = "log" | "terminal" | "sql" | "er";
+
+/** 「ログ」の中のタブ。ログ、コンソール、HTTP。 */
+export type LogTab = "log" | "console" | "http";
 
 /** 画面の選択の状態を変える操作。`renamed` と `removed` は、ツリーで項目の名前を変えたか、移したか、消したときに送る。 */
 export type SelectionAction =
@@ -29,6 +34,7 @@ export type SelectionAction =
   | { type: "select-preview"; port: number }
   | { type: "select-exchange"; id: string }
   | { type: "select-bottom"; tab: BottomTab }
+  | { type: "select-log"; tab: LogTab }
   | { type: "toggle-diff"; resets: number };
 
 /** 開いた直後の選択。`open` のファイルだけを開き、ツリーでも選ぶ。 */
@@ -94,6 +100,8 @@ export function selectionReducer(state: Selection, action: SelectionAction): Sel
       return { ...state, exchange: action.id };
     case "select-bottom":
       return { ...state, bottom: action.tab };
+    case "select-log":
+      return { ...state, logTab: action.tab };
     case "toggle-diff":
       return {
         ...state,

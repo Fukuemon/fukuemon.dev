@@ -4,7 +4,7 @@ import type { ElementKind, UnbuiltElement } from "@fukuemon/e2e/screens/elements
 export const SKIPPED_PARENTS: readonly string[] = [
   "ツールバー",
   "パネルのタブ",
-  "ターミナルの切り替え",
+  "ログの切り替え",
   "SQL の切り替え",
 ];
 

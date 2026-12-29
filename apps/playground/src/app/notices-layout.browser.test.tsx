@@ -981,7 +981,8 @@ describe("ペインの位置", () => {
     await renderNode({
       session: nodeSession({ installWarning: { shown, read: () => {} } }),
     });
-    const tab = await screen.findByRole("tab", { name: w < 768 ? "エディタ" : "ログ" });
+    const [tab] = await screen.findAllByRole("tab", { name: w < 768 ? "エディタ" : "ログ" });
+    if (!tab) throw new Error("タブが無い");
     const before = rect(tab).top;
     act(() => shown.set(true));
     await screen.findByTestId("playground-code-toast");
@@ -1010,7 +1011,7 @@ describe("読み上げ", () => {
     await renderNode({
       session: nodeSession({ commandFailed, reloadNotice, startup }),
     });
-    await screen.findByRole("tab", { name: "ログ" });
+    await screen.findAllByRole("tab", { name: "ログ" });
     const alerts = record("alert");
     act(() => commandFailed.set(true));
     await waitFor(() => expect(alerts.length).toBe(1));
@@ -1244,7 +1245,7 @@ describe("通知はペインを切り替えても残る", () => {
     await waitFor(() => expect(countButton().textContent).toContain("トランザクション中"));
     expect(openPanel().textContent).toContain("それまで、Node のコードの DB の接続は待ちます。");
     fireEvent.click(byId("notice-panel-close"));
-    fireEvent.click(screen.getByRole("tab", { name: "ログ" }));
+    fireEvent.click(found(screen.getAllByRole("tab", { name: "ログ" })[0]));
     expect(countButton().textContent).toContain("トランザクション中");
     act(() => sqlResets.set(1));
     await waitFor(() => expect(screen.queryByTestId("playground-code-notice-count")).toBeNull());

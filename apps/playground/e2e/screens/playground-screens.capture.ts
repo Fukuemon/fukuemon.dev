@@ -222,13 +222,13 @@ const holdSaving = async (page: Page) => {
   });
 };
 
-/** 下のパネルの、タブの名前のタブを開く。狭い配置では先に下のタブの「ターミナル」を開く。 */
-const openPanelTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
-  if (viewport === "mobile")
-    await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
-  await byId(page, viewport === "mobile" ? "terminal-switch" : "panel-tabs")
-    .getByRole("tab", { name })
+/** 「ログ」の中の、タブの名前のタブを開く。先に下のパネルか下のタブの「ログ」を開く。 */
+const openLogTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
+  await byId(page, viewport === "mobile" ? "mobile-tabs" : "panel-tabs")
+    .getByRole("tab", { name: "ログ" })
+    .first()
     .click();
+  await byId(page, "log-tabs").getByRole("tab", { name }).click();
 };
 
 /** SQL のペインの、タブの名前のタブを開く。狭い配置では先に下のタブの「SQL」を開く。 */
@@ -359,6 +359,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
         "ステータスバー",
       ],
@@ -372,6 +373,7 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "ファイルを選ぶボタン",
         "下のタブ",
+        "ログの切り替え",
         "ログ",
       ],
     },
@@ -418,7 +420,6 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "ファイルを選ぶボタン",
         "下のタブ",
-        "ターミナルの切り替え",
         "ターミナル",
       ],
     },
@@ -454,6 +455,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "実行待ちの案内",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
         "ステータスバー",
       ],
@@ -501,6 +503,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "起動の進み",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
         "ステータスバー",
       ],
@@ -540,6 +543,7 @@ const TARGETS: Target[] = [
         "エディタ",
         "URL の入力欄",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
         "ステータスバー",
       ],
@@ -563,7 +567,7 @@ const TARGETS: Target[] = [
     open: async (page, viewport) => {
       await page.goto("/code/");
       await waitReady(page);
-      await openPanelTab(page, viewport, /^コンソール/);
+      await openLogTab(page, viewport, /^コンソール/);
       await expect(byId(page, "console")).toBeVisible();
     },
     present: {
@@ -583,6 +587,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
+        "ログの切り替え",
         "ログレベルの絞り込み",
         "コンソール",
         "ステータスバー",
@@ -597,7 +602,7 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "ファイルを選ぶボタン",
         "下のタブ",
-        "ターミナルの切り替え",
+        "ログの切り替え",
         "ログレベルの絞り込み",
         "コンソール",
       ],
@@ -610,7 +615,7 @@ const TARGETS: Target[] = [
     open: async (page, viewport) => {
       await page.goto("/code/");
       await waitReady(page);
-      await openPanelTab(page, viewport, /^ネットワーク/);
+      await openLogTab(page, viewport, /^ネットワーク/);
       await expect(byId(page, "http-list")).toBeVisible();
     },
     present: {
@@ -630,6 +635,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
+        "ログの切り替え",
         "HTTP のやり取りの一覧",
         "HTTP のやり取りの詳細",
         "ステータスバー",
@@ -644,7 +650,7 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "ファイルを選ぶボタン",
         "下のタブ",
-        "ターミナルの切り替え",
+        "ログの切り替え",
         "HTTP のやり取りの一覧",
         "HTTP のやり取りの詳細",
       ],
@@ -873,6 +879,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "未実行の案内",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
       ],
       mobile: [
@@ -918,6 +925,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
         "ステータスバー",
       ],
@@ -965,6 +973,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
         "ステータスバー",
       ],
@@ -1015,7 +1024,6 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "ファイルを選ぶボタン",
         "下のタブ",
-        "ターミナルの切り替え",
         "ターミナル",
         "文字の面",
         "「端末に戻る」ボタン",
@@ -1057,6 +1065,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
+        "ログの切り替え",
         "ログ",
         "ステータスバー",
       ],

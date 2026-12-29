@@ -2,13 +2,12 @@ import { SplitPane } from "@fukuemon/ui";
 import { useId } from "react";
 
 import { BottomTabs } from "./BottomTabs.container";
-import { ConsolePane, consoleFallback } from "../devtools/ConsolePane.container";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
 import { FilesToggle } from "../editor/FilesToggle.view";
 import { ErPane, erFallback } from "../sql/ErPane.container";
 import { FilesPane, sidebarFilesFallback } from "../files/FilesPane.container";
-import { HttpPanes } from "./HttpPanes.container";
-import { LogPane, terminalFallback } from "../terminal/LogPane.container";
+import { terminalFallback } from "../terminal/LogPane.container";
+import { LogGroup } from "./LogGroup.container";
 import { Pane } from "./Pane.container";
 import { PreviewPane } from "../preview/PreviewPane.container";
 import { PreviewPending } from "../preview/PreviewPending.container";
@@ -22,7 +21,7 @@ const FILES_WIDTH = 240;
 /** 記事の枠の、ファイルの一覧の幅（px）。 */
 const EMBEDDED_FILES_WIDTH = 200;
 
-/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、ターミナル、SQL、ER 図）を並べ、仕切りで幅と高さを変える。 */
+/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、ターミナル、SQL、ER 図。コンソールとネットワークはログの中）を並べ、仕切りで幅と高さを変える。 */
 export function WidePanes({
   sql,
   initialBottom,
@@ -84,18 +83,8 @@ export function WidePanes({
             }
             secondary={
               <BottomTabs
-                consolePane={
-                  <Pane fallback={consoleFallback}>
-                    <ConsolePane />
-                  </Pane>
-                }
-                http={<HttpPanes />}
                 initial={initialBottom}
-                log={
-                  <Pane fallback={terminalFallback}>
-                    <LogPane />
-                  </Pane>
-                }
+                log={<LogGroup />}
                 terminal={
                   <Pane fallback={terminalFallback}>
                     <TerminalPane />
