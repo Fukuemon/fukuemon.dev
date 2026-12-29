@@ -147,6 +147,7 @@ apps/playground/
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
     shared/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
+      key-bar/         コードと SQL の入力欄のキーの列（KeyBar）、出し方の判定（useKeyBarTarget）、実行の受け渡し（key-bar-store）
       layout/          配置の判定（useLayoutMode）、入力中の状態（typing.ts、standalone-typing.adapter.ts）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
       lib/             このビルドが使う origin（SITE_ORIGIN、SHELL_ORIGIN、PREVIEW_ORIGIN）、行の差分（line-diff.logic.ts）、手動保存、ショートカット
       notices/         下端の状態の行の枠（StatusBarFrame）、通知の面（NoticeSurfaces）、フォーカスの戻し先、手動保存と遅延確定 Toast のフック
@@ -177,7 +178,7 @@ flowchart TB
   licenses["features/licenses"]
   infrastructure["infrastructure/article-link、project、persistence"]
   domain["domain/database、project、runtime、samples"]
-  shared["shared/code-editor、layout、lib、notices、page-header、sql、store、theme"]
+  shared["shared/code-editor、key-bar、layout、lib、notices、page-header、sql、store、theme"]
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
   bridge["@fukuemon/runtime-bridge"]
@@ -255,7 +256,7 @@ flowchart TB
     - sessionStorage の取得と書き込みを、それぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ出す。
     - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を出す。
   - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
-- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。エディタと SQL の入力欄は、高さが変わったときに入力欄にフォーカスがあれば、カーソルの行まで縦だけを送り、横の位置は変えない（`keep-cursor-visible.ts`）。高さが 0 だったペインを出したときは送らない。
+- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。エディタと SQL の入力欄は、高さが変わったときに入力欄にフォーカスがあれば、カーソルの行まで縦だけを送り、横の位置は変えない（`keep-cursor-visible.ts`）。隠れていた高さ 0 のペインを出したときは送らないが、フォーカスがある入力欄の高さが一時的に 0 になったときは、戻ったときにカーソルの行まで送る。
 - PC の単独の配置（幅 48rem 以上、高さ 500px 以上）は、上に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさのボタン）を置く。ペインは余白 `--app-space-md`、角 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。記事の埋め込みは枠で囲まない。
 - 上の帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px にし、触る端末だけの値は持たない。
   - PC の配置と上下の配置の帯は下に 1px の罫を引く。
@@ -263,7 +264,7 @@ flowchart TB
   - Node と SQL の単独の帯は、戻る矢印（単独だけ）、教材の名前、「実行」、「…」の順に並べる。単独の狭い配置は右端に明るさのボタンを置く。
   - PC の配置、上下の配置、および幅 48rem 以上の狭い配置の「実行」は、`Button` の `XS` より大きい丸い形にする（`shared/page-header/RunButton.module.css`）。
   - 幅 48rem 未満の狭い配置の「実行」は、高さ 32px、13px の文字、16px の三角にし、押せる範囲を 44×44px 以上にする。幅 374px 以下は 32px の丸に三角だけを出す。
-  - 「保存」はエディタのタブの帯（開いたファイルが無くても残る）、SQL だけの画面では入力欄のタブの帯に置く。幅 374px 以下は文字を隠す。入力中で `hideFileTabs` が真の間は、帯ごと隠す。
+  - 「保存」はエディタのタブの帯（開いたファイルが無くても残る）、SQL だけの画面では入力欄のタブの帯に置く。幅 374px 以下は文字を隠す。キーの列を出している間はファイルのタブの帯と SQL の入力欄のタブの帯に置かず、キーの列に置く。入力中で `hideFileTabs` が真の間は、帯ごと隠す。
   - 幅 48rem 未満の狭い配置では、「保存」と「差分」を丸い形にし、本文の色の文字と `border` の 1px の枠にする。押した状態の「差分」と失敗した「保存」の赤い枠はほかの配置と同じにし、緑の塗りは「実行」だけにする。
   - Node の「…」は、どの幅でも「保存」、「実行環境を起動し直す」、「キーの一覧」、「保存の状態について」、「ライセンス」（新しいタブで開く）の順に並べる。保存があるときは末尾に危険な項目として「初期の状態に戻す」を置き、`controlsPanes: true` の接続枠では「保存」を外す。SQL の「…」は「保存」、「キーの一覧」、「保存の状態について」と末尾の「初期の状態に戻す」とし、ライセンスは置かない。
   - 帯の「?」、ライセンスのリンク、下のパネル右端の「実行環境を起動し直す」は置かない。
@@ -306,6 +307,7 @@ flowchart TB
   - ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/dense-text-and-targets.md)
 - 画面のキーボードで入力している間、幅 48rem 未満またはキーボードを除く前の高さが 500px 未満の画面では、入力領域を広げるために次の要素を隠し、キーボードを閉じると戻す（`shared/layout/typing.ts`）。
   - 隠すのは、教材名の帯、状態の行、浮かぶ「お知らせ」の件数のボタン、ペインのタブの帯（下、上、左）である。浮かぶ件数のボタンを隠している間は、ターミナルと文字の面の下に足した余白も戻す。
+  - 単独の画面で入力中は、教材名の帯を隠し、読み上げだけに残すページの題（`h1`）を帯の外に置く（`Toolbar.container.tsx`、`SqlHeader.container.tsx`）。
   - キーボードを除く前の高さが 500px 未満で `hideFileTabs` が真のときは、ファイルのタブの帯と SQL の入力欄のタブの帯も隠す。帯に置く「保存」や「差分」も一緒に隠れる。
   - 低い画面で入力中にファイルの一覧のドロワーを閉じたときは、隠れたファイルのタブの帯が戻ってからファイルのボタンへフォーカスを移す（`NarrowPanes.container.tsx` の `useFocusAfterBand`）。それまでにほかの要素がフォーカスを受けたら移さない。
   - 記事に埋め込んだ接続済みの枠は、記事から届く `set-typing` でこの状態を切り替える。記事と接続できない枠は `set-typing` を受けないため、教材名の帯やタブを残す。

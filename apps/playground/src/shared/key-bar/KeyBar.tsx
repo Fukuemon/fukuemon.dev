@@ -7,7 +7,7 @@ import { RunButton } from "../page-header/RunButton";
 import { SaveButton } from "../page-header/SaveButton";
 import { useStore } from "../store/useStore";
 import { keyBarRunStore } from "./key-bar-store";
-import { KEY_BAR_TEST_ID, useKeyBarTarget } from "./useKeyBarTarget";
+import { isWritable, KEY_BAR_TEST_ID, useKeyBarTarget } from "./useKeyBarTarget";
 
 /**
  * コードと SQL の入力欄のキーの列。出す条件は useKeyBarTarget にある。
@@ -15,18 +15,21 @@ import { KEY_BAR_TEST_ID, useKeyBarTarget } from "./useKeyBarTarget";
  */
 export function KeyBar({
   enabled,
+  embedded,
   save,
 }: {
   enabled: boolean;
+  /** 記事の枠の中で true にする。 */
+  embedded: boolean;
   save?: ComponentProps<typeof SaveButton> | undefined;
 }) {
-  const input = useKeyBarTarget(enabled);
+  const input = useKeyBarTarget(enabled, !embedded);
   const runs = useStore(keyBarRunStore);
   if (!input) return null;
   const run = runs[input.slot];
   const onKey = (key: EditorKey) => {
-    // constraint: 閉じたファイルの入力欄は外れている。外れた入力欄の書き換えは戻さない
-    if (!input.element.isConnected) return;
+    // constraint: 閉じたファイルの入力欄は外れ、切り替えた先のペインの入力欄は隠れている。見えない書き換えは、気づかないまま保存される
+    if (!isWritable(input.element)) return;
     const view = EditorView.findFromDOM(input.element);
     if (view) applyEditorKey(view, key);
   };

@@ -68,7 +68,17 @@ describe("keepCursorVisible", () => {
     expect(view.scrollDOM.scrollLeft).toBe(300);
   });
 
-  it("高さ 0 から戻したときは、読んでいた位置を変えない", async () => {
+  it("フォーカスがあるまま高さが 0 になり、違う高さに戻ると、カーソルの行まで送る", async () => {
+    const { view, parent } = await show();
+    view.focus();
+    view.scrollDOM.scrollTop = 1000;
+    parent.style.blockSize = "0px";
+    await nextFrames();
+    parent.style.blockSize = "200px";
+    await expect.poll(() => view.scrollDOM.scrollTop).toBeLessThan(1000);
+  });
+
+  it("フォーカスがあるまま高さが 0 になり、同じ高さに戻ると、読んでいた位置を変えない", async () => {
     const { view, parent } = await show();
     view.focus();
     view.scrollDOM.scrollTop = 1000;

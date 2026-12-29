@@ -436,7 +436,7 @@ export function SqlOnlyView({
         </div>
       )}
       {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
-      <KeyBar enabled={!embedded || connected} save={saveButton} />
+      <KeyBar embedded={embedded} enabled={!embedded || connected} save={saveButton} />
       {!narrow && (
         <div className={styles["statusBar"]}>
           <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>

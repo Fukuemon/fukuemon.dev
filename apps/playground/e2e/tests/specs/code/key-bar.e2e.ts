@@ -4,11 +4,14 @@ import { expect, type FrameLocator, type Locator, type Page, test } from "@playw
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openProjectFrame } from "../../fixtures/connected";
 import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
+import { breakStorage } from "../../fixtures/storage";
 import {
   editorActiveLine,
   editorContent,
+  closeFileButton,
   editorSurface,
   firstFileTab,
+  focused,
   focusedInput,
   headingInBand,
   keyBarButton,
@@ -19,12 +22,18 @@ import {
   paneTabs,
   paneTerminalTab,
   resultCell,
+  resultScroller,
+  sampleOption,
+  sqlEditorTab,
+  sqlSwitchTab,
   searchInput,
   statusWith,
   sqlContent,
   terminalTextarea,
   treeItem,
+  articleField,
 } from "../../selectors/code-page";
+import { openCode, waitForResult } from "./steps";
 
 const KEYBOARD = 300;
 
@@ -42,9 +51,57 @@ const boxOf = async (target: Locator) => {
   return box;
 };
 
-async function openCode(page: Page, query = "") {
+const SQL = "SELECT 766 AS answer;";
+
+/** 記事と接続した DB を使う教材の枠で、SQL の欄に書いて入力中にする */
+async function typeSqlInArticle(page: Page, baseURL: string) {
   await fakeRuntimeBackend(page);
-  await page.goto(`/code/${query}`);
+  const article = await openProjectFrame(page, baseURL, "node-db");
+  const { frame, send } = article;
+  await expect(editorContent(frame)).toBeVisible();
+  await send({ type: "connect", version: 1, controlsPanes: true });
+  await send({ type: "show-pane", version: 1, pane: "sql", focus: true });
+  await sqlContent(frame).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(SQL);
+  await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+  await expect(keyBar(frame)).toBeVisible();
+  return article;
+}
+
+/** 単独の SQL の画面で、SQL を書いてキーボードを出す */
+async function typeSql(page: Page) {
+  await openCode(page, "?runtimes=sql");
+  await sqlContent(page).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(SQL);
+  await openKeyboard(page, KEYBOARD);
+  await expect(keyBar(page)).toBeVisible();
+}
+
+/** 入力欄で Esc の後に Tab を押し、列の先頭のキーに着く */
+async function tabToBar(page: Page, scope: Page | FrameLocator) {
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  await expect(key(scope, "Tab")).toBeFocused();
+}
+
+/** Shift+Tab を input に着くまで続けて押し、通った要素の data-testid を返す */
+async function shiftTabUntil(page: Page, scope: FrameLocator, input: Locator) {
+  const passed: string[] = [];
+  for (let step = 0; step < 20; step += 1) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(focused(scope)).toHaveCount(1);
+    if (await input.evaluate((element) => element === document.activeElement)) return passed;
+    passed.push(
+      await focused(scope).evaluate((element: HTMLElement) =>
+        element.tabIndex === 0 && element.closest('[data-testid="playground-code-sql-result"]')
+          ? "result-scroller"
+          : (element.dataset["testid"] ?? element.tagName),
+      ),
+    );
+  }
+  return passed;
 }
 
 /** エディタの末尾に空の行を足して、キーボードを出す */
@@ -81,6 +138,11 @@ test.describe("エディタのキーの列（390×664）", () => {
     await expect(page.getByTestId("playground-code-save")).toHaveCount(1);
     await expect(keyBar(page).getByTestId("playground-code-save")).toBeVisible();
     await expect(page.getByTestId("playground-code-run")).toBeHidden();
+    // constraint: 帯の「保存」と同じ丸い形にする
+    await expect(keyBar(page).getByTestId("playground-code-save")).toHaveCSS(
+      "border-radius",
+      "9999px",
+    );
   });
 
   test("キーを押すと書き込みとカーソルの移動と取り消しができ、フォーカスが残ること", async ({
@@ -181,6 +243,7 @@ test.describe("エディタのキーの列（390×664）", () => {
   test("キーの列を選んでいる間は、キーボードが閉じても残り、「お知らせ」が重ならないこと", async ({
     page,
   }) => {
+    await breakStorage(page, "put");
     await openCode(page);
     await startTyping(page);
     await key(page, ";").focus();
@@ -191,11 +254,10 @@ test.describe("エディタのキーの列（390×664）", () => {
     await expect(editorActiveLine(page)).toHaveText(";");
     await expect(key(page, ";")).toBeFocused();
     const notices = page.getByTestId("playground-code-notice-count");
-    if (await notices.isVisible()) {
-      const button = await boxOf(notices);
-      const bar = await boxOf(keyBar(page));
-      expect(button.y + button.height <= bar.y || button.y >= bar.y + bar.height).toBe(true);
-    }
+    await expect(notices).toBeVisible();
+    const button = await boxOf(notices);
+    const bar = await boxOf(keyBar(page));
+    expect(button.y + button.height <= bar.y || button.y >= bar.y + bar.height).toBe(true);
     await editorContent(page).focus();
     await expect(keyBar(page)).toBeHidden();
   });
@@ -235,29 +297,201 @@ test.describe("エディタのキーの列（390×664）", () => {
     page,
     baseURL,
   }) => {
-    await fakeRuntimeBackend(page);
-    const { frame, send } = await openProjectFrame(page, baseURL ?? "", "node-db");
-    await expect(editorContent(frame)).toBeVisible();
-    await send({ type: "connect", version: 1, controlsPanes: true });
-    await send({ type: "show-pane", version: 1, pane: "sql", focus: true });
-    await sqlContent(frame).click();
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.type("SELECT 766 AS answer;");
-    await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+    const { frame } = await typeSqlInArticle(page, baseURL ?? "");
     await expect(keyBar(frame).getByTestId("playground-code-save")).toBeVisible();
     await keyBar(frame).getByTestId("playground-code-key-run").click();
-    await expect(resultCell(frame, "766")).toBeVisible();
+    // constraint: DB の準備は最初の実行で待つので、CI では結果が出るまでに expect の既定の 5 秒を超える
+    await waitForResult(resultCell(frame, "766"));
     await expect(sqlContent(frame)).toBeFocused();
   });
 
-  test("単独の SQL の画面にも、同じキーの列が出ること", async ({ page }) => {
-    await page.goto("/code/?runtimes=sql");
-    await sqlContent(page).click();
-    await openKeyboard(page, KEYBOARD);
+  test("単独の SQL の画面にも同じキーの列が出て、「実行」で結果に切り替わると消えること", async ({
+    page,
+  }) => {
+    await typeSql(page);
     await expectOneRow(page, 664 - KEYBOARD);
-    await keyBar(page).getByTestId("playground-code-key-run").click();
-    await expect(sqlContent(page)).toBeFocused();
     expect((await new AxeBuilder({ page }).analyze()).violations).toStrictEqual([]);
+    await keyBar(page).getByTestId("playground-code-key-run").click();
+    await waitForResult(resultCell(page, "766"));
+    await expect(sqlContent(page)).toBeHidden();
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("コードの欄では、Esc の後の Tab で列の先頭のキーに着き、Esc が無い Tab は字下げすること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await page.keyboard.press("Tab");
+    await expect(editorContent(page)).toBeFocused();
+    await expect(editorActiveLine(page)).toHaveText(/^\s+$/);
+    await tabToBar(page, page);
+  });
+
+  test("単独の SQL の画面でも、Esc の後の Tab で列の先頭のキーに着くこと", async ({ page }) => {
+    await typeSql(page);
+    await tabToBar(page, page);
+  });
+
+  test("DB を使う教材の SQL の欄では、Tab で列に着き、Shift+Tab で「SQL を実行」と入力欄に戻れること", async ({
+    page,
+    baseURL,
+  }) => {
+    const { frame } = await typeSqlInArticle(page, baseURL ?? "");
+    await tabToBar(page, frame);
+    await page.keyboard.press("Shift+Tab");
+    await expect(keyBar(frame)).toBeHidden();
+    await expect(focused(frame)).toHaveCount(1);
+    await sqlContent(frame).focus();
+    await tabToBar(page, frame);
+    const before = await shiftTabUntil(page, frame, sqlContent(frame));
+    expect(before).toContain("playground-code-sql-run");
+    await expect(sqlContent(frame)).toBeFocused();
+
+    await keyBar(frame).getByTestId("playground-code-key-run").click();
+    await waitForResult(resultCell(frame, "766"));
+    await tabToBar(page, frame);
+    const after = await shiftTabUntil(page, frame, sqlContent(frame));
+    expect(after).toContain("result-scroller");
+    expect(after).toContain("playground-code-sql-run");
+    await expect(resultScroller(frame)).toBeVisible();
+    await expect(sqlContent(frame)).toBeFocused();
+  });
+
+  test("列の「実行」を Enter で押して結果に切り替わると列が消え、「エディタ」に戻っても出ないこと", async ({
+    page,
+  }) => {
+    await typeSql(page);
+    await tabToBar(page, page);
+    await keyBar(page).getByTestId("playground-code-key-run").focus();
+    await page.keyboard.press("Enter");
+    await waitForResult(resultCell(page, "766"));
+    await expect(keyBar(page)).toBeHidden();
+    await closeKeyboard(page);
+    await sqlEditorTab(page).click();
+    await expect(sqlContent(page)).toBeVisible();
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("Ctrl+Enter で結果に切り替わると、列が消えること", async ({ page }) => {
+    await typeSql(page);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await waitForResult(resultCell(page, "766"));
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("隠れた入力欄は、キーを押しても書き換えないこと", async ({ page }) => {
+    await typeSql(page);
+    await key(page, ";").evaluate((button: HTMLElement) => {
+      const input = document.querySelector<HTMLElement>(
+        '[data-testid="playground-code-sql-query"]',
+      );
+      if (!input) return;
+      input.style.display = "none";
+      button.click();
+      input.style.display = "";
+    });
+    await expect(sqlContent(page)).toHaveText(SQL);
+  });
+
+  test("列を選んでいる間にファイルを閉じると、列が消えること", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, ";").focus();
+    await closeFileButton(page, "index.js").evaluate((button: HTMLElement) => button.click());
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("別のアプリへ移って戻っても列が残り、戻った先が列でも入力欄でもなければ消えること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, ";").focus();
+    const leave = () =>
+      key(page, ";").evaluate((button) => {
+        Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+        button.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+      });
+    const comeBack = () =>
+      page.evaluate(() => {
+        Reflect.deleteProperty(document, "hasFocus");
+        window.dispatchEvent(new Event("focus"));
+      });
+    await leave();
+    await expect(keyBar(page)).toBeVisible();
+    await comeBack();
+    await expect(keyBar(page)).toBeVisible();
+    await expect(key(page, ";")).toBeFocused();
+    await leave();
+    await key(page, ";").evaluate((button: HTMLElement) => button.blur());
+    await expect(keyBar(page)).toBeVisible();
+    await comeBack();
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("記事の枠では、列を選んだまま親の記事へ移ると、列が消えること", async ({
+    page,
+    baseURL,
+  }) => {
+    const { frame } = await typeSqlInArticle(page, baseURL ?? "");
+    await key(frame, ";").focus();
+    await expect(keyBar(frame)).toBeVisible();
+    // constraint: 枠が画面の全体を占めるので、親の記事に重ねて置いた入力欄を、実際に押して移る
+    await page.evaluate(() => {
+      const field = document.body.appendChild(document.createElement("input"));
+      field.setAttribute("aria-label", "記事の欄");
+      field.style.cssText = "position:fixed;top:0;left:0";
+    });
+    await articleField(page).click();
+    await expect(keyBar(frame)).toBeHidden();
+  });
+
+  for (const [name, message] of [
+    ["記事の「実行」", { type: "run", version: 1 }],
+    [
+      "記事のバーのペインの切り替え",
+      { type: "show-pane", version: 1, pane: "preview", focus: false },
+    ],
+  ] as const) {
+    test(`SQL だけの教材の枠では、${name}で入力欄が隠れると列が消えること`, async ({
+      page,
+      baseURL,
+    }) => {
+      const { frame, send } = await openProjectFrame(page, baseURL ?? "", "sql");
+      await send({ type: "connect", version: 1, controlsPanes: true });
+      await sqlContent(frame).click();
+      await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+      await key(frame, ";").focus();
+      await expect(keyBar(frame)).toBeVisible();
+      await send(message);
+      await expect(sqlContent(frame)).toBeHidden();
+      await expect(keyBar(frame)).toBeHidden();
+      await send({ type: "show-pane", version: 1, pane: "editor", focus: false });
+      await expect(sqlContent(frame)).toBeVisible();
+      await expect(keyBar(frame)).toBeHidden();
+    });
+  }
+
+  test("Node の画面の「SQL の切り替え」で入力欄が隠れると、列が消えること", async ({
+    page,
+    baseURL,
+  }) => {
+    const { frame } = await typeSqlInArticle(page, baseURL ?? "");
+    await key(frame, ";").focus();
+    await sqlSwitchTab(frame, "テーブル").evaluate((tab: HTMLElement) => tab.click());
+    await expect(sqlContent(frame)).toBeHidden();
+    await expect(keyBar(frame)).toBeHidden();
+  });
+
+  test("教材を切り替えると、列が消えること", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, ";").focus();
+    await closeKeyboard(page);
+    await page.getByTestId("playground-code-sample-menu").click();
+    await sampleOption(page, 1).click();
+    await expect(keyBar(page)).toBeHidden();
   });
 
   test("記事と接続した枠では、入力中の知らせで出て、閉じるとふだんの置き場に戻ること", async ({
@@ -326,7 +560,6 @@ for (const forcedColors of ["none", "active"] as const) {
       }
       expect(right).toBeLessThanOrEqual(320);
       info.annotations.push({ type: "size", description: sizes.join(", ") });
-      console.log(forcedColors, sizes.join(", "));
     });
   });
 }
@@ -411,7 +644,7 @@ test.describe("触る端末のキーの列（390×664）", () => {
   }) => {
     await openCode(page);
     await startTyping(page);
-    await key(page, ";").click();
+    await page.keyboard.type("// only766");
     await page.getByTestId("playground-code-file-picker").click();
     await treeItem(page, "package.json").click();
     await editorContent(page).click();
@@ -420,6 +653,6 @@ test.describe("触る端末のキーの列（390×664）", () => {
     await expect(editorContent(page)).toContainText("{");
     await expect(editorContent(page)).not.toContainText("createServer");
     await firstFileTab(page).click();
-    await expect(editorContent(page)).toContainText(";");
+    await expect(editorContent(page)).toContainText("// only766");
   });
 });
