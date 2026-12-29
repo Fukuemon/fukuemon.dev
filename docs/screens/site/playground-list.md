@@ -47,9 +47,10 @@ viewports: [desktop, mobile]
 | 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
 | --- | --- | --- | --- |
 | 1 | 画面見出し | 表示 | `playground-list-title` |
-| 2 | 説明文 | 表示 | `playground-list-lead` |
-| 3 | サンプル一覧 | 表示 | `playground-list-samples` |
-| 3-1 | サンプルカード | 操作 | `playground-list-sample-{id}` |
+| 2 | 分類見出し | 表示 | `playground-list-code-title` |
+| 3 | 説明文 | 表示 | `playground-list-lead` |
+| 4 | サンプル一覧 | 表示 | `playground-list-samples` |
+| 4-1 | サンプル行 | 操作 | `playground-list-sample-{id}` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
