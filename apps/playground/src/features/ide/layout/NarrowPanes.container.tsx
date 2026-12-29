@@ -73,7 +73,19 @@ export function NarrowPanes({
               icon: EDITOR_ICON,
               content: (
                 <Pane editorFocusRing fallback={editorFallback}>
-                  <EditorPane />
+                  <EditorPane
+                    filesButton={
+                      <IconButton
+                        data-element="ファイルを選ぶボタン"
+                        data-kind="操作"
+                        data-testid="playground-code-file-picker"
+                        density="compact"
+                        icon={FOLDER_ICON}
+                        label="ファイル"
+                        onClick={() => setDrawerOpen(true)}
+                      />
+                    }
+                  />
                 </Pane>
               ),
             },
@@ -136,16 +148,6 @@ export function NarrowPanes({
           ] satisfies PaneTabItem[]
         }
         label="ペイン"
-        leading={
-          <IconButton
-            data-element="ファイルを選ぶボタン"
-            data-kind="操作"
-            data-testid="playground-code-file-picker"
-            icon={FOLDER_ICON}
-            label="ファイル"
-            onClick={() => setDrawerOpen(true)}
-          />
-        }
         onSelect={(id) => onSelectPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}

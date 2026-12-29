@@ -98,6 +98,7 @@ export const fakeWorkerSqlDatabase = (
   clear: done,
   exchange: async () => ({ message: new Uint8Array() }),
   close: noop,
+  probe: async () => undefined,
   ...overrides,
 });
 
@@ -108,6 +109,8 @@ export const fakeWorkerSqlDatabase = (
  * @returns 既定値に overrides を重ねたセッション
  */
 export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSession => ({
+  databaseWritten: createStore(false),
+  inTransaction: createStore(false),
   project: nodeDefaultProject,
   projectName: "todo-app",
   materialId: "node-http",
@@ -117,6 +120,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   saveFailed: createStore(false),
   overLimit: createStore(false),
   savePending: createStore(false),
+  unsavedPaths: createStore<ReadonlySet<string>>(new Set()),
   savedAt: createStore(undefined),
   save: async () => ({ result: "saved", reruns: false }),
   restartReadFailed: createStore(false),
@@ -181,6 +185,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
       saveFailed: createStore(false),
       overLimit: createStore(false),
       savePending: createStore(false),
+      unsavedPaths: createStore<ReadonlySet<string>>(new Set()),
       savedAt: createStore(undefined),
       writesSettled: async () => undefined,
       settled: async () => undefined,

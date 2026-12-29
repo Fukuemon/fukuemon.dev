@@ -81,3 +81,48 @@
 .fieldErrorIcon {
   flex-shrink: 0;
 }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 点は枠線で描く。背景の色は、forced-colors でブラウザが消す */
+.unsaved {
+  width: 0;
+  height: 0;
+  border: 0.25rem solid var(--app-color-text);
+  border-radius: 50%;
+}
+
+.add,
+.change {
+  width: 0.75rem;
+  font-weight: var(--app-text-label-weight);
+  text-align: center;
+}
+
+.add {
+  color: var(--app-color-diff-add);
+}
+
+.change {
+  color: var(--app-color-diff-change);
+}
+
+/* !important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .unsaved,
+  .add,
+  .change {
+    color: CanvasText !important;
+  }
+
+  .unsaved {
+    border-color: CanvasText !important;
+  }
+}

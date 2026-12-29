@@ -32,6 +32,7 @@ const fakeDatabase = (): WorkerSqlDatabase => ({
   run: async () => response,
   exchange: async () => ({ message: new Uint8Array() }),
   close: () => undefined,
+  probe: async () => undefined,
   clear: async () => undefined,
 });
 

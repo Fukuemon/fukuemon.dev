@@ -24,6 +24,10 @@ export type TreeNode = {
   children?: readonly TreeNode[] | undefined;
   /** ラベルの左に描く印。枝は、開いているかを受け取る。印は `aria-hidden` にする。 */
   icon?: ((isOpen: boolean) => ReactNode) | undefined;
+  /** 名前の後ろ（行の右端）に出す印。読み上げる名前に入る。 */
+  mark?: ReactNode | undefined;
+  /** 枝を閉じている間だけ、mark の後ろに出す印。子孫の印をまとめて出すときに使う。 */
+  closedMark?: ReactNode | undefined;
 };
 
 /**
@@ -64,6 +68,13 @@ export type TreeViewProps = {
    * body-compact では、選んだ項目を太字にせず、面の色と左の 2px の主の色の罫で示す。太字にすると名前の幅が変わり、行の中身の位置がずれるためである。
    */
   textSize?: "compact" | "body-compact" | undefined;
+  /** 開いている項目。`aria-current="true"` を付ける。 */
+  currentId?: string | undefined;
+  /**
+   * outline は、字下げを 1 段 16px にして階層の縦線を引き、開いている項目（currentId）を主の色の面と左の罫、選んだ項目を灰色の面にする。
+   * ファイルの一覧で使う。
+   */
+  appearance?: "default" | "outline" | undefined;
   /** 渡すと、木の行の中に名前の欄を描く。欄の中のキーとクリックは、木の操作に使わない。 */
   editor?: TreeEditor | undefined;
   /**
@@ -123,6 +134,8 @@ export function TreeView({
   onRequestDelete,
   density = "default",
   textSize = "compact",
+  currentId,
+  appearance = "default",
   editor,
   focusAfterEdit,
   isTabStop = true,
@@ -274,7 +287,8 @@ export function TreeView({
     .filter(Boolean)
     .join(" ");
   const shortcuts = shortcutText || undefined;
-  const look = { isCompact, isBodyCompact };
+  const isOutline = appearance === "outline";
+  const look = { isCompact, isBodyCompact, isOutline };
 
   const rows = visible.map(({ node, level, parentId, setSize, posInSet }, index) => {
     const isBranch = node.children !== undefined;
@@ -285,6 +299,7 @@ export function TreeView({
         {...look}
         editorSlotRef={editorRef}
         isClickable={isBranch || onSelect !== undefined}
+        isCurrent={currentId !== undefined && node.id === currentId}
         isDraggable={onDropItem !== undefined && !isEditing}
         isDropTarget={isBranch && dropTarget !== undefined && dropTarget.id === node.id}
         isOpen={isOpen}
@@ -354,6 +369,7 @@ export function TreeView({
       className={clsx(
         styles["tree"],
         isBodyCompact ? styles["treeBodyCompact"] : isCompact && styles["treeCompact"],
+        isOutline && styles["treeOutline"],
         onDropItem && styles["treeGrow"],
         dropTarget !== undefined && dropTarget.id === undefined && styles["treeDropRoot"],
       )}

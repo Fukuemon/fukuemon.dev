@@ -1,14 +1,18 @@
 import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
+import { type InProcessDatabase, createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
+import { createDatabaseWrittenMark } from "../../infrastructure/persistence/database-written-mark";
 import type { Workspace } from "../../infrastructure/persistence/workspace";
 import { createStore } from "../../shared/store/store";
 import { type SqlPersistence, createSessionOpener, createSqlSession } from "./session.adapter";
 import type { SqlRecord } from "./sql-record.logic";
 
 const response: SqlResponse = { results: [], ms: 1 };
+
+const DB_BOOT_TIMEOUT_MS = 20_000;
 
 const project = {
   tool: "sql",
@@ -25,6 +29,7 @@ const fakeDatabase = (run: WorkerSqlDatabase["run"] = async () => response): Wor
   run,
   exchange: async () => ({ message: new Uint8Array() }),
   close: () => undefined,
+  probe: async () => undefined,
   clear: async () => undefined,
 });
 
@@ -1131,6 +1136,319 @@ describe("切り替えの確認に使う印", () => {
       );
       await session.execute("SELECT 1;");
       expect(session.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
+});
+
+/** target の SQL を DB に送った直後に、DB を停止する。 */
+const stoppingDuring = (fake: InProcessDatabase, target?: string): WorkerSqlDatabase => ({
+  ...fake.database,
+  run: (sql) => {
+    const sent = fake.database.run(sql);
+    if (sql === target) fake.stop();
+    return sent;
+  },
+});
+
+describe("Node の実行環境と同じ DB の、書き換えた印", () => {
+  const open = async (sql?: string, stopOn?: string) => {
+    const values = new Map<string, string>();
+    const writtenMark = createDatabaseWrittenMark("node/test", {
+      storage: () => ({
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => void values.set(key, value),
+        removeItem: (key) => void values.delete(key),
+      }),
+      databases: async () => [],
+    });
+    const fake = createInProcessDatabase({
+      initialSql: "create table t (id int)",
+      storageName: "node/test",
+    });
+    const session = createSqlSession(project, () => stoppingDuring(fake, stopOn), {
+      saved: { kind: "empty" },
+      storage: {
+        load: async () => ({ kind: "empty" }),
+        save: async () => undefined,
+        clear: async () => undefined,
+      },
+      writtenMark,
+    });
+    await session.load();
+    if (sql !== undefined) await session.execute(sql);
+    const mark = () =>
+      values.get("fukuemon-playground:database-written:node/test") ??
+      values.get("fukuemon-playground:database-clean:node/test");
+    return { ...fake, session, mark };
+  };
+
+  const COMMIT_THEN_BEGIN = "begin; insert into t values (1); commit; begin";
+
+  it(
+    "確定した後に同じ実行で次のトランザクションを開いて停止すると、次の読むだけの実行の後も書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { session, mark, stop } = await open(COMMIT_THEN_BEGIN);
+      stop();
+      await session.execute("select 1");
+      expect({ written: session.databaseWritten.getSnapshot(), mark: mark() }).toStrictEqual({
+        written: true,
+        mark: "written",
+      });
+    },
+  );
+
+  it("読むだけの実行の途中で停止すると、書き換えた扱いにする", async () => {
+    const status = createStore<DatabaseStatus>({ kind: "ready" });
+    const session = createSqlSession(
+      project,
+      () => ({
+        ...fakeDatabase(async (sql) => {
+          if (sql.includes("pg_current_snapshot"))
+            return {
+              results: [
+                {
+                  fields: [],
+                  fieldTypes: [],
+                  rows: [["10", false]],
+                  affectedRows: 0,
+                  totalRows: 1,
+                  truncated: false,
+                },
+              ],
+              ms: 0,
+            };
+          status.set({ kind: "stopped", reason: "異常終了" });
+          return { error: { message: "異常終了" }, ms: 0 };
+        }),
+        status,
+      }),
+      {
+        saved: { kind: "empty" },
+        storage: {
+          load: async () => ({ kind: "empty" }),
+          save: async () => undefined,
+          clear: async () => undefined,
+        },
+        writtenMark: createDatabaseWrittenMark("node/test", {
+          storage: () => ({
+            getItem: () => null,
+            setItem: () => undefined,
+            removeItem: () => undefined,
+          }),
+          databases: async () => [],
+        }),
+      },
+    );
+    await session.execute("select 1");
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+  });
+
+  it(
+    "トランザクションを開いたまま、初期の状態に戻すのに失敗すると、書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { session, mark, failNextDelete } = await open(COMMIT_THEN_BEGIN);
+      failNextDelete();
+      await expect(session.reset()).rejects.toThrow();
+      expect({
+        written: session.databaseWritten.getSnapshot(),
+        open: session.inTransaction.getSnapshot(),
+        mark: mark(),
+      }).toStrictEqual({ written: true, open: false, mark: "written" });
+    },
+  );
+
+  it(
+    "保存しない DB は、トランザクションの途中で停止しても書き換えた扱いにしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { database, stop } = createInProcessDatabase();
+      const session = createSqlSession(project, () => database);
+      await session.execute("begin");
+      stop();
+      expect(session.databaseWritten.getSnapshot()).toBe(false);
+    },
+  );
+
+  const INSERT = "insert into t values (1)";
+  const openUnsaved = (stopOn: string) => {
+    const fake = createInProcessDatabase({ initialSql: "create table t (id int)" });
+    return createSqlSession(project, () => stoppingDuring(fake, stopOn));
+  };
+
+  it(
+    "保存しない DB は、トランザクションの中の SQL の実行の途中に停止しても書き換えた扱いにしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const session = openUnsaved(INSERT);
+      await session.execute("begin");
+      await session.execute(INSERT);
+      expect(session.databaseWritten.getSnapshot()).toBe(false);
+    },
+  );
+
+  it(
+    "保存しない DB は、トランザクションの外の SQL の実行の途中に停止しても書き換えた扱いにしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const session = openUnsaved(INSERT);
+      await session.execute(INSERT);
+      expect(session.databaseWritten.getSnapshot()).toBe(false);
+    },
+  );
+
+  it(
+    "保存しない DB は、停止の後に書き込むと書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const session = openUnsaved(INSERT);
+      await session.execute(INSERT);
+      await session.execute("insert into t values (2)");
+      expect(session.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
+
+  it(
+    "保存する DB は、トランザクションの中の SQL の実行の途中に停止すると書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { session } = await open(undefined, INSERT);
+      await session.execute("begin");
+      await session.execute(INSERT);
+      expect(session.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
+
+  it.each([
+    ["実行していない", undefined, "clean"],
+    ["読むだけの", "select 1", "clean"],
+    ["書き込みの", "insert into t values (1)", "written"],
+    ["開いたままの", "begin", undefined],
+  ])("%s実行の後の印", { timeout: DB_BOOT_TIMEOUT_MS }, async (_label, sql, expected) => {
+    const { mark } = await open(sql);
+    expect(mark()).toBe(expected);
+  });
+
+  it("初期の状態に戻すと、印を消す", { timeout: DB_BOOT_TIMEOUT_MS }, async () => {
+    const { session, mark } = await open("insert into t values (1)");
+    await session.reset();
+    expect(mark()).toBeUndefined();
+  });
+
+  const memoryStorage = () => {
+    const values = new Map<string, string>();
+    return {
+      values,
+      storage: () => ({
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => void values.set(key, value),
+        removeItem: (key: string) => void values.delete(key),
+      }),
+    };
+  };
+  const WRITTEN_KEY = "fukuemon-playground:database-written:node/test";
+
+  it(
+    "保存した SQL の削除を待つ間に別のタブが書いた written を、消さない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { values, storage } = memoryStorage();
+      const openMark = (names: string[] = []) =>
+        createDatabaseWrittenMark("node/test", {
+          storage,
+          databases: async () => names.map((name) => ({ name })),
+        });
+      let clearCalled: () => void = () => undefined;
+      const clearing = new Promise<void>((resolve) => (clearCalled = resolve));
+      let finishClear: () => void = () => undefined;
+      const { database } = createInProcessDatabase({
+        initialSql: "create table t (id int)",
+        storageName: "node/test",
+      });
+      const tabA = createSqlSession(project, () => database, {
+        saved: { kind: "empty" },
+        storage: {
+          load: async () => ({ kind: "empty" }),
+          save: async () => undefined,
+          clear: () => {
+            clearCalled();
+            return new Promise<void>((resolve) => (finishClear = resolve));
+          },
+        },
+        writtenMark: openMark(),
+      });
+      await tabA.load();
+
+      const resetting = tabA.reset();
+      await clearing;
+      openMark().written();
+      finishClear();
+      await resetting;
+      await tabA.execute("select 1");
+
+      expect({
+        written: values.get(WRITTEN_KEY),
+        reopened: openMark(["/pglite/node/test"]).prior.getSnapshot(),
+      }).toStrictEqual({ written: "written", reopened: true });
+    },
+  );
+
+  it.each([
+    ["保存する DB", "node/test"],
+    ["保存しない DB", undefined],
+  ])(
+    "%sで保存した SQL の削除だけが失敗したら、トランザクションの扱いを終え、入力欄と保存の状態は残す",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async (_label, storageName) => {
+      const { values, storage } = memoryStorage();
+      const { database } = createInProcessDatabase({
+        initialSql: "create table t (id int)",
+        ...(storageName !== undefined && { storageName }),
+      });
+      const session = createSqlSession(project, () => database, {
+        saved: { kind: "saved", record: { sql: "select 9;", version: "v0", savedAt: 1 } },
+        storage: {
+          load: async () => ({ kind: "empty" }),
+          save: async () => undefined,
+          clear: async () => {
+            throw new Error("消せない");
+          },
+        },
+        ...(storageName !== undefined && {
+          writtenMark: createDatabaseWrittenMark(storageName, {
+            storage,
+            databases: async () => [],
+          }),
+        }),
+      });
+      const kept = () => ({
+        query: session.query.getSnapshot(),
+        hasSaved: session.hasSaved.getSnapshot(),
+        savedAt: session.savedAt.getSnapshot(),
+        queryUnsaved: session.queryUnsaved.getSnapshot(),
+        resets: session.resets.getSnapshot(),
+      });
+      const judged = () => ({
+        inTransaction: session.inTransaction.getSnapshot(),
+        databaseWritten: session.databaseWritten.getSnapshot(),
+        written: values.has(WRITTEN_KEY),
+      });
+      await session.load();
+      await session.execute("insert into t values (1)");
+      await session.execute("begin");
+      const before = kept();
+
+      await expect(session.reset()).rejects.toThrow("消せない");
+      const afterReset = judged();
+      await session.execute("select 1");
+
+      const ended = { inTransaction: false, databaseWritten: false, written: false };
+      expect({ afterReset, afterRun: judged(), kept: kept() }).toStrictEqual({
+        afterReset: ended,
+        afterRun: ended,
+        kept: before,
+      });
     },
   );
 });
