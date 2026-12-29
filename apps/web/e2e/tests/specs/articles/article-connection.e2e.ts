@@ -27,6 +27,8 @@ import {
   paneBar,
   playgroundEmbedFrame,
   sectionSwitch,
+  sheetGrab,
+  sheetPane,
 } from "../../selectors/article-body";
 
 const SWITCH_TIMEOUT_MS = 5000;
@@ -383,6 +385,27 @@ test.describe("接続した記事の面（幅 390）", () => {
       });
     });
   }
+
+  test("面を開いている間の切り替えのボタンは、取っ手に重ならないこと", async ({ page }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await boot(page);
+    await readOauthSection(page);
+    await expect(sectionSwitch(page)).toBeVisible();
+    await check(page, "ならば ボタンは取っ手の上に出る", async () => {
+      // constraint: 面の高さが遷移する間は位置が定まらないので、収まるまで測り直す
+      await expect(async () => {
+        expect((await sheetPane(page).boundingBox())?.y).toBeCloseTo(844 - 549, 0);
+        const offer = await sectionSwitch(page).boundingBox();
+        const grab = await sheetGrab(page).boundingBox();
+        expect(offer).not.toBeNull();
+        expect(grab).not.toBeNull();
+        expect((offer?.y ?? Number.NaN) + (offer?.height ?? Number.NaN)).toBeLessThanOrEqual(
+          grab?.y ?? Number.NaN,
+        );
+      }).toPass();
+    });
+  });
 
   test("バーの側から教材を切り替えたときは、前に見ていたペインが残ること", async ({ page }) => {
     await stubConnectedPlayground(page);

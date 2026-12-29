@@ -17,9 +17,17 @@ import {
   discardConfirm,
   discardDialog,
   sectionSwitch,
+  sheetGrab,
+  sheetGrabLine,
+  sheetPane,
 } from "../../selectors/article-body";
 import {
+  frameBandName,
+  frameCodeLines,
+  frameCodeScroller,
   frameLog,
+  frameMenu,
+  frameMenuItem,
   framePanelTab,
   framePanelTabs,
   framePreview,
@@ -28,6 +36,7 @@ import {
   frameSaveStatus,
   frameSqlResult,
   frameSqlRun,
+  frameSqlTopTab,
   realFrame,
   realFrameElement,
 } from "../../selectors/real-frame";
@@ -234,5 +243,180 @@ test.describe("実際の枠をつないだ記事（幅 1280）", () => {
       await siteHeaderThemeItem(page, theme).click();
       await expect(rootElement(frame)).toHaveAttribute("data-theme", theme);
     }
+  });
+});
+
+type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+
+const boxOf = async (target: Locator): Promise<Box> => {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("要素が出ていない");
+  return box;
+};
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** 下のバーより上で、エディタのスクロールの領域に収まって見えるコードの行数。端の行は見える割合で数える */
+async function visibleCodeLines(page: Page) {
+  const frame = realFrame(page);
+  const scroller = await boxOf(frameCodeScroller(frame));
+  const line = await boxOf(frameCodeLines(frame).first());
+  const bottom = Math.min(scroller.y + scroller.height, (await boxOf(barSave(page))).y);
+  return (bottom - line.y) / line.height;
+}
+
+for (const [width, height, top, lines] of [
+  [390, 664, 232, 7],
+  [320, 568, 199, 4],
+] as const) {
+  test.describe(`実際の枠をつないだ記事の半分の面（${width}×${height}）`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("コードの行が下のバーに隠れず、取っ手が教材名と「…」に重ならず、「…」で面の高さが変わらないこと", async ({
+      page,
+      baseURL,
+    }) => {
+      await openArticle(page, baseURL ?? "");
+      const frame = realFrame(page);
+      await press(page, SERVER);
+      await waitForEditor(page);
+      await expect(barSave(page)).toBeVisible();
+
+      // constraint: 面の高さが遷移する間は位置が定まらないので、上端が着くまで測り直す
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).y).toBeCloseTo(top, 0);
+        expect(await visibleCodeLines(page)).toBeGreaterThanOrEqual(lines);
+
+        expect(overlaps(await boxOf(sheetGrab(page)), await boxOf(frameMenu(frame)))).toBe(false);
+        // constraint: 教材名は押せないので、取っ手の線と字が重ならないことを見る
+        const line = await boxOf(sheetGrabLine(page));
+        expect(line.y + line.height).toBeLessThanOrEqual((await boxOf(frameBandName(frame))).y);
+      }).toPass();
+
+      const paneHeight = (await boxOf(articlePane(page))).height;
+      await frameMenu(frame).click();
+      await expect(frameMenuItem(frame, "restart")).toBeVisible();
+      expect((await boxOf(articlePane(page))).height).toBe(paneHeight);
+    });
+  });
+}
+
+/** 枠への接続のメッセージを、テストの間は届かないようにする */
+const holdConnect = (page: Page) =>
+  delayFrameMessage(page, {
+    origin: "https://play.fukuemon.dev",
+    type: "connect",
+    ms: 600_000,
+  });
+
+/** 記事と接続できないまま、面を開いて枠を出す */
+async function openUnconnected(page: Page, baseURL: string) {
+  await holdConnect(page);
+  await openArticle(page, baseURL);
+  await press(page, SERVER);
+  await waitForEditor(page);
+}
+
+test.describe("記事と接続できない枠の面（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("取っ手の線が帯の字に重ならず、「…」と「実行」が押せること", async ({ page, baseURL }) => {
+    await openUnconnected(page, baseURL ?? "");
+    const frame = realFrame(page);
+
+    await expect(async () => {
+      expect((await boxOf(sheetPane(page))).y).toBeCloseTo(232, 0);
+      const line = await boxOf(sheetGrabLine(page));
+      expect(line.y + line.height).toBeLessThanOrEqual((await boxOf(frameBandName(frame))).y);
+      const grab = await boxOf(sheetGrab(page));
+      expect(overlaps(grab, await boxOf(frameMenu(frame)))).toBe(false);
+      expect(overlaps(grab, await boxOf(frameRun(frame)))).toBe(false);
+    }).toPass();
+    await frameMenu(frame).click();
+    await expect(frameMenuItem(frame, "restart")).toBeVisible();
+  });
+});
+
+test.describe("記事と接続できない枠の面（375×667）", () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test("半分と全面のどちらでも、取っ手が「実行」に重ならないこと", async ({ page, baseURL }) => {
+    await openUnconnected(page, baseURL ?? "");
+    const frame = realFrame(page);
+    const expectClear = async (stop: "half" | "full", top: number) => {
+      await expect(sheetPane(page)).toHaveAttribute("data-at", stop);
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).y).toBeCloseTo(top, 0);
+        expect(overlaps(await boxOf(sheetGrab(page)), await boxOf(frameRun(frame)))).toBe(false);
+      }).toPass();
+    };
+
+    await expectClear("half", 233);
+    await press(page, "article-detail-sheet-height");
+    await expectClear("full", 14);
+  });
+});
+
+const SQL_TABS = ["エディタ", "結果", "テーブル", "ER 図"];
+
+for (const [width, height, halfTop] of [
+  [390, 664, 232],
+  [320, 568, 199],
+] as const) {
+  test.describe(`記事と接続できない SQL の枠の面（${width}×${height}）`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("全面では取っ手の段が空き、上端のタブを押して切り替えられること", async ({
+      page,
+      baseURL,
+    }) => {
+      await holdConnect(page);
+      await openArticle(page, baseURL ?? "", firstEmbedAsSql);
+      const frame = realFrame(page);
+      await press(page, SERVER);
+      await expect(sqlContent(frame)).toBeVisible();
+
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).y).toBeCloseTo(halfTop, 0);
+        expect((await boxOf(realFrameElement(page))).y).toBeCloseTo(halfTop, 0);
+      }).toPass();
+
+      await press(page, "article-detail-sheet-height");
+      await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).y).toBeCloseTo(14, 0);
+        expect((await boxOf(realFrameElement(page))).y).toBeCloseTo(14 + 44, 0);
+        for (const name of SQL_TABS) {
+          const tab = await boxOf(frameSqlTopTab(frame, name));
+          expect(overlaps(await boxOf(sheetGrab(page)), tab)).toBe(false);
+        }
+      }).toPass();
+
+      for (const name of ["結果", "テーブル"]) {
+        const tab = await boxOf(frameSqlTopTab(frame, name));
+        await page.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
+        await expect(frameSqlTopTab(frame, name)).toHaveAttribute("aria-selected", "true");
+        await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+      }
+    });
+  });
+}
+
+test.describe("記事と接続した SQL の枠の全面（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("取っ手の段を空けず、枠が面の上端から始まること", async ({ page, baseURL }) => {
+    await openArticle(page, baseURL ?? "", firstEmbedAsSql);
+    await press(page, SERVER);
+    await expect(sqlContent(realFrame(page))).toBeVisible();
+    await expect(barSave(page)).toBeVisible();
+
+    await press(page, "article-detail-sheet-height");
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+    await expect(async () => {
+      expect((await boxOf(sheetPane(page))).y).toBeCloseTo(14, 0);
+      expect((await boxOf(realFrameElement(page))).y).toBeCloseTo(14, 0);
+    }).toPass();
   });
 });
