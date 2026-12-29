@@ -221,6 +221,15 @@ describe("状態の行の位置", () => {
     },
   );
 
+  it("状態の行が無い配置では、面を閉じると浮かぶボタンにフォーカスを戻す", async () => {
+    await page.viewport(390, 844);
+    await renderNode({ session: noisyNodeSession() });
+    await screen.findByTestId("playground-code-notice-count");
+    openPanel();
+    fireEvent.click(byId("notice-panel-close"));
+    await waitFor(() => expect(document.activeElement).toBe(countButton()));
+  });
+
   it.each([
     [1280, 800, false, 12],
     [844, 360, false, 0],

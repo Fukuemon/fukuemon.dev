@@ -577,3 +577,52 @@ test.describe("帯にボタンを出せる枠をつないだ記事（幅 390）"
     await expect(barSave(page)).toBeHidden();
   });
 });
+
+const BAR_PANES = ["article", "editor", "log", "terminal", "preview", "sql"] as const;
+
+test.describe("下のバーの印と字（幅 320）", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  test("6 つのペインが印と名前を切れずに並べ、どれも 44px 以上を持つこと", async ({ page }) => {
+    await stubConnectedPlayground(page, { sql: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(barPane(page, "sql")).toBeVisible();
+
+    for (const pane of BAR_PANES) {
+      const button = barPane(page, pane);
+      await expect(button.locator("svg")).toBeVisible();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect(
+        await button.evaluate((element) => ({
+          clipped: element.scrollWidth > element.clientWidth,
+          wide: element.getBoundingClientRect().width >= 44,
+          tall: element.getBoundingClientRect().height >= 44,
+        })),
+      ).toStrictEqual({ clipped: false, wide: true, tall: true });
+    }
+  });
+
+  test("強制カラーでは、選んだ項目に境を出すこと", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+
+    await expect(barPane(page, "article")).toHaveCSS("border-top-width", "1px");
+    await expect(barPane(page, "editor")).toHaveCSS("border-top-width", "0px");
+  });
+
+  test("枠とつながる前は、「記事」と「コード」に印と名前を出すこと", async ({ page }) => {
+    await stubPlayground(page);
+    await page.goto(ARTICLE);
+
+    for (const [pane, name] of [
+      ["article", "記事"],
+      ["editor", "コード"],
+    ] as const) {
+      await expect(barPane(page, pane)).toContainText(name);
+      await expect(barPane(page, pane).locator("svg")).toBeVisible();
+      await expect(barPane(page, pane).locator("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+});
