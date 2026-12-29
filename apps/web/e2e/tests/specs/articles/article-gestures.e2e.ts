@@ -211,6 +211,8 @@ test.describe("取っ手を引く", () => {
     const from = await center(sheetGrab(page));
     await finger.start(from);
     const held = await paneHeight(page);
+    // constraint: 行き先の段まで飛ばずに、動いている途中で止まる
+    expect(held).toBeLessThan(PORTRAIT.height - 60);
     await check(page, "ならば 触れた位置で止まる", async () => {
       await rest(page, 300);
       expect(await paneHeight(page)).toBeCloseTo(held, 0);
@@ -220,18 +222,27 @@ test.describe("取っ手を引く", () => {
     await finger.end();
   });
 
-  test("2 本目の指が触れても、離すと段に止まること", async ({ page }) => {
+  test("2 本目の指が取っ手に触れても、1 本目の指の位置の段に止まること", async ({ page }) => {
     await openSheet(page);
-    const half = await settledHeight(page);
     const finger = await fingers(page);
     const from = await center(sheetGrab(page));
+    const to = { x: from.x, y: from.y - 160 };
     await finger.start(from);
-    await finger.move(from, { x: from.x, y: from.y - 60 });
-    await finger.start({ x: from.x, y: from.y - 60 }, { x: 40, y: 500 });
+    await finger.move(from, to);
+    await finger.start(to, { x: to.x + 20, y: to.y });
     await finger.end();
     await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
-    const height = await settledHeight(page);
-    expect([half, PORTRAIT.height - 14]).toContainEqual(Math.round(height));
+    await expect(at(page)).toHaveAttribute("data-at", "full");
+  });
+
+  test("引いた後の click では、段が替わらないこと", async ({ page }) => {
+    await openSheet(page);
+    const from = await center(sheetGrab(page));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x, from.y - 160, { steps: 6 });
+    await page.mouse.up();
+    await expect(at(page)).toHaveAttribute("data-at", "full");
   });
 
   test("引いている間に画面の向きが変わると、面は途中の高さで残らないこと", async ({ page }) => {
@@ -342,6 +353,15 @@ test.describe("低い横向き", () => {
     await expect(at(page)).toHaveAttribute("data-at", "full");
     expect(await settledHeight(page)).toBe(LOW.height - 6);
     await finger.drag(from, { x: from.x, y: from.y + 220 });
+    await expect(at(page)).toHaveAttribute("data-at", "closed");
+  });
+
+  test("半分の高さに近い位置まで引いて離しても、閉じること", async ({ page }) => {
+    await page.setViewportSize({ width: LOW.width, height: 480 });
+    await openSheet(page);
+    const finger = await fingers(page);
+    const from = await center(sheetGrab(page));
+    await finger.drag(from, { x: from.x, y: from.y + 270 });
     await expect(at(page)).toHaveAttribute("data-at", "closed");
   });
 
