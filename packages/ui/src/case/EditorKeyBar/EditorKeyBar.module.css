@@ -16,7 +16,7 @@
   padding-inline: var(--app-space-sm);
   border: 0;
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 1.125rem), transparent);
+  mask-image: linear-gradient(90deg, var(--app-color-text) calc(100% - 1.125rem), transparent);
 }
 
 /* constraint: 触る端末では「保存」の押せる範囲が見た目の外へ広がるので、隣と重ならない間隔を空ける */
