@@ -116,7 +116,7 @@ describe("LogView", () => {
         span.style.color,
         span.style.backgroundColor,
       ]),
-      mark: line("error").querySelector("svg")?.getAttribute("aria-label"),
+      mark: line("error").querySelector("svg title")?.textContent,
     }).toStrictEqual({
       spans: [
         ["red", "maroon", ""],

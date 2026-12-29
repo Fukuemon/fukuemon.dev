@@ -17,7 +17,8 @@ const ANSI = ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "Whi
 /** 0 からこの番号の前までが、テーマの色である。 */
 const THEME_COLORS = ANSI.length + ANSI.length;
 const ERROR_MARK = (
-  <svg aria-label="エラー" height="15" role="img" viewBox="0 0 24 24" width="15">
+  <svg height="15" viewBox="0 0 24 24" width="15">
+    <title>エラー</title>
     <circle cx="12" cy="12" fill="none" r="8" stroke="currentColor" strokeWidth="2" />
     <path
       d="M12 7.8v5M12 16h.01"
