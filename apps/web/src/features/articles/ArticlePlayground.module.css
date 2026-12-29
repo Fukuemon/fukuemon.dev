@@ -201,7 +201,7 @@
 }
 
 @media (min-width: 48rem) {
-  /* constraint: PC でバーを出すかは決まっていないので、決まるまで出さない */
+  /* constraint: 幅 48rem 以上では枠のタブでペインを切り替えるので、記事のバーを出さない */
   .dock,
   .scrim,
   .grab {

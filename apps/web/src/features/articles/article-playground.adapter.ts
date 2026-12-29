@@ -100,7 +100,7 @@ function createFrame(parts: Parts, code: Code): HTMLIFrameElement {
   frame.src = themedSrc(code);
   frame.title = code.title;
   frame.className = "playground-embed-frame";
-  // コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ Node の実行環境を起動する
+  // constraint: コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ Node の実行環境を起動する
   frame.allow = "cross-origin-isolated";
   parts.slot.append(frame);
   return frame;
