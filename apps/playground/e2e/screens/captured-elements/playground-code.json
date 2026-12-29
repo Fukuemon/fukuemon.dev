@@ -1,14 +1,38 @@
 {
   "boot-failed.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -18,15 +42,15 @@
       "ancestors": []
     },
     {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -65,15 +89,15 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "name": "ステータスバー",
@@ -88,6 +112,12 @@
     }
   ],
   "boot-failed.mobile": [
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
     {
       "name": "プロジェクトの名前",
       "kind": "操作",
@@ -107,15 +137,21 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
       "name": "下のタブ",
       "kind": "操作",
       "testid": "playground-code-mobile-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "ファイルを選ぶボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-picker",
       "ancestors": []
     },
     {
@@ -138,14 +174,38 @@
   ],
   "booting.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -155,32 +215,15 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -201,15 +244,20 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -220,20 +268,15 @@
   ],
   "booting.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -249,9 +292,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -275,18 +318,47 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "console.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -296,32 +368,15 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -334,6 +389,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -371,26 +432,31 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログレベルの絞り込み",
       "kind": "操作",
       "testid": "playground-code-console-levels",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "name": "コンソール",
       "testid": "playground-code-console",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -401,20 +467,15 @@
   ],
   "console.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -430,9 +491,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -442,26 +503,31 @@
       "ancestors": []
     },
     {
-      "name": "ターミナルの切り替え",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-terminal-switch",
+      "testid": "playground-code-log-tabs",
       "ancestors": []
     },
     {
       "name": "ログレベルの絞り込み",
       "kind": "操作",
       "testid": "playground-code-console-levels",
-      "ancestors": ["ターミナルの切り替え"]
+      "ancestors": ["ログの切り替え"]
     },
     {
       "name": "コンソール",
       "testid": "playground-code-console",
-      "ancestors": ["ターミナルの切り替え"]
+      "ancestors": ["ログの切り替え"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "embedded.desktop": [
@@ -471,44 +537,33 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ツールバー"]
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": ["ツールバー"]
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": ["ツールバー"]
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": ["ツールバー"]
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
       "ancestors": ["ツールバー"]
     },
     {
-      "name": "ファイルの一覧",
+      "name": "「…」メニューボタン",
       "kind": "操作",
-      "testid": "playground-code-files",
+      "testid": "playground-code-menu",
+      "ancestors": ["ツールバー"]
+    },
+    {
+      "name": "ファイルの一覧の開閉ボタン",
+      "kind": "操作",
+      "testid": "playground-code-files-toggle",
       "ancestors": []
     },
     {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -540,24 +595,29 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -573,17 +633,6 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ツールバー"]
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": ["ツールバー"]
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
@@ -596,21 +645,27 @@
       "ancestors": ["ツールバー"]
     },
     {
-      "name": "ファイルを選ぶボタン",
-      "kind": "操作",
-      "testid": "playground-code-file-picker",
-      "ancestors": []
-    },
-    {
       "name": "下のタブ",
       "kind": "操作",
       "testid": "playground-code-mobile-tabs",
       "ancestors": []
     },
     {
+      "name": "ファイルを選ぶボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-picker",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -623,9 +678,43 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "er.desktop": [
+    {
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
+      "ancestors": []
+    },
+    {
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
     {
       "name": "「プレイグラウンド」リンク",
       "kind": "操作",
@@ -633,37 +722,21 @@
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
+      "name": "記事のプロジェクトの名前",
       "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-project-name",
       "ancestors": []
     },
     {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -676,6 +749,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -713,12 +792,6 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-restart",
-      "ancestors": ["パネルのタブ"]
-    },
-    {
       "name": "ER 図",
       "testid": "playground-code-er",
       "ancestors": ["パネルのタブ"]
@@ -729,6 +802,11 @@
       "ancestors": []
     },
     {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    },
+    {
       "name": "キーの一覧",
       "kind": "操作",
       "testid": "playground-code-shortcuts",
@@ -737,14 +815,15 @@
   ],
   "er.mobile": [
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
-      "name": "「保存」ボタン",
+      "name": "記事のプロジェクトの名前",
       "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-project-name",
       "ancestors": []
     },
     {
@@ -760,9 +839,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -786,9 +865,43 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "install-failed.desktop": [
+    {
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
+      "ancestors": []
+    },
+    {
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
     {
       "name": "「プレイグラウンド」リンク",
       "kind": "操作",
@@ -796,37 +909,21 @@
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
+      "name": "記事のプロジェクトの名前",
       "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-project-name",
       "ancestors": []
     },
     {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -839,6 +936,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -870,24 +973,29 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -902,14 +1010,15 @@
   ],
   "install-failed.mobile": [
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
-      "name": "「保存」ボタン",
+      "name": "記事のプロジェクトの名前",
       "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-project-name",
       "ancestors": []
     },
     {
@@ -925,9 +1034,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -937,9 +1046,21 @@
       "ancestors": []
     },
     {
+      "name": "ファイルを選ぶボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-picker",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -954,20 +1075,49 @@
       "ancestors": []
     },
     {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    },
+    {
       "testid": "playground-code-notice-count",
       "ancestors": ["ステータスバー"]
     }
   ],
   "network.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -977,32 +1127,15 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -1015,6 +1148,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1052,26 +1191,31 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "HTTP のやり取りの一覧",
       "kind": "操作",
       "testid": "playground-code-http-list",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "name": "HTTP のやり取りの詳細",
       "testid": "playground-code-http-detail",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -1082,20 +1226,15 @@
   ],
   "network.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1111,9 +1250,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -1123,29 +1262,63 @@
       "ancestors": []
     },
     {
-      "name": "ターミナルの切り替え",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-terminal-switch",
+      "testid": "playground-code-log-tabs",
       "ancestors": []
     },
     {
       "name": "HTTP のやり取りの一覧",
       "kind": "操作",
       "testid": "playground-code-http-list",
-      "ancestors": ["ターミナルの切り替え"]
+      "ancestors": ["ログの切り替え"]
     },
     {
       "name": "HTTP のやり取りの詳細",
       "testid": "playground-code-http-detail",
-      "ancestors": ["ターミナルの切り替え"]
+      "ancestors": ["ログの切り替え"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "project-not-found.desktop": [
+    {
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
+      "ancestors": []
+    },
+    {
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
     {
       "name": "ページ見出し",
       "testid": "playground-code-heading",
@@ -1183,140 +1356,44 @@
   ],
   "ready.desktop": [
     {
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
+      "ancestors": []
+    },
+    {
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
       "name": "「プレイグラウンド」リンク",
       "kind": "操作",
       "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
-      "ancestors": []
-    },
-    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
-      "name": "「実行」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-run",
-      "ancestors": []
-    },
-    {
-      "name": "ファイルの一覧",
-      "kind": "操作",
-      "testid": "playground-code-files",
-      "ancestors": []
-    },
-    {
-      "name": "ファイルのタブ",
-      "kind": "操作",
-      "testid": "playground-code-file-tabs",
-      "ancestors": []
-    },
-    {
-      "name": "エディタ",
-      "kind": "入力",
-      "testid": "playground-code-editor",
-      "ancestors": []
-    },
-    {
-      "name": "パンくず",
-      "testid": "playground-code-breadcrumbs",
-      "ancestors": ["エディタ"]
-    },
-    {
-      "name": "「再読み込み」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-reload",
-      "ancestors": []
-    },
-    {
-      "name": "URL の入力欄",
-      "kind": "入力",
-      "testid": "playground-code-url",
-      "ancestors": []
-    },
-    {
-      "name": "プレビュー",
-      "testid": "playground-code-preview",
-      "ancestors": []
-    },
-    {
-      "name": "パネルのタブ",
-      "kind": "操作",
-      "testid": "playground-code-panel-tabs",
-      "ancestors": []
-    },
-    {
-      "name": "「実行環境を起動し直す」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-restart",
-      "ancestors": ["パネルのタブ"]
-    },
-    {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
-    },
-    {
-      "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログ"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "キーの一覧",
-      "kind": "操作",
-      "testid": "playground-code-shortcuts",
-      "ancestors": ["ステータスバー"]
-    }
-  ],
-  "ready.mobile": [
-    {
-      "name": "プロジェクトの名前",
-      "kind": "操作",
-      "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1332,80 +1409,6 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
-      "kind": "操作",
-      "testid": "playground-code-file-picker",
-      "ancestors": []
-    },
-    {
-      "name": "下のタブ",
-      "kind": "操作",
-      "testid": "playground-code-mobile-tabs",
-      "ancestors": []
-    },
-    {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": []
-    },
-    {
-      "testid": "playground-code-log-lines",
-      "ancestors": ["ログ"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    }
-  ],
-  "reload-notice.desktop": [
-    {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
-      "ancestors": []
-    },
-    {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
-      "ancestors": []
-    },
-    {
-      "name": "プロジェクトの名前",
-      "kind": "操作",
-      "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
-      "name": "「実行」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-run",
-      "ancestors": []
-    },
-    {
       "name": "ファイルの一覧",
       "kind": "操作",
       "testid": "playground-code-files",
@@ -1415,6 +1418,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1452,24 +1461,230 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    },
+    {
+      "name": "キーの一覧",
+      "kind": "操作",
+      "testid": "playground-code-shortcuts",
+      "ancestors": ["ステータスバー"]
+    }
+  ],
+  "ready.mobile": [
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
+      "name": "プロジェクトの名前",
+      "kind": "操作",
+      "testid": "playground-code-sample-menu",
+      "ancestors": []
+    },
+    {
+      "name": "「実行」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
+      "ancestors": []
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": []
+    },
+    {
+      "name": "下のタブ",
+      "kind": "操作",
+      "testid": "playground-code-mobile-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "ログの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-log-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "ログ",
+      "testid": "playground-code-log",
+      "ancestors": ["ログの切り替え"]
+    },
+    {
+      "testid": "playground-code-log-lines",
+      "ancestors": ["ログの切り替え", "ログ"]
+    },
+    {
+      "name": "ステータスバー",
+      "testid": "playground-code-status-bar",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    }
+  ],
+  "reload-notice.desktop": [
+    {
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
+      "ancestors": []
+    },
+    {
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
+      "name": "プロジェクトの名前",
+      "kind": "操作",
+      "testid": "playground-code-sample-menu",
+      "ancestors": []
+    },
+    {
+      "name": "「実行」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
+      "ancestors": []
+    },
+    {
+      "name": "ファイルの一覧",
+      "kind": "操作",
+      "testid": "playground-code-files",
+      "ancestors": []
+    },
+    {
+      "name": "ファイルのタブ",
+      "kind": "操作",
+      "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
+      "ancestors": []
+    },
+    {
+      "name": "エディタ",
+      "kind": "入力",
+      "testid": "playground-code-editor",
+      "ancestors": []
+    },
+    {
+      "name": "パンくず",
+      "testid": "playground-code-breadcrumbs",
+      "ancestors": ["エディタ"]
+    },
+    {
+      "name": "「再読み込み」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-reload",
+      "ancestors": []
+    },
+    {
+      "name": "URL の入力欄",
+      "kind": "入力",
+      "testid": "playground-code-url",
+      "ancestors": []
+    },
+    {
+      "name": "プレビュー",
+      "testid": "playground-code-preview",
+      "ancestors": []
+    },
+    {
+      "name": "パネルのタブ",
+      "kind": "操作",
+      "testid": "playground-code-panel-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "ログの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-log-tabs",
+      "ancestors": ["パネルのタブ"]
+    },
+    {
+      "name": "ログ",
+      "testid": "playground-code-log",
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
+    },
+    {
+      "testid": "playground-code-log-lines",
+      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+    },
+    {
+      "name": "ステータスバー",
+      "testid": "playground-code-status-bar",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -1493,20 +1708,15 @@
   ],
   "reload-notice.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1522,9 +1732,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -1534,9 +1744,21 @@
       "ancestors": []
     },
     {
+      "name": "ファイルを選ぶボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-picker",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1549,6 +1771,11 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "読み込み直しの知らせ",
@@ -1566,14 +1793,38 @@
   ],
   "sample-menu.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -1618,32 +1869,15 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -1656,6 +1890,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1693,24 +1933,29 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -1721,6 +1966,12 @@
   ],
   "sample-menu.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
@@ -1762,14 +2013,104 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
+      "name": "「実行」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
+      "ancestors": []
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": []
+    },
+    {
+      "name": "下のタブ",
+      "kind": "操作",
+      "testid": "playground-code-mobile-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "ファイルを選ぶボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-picker",
+      "ancestors": []
+    },
+    {
+      "name": "ファイルのタブ",
+      "kind": "操作",
+      "testid": "playground-code-file-tabs",
       "ancestors": []
     },
     {
       "name": "「保存」ボタン",
       "kind": "操作",
       "testid": "playground-code-save",
+      "ancestors": []
+    },
+    {
+      "name": "エディタ",
+      "kind": "入力",
+      "testid": "playground-code-editor",
+      "ancestors": []
+    },
+    {
+      "name": "ステータスバー",
+      "testid": "playground-code-status-bar",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    }
+  ],
+  "save-help.desktop": [
+    {
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
+      "ancestors": []
+    },
+    {
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
+      "name": "プロジェクトの名前",
+      "kind": "操作",
+      "testid": "playground-code-sample-menu",
       "ancestors": []
     },
     {
@@ -1785,85 +2126,8 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
-      "kind": "操作",
-      "testid": "playground-code-file-picker",
-      "ancestors": []
-    },
-    {
-      "name": "下のタブ",
-      "kind": "操作",
-      "testid": "playground-code-mobile-tabs",
-      "ancestors": []
-    },
-    {
-      "name": "ファイルのタブ",
-      "kind": "操作",
-      "testid": "playground-code-file-tabs",
-      "ancestors": []
-    },
-    {
-      "name": "エディタ",
-      "kind": "入力",
-      "testid": "playground-code-editor",
-      "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    }
-  ],
-  "save-help.desktop": [
-    {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
-      "ancestors": []
-    },
-    {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
-      "ancestors": []
-    },
-    {
-      "name": "プロジェクトの名前",
-      "kind": "操作",
-      "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
       "name": "保存の状態のヘルプの説明",
       "testid": "playground-code-help-text",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
-      "name": "「実行」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-run",
       "ancestors": []
     },
     {
@@ -1876,6 +2140,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1913,24 +2183,29 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -1941,20 +2216,15 @@
   ],
   "save-help.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -1975,9 +2245,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -1987,9 +2257,21 @@
       "ancestors": []
     },
     {
+      "name": "ファイルを選ぶボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-picker",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -2002,18 +2284,47 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "sql-only-er.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -2023,20 +2334,15 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
+      "name": "「実行」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-run",
       "ancestors": []
     },
     {
-      "name": "「保存」ボタン",
+      "name": "「…」メニューボタン",
       "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -2073,15 +2379,15 @@
       "ancestors": ["テーブルの一覧"]
     },
     {
-      "name": "SQL の入力欄",
-      "kind": "入力",
-      "testid": "playground-code-sql-query",
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
-      "name": "「SQL を実行」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-sql-run",
+      "name": "SQL の入力欄",
+      "kind": "入力",
+      "testid": "playground-code-sql-query",
       "ancestors": []
     },
     {
@@ -2101,6 +2407,11 @@
       "ancestors": []
     },
     {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    },
+    {
       "name": "キーの一覧",
       "kind": "操作",
       "testid": "playground-code-shortcuts",
@@ -2109,26 +2420,33 @@
   ],
   "sql-only-er.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
+      "name": "「実行」ボタン",
       "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-run",
       "ancestors": []
     },
     {
       "name": "「…」メニューボタン",
       "kind": "操作",
       "testid": "playground-code-menu",
+      "ancestors": []
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -2146,18 +2464,47 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "sql-only.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -2167,20 +2514,15 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
+      "name": "「実行」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-run",
       "ancestors": []
     },
     {
-      "name": "「保存」ボタン",
+      "name": "「…」メニューボタン",
       "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -2217,15 +2559,15 @@
       "ancestors": ["テーブルの一覧"]
     },
     {
-      "name": "SQL の入力欄",
-      "kind": "入力",
-      "testid": "playground-code-sql-query",
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
-      "name": "「SQL を実行」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-sql-run",
+      "name": "SQL の入力欄",
+      "kind": "入力",
+      "testid": "playground-code-sql-query",
       "ancestors": []
     },
     {
@@ -2245,6 +2587,11 @@
       "ancestors": []
     },
     {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    },
+    {
       "name": "キーの一覧",
       "kind": "操作",
       "testid": "playground-code-shortcuts",
@@ -2253,20 +2600,21 @@
   ],
   "sql-only.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
+      "name": "「実行」ボタン",
       "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-run",
       "ancestors": []
     },
     {
@@ -2276,56 +2624,15 @@
       "ancestors": []
     },
     {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": []
+    },
+    {
       "name": "SQL のペインのタブ",
       "kind": "操作",
       "testid": "playground-code-sql-tabs",
-      "ancestors": []
-    },
-    {
-      "name": "SQL の入力欄",
-      "kind": "入力",
-      "testid": "playground-code-sql-query",
-      "ancestors": []
-    },
-    {
-      "name": "「SQL を実行」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-sql-run",
-      "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    }
-  ],
-  "sql.desktop": [
-    {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
-      "ancestors": []
-    },
-    {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
       "ancestors": []
     },
     {
@@ -2335,9 +2642,74 @@
       "ancestors": []
     },
     {
+      "name": "SQL の入力欄",
+      "kind": "入力",
+      "testid": "playground-code-sql-query",
+      "ancestors": []
+    },
+    {
+      "name": "ステータスバー",
+      "testid": "playground-code-status-bar",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    }
+  ],
+  "sql.desktop": [
+    {
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
+      "ancestors": []
+    },
+    {
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
+      "name": "記事のプロジェクトの名前",
+      "kind": "操作",
+      "testid": "playground-code-project-name",
+      "ancestors": []
+    },
+    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -2350,6 +2722,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -2385,12 +2763,6 @@
       "kind": "操作",
       "testid": "playground-code-panel-tabs",
       "ancestors": []
-    },
-    {
-      "name": "「実行環境を起動し直す」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-restart",
-      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "テーブルの一覧の開閉ボタン",
@@ -2421,6 +2793,11 @@
       "ancestors": []
     },
     {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    },
+    {
       "name": "キーの一覧",
       "kind": "操作",
       "testid": "playground-code-shortcuts",
@@ -2429,14 +2806,15 @@
   ],
   "sql.mobile": [
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
-      "name": "「保存」ボタン",
+      "name": "記事のプロジェクトの名前",
       "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-project-name",
       "ancestors": []
     },
     {
@@ -2452,9 +2830,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -2490,24 +2868,24 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
-    }
-  ],
-  "terminal-text.mobile": [
-    {
-      "name": "プロジェクトの名前",
-      "kind": "操作",
-      "testid": "playground-code-sample-menu",
-      "ancestors": []
     },
     {
       "name": "保存の状態",
       "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    }
+  ],
+  "terminal-text.mobile": [
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
-      "name": "「保存」ボタン",
+      "name": "プロジェクトの名前",
       "kind": "操作",
-      "testid": "playground-code-save",
+      "testid": "playground-code-sample-menu",
       "ancestors": []
     },
     {
@@ -2523,9 +2901,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -2535,44 +2913,67 @@
       "ancestors": []
     },
     {
-      "name": "ターミナルの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-terminal-switch",
-      "ancestors": []
-    },
-    {
       "name": "ターミナル",
       "kind": "入力",
       "testid": "playground-code-terminal",
-      "ancestors": ["ターミナルの切り替え"]
+      "ancestors": []
     },
     {
       "name": "文字の面",
       "testid": "playground-code-terminal-text",
-      "ancestors": ["ターミナルの切り替え", "ターミナル"]
+      "ancestors": ["ターミナル"]
     },
     {
       "name": "「端末に戻る」ボタン",
       "kind": "操作",
       "testid": "playground-code-terminal-text-close",
-      "ancestors": ["ターミナルの切り替え", "ターミナル"]
+      "ancestors": ["ターミナル"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "terminal.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -2582,32 +2983,15 @@
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -2620,6 +3004,12 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -2657,12 +3047,6 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-restart",
-      "ancestors": ["パネルのタブ"]
-    },
-    {
       "name": "ターミナル",
       "kind": "入力",
       "testid": "playground-code-terminal",
@@ -2678,6 +3062,11 @@
       "ancestors": []
     },
     {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
+    },
+    {
       "name": "キーの一覧",
       "kind": "操作",
       "testid": "playground-code-shortcuts",
@@ -2686,20 +3075,15 @@
   ],
   "terminal.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -2715,9 +3099,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -2727,37 +3111,60 @@
       "ancestors": []
     },
     {
-      "name": "ターミナルの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-terminal-switch",
-      "ancestors": []
-    },
-    {
       "name": "ターミナル",
       "kind": "入力",
       "testid": "playground-code-terminal",
-      "ancestors": ["ターミナルの切り替え"]
+      "ancestors": []
     },
     {
       "testid": "playground-code-terminal-leave-hint",
-      "ancestors": ["ターミナルの切り替え", "ターミナル"]
+      "ancestors": ["ターミナル"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ],
   "waiting-run.desktop": [
     {
-      "name": "「プレイグラウンド」リンク",
-      "kind": "操作",
-      "testid": "playground-code-header-list",
+      "name": "サイトヘッダー",
+      "testid": "playground-header",
       "ancestors": []
     },
     {
-      "name": "ページ見出し",
-      "testid": "playground-code-heading",
+      "name": "サイトロゴ",
+      "kind": "操作",
+      "testid": "playground-header-logo",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「記事」",
+      "kind": "操作",
+      "testid": "playground-header-nav-articles",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "ヘッダーナビ「プレイグラウンド」",
+      "kind": "操作",
+      "testid": "playground-header-nav-playground",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "明るさの切り替え",
+      "kind": "操作",
+      "testid": "playground-code-theme",
+      "ancestors": ["サイトヘッダー"]
+    },
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
       "ancestors": []
     },
     {
@@ -2767,38 +3174,15 @@
       "ancestors": []
     },
     {
-      "name": "「初期の状態に戻す」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-reset",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態のヘルプ",
-      "kind": "操作",
-      "testid": "playground-code-help",
-      "ancestors": []
-    },
-    {
-      "name": "「ライセンス」リンク",
-      "kind": "操作",
-      "testid": "playground-code-licenses",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
-      "ancestors": []
-    },
-    {
       "name": "「実行」ボタン",
       "kind": "操作",
       "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "「…」メニューボタン",
+      "kind": "操作",
+      "testid": "playground-code-menu",
       "ancestors": []
     },
     {
@@ -2811,6 +3195,18 @@
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
+      "ancestors": []
+    },
+    {
+      "name": "「差分」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-diff",
       "ancestors": []
     },
     {
@@ -2842,24 +3238,29 @@
       "ancestors": []
     },
     {
-      "name": "「実行環境を起動し直す」ボタン",
+      "name": "ログの切り替え",
       "kind": "操作",
-      "testid": "playground-code-restart",
+      "testid": "playground-code-log-tabs",
       "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え"]
     },
     {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログ"]
+      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
     },
     {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     },
     {
       "name": "キーの一覧",
@@ -2870,20 +3271,15 @@
   ],
   "waiting-run.mobile": [
     {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
       "name": "プロジェクトの名前",
       "kind": "操作",
       "testid": "playground-code-sample-menu",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": []
-    },
-    {
-      "name": "「保存」ボタン",
-      "kind": "操作",
-      "testid": "playground-code-save",
       "ancestors": []
     },
     {
@@ -2899,9 +3295,9 @@
       "ancestors": []
     },
     {
-      "name": "ファイルを選ぶボタン",
+      "name": "明るさの切り替え",
       "kind": "操作",
-      "testid": "playground-code-file-picker",
+      "testid": "playground-code-theme",
       "ancestors": []
     },
     {
@@ -2925,6 +3321,11 @@
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": ["ステータスバー"]
     }
   ]
 }

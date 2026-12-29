@@ -44,7 +44,7 @@ export function ProjectName({ name }: { name: string }) {
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
         className={styles["name"]}
-        data-element="プロジェクトの名前"
+        data-element="記事のプロジェクトの名前"
         data-focus-ring="inset"
         data-kind="操作"
         data-testid="playground-code-project-name"

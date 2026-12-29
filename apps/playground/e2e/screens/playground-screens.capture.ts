@@ -248,15 +248,24 @@ const editFile = async (page: Page) => {
   await page.keyboard.type(" ");
 };
 
-const openResetDialog = async (page: Page, viewport: ViewportName) => {
+const openResetDialog = async (page: Page, viewport: ViewportName, context: BrowserContext) => {
+  await serveProject(context, "node-pg");
+  await page.goto(`/code/?runtimes=node,sql&project=${articleEmbed("node-pg").embedId}`);
+  await waitReady(page, { hasPreview: false });
+  await waitSeeded(byId(page, "preview"));
+  // constraint: 確認のダイアログは、DB を書き換えた後か、トランザクションが開いているときだけ出る
+  await openSqlTab(page, viewport, /^SQL$/);
+  await byId(page, "sql-query").locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("CREATE TABLE screens_note (id int);");
+  await byId(page, "sql-run").click();
+  await expect(byId(page, "sql-run")).toBeEnabled();
+  if (viewport === "mobile")
+    await byId(page, "mobile-tabs").getByRole("tab", { name: "エディタ" }).click();
   await editFile(page);
   await waitSaved(page);
-  if (viewport === "mobile") {
-    await byId(page, "menu").click();
-    await byId(page, "menu-reset").click();
-  } else {
-    await byId(page, "reset").click();
-  }
+  await byId(page, "menu").click();
+  await byId(page, "menu-reset").click();
   await expect(byId(page, "reset-dialog")).toBeVisible();
 };
 
@@ -316,6 +325,12 @@ const TARGETS: Target[] = [
         "起動の進み",
         "パネルのタブ",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
+        "ログの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -327,6 +342,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "起動の進み",
         "下のタブ",
+        "明るさの切り替え",
       ],
     },
   },
@@ -361,6 +377,11 @@ const TARGETS: Target[] = [
         "ログの切り替え",
         "ログ",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -372,6 +393,7 @@ const TARGETS: Target[] = [
         "下のタブ",
         "ログの切り替え",
         "ログ",
+        "明るさの切り替え",
       ],
     },
   },
@@ -406,6 +428,11 @@ const TARGETS: Target[] = [
         "パネルのタブ",
         "ターミナル",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -416,6 +443,7 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "下のタブ",
         "ターミナル",
+        "明るさの切り替え",
       ],
     },
   },
@@ -440,7 +468,6 @@ const TARGETS: Target[] = [
         "キーの一覧",
         "「プレイグラウンド」リンク",
         "プロジェクトの名前",
-        "「初期の状態に戻す」ボタン",
         "保存の状態",
         "「実行」ボタン",
         "ファイルの一覧",
@@ -453,6 +480,12 @@ const TARGETS: Target[] = [
         "ログの切り替え",
         "ログ",
         "ステータスバー",
+        "「差分」ボタン",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -464,6 +497,7 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "実行待ちの案内",
         "下のタブ",
+        "明るさの切り替え",
       ],
     },
   },
@@ -499,6 +533,12 @@ const TARGETS: Target[] = [
         "ログの切り替え",
         "ログ",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
+        "記事のプロジェクトの名前",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -511,6 +551,8 @@ const TARGETS: Target[] = [
         "ファイルのタブ",
         "エディタ",
         "下のタブ",
+        "明るさの切り替え",
+        "記事のプロジェクトの名前",
       ],
     },
   },
@@ -539,6 +581,11 @@ const TARGETS: Target[] = [
         "ログの切り替え",
         "ログ",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -550,6 +597,7 @@ const TARGETS: Target[] = [
         "ファイルのタブ",
         "エディタ",
         "下のタブ",
+        "明るさの切り替え",
       ],
     },
   },
@@ -584,20 +632,24 @@ const TARGETS: Target[] = [
         "ログレベルの絞り込み",
         "コンソール",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
-        "「保存」ボタン",
         "ステータスバー",
         "プロジェクトの名前",
         "保存の状態",
         "「実行」ボタン",
         "「…」メニューボタン",
-        "ファイルを選ぶボタン",
         "下のタブ",
         "ログの切り替え",
         "ログレベルの絞り込み",
         "コンソール",
+        "明るさの切り替え",
       ],
     },
   },
@@ -632,20 +684,24 @@ const TARGETS: Target[] = [
         "HTTP のやり取りの一覧",
         "HTTP のやり取りの詳細",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
-        "「保存」ボタン",
         "ステータスバー",
         "プロジェクトの名前",
         "保存の状態",
         "「実行」ボタン",
         "「…」メニューボタン",
-        "ファイルを選ぶボタン",
         "下のタブ",
         "ログの切り替え",
         "HTTP のやり取りの一覧",
         "HTTP のやり取りの詳細",
+        "明るさの切り替え",
       ],
     },
   },
@@ -683,20 +739,26 @@ const TARGETS: Target[] = [
         "「SQL を実行」ボタン",
         "結果の表",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
+        "記事のプロジェクトの名前",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
-        "「保存」ボタン",
         "ステータスバー",
         "保存の状態",
         "「実行」ボタン",
         "「…」メニューボタン",
-        "ファイルを選ぶボタン",
         "下のタブ",
         "SQL の切り替え",
         "SQL の入力欄",
         "「SQL を実行」ボタン",
         "結果の表",
+        "明るさの切り替え",
+        "記事のプロジェクトの名前",
       ],
     },
   },
@@ -731,18 +793,24 @@ const TARGETS: Target[] = [
         "パネルのタブ",
         "ER 図",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
+        "記事のプロジェクトの名前",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
-        "「保存」ボタン",
         "ステータスバー",
         "保存の状態",
         "「実行」ボタン",
         "「…」メニューボタン",
-        "ファイルを選ぶボタン",
         "下のタブ",
         "SQL の切り替え",
         "ER 図",
+        "明るさの切り替え",
+        "記事のプロジェクトの名前",
       ],
     },
   },
@@ -771,6 +839,11 @@ const TARGETS: Target[] = [
         "テーブルの名前ボタン",
         "SQL の入力欄",
         "「実行」ボタン",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -782,6 +855,7 @@ const TARGETS: Target[] = [
         "SQL のペインのタブ",
         "SQL の入力欄",
         "「実行」ボタン",
+        "明るさの切り替え",
       ],
     },
   },
@@ -812,6 +886,11 @@ const TARGETS: Target[] = [
         "テーブルの列の開閉ボタン",
         "テーブルの名前ボタン",
         "ER 図",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -822,6 +901,7 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "SQL のペインのタブ",
         "ER 図",
+        "明るさの切り替え",
       ],
     },
   },
@@ -865,7 +945,6 @@ const TARGETS: Target[] = [
         "ツールバー",
         "保存の状態",
         "「実行」ボタン",
-        "ファイルの一覧",
         "ファイルのタブ",
         "パンくず",
         "エディタ",
@@ -874,6 +953,8 @@ const TARGETS: Target[] = [
         "パネルのタブ",
         "ログの切り替え",
         "ログ",
+        "「…」メニューボタン",
+        "ファイルの一覧の開閉ボタン",
       ],
       mobile: [
         "「保存」ボタン",
@@ -921,6 +1002,11 @@ const TARGETS: Target[] = [
         "ログの切り替え",
         "ログ",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -935,6 +1021,7 @@ const TARGETS: Target[] = [
         "ファイルのタブ",
         "エディタ",
         "下のタブ",
+        "明るさの切り替え",
       ],
     },
   },
@@ -969,6 +1056,11 @@ const TARGETS: Target[] = [
         "ログの切り替え",
         "ログ",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -983,6 +1075,7 @@ const TARGETS: Target[] = [
         "ファイルのタブ",
         "エディタ",
         "下のタブ",
+        "明るさの切り替え",
       ],
     },
   },
@@ -1000,8 +1093,10 @@ const TARGETS: Target[] = [
         await waitReady(page, { hasPreview: false });
         await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
         await expect(byId(page, "terminal-key-select")).toBeVisible({ timeout: 8_000 });
-        // constraint: 触る端末のボタンの見た目は 32px である。模擬が一部だけ外れた表示は撮らない
-        await expect(byId(page, "run")).toHaveCSS("height", "32px", { timeout: 8_000 });
+        // constraint: 触る端末の模擬が外れた表示は撮らない。帯のボタンの高さは、触る端末でもそうでなくても同じになるので、メディアクエリを直接見る
+        expect(await page.evaluate(() => window.matchMedia("(pointer: coarse)").matches)).toBe(
+          true,
+        );
       }).toPass({ timeout: 90_000 });
       await byId(page, "terminal-key-select").click();
       await expect(byId(page, "terminal-text")).toBeVisible();
@@ -1018,6 +1113,7 @@ const TARGETS: Target[] = [
         "ターミナル",
         "文字の面",
         "「端末に戻る」ボタン",
+        "明るさの切り替え",
       ],
     },
   },
@@ -1059,6 +1155,11 @@ const TARGETS: Target[] = [
         "ログの切り替え",
         "ログ",
         "ステータスバー",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -1073,6 +1174,7 @@ const TARGETS: Target[] = [
         "ファイルのタブ",
         "エディタ",
         "下のタブ",
+        "明るさの切り替え",
       ],
     },
   },
@@ -1086,12 +1188,16 @@ const TARGETS: Target[] = [
     },
     present: {
       desktop: [
-        "「…」メニューボタン",
         "プロジェクトが見つからないことの文",
         "「プレイグラウンドの一覧へ」リンク",
+        "ページ見出し",
+        "サイトヘッダー",
+        "サイトロゴ",
+        "ヘッダーナビ「記事」",
+        "ヘッダーナビ「プレイグラウンド」",
+        "明るさの切り替え",
       ],
       mobile: [
-        "「プレイグラウンド」リンク",
         "ページ見出し",
         "プロジェクトが見つからないことの文",
         "「プレイグラウンドの一覧へ」リンク",
@@ -1102,20 +1208,16 @@ const TARGETS: Target[] = [
     screenId: "playground-code-reset-dialog",
     stateId: "confirming",
     markdown: dialogMarkdown("reset"),
-    open: async (page, viewport) => {
-      await page.goto("/code/");
-      await waitReady(page);
-      await openResetDialog(page, viewport);
+    open: async (page, viewport, context) => {
+      await openResetDialog(page, viewport, context);
     },
   },
   {
     screenId: "playground-code-reset-dialog",
     stateId: "resetting",
     markdown: dialogMarkdown("reset"),
-    open: async (page, viewport) => {
-      await page.goto("/code/");
-      await waitReady(page);
-      await openResetDialog(page, viewport);
+    open: async (page, viewport, context) => {
+      await openResetDialog(page, viewport, context);
       await holdSaving(page);
       await byId(page, "reset-dialog-submit").click();
       await expect(byId(page, "reset-dialog-cancel")).toBeDisabled();
