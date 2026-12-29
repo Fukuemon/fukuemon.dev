@@ -18,7 +18,7 @@ const found = (element: Element | null | undefined) => {
   return element;
 };
 
-// cdp() の型に send() が付くのはプロバイダの型を読み込んだときだけで、このプロジェクトの tsc では付かない
+// constraint: cdp() の型に send() が付くのはプロバイダの型を読み込んだときだけで、このプロジェクトの tsc では付かない
 type CdpSend = { send: (method: string, params: object) => Promise<unknown> };
 
 const isCdpSend = (session: unknown): session is CdpSend =>
