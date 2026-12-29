@@ -8,6 +8,7 @@ import {
   sqlContent,
   terminalTextarea,
 } from "../../../../../playground/e2e/tests/selectors/code-page";
+import { delayFrameMessage } from "../../fixtures/delay-response";
 import { connectRealPlayground, firstEmbedAsSql } from "../../fixtures/real-playground";
 import {
   articlePane,
@@ -172,10 +173,15 @@ test.describe("実際の枠をつないだ記事（幅 1280）", () => {
     await expect(discardDialog(page)).toBeHidden();
   });
 
-  test("SQL だけの教材で DB を書き換えた後は、確認が 1 回出て切り替わること", async ({
+  test("SQL だけの教材で DB を書き換えた後は、押した直後にスクロールしても、確認が 1 回出て切り替わること", async ({
     page,
     baseURL,
   }) => {
+    await delayFrameMessage(page, {
+      origin: "https://play.fukuemon.dev",
+      type: "prepare-switch",
+      ms: 1000,
+    });
     await openArticle(page, baseURL ?? "", firstEmbedAsSql);
     const frame = realFrame(page);
     await page.getByTestId(SERVER).click();
@@ -186,16 +192,18 @@ test.describe("実際の枠をつないだ記事（幅 1280）", () => {
     await frameSqlRun(frame).click();
     await expect(frameSqlResult(frame)).toBeVisible();
 
-    // constraint: 押す操作と同じ時のスクロールは、読み進めの切り替えが押した方の要求を打ち消すので、先に送って待つ
-    await page.getByTestId(OAUTH).scrollIntoViewIfNeeded();
-    await expect(sectionSwitch(page)).toBeVisible();
-    await page.getByTestId(OAUTH).click();
+    // constraint: 枠の応答より前にスクロールが起きるように、応答を遅らせて、押すのと送るのを同じ処理で行う
+    await page.getByTestId(OAUTH).evaluate((button: HTMLElement) => {
+      button.click();
+      button.scrollIntoView({ block: "start" });
+    });
     await expect(discardDialog(page)).toHaveCount(1);
     await expect(discardDialog(page)).toContainText("SQL で変えたデータ");
     await discardConfirm(page).click();
 
     await expect(editorContent(frame)).toBeVisible();
     await expect(discardDialog(page)).toBeHidden();
+    await expect(sectionSwitch(page)).toBeHidden();
   });
 
   test("記事の明るさを替えると、枠の色も替わること", async ({ page, baseURL }) => {

@@ -71,6 +71,8 @@ type Link = {
   paneSent: boolean;
   /** 読み進めによる切り替えの、応答を待っている教材の ID */
   following: string | undefined;
+  /** 訪問者が選んだ切り替えのうち、応答か破棄の確認を待っている数。後から選んだ方が前の要求を置き換えても、両方を数える */
+  choosing: number;
 };
 
 type Context = {
@@ -337,7 +339,11 @@ async function openCode(context: Context, opening: Opening): Promise<void> {
   const { code, opener } = opening;
   const action = decideSwitch(context, code);
   if (action === "prepare" || action === "confirm") {
-    if (!(await mayLeave(context, action))) {
+    link.choosing += 1;
+    const leaving = await mayLeave(context, action).finally(() => {
+      link.choosing -= 1;
+    });
+    if (!leaving) {
       // constraint: blocked は枠が自分の確認を出しているので、面を開いて見えるようにする
       if (action === "prepare" && !link.following) host.show(opener);
       return;
@@ -372,6 +378,7 @@ function follow(context: Context, reading: Code): void {
     frame: frameState(context),
     shownId: link.shown.id,
     readingId: reading.id,
+    choosing: link.choosing > 0,
   });
   if (action === "select") link.shown = reading;
   if (action === "navigate" && !link.held) void followTo(context, reading);
@@ -488,6 +495,7 @@ export function createConnection(
       focusOnReady: false,
       paneSent: false,
       following: undefined,
+      choosing: 0,
     },
   };
   watchPaneButtons(context);
