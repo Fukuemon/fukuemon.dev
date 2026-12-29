@@ -18,3 +18,61 @@ export const stubPlaygroundReceiver = (page: Page) =>
       body: '<!doctype html><title>stub</title><ul></ul><script>addEventListener("message",(event)=>{const item=document.createElement("li");item.textContent=JSON.stringify(event.data);document.querySelector("ul").append(item)})</script>',
     }),
   );
+
+/** 接続したスタブの枠の振る舞い。`switchAnswer` の silent は応答しない */
+export type StubFrame = { switchAnswer?: "ready" | "confirm" | "blocked" | "silent" };
+
+/** 切り替えの確認の理由 */
+export const STUB_REASON = "SQL で書き換えた DB が消えます。";
+
+/** ログが使えない理由 */
+export const STUB_LOG_REASON = "この教材はログを出しません。";
+
+const connectedBody = (
+  answer: string,
+) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
+<div><h1>スタブの枠</h1><textarea aria-label="コード"></textarea><ul></ul></div>
+<script>
+const project = new URLSearchParams(location.search).get("project");
+let article;
+let pane = "editor";
+let boot = "idle";
+const send = (message) => article.source.postMessage({ version: 1, ...message }, article.origin);
+const state = () => send({ type: "state", project, pane, boot, running: false, canRun: true, save: "saved" });
+window.stubSend = send;
+window.stubBoot = (value) => { boot = value; state(); };
+addEventListener("message", (event) => {
+  article = event;
+  const { type, requestId } = event.data;
+  const item = document.createElement("li");
+  item.textContent = JSON.stringify(event.data);
+  document.querySelector("ul").append(item);
+  if (type === "connect") {
+    send({ type: "ready", project, panes: [
+      { id: "editor", available: true },
+      { id: "preview", available: true },
+      { id: "log", available: false, reason: "${STUB_LOG_REASON}" },
+      { id: "terminal", available: true },
+    ] });
+    state();
+  }
+  if (type === "show-pane") { pane = event.data.pane; state(); }
+  if (type === "run") { boot = "ready"; state(); }
+  if (type === "prepare-switch" && "${answer}" !== "silent") {
+    send({ type: "switch-result", requestId, result: "${answer}", ...("${answer}" === "confirm" ? { reason: "${STUB_REASON}" } : {}) });
+  }
+});
+</script></html>`;
+
+/** 接続の取り決めに沿って応答する枠を返す。受け取ったメッセージは一覧に並ぶ */
+export const stubConnectedPlayground = (page: Page, { switchAnswer = "ready" }: StubFrame = {}) =>
+  page.route("https://play.fukuemon.dev/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      headers: {
+        "Cross-Origin-Embedder-Policy": "require-corp",
+        "Cross-Origin-Resource-Policy": "cross-origin",
+      },
+      body: connectedBody(switchAnswer),
+    }),
+  );

@@ -5,6 +5,7 @@ import { stubPlayground } from "../../fixtures/stub-playground";
 import {
   articlePane,
   articleSplit,
+  barPane,
   discardCancel,
   discardConfirm,
   discardDialog,
@@ -15,9 +16,6 @@ import {
 const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
 const OAUTH = "article-detail-playground-open-oauth-code-flow";
-
-const barPane = (page: Page, pane: "article" | "editor") =>
-  page.getByTestId(`article-detail-bar-pane-${pane}`);
 
 /** iframe の読み込みの先は src の属性でなく、読み込んだ文書の URL で確かめる */
 const frameUrls = (page: Page) => () =>

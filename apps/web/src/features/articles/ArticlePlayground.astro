@@ -1,5 +1,5 @@
 ---
-// 記事の下のバーと、実行環境を 1 つだけ置く面。枠とはまだ接続しないので、バーは面の開閉だけを持つ (apps/web/DesignDoc.md の「記事と埋め込み枠」)。
+// 記事の下のバーと、実行環境を 1 つだけ置く面。枠と接続するまで、バーは面の開閉だけを持つ (apps/web/DesignDoc.md の「記事と埋め込み枠」)。
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
 import PlaygroundEmbedScript from "./PlaygroundEmbedScript.astro";
@@ -8,7 +8,14 @@ import styles from "./ArticlePlayground.module.css";
 
 <div class={styles["root"]} data-article-playground hidden>
   <div class={styles["scrim"]} data-scrim aria-hidden="true"></div>
-  <aside class={styles["pane"]} data-pane data-at="closed" aria-label="コードの実行環境" inert>
+  <div
+    class={styles["pane"]}
+    data-pane
+    data-at="closed"
+    role="complementary"
+    aria-label="コードの実行環境"
+    inert
+  >
     <div
       class={styles["split"]}
       data-split
@@ -35,8 +42,48 @@ import styles from "./ArticlePlayground.module.css";
       </button>
       <div class={styles["slot"]} data-frame-slot></div>
     </div>
-  </aside>
+  </div>
+  <button
+    type="button"
+    class:list={[styles["offer"], buttonClassName({ variant: "secondary" })]}
+    data-offer
+    data-element="節のコードを切り替えるボタン"
+    data-kind="操作"
+    data-testid="article-detail-section-switch"
+    data-focus-ring="outer"
+    hidden
+  >
+  </button>
   <nav class={styles["dock"]} data-dock aria-label="表示の切り替え">
+    <div class={styles["why"]} data-why aria-hidden="true" hidden></div>
+    <div
+      class:list={[styles["actions"], glassSurfaceClassName({ shape: "pill" })]}
+      data-actions-bar
+      hidden
+    >
+      <button
+        type="button"
+        class={styles["item"]}
+        data-save
+        data-element="バーの「保存」ボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-save"
+        data-focus-ring="inset"
+      >
+        保存
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-run
+        data-element="バーの「実行」ボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-run"
+        data-focus-ring="inset"
+      >
+        実行
+      </button>
+    </div>
     <div class:list={[styles["bar"], glassSurfaceClassName({ shape: "pill" })]}>
       <button
         type="button"
@@ -55,24 +102,96 @@ import styles from "./ArticlePlayground.module.css";
         type="button"
         class={styles["item"]}
         data-bar="editor"
+        data-bar-pane="editor"
         data-element="バーのペインボタン"
         data-kind="操作"
         data-testid="article-detail-bar-pane-editor"
         data-repeat="article-detail-bar-pane-{pane}"
         data-focus-ring="inset"
+        aria-describedby="article-why-editor"
         aria-pressed="false"
       >
-        <span class={styles["full-label"]}>コード</span>
+        <span class={styles["full-label"]} data-full-label>コード</span>
         <span class={styles["code-name"]} data-code-name></span>
       </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="log"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-log"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-log"
+        aria-pressed="false"
+        hidden
+      >
+        ログ
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="terminal"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-terminal"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-terminal"
+        aria-pressed="false"
+        hidden
+      >
+        ターミナル
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="preview"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-preview"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-preview"
+        aria-pressed="false"
+        hidden
+      >
+        プレビュー
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="sql"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-sql"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-sql"
+        aria-pressed="false"
+        hidden
+      >
+        SQL
+      </button>
     </div>
+    {
+      ["editor", "preview", "log", "terminal", "sql"].map((pane) => (
+        <span id={`article-why-${pane}`} class={styles["sr"]} />
+      ))
+    }
   </nav>
-  <dialog class={styles["dialog"]} data-discard aria-labelledby="article-discard-title">
+  <dialog
+    class={styles["dialog"]}
+    data-discard
+    aria-labelledby="article-discard-title"
+    aria-describedby="article-discard-reason"
+  >
     <form method="dialog">
       <h2 id="article-discard-title" class={styles["dialog-title"]}>
         書き換えを捨てて、別のコードに切り替えますか。
       </h2>
-      <p>保存できたかを確認できないため、書き換えた内容が失われることがあります。</p>
+      <p id="article-discard-reason" data-discard-reason></p>
       <div class={styles["dialog-actions"]}>
         <button
           class={buttonClassName({ variant: "secondary" })}

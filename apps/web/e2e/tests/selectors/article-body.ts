@@ -73,3 +73,26 @@ export const discardConfirm = (page: Page): Locator =>
 /** 記事に埋め込んだ枠の中の、受け取ったメッセージの一覧。枠は代わりのページ（`stubPlaygroundReceiver`）にする。 */
 export const embedReceivedMessages = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("listitem");
+
+/** バーの項目。`article` は記事に戻るボタン。 */
+export const barPane = (
+  page: Page,
+  pane: "article" | "editor" | "preview" | "log" | "terminal" | "sql",
+): Locator => page.getByTestId(`article-detail-bar-pane-${pane}`);
+
+/** バーの「保存」と「実行」。 */
+export const barSave = (page: Page): Locator => page.getByTestId("article-detail-bar-save");
+
+export const barRun = (page: Page): Locator => page.getByTestId("article-detail-bar-run");
+
+/** 読み進めた節のコードへ移るボタン。 */
+export const sectionSwitch = (page: Page): Locator =>
+  page.getByTestId("article-detail-section-switch");
+
+/** 接続したスタブの枠が受け取ったメッセージの一覧。 */
+export const frameReceived = (page: Page, type: string): Locator =>
+  embedReceivedMessages(page).filter({ hasText: `"type":"${type}"` });
+
+/** 接続したスタブの枠の中の入力欄。 */
+export const frameCode = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "コード" });
