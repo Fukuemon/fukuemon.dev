@@ -84,3 +84,10 @@ export const panelTab = (page: Page | FrameLocator, name: string) =>
 /** エディタのカーソルの行。 */
 export const editorActiveLine = (page: Page) =>
   page.getByTestId("playground-code-editor").locator(".cm-activeLine");
+
+/** ファイルの一覧の、name の項目。 */
+export const treeItem = (page: Page, name: string) => page.getByRole("treeitem", { name });
+
+/** 開いているファイルの、最初のタブ。 */
+export const firstFileTab = (page: Page) =>
+  page.getByTestId("playground-code-file-tabs").getByRole("tab").first();

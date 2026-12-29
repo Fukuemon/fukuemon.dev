@@ -6,24 +6,52 @@ const SCALE_TOLERANCE = 1.01;
 /** この高さ未満の画面は、横向きとして扱う。キーボードを除く前の表示領域の高さで比べる */
 export const LOW_HEIGHT = 500;
 
+/** 見えている領域の実測値。 */
+export type ViewportMetrics = Readonly<{
+  /** 拡大とキーボードを含まない表示領域の高さ */
+  layoutHeight: number;
+  /** 見えている領域の高さ */
+  height: number;
+  /** 見えている領域の上端の位置 */
+  offsetTop: number;
+  /** ピンチの拡大率 */
+  scale: number;
+}>;
+
+/** 画面のキーボードで入力している間の、面を置く位置の値。 */
+export type KeyboardInsets = Readonly<{
+  /** キーボードが覆う高さ。表示領域の上端がずれていても引かない */
+  covered: number;
+  /** 見えている領域の下端から、表示領域の下端までの高さ。負なら 0 */
+  bottom: number;
+  /** 見えている領域の上端の位置 */
+  top: number;
+}>;
+
 /**
- * 画面のキーボードが覆う高さを返す。ピンチの拡大でも表示領域は低くなるので、拡大中は 0 にする。
+ * 画面のキーボードで入力しているかと、面を置く位置を返す。
+ * ピンチの拡大中は表示領域が低くなるので、直前が入力中なら直前の値を使い続け、入力中でなければ入力中にしない。
  *
- * @param viewportHeight - 拡大とキーボードを含まない表示領域の高さ
- * @param visibleHeight - 見えている領域の高さ
- * @param offsetTop - 見えている領域の上端の位置
- * @param scale - ピンチの拡大率
- * @returns キーボードが覆う高さ。出ていないとみなすときは 0
+ * @param viewport - 見えている領域の実測値
+ * @param last - 直前の値。直前が入力中でなければ undefined
+ * @returns 入力中の値。入力中でないとみなすときは undefined
  * @example
- * keyboardHeight(800, 500, 0, 1); // => 300
+ * keyboardInsets({ layoutHeight: 800, height: 500, offsetTop: 100, scale: 1 }, undefined);
+ * // => { covered: 300, bottom: 200, top: 100 }
  */
-export function keyboardHeight(
-  viewportHeight: number,
-  visibleHeight: number,
-  offsetTop: number,
-  scale: number,
-): number {
-  if (scale > SCALE_TOLERANCE) return 0;
-  const covered = Math.round(viewportHeight - visibleHeight - offsetTop);
-  return covered > KEYBOARD_MIN ? covered : 0;
+export function keyboardInsets(
+  { layoutHeight, height, offsetTop, scale }: ViewportMetrics,
+  last: KeyboardInsets | undefined,
+): KeyboardInsets | undefined {
+  if (scale > SCALE_TOLERANCE) {
+    // constraint: 拡大中の height は拡大した分だけ低いので、掛け戻してキーボードが閉じたかを見る
+    return Math.round(layoutHeight - height * scale) > KEYBOARD_MIN ? last : undefined;
+  }
+  const covered = Math.round(layoutHeight - height);
+  if (covered <= KEYBOARD_MIN) return undefined;
+  return {
+    covered,
+    bottom: Math.max(0, Math.round(layoutHeight - height - offsetTop)),
+    top: Math.round(offsetTop),
+  };
 }

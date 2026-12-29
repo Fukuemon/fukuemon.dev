@@ -491,7 +491,7 @@
 
   /* constraint: 高さ 500px 未満で入力している間は、左右に並ぶ面を画面の幅いっぱいにして、キーボードの上に置く */
   .root[data-expanded] .pane {
-    inset-block: 0 var(--keyboard, 0);
+    inset-block: var(--viewport-top, 0) var(--keyboard, 0);
     inset-inline: 0;
     inline-size: auto;
   }

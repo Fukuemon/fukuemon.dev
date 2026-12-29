@@ -1,16 +1,19 @@
-import { keyboardHeight, LOW_HEIGHT } from "@fukuemon/ui/keyboard";
+import { type KeyboardInsets, keyboardInsets, LOW_HEIGHT } from "@fukuemon/ui/keyboard";
 
 import type { WritableStore } from "../store/store";
 import { NOT_TYPING, type Typing, typingStore } from "./typing";
 
 /** 画面の高さから引く、キーボードが覆う高さの CSS の変数。CodeMain.module.css が読む。 */
 const KEYBOARD_PROPERTY = "--playground-keyboard";
+/** 画面の上端を置く位置の CSS の変数。CodeMain.module.css が読む。 */
+const TOP_PROPERTY = "--playground-viewport-top";
 const WIDE_QUERY = "(min-width: 48rem)";
 const INPUT_SELECTOR = 'input, textarea, [contenteditable="true"]';
 
 /**
  * 記事に埋め込まない画面で、画面のキーボードで入力しているかを判定して、store と CSS の変数に書く。
  * 幅 48rem 以上で高さ 500px 以上の画面では、入力中にしない。
+ * 入力中になった後は、フォーカスがボタンなどに移っただけでは終えず、キーボードが閉じたときに終える。
  *
  * @param store - 書き込む先
  * @returns 監視を止め、書いた値を戻す関数。`visualViewport` が無いブラウザでは何もしない
@@ -21,20 +24,37 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
   const viewport = window.visualViewport;
   if (!viewport) return () => undefined;
   const root = document.documentElement;
-  const apply = (keyboard: number, next: Typing) => {
-    if (keyboard > 0) root.style.setProperty(KEYBOARD_PROPERTY, `${keyboard}px`);
-    else root.style.removeProperty(KEYBOARD_PROPERTY);
+  let insets: KeyboardInsets | undefined;
+  const setProperty = (name: string, value: number | undefined) => {
+    if (value) root.style.setProperty(name, `${value}px`);
+    else root.style.removeProperty(name);
+  };
+  const apply = (next: KeyboardInsets | undefined, typing: Typing) => {
+    insets = next;
+    setProperty(KEYBOARD_PROPERTY, next?.covered);
+    setProperty(TOP_PROPERTY, next?.top);
     const last = store.getSnapshot();
-    if (last.typing !== next.typing || last.hideFileTabs !== next.hideFileTabs) store.set(next);
+    if (last.typing !== typing.typing || last.hideFileTabs !== typing.hideFileTabs) {
+      store.set(typing);
+    }
   };
   const update = () => {
     const low = window.innerHeight < LOW_HEIGHT;
     const applies = low || !window.matchMedia(WIDE_QUERY).matches;
-    const keyboard =
-      applies && document.activeElement?.matches(INPUT_SELECTOR)
-        ? keyboardHeight(window.innerHeight, viewport.height, viewport.offsetTop, viewport.scale)
-        : 0;
-    apply(keyboard, keyboard > 0 ? { typing: true, hideFileTabs: low } : NOT_TYPING);
+    const writing = insets !== undefined || !!document.activeElement?.matches(INPUT_SELECTOR);
+    const next =
+      applies && writing
+        ? keyboardInsets(
+            {
+              layoutHeight: window.innerHeight,
+              height: viewport.height,
+              offsetTop: viewport.offsetTop,
+              scale: viewport.scale,
+            },
+            insets,
+          )
+        : undefined;
+    apply(next, next ? { typing: true, hideFileTabs: low } : NOT_TYPING);
   };
   viewport.addEventListener("resize", update);
   viewport.addEventListener("scroll", update);
@@ -46,6 +66,6 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
     viewport.removeEventListener("scroll", update);
     document.removeEventListener("focusin", update);
     document.removeEventListener("focusout", update);
-    apply(0, NOT_TYPING);
+    apply(undefined, NOT_TYPING);
   };
 }

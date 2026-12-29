@@ -2,7 +2,7 @@
  * 記事の面（スマホは下から引き上がる面、PC は右の列）と下のバーの操作。
  * 面の開閉と大きさ、読んでいる節の判定を持つ。枠の読み込みと接続は article-connection.adapter.ts が持つ。
  */
-import { keyboardHeight, LOW_HEIGHT } from "@fukuemon/ui/keyboard";
+import { type KeyboardInsets, keyboardInsets, LOW_HEIGHT } from "@fukuemon/ui/keyboard";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import { createConnection, type Code, type Connection } from "./article-connection.adapter";
 import {
@@ -45,7 +45,8 @@ type State = {
   expanded: boolean;
   opener: HTMLElement | undefined;
   paneWidth: number | undefined;
-  keyboard: number;
+  /** 画面のキーボードで入力している間の値 */
+  insets: KeyboardInsets | undefined;
 };
 
 type Context = {
@@ -135,12 +136,21 @@ function setBackgroundInert(root: HTMLElement, inert: boolean): void {
   }
 }
 
+const coveredHeight = (state: State): number => state.insets?.covered ?? 0;
+
+/** 段の高さ。入力中に広げた面は、上端も見えている領域に合わせる */
+function shownHeight(state: State, stops: Record<SheetStop, number>): number {
+  if (!state.expanded || !state.insets) return stops[state.stop];
+  const { covered, bottom, top } = state.insets;
+  return stops.full + covered - bottom - top;
+}
+
 function renderSheet(context: Context): void {
   const { parts, state, wide } = context;
   if (wide.matches) return;
-  const stops = sheetStops(innerHeight, state.keyboard);
+  const stops = sheetStops(innerHeight, coveredHeight(state));
   const stop = state.expanded ? "full" : state.stop;
-  const height = stops[stop];
+  const height = shownHeight(state, stops);
   parts.root.style.setProperty("--sheet-height", `${Math.max(height, stops.half)}px`);
   parts.root.style.setProperty("--sheet-offset", `${Math.max(0, stops.half - height)}px`);
   parts.root.style.setProperty("--sheet-full-ratio", stop === "full" ? "1" : "0");
@@ -176,15 +186,22 @@ function render(context: Context): void {
   parts.grab.setAttribute("aria-expanded", String(full));
   parts.articleButton.setAttribute("aria-pressed", String(!open));
   document.documentElement.toggleAttribute("data-article-pane", open);
-  setBackgroundInert(parts.root, full);
-  // constraint: 全面の面は背後を inert にするので、支援技術にもモーダルのダイアログとして伝える
-  parts.pane.setAttribute("role", full ? "dialog" : "complementary");
-  if (full) parts.pane.setAttribute("aria-modal", "true");
-  else parts.pane.removeAttribute("aria-modal");
   back.sync(open && !wide.matches);
   renderSheet(context);
   renderSplit(context);
   context.connection.render();
+  renderModal(context);
+}
+
+/** 本文を覆う面（全面の段か、入力中に広げた面）の背後を操作できなくし、面をダイアログにする */
+function renderModal({ parts, state, wide }: Context): void {
+  const modal =
+    state.stop !== "closed" && (state.expanded || (state.stop === "full" && !wide.matches));
+  setBackgroundInert(parts.root, modal);
+  // constraint: 背後を inert にするので、支援技術にもモーダルのダイアログとして伝える
+  parts.pane.setAttribute("role", modal ? "dialog" : "complementary");
+  if (modal) parts.pane.setAttribute("aria-modal", "true");
+  else parts.pane.removeAttribute("aria-modal");
 }
 
 function close(context: Context): void {
@@ -271,10 +288,10 @@ function watchGrab(context: Context): void {
   let points: Point[] = [];
   let dragged = false;
   const heightAt = (y: number) =>
-    start ? start.height + start.y - y : sheetStops(innerHeight, state.keyboard)[state.stop];
+    start ? start.height + start.y - y : sheetStops(innerHeight, coveredHeight(state))[state.stop];
   parts.grab.addEventListener("pointerdown", (event) => {
     parts.grab.setPointerCapture(event.pointerId);
-    start = { y: event.clientY, height: sheetStops(innerHeight, state.keyboard)[state.stop] };
+    start = { y: event.clientY, height: sheetStops(innerHeight, coveredHeight(state))[state.stop] };
     points = [{ y: event.clientY, time: event.timeStamp }];
     dragged = false;
   });
@@ -282,7 +299,7 @@ function watchGrab(context: Context): void {
     if (!start || (!dragged && Math.abs(event.clientY - start.y) < DRAG_SLOP)) return;
     dragged = true;
     points.push({ y: event.clientY, time: event.timeStamp });
-    const stops = sheetStops(innerHeight, state.keyboard);
+    const stops = sheetStops(innerHeight, coveredHeight(state));
     const height = Math.min(stops.full, Math.max(0, heightAt(event.clientY)));
     parts.root.toggleAttribute("data-dragging", true);
     parts.root.style.setProperty("--sheet-height", `${Math.max(height, stops.half)}px`);
@@ -297,7 +314,11 @@ function watchGrab(context: Context): void {
         from && elapsed > 0 ? ((from.y - event.clientY) / elapsed) * MS_PER_SECOND : 0;
       setStop(
         context,
-        releasedStop(sheetStops(innerHeight, state.keyboard), heightAt(event.clientY), velocity),
+        releasedStop(
+          sheetStops(innerHeight, coveredHeight(state)),
+          heightAt(event.clientY),
+          velocity,
+        ),
       );
     }
     start = undefined;
@@ -351,14 +372,23 @@ function watchSplit(context: Context): void {
 function fitKeyboard(context: Context, viewport: VisualViewport): void {
   const { state, parts } = context;
   const typing = state.stop !== "closed" && document.activeElement === context.connection.frame();
-  state.keyboard = typing
-    ? keyboardHeight(innerHeight, viewport.height, viewport.offsetTop, viewport.scale)
-    : 0;
-  if (state.keyboard > 0) parts.root.style.setProperty("--keyboard", `${state.keyboard}px`);
-  else parts.root.style.removeProperty("--keyboard");
-  parts.root.toggleAttribute("data-typing", state.keyboard > 0);
+  state.insets = typing
+    ? keyboardInsets(
+        {
+          layoutHeight: innerHeight,
+          height: viewport.height,
+          offsetTop: viewport.offsetTop,
+          scale: viewport.scale,
+        },
+        state.insets,
+      )
+    : undefined;
+  const { insets } = state;
+  setPixels(parts.root, "--keyboard", insets?.bottom);
+  setPixels(parts.root, "--viewport-top", insets?.top);
+  parts.root.toggleAttribute("data-typing", insets !== undefined);
   const low = innerHeight < LOW_HEIGHT;
-  const expanded = state.keyboard > 0 && (!context.wide.matches || low);
+  const expanded = insets !== undefined && (!context.wide.matches || low);
   const collapsed = state.expanded && !expanded && state.stop !== "closed";
   state.expanded = expanded;
   parts.root.toggleAttribute("data-expanded", expanded);
@@ -369,6 +399,12 @@ function fitKeyboard(context: Context, viewport: VisualViewport): void {
   } else {
     renderSheet(context);
   }
+  renderModal(context);
+}
+
+function setPixels(element: HTMLElement, property: string, value: number | undefined): void {
+  if (value) element.style.setProperty(property, `${value}px`);
+  else element.style.removeProperty(property);
 }
 
 function refitKeyboard(context: Context): void {
@@ -450,7 +486,7 @@ export function mountArticlePlayground(): void {
       expanded: false,
       opener: undefined,
       paneWidth: undefined,
-      keyboard: 0,
+      insets: undefined,
     },
   };
   root.hidden = false;
