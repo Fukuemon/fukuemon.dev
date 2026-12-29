@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PLAYGROUND_TOOLS } from "../../fixtures/playground";
-import { rowText } from "../../selectors/playground-list";
+import { codeGroup, codeHeading, rowText } from "../../selectors/playground-list";
 import { playgroundNavLink, siteHeaderThemeButton } from "../../selectors/site-header";
 import { stubPlayground } from "../../fixtures/stub-playground";
 import { presetTheme } from "../../widgets/actions/preset-theme";
@@ -29,17 +29,18 @@ const rowBoxes = async (page: Page, width: number) => {
 };
 
 /** トークンを color に当てた要素の計算値。比べる側の色の書き方にそろえる。未定義の変数は親の色を継いで一致しうるので、例外を投げる */
-const tokenColor = (page: Page, token: string) =>
-  page.evaluate((name) => {
-    if (getComputedStyle(document.documentElement).getPropertyValue(name).trim() === "") {
-      throw new Error(`${name} が定義されていない`);
-    }
+const tokenColor = async (page: Page, token: string) => {
+  const { defined, color } = await page.evaluate((name) => {
     const probe = document.body.appendChild(document.createElement("span"));
     probe.style.color = `var(${name})`;
-    const { color } = getComputedStyle(probe);
+    const style = getComputedStyle(probe);
+    const result = { defined: style.getPropertyValue(name).trim(), color: style.color };
     probe.remove();
-    return color;
+    return result;
   }, token);
+  if (defined === "") throw new Error(`${token} が定義されていない`);
+  return color;
+};
 
 test.describe("プレイグラウンドの一覧", () => {
   test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、「コードを動かす」の見出しと説明文の下に、サンプルが件数を出さずに順に並ぶこと", async ({
@@ -53,9 +54,9 @@ test.describe("プレイグラウンドの一覧", () => {
     const lead = page.getByTestId("playground-list-lead");
     await expect(heading).toHaveText("コードを動かす");
     await expect(lead).toHaveText("ブラウザの中でコードを書いて動かせます。");
-    await expect(page.getByRole("heading", { level: 2, name: "コードを動かす" })).toBeVisible();
+    await expect(codeHeading(page)).toBeVisible();
     // constraint: 件数を見出しの横の別の要素に出しても失敗するように、分類の領域の先頭から 1 件目の名前までの表示文を照合する
-    await expect(page.getByRole("region", { name: "コードを動かす" })).toHaveText(
+    await expect(codeGroup(page)).toHaveText(
       /^\s*コードを動かす\s+ブラウザの中でコードを書いて動かせます。\s+React（Vite）/,
       { useInnerText: true },
     );
