@@ -614,7 +614,7 @@ test.describe("帯の知らせを遅らせる枠をつないだ記事（幅 390�
     await answerPlacement(page, 0);
     // constraint: 古い応答が捨てられたことは、後の往復が届いた後に段が残ることで見る
     await barPane(page, "terminal").click();
-    await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+    await expect(frameReceived(page, "show-pane").filter({ hasText: '"terminal"' })).toHaveCount(1);
     await expect(barSave(page)).toBeVisible();
     await expect(barRun(page)).toBeVisible();
 

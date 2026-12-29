@@ -116,7 +116,7 @@ describe("触る端末の件数のボタン", () => {
       });
       await screen.findByTestId("playground-code-notice-count");
       expect(matchMedia("(pointer: coarse)").matches).toBe(true);
-      expectTarget();
+      await waitFor(expectTarget);
       // constraint: 幅 48rem 未満は状態の行が無く、件数のボタンが浮かぶ
       if (w < 768) {
         expect(statusBar()).toBeNull();
@@ -140,7 +140,7 @@ describe("触る端末の件数のボタン", () => {
       await page.viewport(w, h);
       await renderSql({ session: noisySqlSession(), embedded });
       await screen.findByTestId("playground-code-notice-count");
-      expectTarget();
+      await waitFor(expectTarget);
       // constraint: 幅 48rem 未満は状態の行が無く、件数のボタンが浮かぶ
       if (w < 768) {
         expect(statusBar()).toBeNull();
@@ -163,7 +163,7 @@ describe("触る端末の件数のボタン", () => {
       });
       await screen.findByTestId("playground-code-notice-count");
       expect(statusBar()).toBeNull();
-      expectTarget();
+      await waitFor(expectTarget);
       fireEvent.click(screen.getByRole("tab", { name: "ターミナル" }));
       const keys = await screen.findByTestId("playground-code-terminal-keys");
       await waitFor(() => {
@@ -539,7 +539,23 @@ const openFilledTerminal = async (embedded: boolean) => {
   });
   await waitFor(() => expect(push).toBeDefined());
   act(() => push?.(`${Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\r\n")}\r\n$ `));
+  await waitFor(() => expect(outputShown(cursor)).toStrictEqual({ printed: true, atEnd: true }));
   return { cursor, versionChanged };
+};
+
+/** 画面に描かれた端末の最後の行。最後の出力の後はプロンプトの行なので、ここがカーソルの行になる。 */
+const lastRow = (cursor: Element) => {
+  const rows = cursor.closest(".xterm")?.querySelector(".xterm-rows");
+  const row = rows?.lastElementChild;
+  if (!rows || !row) throw new Error("端末の表示が無い");
+  return { rows, row };
+};
+
+/** 最後の出力の行が画面に出て、カーソルが端末の最後の行にあるか。 */
+const outputShown = (cursor: Element) => {
+  const { rows, row } = lastRow(cursor);
+  const text = (element: Element) => element.textContent?.replaceAll("\u00a0", " ") ?? "";
+  return { printed: text(rows).includes("line 79"), atEnd: text(row).startsWith("$") };
 };
 
 /** 浮かべた件数のボタンと、今打っている行、端末の表示の下端の関係。 */
@@ -547,8 +563,10 @@ const terminalStack = (cursor: Element) => {
   const screenElement = cursor.closest(".xterm")?.querySelector(".xterm-screen");
   if (!screenElement) throw new Error("端末の表示が無い");
   const button = byId("notice-count").getBoundingClientRect();
-  const row = cursor.getBoundingClientRect();
+  // constraint: xterm の隠し入力欄は行の数が変わった後も前の位置に残るので、描かれた行で測る
+  const row = lastRow(cursor).row.getBoundingClientRect();
   return {
+    ...outputShown(cursor),
     inputRow: Math.max(0, Math.min(button.bottom, row.bottom) - Math.max(button.top, row.top)),
     // constraint: 余白を足した後に行の数を決め直すと、最後の行は端末の表示の中に残る
     lastRowVisible: row.bottom <= screenElement.getBoundingClientRect().bottom + 1,
@@ -572,6 +590,8 @@ describe("浮かべた件数のボタンと端末", () => {
       const { cursor, versionChanged } = await openFilledTerminal(embedded);
       await waitFor(() => {
         expect(terminalStack(cursor)).toStrictEqual({
+          printed: true,
+          atEnd: true,
           inputRow: 0,
           lastRowVisible: true,
           keys: 0,

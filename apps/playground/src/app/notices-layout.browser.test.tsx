@@ -101,6 +101,27 @@ const isNarrow = (width: number) => width < 768;
 
 const statusBar = () => screen.queryByTestId("playground-code-status-bar");
 
+/** Toast と浮かべた件数のボタンが、ページ送りの行の上に並ぶ位置に決まるまで待つ。 */
+const expectAbovePager = (toast: Element, pager: Element) =>
+  waitFor(() => {
+    const footer = found(pager.parentElement);
+    expect({
+      pagerOverlap: overlap(toast, pager),
+      footerOverlap: overlap(toast, footer),
+      buttonOverlap: overlap(toast, countButton()),
+      buttonOnFooter: overlap(countButton(), footer),
+      gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+    }).toStrictEqual({
+      pagerOverlap: 0,
+      footerOverlap: 0,
+      buttonOverlap: 0,
+      buttonOnFooter: 0,
+      gapAboveButton: 10,
+      inViewport: true,
+    });
+  });
+
 const panel = () => byId("notice-panel");
 
 const openPanel = () => {
@@ -220,6 +241,28 @@ describe("状態の行の位置", () => {
       }).toStrictEqual({ row: false, above: 12, right: 12 });
     },
   );
+
+  it("読み込みを待つ間は、「読み込み中」を見えない大きさに切り取り、「保存」の説明にする", async () => {
+    await page.viewport(390, 844);
+    await renderNode({
+      session: nodeSession({
+        startup: createStore<Startup>({ kind: "installing", autoStart: false }),
+      }),
+      embedded: true,
+    });
+    const save = await screen.findByTestId("playground-code-save");
+    const description = found(document.getElementById(save.getAttribute("aria-describedby") ?? ""));
+    const { width, height } = rect(description);
+    const { overflow, clipPath } = getComputedStyle(description);
+
+    expect({
+      text: description.textContent,
+      box: { width, height, overflow, clipPath },
+    }).toStrictEqual({
+      text: "読み込み中",
+      box: { width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
+    });
+  });
 
   it("状態の行が無い配置では、面を閉じると浮かぶボタンにフォーカスを戻す", async () => {
     await page.viewport(390, 844);
@@ -883,29 +926,12 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     const pager = await screen.findByTestId("playground-code-sql-pager");
     const scroller = found(byId("sql-result").parentElement);
     scroller.scrollTop = scroller.scrollHeight;
-    await nextFrames();
 
     fireEvent.click(await screen.findByTestId("playground-code-reset"));
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
-    await nextFrames();
 
-    const footer = found(pager.parentElement);
-    expect({
-      pagerOverlap: overlap(toast, pager),
-      footerOverlap: overlap(toast, footer),
-      buttonOverlap: overlap(toast, countButton()),
-      buttonOnFooter: overlap(countButton(), footer),
-      gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
-      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
-    }).toStrictEqual({
-      pagerOverlap: 0,
-      footerOverlap: 0,
-      buttonOverlap: 0,
-      buttonOnFooter: 0,
-      gapAboveButton: 10,
-      inViewport: true,
-    });
+    await expectAbovePager(toast, pager);
   });
 
   it("SQL の結果のタブで Toast を出した後に結果を下まで送っても、ページ送りと重ならず 10px 上に移る", async () => {
@@ -946,27 +972,10 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     fireEvent.click(await screen.findByTestId("playground-code-reset"));
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
-    await nextFrames();
 
     scroller.scrollTop = scroller.scrollHeight;
-    await nextFrames();
 
-    const footer = found(pager.parentElement);
-    expect({
-      pagerOverlap: overlap(toast, pager),
-      footerOverlap: overlap(toast, footer),
-      buttonOverlap: overlap(toast, countButton()),
-      buttonOnFooter: overlap(countButton(), footer),
-      gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
-      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
-    }).toStrictEqual({
-      pagerOverlap: 0,
-      footerOverlap: 0,
-      buttonOverlap: 0,
-      buttonOnFooter: 0,
-      gapAboveButton: 10,
-      inViewport: true,
-    });
+    await expectAbovePager(toast, pager);
   });
 });
 
