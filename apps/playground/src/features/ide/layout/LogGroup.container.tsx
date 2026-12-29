@@ -1,5 +1,5 @@
 import { Tabs } from "@fukuemon/ui";
-import { Activity, type ReactNode, Suspense } from "react";
+import { Activity, type ReactNode, Suspense, useLayoutEffect, useState } from "react";
 
 import { ConsolePane, consoleFallback, useConsoleCount } from "../devtools/ConsolePane.container";
 import { consoleTabLabel } from "../devtools/console-view.logic";
@@ -19,24 +19,38 @@ type Props = {
 
 type Counts = { consoleCount: number; httpCount: number };
 
+const NO_COUNTS: Counts = { consoleCount: 0, httpCount: 0 };
+
 /**
  * 「ログ」の中の、ログ、コンソール、ネットワークを切り替えるタブ。広い配置の下のパネルと、狭い配置の下のタブの「ログ」に置く。
  * 選んでいないタブの中身は Activity で隠す。隠している間の記録は store が持つ。
  * コンソールとネットワークのタブの文には記録の件数を添え、ログを見ている間も記録が届いたことが分かるようにする。起動を待つ間は件数を添えない。
  */
 export function LogGroup(props: Props) {
+  const [counts, setCounts] = useState(NO_COUNTS);
   return (
-    <Suspense fallback={<LogGroupView {...props} consoleCount={0} httpCount={0} />}>
-      <CountedLogGroup {...props} />
-    </Suspense>
+    <>
+      {/* constraint: 起動を待つ範囲にタブの列を含めると、起動が終わった時にタブが作り直され、フォーカスが外れる */}
+      <Suspense fallback={null}>
+        <LogCounts onChange={setCounts} />
+      </Suspense>
+      <LogGroupView {...props} {...counts} />
+    </>
   );
 }
 
-function CountedLogGroup(props: Props) {
-  // constraint: 確定の間にここが起動を待つと、タブの中の SQL のペインが作り直される
+/** 記録の件数を読んで知らせる。何も描かない。起動を待つ間は、件数を 0 に戻す。 */
+function LogCounts({ onChange }: { onChange: (counts: Counts) => void }) {
+  // constraint: 確定の間にここが起動を待つと、件数が一度消える
   const http = useHttpRecords({ keepsInput: true });
   const consoleCount = useConsoleCount();
-  return <LogGroupView {...props} consoleCount={consoleCount} httpCount={http.records.length} />;
+  const httpCount = http.records.length;
+  useLayoutEffect(() => {
+    onChange({ consoleCount, httpCount });
+    // constraint: 起動を待つ間、Suspense はこの後始末を呼ぶ
+    return () => onChange(NO_COUNTS);
+  }, [consoleCount, httpCount, onChange]);
+  return null;
 }
 
 function LogGroupView({ orientation = "horizontal", consoleCount, httpCount }: Props & Counts) {

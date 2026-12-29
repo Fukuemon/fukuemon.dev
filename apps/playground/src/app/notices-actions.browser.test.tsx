@@ -10,7 +10,7 @@ import {
   fakeRuntimeFiles,
   fakeWorkerSqlDatabase,
 } from "../features/ide/session/fake-session.adapter";
-import type { Startup } from "../features/ide/session/session-state.logic";
+import type { RuntimeResult, Startup } from "../features/ide/session/session-state.logic";
 import { createStore } from "../shared/store/store";
 import { nodeSession, noisySqlSession, renderNode, renderSql } from "./notices-harness";
 
@@ -129,23 +129,100 @@ describe("止まった DB のトランザクション", () => {
   });
 });
 
+/** 「ログ」の中の切り替えのタブ。下のパネルと下のタブの「ログ」と、名前が重なるので、中から探す。 */
+const logTab = (name: RegExp) =>
+  within(screen.getByTestId("playground-code-log-tabs")).getByRole("tab", { name });
+
+/** 下のパネルか、下のタブを選ぶ。 */
+const paneTab = (name: string) => {
+  const root = screen.queryByTestId("playground-code-panel-tabs") ?? byId("mobile-tabs");
+  const tab = within(root)
+    .getAllByRole("tab", { name })
+    .find((element) => !element.closest('[data-testid="playground-code-log-tabs"]'));
+  if (!tab) throw new Error(`${name} のタブが無い`);
+  return tab;
+};
+
+/** 狭い配置では下のタブの「ログ」を開いてから、「ログ」の中のタブを選ぶ。 */
+const selectInLog = async (width: number, name: RegExp) => {
+  await screen.findByRole("tab", { name: "ターミナル" });
+  if (narrowOf(width)) fireEvent.click(paneTab("ログ"));
+  fireEvent.click(logTab(name));
+};
+
 describe("ログを見る", () => {
   it.each([
-    [1280, 800],
-    [390, 844],
-  ])("%d×%d で、ログを出す", async (w, h) => {
+    [1280, 800, "ターミナル"],
+    [1280, 800, "コンソール"],
+    [390, 844, "ターミナル"],
+    [390, 844, "コンソール"],
+  ])("%d×%d で「%s」を開いているときに、ログを出す", async (w, h, from) => {
     await page.viewport(w, h);
     await renderNode({
       session: nodeSession({ startup: createStore<Startup>({ kind: "install-failed" }) }),
     });
-    if (narrowOf(w)) {
-      expect(screen.getByTestId("playground-code-log").checkVisibility()).toBe(false);
-    } else {
-      fireEvent.click(await screen.findByRole("tab", { name: /コンソール/u }));
-      expect(screen.getByTestId("playground-code-log").checkVisibility()).toBe(false);
-    }
+    await selectInLog(w, /コンソール/u);
+    if (from === "ターミナル") fireEvent.click(paneTab("ターミナル"));
+    expect(screen.getByTestId("playground-code-log").checkVisibility()).toBe(false);
     await openPanelAction("ログを見る");
     await waitFor(() => expect(byId("log").checkVisibility()).toBe(true));
+  });
+});
+
+describe("「ログ」の中の切り替え", () => {
+  it.each([
+    [1280, 800],
+    [390, 844],
+  ])("%d×%d で、ターミナルに移って戻っても、ネットワークを選んだまま", async (w, h) => {
+    await page.viewport(w, h);
+    await renderNode({ session: nodeSession() });
+    await selectInLog(w, /ネットワーク/u);
+    fireEvent.click(paneTab("ターミナル"));
+    fireEvent.click(paneTab("ログ"));
+    expect(logTab(/ネットワーク/u).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it.each([
+    [1280, 800],
+    [390, 844],
+  ])("%d×%d で、起動が終わってもタブのフォーカスを保ち、矢印で切り替えられる", async (w, h) => {
+    await page.viewport(w, h);
+    const boot = Promise.withResolvers<RuntimeResult>();
+    const startup = createStore<Startup>({ kind: "installing", autoStart: true });
+    await renderNode({ session: nodeSession({ runtime: createStore(boot.promise), startup }) });
+    await selectInLog(w, /ログ/u);
+    const first = logTab(/ログ/u);
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    const console = logTab(/コンソール/u);
+    expect(document.activeElement).toBe(console);
+    expect(console.textContent).toBe("コンソール");
+
+    await act(async () => {
+      startup.set({ kind: "started" });
+      boot.resolve({
+        kind: "running",
+        runtime: fakeRuntime({
+          consoleEntries: createStore([
+            {
+              id: "1",
+              level: "log" as const,
+              source: { kind: "process" as const, name: "node" },
+              time: 0,
+              args: [],
+            },
+          ]),
+        }),
+        log: createStore([]),
+        terminal: fakeShellTerminal(),
+      });
+    });
+
+    await waitFor(() => expect(logTab(/コンソール/u).textContent).toBe("コンソール（1）"));
+    expect(document.activeElement).toBe(console);
+    fireEvent.keyDown(console, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(logTab(/ネットワーク/u));
+    expect(logTab(/ネットワーク/u).getAttribute("aria-selected")).toBe("true");
   });
 });
 
