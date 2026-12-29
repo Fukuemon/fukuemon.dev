@@ -74,6 +74,20 @@ test("URL の theme の色で表示し、theme だけを URL から除き、読�
   expect(await surfaces(page)).toStrictEqual(osDark);
 });
 
+test("端末がダークでも、theme=light の URL はライトの色で表示し、読み込み直しても保つ", async ({
+  page,
+}) => {
+  await fakeCommandOutput(page, `\u001B[32m${GREEN_TEXT}\u001B[0m\r\n`);
+  await page.goto("/code/");
+  const osLight = await surfaces(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/code/?theme=light");
+
+  expect(await surfaces(page)).toStrictEqual(osLight);
+  await page.reload();
+  expect(await surfaces(page)).toStrictEqual(osLight);
+});
+
 test("保存した値と違う theme の URL では、URL の値を使い、保存し直す", async ({ page }) => {
   await page.goto("/code/?theme=light");
   expect(await savedChoice(page)).toBe("light");

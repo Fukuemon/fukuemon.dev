@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { LinkCard } from "./LinkCard";
-import styles from "./LinkCard.stories.module.css";
+import { LinkRow } from "./LinkRow";
+import styles from "./LinkRow.stories.module.css";
 
 const meta = {
-  title: "コンポーネント/Base/LinkCard",
-  component: LinkCard,
+  title: "コンポーネント/Base/LinkRow",
+  component: LinkRow,
   args: {
     href: "#react-vite",
     title: "React（Vite）",
@@ -15,11 +15,11 @@ const meta = {
   render: (args) => (
     <ul className={styles["list"]}>
       <li>
-        <LinkCard {...args} />
+        <LinkRow {...args} />
       </li>
     </ul>
   ),
-} satisfies Meta<typeof LinkCard>;
+} satisfies Meta<typeof LinkRow>;
 
 export default meta;
 
@@ -32,10 +32,10 @@ export const Grid: Story = {
   render: (args) => (
     <ul className={styles["list"]}>
       <li>
-        <LinkCard {...args} />
+        <LinkRow {...args} />
       </li>
       <li>
-        <LinkCard
+        <LinkRow
           href="#node-http"
           title="Node の HTTP サーバー"
           description="Node.js のコードを書き、サーバーをブラウザの中で動かします。"
