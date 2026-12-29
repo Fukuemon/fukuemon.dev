@@ -85,6 +85,10 @@ export type SqlConsoleProps = {
    * 広い配置の下の領域を組み立てる。渡すと、結果の欄は見出しを描かず、件数と時間などの文を引数で受け取る。
    * 渡さないときは、見出しを含む結果の欄をそのまま置く。`dense` のときは使わない。
    */
+  /** 渡すと、狭い配置の「結果」のタブに、結果の欄の代わりにこの戻り値を置く。 */
+  renderNarrowResults?: (results: ReactNode) => ReactNode;
+  /** true のときは、幅と高さにかかわらず狭い配置にし、タブの帯を出さない。ペインは呼ぶ側が切り替える。 */
+  controlled?: boolean;
   renderWideResults?: (parts: {
     results: ReactNode;
     resultSummary: string | undefined;
@@ -123,10 +127,13 @@ export function SqlConsole({
   footer,
   shown: givenShown,
   renderWideResults,
+  renderNarrowResults,
+  controlled = false,
 }: SqlConsoleProps) {
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
   const hintId = useId();
-  const mode = useLayoutMode();
+  const layout = useLayoutMode();
+  const mode = controlled && layout === "wide" ? "narrow" : layout;
   const { panes, rootRef, showResult } = useSqlPanes(givenPanes);
   const { shown, run } = useSqlRun({
     value,
@@ -234,7 +241,8 @@ export function SqlConsole({
       footer={footer}
       resultSummary={resultSummary}
       truncatedSummary={truncatedSummary}
-      results={results}
+      results={renderNarrowResults ? renderNarrowResults(results) : results}
+      controlled={controlled}
       panes={panes}
       mode={mode}
       embedded={embedded}

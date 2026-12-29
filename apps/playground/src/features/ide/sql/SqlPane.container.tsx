@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, useTransition } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
 import { SqlConsole } from "../../../shared/sql/SqlConsole";
-import { SqlSwitch, type SqlSwitchItem } from "./SqlSwitch.view";
+import { SqlSwitch, type SqlSwitchItem } from "../../../shared/sql/SqlSwitch.view";
 import { TableList } from "../../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../../shared/sql/tables/tables";
 import {

@@ -18,6 +18,10 @@ import { ShortcutsDialog } from "../../../shared/page-header/ShortcutsDialog";
 import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
 import { EditorStatusContext, createEditorStatusStore } from "../state/useEditorStatus";
 import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
+import { nodeArticlePanes } from "./article-panes.logic";
+import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { useStore } from "../../../shared/store/useStore";
+import { usePaneRequest } from "../../../shared/layout/usePaneRequest";
 import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "../session/messages.logic";
 import { type BottomTab, initialSelection, selectionReducer } from "../state/selection.logic";
 import type { NodeSession } from "../session/session.adapter";
@@ -39,6 +43,7 @@ const noDatabaseStatus = {
 /**
  * Node の実行環境の画面。ページのヘッダと、配置（広い、狭い）に合わせたペインを並べ、ペインが読む実行環境と選択の状態を Context で渡す。
  * title は、ページのヘッダの題で、埋め込みのときは渡さない。
+ * projectId は、記事の枠で開いた教材の ID で、あるときだけ記事と接続する。記事のバーがペインを切り替える間は、幅と高さにかかわらず、タブの帯を出さない狭い配置にする。
  */
 export function NodeLayout({
   session,
@@ -46,12 +51,14 @@ export function NodeLayout({
   panes,
   selection: runtimes,
   title,
+  projectId,
 }: {
   session: NodeSession;
   embedded: boolean;
   panes: Panes;
   selection: RuntimeSelection;
   title?: ReactNode;
+  projectId?: string | undefined;
 }) {
   const { project } = session;
   const [selection, dispatch] = useReducer(selectionReducer, project.open, initialSelection);
@@ -69,8 +76,21 @@ export function NodeLayout({
   );
   const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
   const [narrowPane, setNarrowPane] = useState<NarrowPane>("editor");
-  // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める
-  if (mode === "wide" && narrowPane !== "editor") setNarrowPane("editor");
+  const connection = useStore(articleLink.connection);
+  const connected = projectId !== undefined && connection !== undefined;
+  const controlled = connected && connection.controlsPanes;
+  const wide = mode === "wide" && !controlled;
+  // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める。記事と接続した枠は、選んでいるペインを変えない
+  if (!connected && mode === "wide" && narrowPane !== "editor") setNarrowPane("editor");
+  const { rootRef, focusEditor } = usePaneRequest(
+    articleLink,
+    (pane) => {
+      if (pane === "sql" && !panes.sql) return undefined;
+      setNarrowPane(pane);
+      return pane;
+    },
+    projectId !== undefined,
+  );
   const databaseStatus = session.database?.status ?? noDatabaseStatus;
   const database = useSyncExternalStore(databaseStatus.subscribe, databaseStatus.getSnapshot);
   const sqlResets = useSyncExternalStore(
@@ -129,7 +149,13 @@ export function NodeLayout({
       <ProjectSaveProvider embedded={embedded} session={session}>
         <Toolbar
           embedded={embedded}
-          narrow={mode !== "wide"}
+          narrow={!wide}
+          controlled={controlled}
+          article={
+            projectId === undefined
+              ? undefined
+              : { project: projectId, panes: nodeArticlePanes(panes.sql), pane: narrowPane }
+          }
           onShowKeys={showKeys}
           onShowLog={showLog}
           session={session}
@@ -141,7 +167,7 @@ export function NodeLayout({
           <EditorStatesContext value={editorStates}>
             <EditorStatusContext value={editorStatus}>
               <ShortcutActionsContext value={shortcutsRef}>
-                {mode === "wide" ? (
+                {wide ? (
                   <WidePanes
                     embedded={embedded}
                     filesOpen={filesOpen}
@@ -151,18 +177,19 @@ export function NodeLayout({
                   />
                 ) : (
                   <NarrowPanes
+                    controlled={controlled}
+                    rootRef={rootRef}
+                    focusEditor={focusEditor}
                     database={panes.sql}
                     embedded={embedded}
                     footer={<StatusBar details={false} embedded={embedded} />}
-                    mode={mode}
+                    mode={mode === "wide" ? "narrow" : mode}
                     onSelectPane={setNarrowPane}
                     pane={narrowPane}
                   />
                 )}
               </ShortcutActionsContext>
-              {mode === "wide" && (
-                <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
-              )}
+              {wide && <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />}
             </EditorStatusContext>
           </EditorStatesContext>
         </SelectionContext>

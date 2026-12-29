@@ -14,8 +14,9 @@ export type PaneTabItem = Omit<TabItem, "closable" | "icon"> & {
 /**
  * タブの並びの置き場。
  * `bottom` は縦の狭い配置の下の帯、`start` は高さの低い配置の左の縦の帯、`top` は記事に埋め込んだときの枠の上の帯である（apps/playground/adr/narrow-layout.md）。
+ * `none` は帯を描かず、ペインを呼ぶ側が外から切り替える。
  */
-export type PaneTabsPlacement = "bottom" | "start" | "top";
+export type PaneTabsPlacement = "bottom" | "start" | "top" | "none";
 
 /** 狭い画面でペインを切り替えるタブの props。選んでいるペインは呼ぶ側が持つ。 */
 export type PaneTabsProps = {
@@ -144,7 +145,8 @@ export function PaneTabs({
     </div>
   );
 
-  const bar = (
+  const hasBar = placement !== "none";
+  const bar = hasBar && (
     <div
       className={clsx(
         styles["bar"],
@@ -177,12 +179,15 @@ export function PaneTabs({
         <div className={styles["panels"]}>
           {items.map((item) => (
             <div
-              aria-labelledby={`${baseId}-tab-${item.id}`}
+              aria-label={hasBar ? undefined : item.label}
+              aria-labelledby={hasBar ? `${baseId}-tab-${item.id}` : undefined}
               className={styles["panel"]}
+              data-pane={item.id}
               hidden={item.id !== selected?.id}
               id={`${baseId}-panel-${item.id}`}
               key={item.id}
-              role="tabpanel"
+              role={hasBar ? "tabpanel" : "region"}
+              tabIndex={hasBar ? undefined : -1}
             >
               {item.content}
             </div>

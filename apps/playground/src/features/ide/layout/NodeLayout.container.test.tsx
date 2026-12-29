@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { parseRuntimes } from "../../../domain/runtime/runtimes";
+import { articleLink } from "../../../infrastructure/article-link/article-connection";
 import { TERMINAL_IDLE_HINT } from "../session/messages.logic";
 import { NodeLayout } from "./NodeLayout.container";
 import { createNodeSession } from "../session/session.adapter";
@@ -74,7 +75,10 @@ afterEach(() => {
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /** 記事の枠の画面を、起動の前の状態で開く。 */
-const open = async ({ supported = true }: { supported?: boolean } = {}) => {
+const open = async ({
+  supported = true,
+  projectId,
+}: { supported?: boolean; projectId?: string } = {}) => {
   const boot = vi.fn((_options: BootOptions) => new Promise<NodeRuntime>(() => {}));
   const session = createNodeSession({
     project: nodeDefaultProject,
@@ -97,6 +101,7 @@ const open = async ({ supported = true }: { supported?: boolean } = {}) => {
           panes={{ node: true, sql: false }}
           selection={parseRuntimes("?runtimes=node")}
           session={session}
+          projectId={projectId}
         />
       </ToastProvider>,
     );
@@ -266,5 +271,59 @@ describe("NodeLayout の保存の状態", () => {
       narrow,
       wide: screen.queryByTestId("playground-code-save-done") !== null,
     }).toStrictEqual({ narrow: true, wide: true });
+  });
+});
+
+describe("NodeLayout（記事との接続）", () => {
+  const connect = (controlsPanes: boolean) =>
+    act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes });
+    });
+  const posted = vi.fn();
+  const sentOf = (type: string) =>
+    posted.mock.calls.filter(([message]) => JSON.stringify(message).includes(`"type":"${type}"`));
+  const showPane = (pane: "editor" | "log") =>
+    act(async () => {
+      articleLink.receive({ type: "show-pane", version: 1, pane, focus: false });
+    });
+
+  beforeEach(() => {
+    posted.mockClear();
+    vi.spyOn(window, "postMessage").mockImplementation(posted);
+  });
+
+  it("2 回目の connect では配置だけを替え、ready と state を返し直す", async () => {
+    await open({ projectId: "intro/hello" });
+    await connect(true);
+    await showPane("log");
+    const tabs = () => screen.queryByTestId("playground-code-mobile-tabs") !== null;
+    const connected = tabs();
+    await connect(false);
+    const released = tabs();
+    await connect(true);
+
+    expect({
+      connected,
+      released,
+      again: tabs(),
+      logHidden: document.querySelector("[data-pane=log]")?.hasAttribute("hidden"),
+      ready: sentOf("ready").length,
+    }).toStrictEqual({
+      connected: false,
+      released: false,
+      again: false,
+      logHidden: false,
+      ready: 3,
+    });
+    expect(sentOf("state").at(-1)?.[0]).toMatchObject({ pane: "log", boot: "idle" });
+  });
+
+  it("値の変わらない描き直しでは、同じ state を続けて送らない", async () => {
+    await open({ projectId: "intro/hello" });
+    await connect(true);
+    const before = sentOf("state").length;
+    await showPane("editor");
+
+    expect(sentOf("state")).toHaveLength(before);
   });
 });

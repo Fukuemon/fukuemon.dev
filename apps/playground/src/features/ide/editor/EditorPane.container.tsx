@@ -33,14 +33,16 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
 
 /**
  * エディタのペイン。開いたファイルをタブで並べ、選んだファイルを実行環境から読んで編集させる。
- * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。filesButton は、タブの帯の左に置く。
+ * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。filesButton は、タブの帯の左に置く。saveButton を false にすると「保存」を置かない。
  */
 export function EditorPane({
   breadcrumbs = false,
   filesButton,
+  saveButton = true,
 }: {
   breadcrumbs?: boolean;
   filesButton?: ReactNode;
+  saveButton?: boolean;
 }) {
   const { project, embedded, runtime, files, editorFiles, start } = useRuntime();
   const { resets } = useSqlEditorHistory();
@@ -51,7 +53,7 @@ export function EditorPane({
   const { openFiles, activeFile } = shownFiles(selection, entries);
   const hintId = useId();
   const save = useProjectSave();
-  const saveShown = save !== undefined && !save.hidden;
+  const saveShown = saveButton && save !== undefined && !save.hidden;
   const editable = editorFiles !== undefined;
   // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
   const editorKey = embedded ? `reset:${resets}` : runtimeKey(runtime);
@@ -97,7 +99,7 @@ export function EditorPane({
               showRemoved && announced?.report === report ? announced?.announcement : undefined
             }
           />
-          {saveShown && (
+          {saveShown && save && (
             <SaveButton
               done={save.done}
               failed={save.failed}

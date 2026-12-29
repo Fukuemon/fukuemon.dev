@@ -18,6 +18,13 @@ import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic"
 import type { NodeSession } from "../session/session.adapter";
 import { useToolbarNotices } from "./ToolbarNotices.container";
 import { useProjectSave } from "../state/useProjectSave";
+import { useStore } from "../../../shared/store/useStore";
+import type {
+  ArticlePane,
+  ArticleState,
+} from "../../../infrastructure/article-link/article-connection";
+import { nodeArticleState } from "./article-state.logic";
+import { useArticleReport } from "../../../infrastructure/article-link/useArticleReport";
 import { useToolbar } from "./useToolbar";
 
 /**
@@ -25,6 +32,8 @@ import { useToolbar } from "./useToolbar";
  * 「保存」はエディタのタブの帯に、保存の状態は状態の行に置く。手動の保存のショートカットと、保存の通知はここで扱う。
  * 「保存」、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出し、戻る矢印を置かない。
+ * controlled のときは、「実行」と「保存」を記事のバーに任せ、教材の名前と「…」だけを出す。
+ * article を渡すと、記事と接続している間、状態を記事へ知らせる。
  */
 export function Toolbar({
   session,
@@ -34,6 +43,8 @@ export function Toolbar({
   onShowLog,
   onShowKeys,
   shortcutsRef,
+  controlled = false,
+  article,
 }: {
   session: NodeSession;
   title?: ReactNode;
@@ -46,6 +57,12 @@ export function Toolbar({
   onShowKeys: () => void;
   /** エディタの keymap が呼ぶ操作を、ここに入れる。 */
   shortcutsRef: RefObject<ShortcutActions>;
+  /** 記事のバーがペインを切り替えるときは true にする。 */
+  controlled?: boolean;
+  /** 記事へ知らせる教材の ID、使えるペイン、選んでいるペイン。 */
+  article?:
+    | { project: string; panes: readonly ArticlePane[]; pane: ArticleState["pane"] }
+    | undefined;
 }) {
   const {
     busy,
@@ -76,6 +93,27 @@ export function Toolbar({
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
   const { save, hidden: saveHidden, alert: saveAlert } = projectSave;
+  const workspace = useStore(session.workspace);
+  const bootFailed = useStore(session.bootFailed);
+  useArticleReport(
+    article && {
+      project: article.project,
+      panes: article.panes,
+      state: nodeArticleState({
+        pane: article.pane,
+        startup,
+        bootFailed: bootFailed || workspace.reason !== undefined,
+        booted: workspace.runtime !== undefined,
+        busy,
+        running,
+        canRun,
+        canSave: session.canSave,
+        overLimit,
+        saveFailed,
+        savePending,
+      }),
+    },
+  );
   const actions: ShortcutActions = {
     save: () => {
       if (!saveHidden) save();
@@ -135,18 +173,20 @@ export function Toolbar({
           )}
         </div>
         <div className={bandStyles["actions"]}>
-          <RunButton
-            disabled={busy || !canRun}
-            isLoading={running}
-            narrow={narrow}
-            onClick={run}
-            ref={runRef}
-          />
+          {!controlled && (
+            <RunButton
+              disabled={busy || !canRun}
+              isLoading={running}
+              narrow={narrow}
+              onClick={run}
+              ref={runRef}
+            />
+          )}
           <MenuWithHelp
             hasHelp={!saveHidden}
             helpLines={SAVE_HELP_LINES}
             items={[
-              ...(saveHidden ? [] : [saveMenuItem(save)]),
+              ...(saveHidden || controlled ? [] : [saveMenuItem(save)]),
               {
                 id: "restart",
                 label: "実行環境を起動し直す",
