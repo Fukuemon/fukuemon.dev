@@ -1291,3 +1291,60 @@ describe("通知はペインを切り替えても残る", () => {
     await waitFor(() => expect(screen.queryByTestId("playground-code-notice-count")).toBeNull());
   });
 });
+
+describe("プレビューの案内の位置", () => {
+  const center = (element: Element) => {
+    const { left, right, top, bottom } = rect(element);
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+  };
+
+  it.each([
+    ["起動の失敗", "プレビューを開けません"],
+    ["サーバーの待ち受けを待つ状態", "サーバーが待ち受けるのを待っています"],
+  ])("%sは、ペインの中央に置く", async (kind, text) => {
+    await page.viewport(1280, 800);
+    const session =
+      kind === "起動の失敗"
+        ? nodeSession({
+            runtime: createStore(
+              Promise.resolve({ kind: "unavailable" as const, reason: "unsupported-engine" }),
+            ),
+          })
+        : nodeSession();
+    await renderNode({ session });
+    const section = found(screen.getByRole("heading", { name: "プレビュー" }).closest("section"));
+    await waitFor(() => expect(section.textContent).toContain(text));
+    await document.fonts.ready;
+    await nextFrames();
+
+    const body = found(section.lastElementChild);
+    const content = found(body.firstElementChild?.firstElementChild);
+    expect(Math.abs(center(content).x - center(body).x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(center(content).y - center(body).y)).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("幅 320px の下の帯", () => {
+  it("DB を使う教材の 5 項目が、横に送らず帯の中に収まる", async () => {
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ database: fakeSqlDatabase() }),
+      sql: true,
+    });
+    await screen.findByTestId("playground-code-mobile-tabs");
+    await document.fonts.ready;
+    await nextFrames();
+
+    const list = tabBar();
+    const scroller = found(list.parentElement);
+    const bar = rect(byId("mobile-tabs"));
+    const tabs = list.querySelectorAll('[role="tab"]');
+    expect(tabs).toHaveLength(5);
+    expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
+    for (const tab of tabs) {
+      const { left, right } = rect(tab);
+      expect(left).toBeGreaterThanOrEqual(bar.left);
+      expect(right).toBeLessThanOrEqual(bar.right);
+    }
+  });
+});

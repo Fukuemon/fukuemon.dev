@@ -82,6 +82,15 @@
   padding: var(--app-space-md);
 }
 
+.noticeCentered {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 .footer {
   display: flex;
   min-height: 1.5rem;

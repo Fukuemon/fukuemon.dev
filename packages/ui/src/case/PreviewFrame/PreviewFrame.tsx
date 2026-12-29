@@ -41,6 +41,8 @@ export type PreviewFrameProps = {
  * プレビューの URL の欄と、iframe を置く枠。帯には、再読み込み、URL の欄の順に並べる。
  * iframe は呼ぶ側が作る。sandbox の属性と、cross-origin isolation の下で読めるかは、プレビューを出す実行環境ごとに違うためである（docs/adr/cross-origin-isolation-scope.md）。
  *
+ * state の読み込み中とエラーの知らせは、起動の案内と同じく、枠の中央に置く。
+ *
  * @param props - 開いている URL、操作と、iframe
  * @returns プレビューの領域の `<section>` 要素。state を渡したときは children を描かない
  * @example
@@ -69,6 +71,7 @@ export function PreviewFrame({
 
   return (
     <ToolPane
+      isStatusCentered
       state={state ?? { kind: "ready" }}
       title={title}
       toolbar={
