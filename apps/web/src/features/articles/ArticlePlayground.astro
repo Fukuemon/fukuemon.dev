@@ -26,6 +26,18 @@ import styles from "./ArticlePlayground.module.css";
       data-focus-ring="outer"
     >
     </div>
+    <button
+      type="button"
+      class={styles["dismiss"]}
+      data-dismiss
+      data-element="コードの面を閉じるボタン"
+      data-kind="操作"
+      data-testid="article-detail-pane-close"
+      data-focus-ring="outer"
+      aria-label="コードの面を閉じる"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
     <div class:list={[styles["window"], glassSurfaceClassName({ shape: "sheet" })]}>
       <button
         type="button"

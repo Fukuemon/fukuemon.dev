@@ -33,6 +33,7 @@ type Parts = {
   dock: HTMLElement;
   articleButton: HTMLButtonElement;
   codeButton: HTMLButtonElement;
+  dismiss: HTMLButtonElement;
   dialog: HTMLDialogElement;
 };
 
@@ -67,6 +68,7 @@ function readParts(root: HTMLElement): Parts {
     dock: find(root, "[data-dock]"),
     articleButton: find(root, '[data-bar="article"]'),
     codeButton: find(root, '[data-bar="editor"]'),
+    dismiss: find(root, "[data-dismiss]"),
     dialog: find(root, "[data-discard]"),
   };
 }
@@ -336,10 +338,26 @@ function watchButtons(context: Context): void {
     if (button && code) context.connection.open(code, button);
   });
   parts.articleButton.addEventListener("click", () => close(context));
+  parts.dismiss.addEventListener("click", () => close(context));
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || parts.dialog.open || state.stop === "closed") return;
     setStop(context, state.stop === "full" && !context.wide.matches ? "half" : "closed");
   });
+}
+
+/** 横に収まらないコードの枠は Expressive Code が名前の無い region にするので、埋め込みごとの名前を付ける */
+function nameCodeRegions(codes: Code[]): void {
+  for (const code of codes) {
+    const pre = code.element.closest(".playground-code")?.querySelector("pre");
+    if (!pre) continue;
+    const name = () => {
+      if (pre.getAttribute("role") === "region")
+        pre.setAttribute("aria-label", `${code.name} のコード`);
+      else pre.removeAttribute("aria-label");
+    };
+    new MutationObserver(name).observe(pre, { attributeFilter: ["role"] });
+    name();
+  }
 }
 
 /**
@@ -379,6 +397,7 @@ export function mountArticlePlayground(): void {
     },
   };
   root.hidden = false;
+  nameCodeRegions(codes);
   watchButtons(context);
   watchScroll(context);
   watchGrab(context);

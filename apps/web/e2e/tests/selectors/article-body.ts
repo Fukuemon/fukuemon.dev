@@ -85,6 +85,16 @@ export const barSave = (page: Page): Locator => page.getByTestId("article-detail
 
 export const barRun = (page: Page): Locator => page.getByTestId("article-detail-bar-run");
 
+/** 本文に出る、使えないペインの理由の吹き出し。 */
+export const paneReason = (page: Page, reason: string): Locator => page.getByText(reason).first();
+
+/** 本文の埋め込みのコードの、横に送れる `pre`。 */
+export const codeBlocks = (page: Page): Locator => page.locator(".expressive-code pre");
+
+/** PC の面を閉じるボタン。 */
+export const paneDismiss = (page: Page): Locator =>
+  page.getByRole("button", { name: "コードの面を閉じる" });
+
 /** 読み進めた節のコードへ移るボタン。 */
 export const sectionSwitch = (page: Page): Locator =>
   page.getByTestId("article-detail-section-switch");

@@ -13,6 +13,9 @@ import {
   barPane,
   barRun,
   barSave,
+  codeBlocks,
+  paneDismiss,
+  paneReason,
   discardCancel,
   discardConfirm,
   discardDialog,
@@ -24,6 +27,7 @@ import {
   sectionSwitch,
 } from "../../selectors/article-body";
 
+const SWITCH_TIMEOUT_MS = 5000;
 const ARTICLE = "/articles/article-elements/playground-node/";
 const PLAIN_ARTICLE = "/articles/article-elements/body-and-figure/";
 const SERVER = "article-detail-playground-open-node-server";
@@ -50,8 +54,18 @@ async function openConnected(page: Page) {
   await expect(barPane(page, "terminal")).toBeVisible();
 }
 
-const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).analyze()).violations.map((violation) => violation.id);
+async function violations(page: Page) {
+  // constraint: コードの枠は、横に収まらないと分かった後にキーボードの対象になるので、それを待ってから調べる
+  await expect
+    .poll(() =>
+      codeBlocks(page).evaluateAll(
+        (blocks) =>
+          blocks.filter((b) => b.scrollWidth > b.clientWidth && !b.hasAttribute("tabindex")).length,
+      ),
+    )
+    .toBe(0);
+  return (await new AxeBuilder({ page }).analyze()).violations.map((violation) => violation.id);
+}
 
 test.describe("接続した記事の面（幅 390）", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -93,7 +107,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     await check(page, "ならば 理由が読める", async () => {
       await expect(barPane(page, "log")).toHaveAttribute("aria-disabled", "true");
       await expect(barPane(page, "log")).toHaveAccessibleDescription(STUB_LOG_REASON);
-      await expect(page.getByText(STUB_LOG_REASON).first()).toBeVisible();
+      await expect(paneReason(page, STUB_LOG_REASON)).toBeVisible();
     });
     await barPane(page, "log").press("Enter");
     await expect(frameReceived(page, "show-pane")).toHaveCount(1);
@@ -168,15 +182,15 @@ test.describe("接続した記事の面（幅 390）", () => {
   });
 
   test("応答が 5 秒届かないときは、保存を確かめられない確認を出すこと", async ({ page }) => {
+    await page.clock.install();
     await stubConnectedPlayground(page, { switchAnswer: "silent" });
     await openConnected(page);
     await boot(page);
     await barPane(page, "article").click();
     await page.getByTestId(OAUTH).click();
+    await page.clock.fastForward(SWITCH_TIMEOUT_MS);
     await check(page, "ならば 確認が出る", async () => {
-      await expect(discardDialog(page)).toContainText("保存できたかを確認できない", {
-        timeout: 8000,
-      });
+      await expect(discardDialog(page)).toContainText("保存できたかを確認できない");
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
     });
   });
@@ -322,6 +336,45 @@ test.describe("接続した記事の面（幅 1280）", () => {
       await expect(embedReceivedMessages(page).filter({ hasText: "show-pane" })).toHaveCount(0);
     });
     expect(await violations(page)).toEqual([]);
+  });
+
+  test("面を閉じて開き直しても、枠の中身が残り、フォーカスが開いたボタンに戻ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await frameCode(page).fill("const a = 1;");
+    await step(page, "もし 面を閉じる", async () => {
+      await paneDismiss(page).click();
+    });
+    await check(page, "ならば 開いたボタンに戻る", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      await expect(page.getByTestId(SERVER)).toBeFocused();
+    });
+    await page.getByTestId(SERVER).click();
+    await check(page, "ならば 同じ中身のまま開く", async () => {
+      await expect(frameCode(page)).toHaveValue("const a = 1;");
+      await expect(frameReceived(page, "connect")).toHaveCount(1);
+    });
+  });
+
+  test("触る端末では、閉じるボタンを 44px の範囲で押せること", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).tap();
+    const close = paneDismiss(page);
+    await expect(close).toBeVisible();
+    const box = await close.boundingBox();
+    await page.touchscreen.tap((box?.x ?? 0) - 8, (box?.y ?? 0) + 30);
+    await expect(articlePane(page)).toBeHidden();
+    await context.close();
   });
 
   test("幅が 48rem をまたぐと、接続し直すこと", async ({ page }) => {
