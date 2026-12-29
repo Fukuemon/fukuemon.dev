@@ -68,6 +68,7 @@ export function NarrowPanes({
   return (
     <div
       className={controlled ? `${styles["root"]} ${styles["controlled"]}` : styles["root"]}
+      data-narrow-layout
       ref={rootRef}
     >
       <PaneTabs

@@ -187,6 +187,30 @@
   flex-direction: column;
 }
 
+/* constraint: 狭い配置のファイルのタブ（等幅の字、subtle の帯）だけの形。押せる高さを保つため、面は擬似要素で上を空けて塗る */
+@media (width < 48rem) {
+  :where([data-narrow-layout]) .tabSelectedSubtle:has(> .triggerCode) {
+    background-color: transparent;
+    isolation: isolate;
+  }
+
+  :where([data-narrow-layout]) .tabSelectedSubtle:has(> .triggerCode)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--app-space-xs-sm) 0 0;
+    border-radius: var(--app-radius-control-compact) var(--app-radius-control-compact) 0 0;
+    background-color: var(--app-color-surface-pane);
+  }
+
+  :where([data-narrow-layout]) .tabSelectedSubtle:has(> .triggerCode) > .indicator {
+    inset-inline: var(--app-space-md);
+    height: 0.125rem;
+    border-radius: 1px;
+    mask: none;
+  }
+}
+
 /* 背景の色をブラウザが消すので、システムの色で選んだタブの帯を塗り、筆の線の形を外して全幅の帯にする。!important は、通常の色の指定に勝たせるために付ける */
 @media (forced-colors: active) {
   .indicator {

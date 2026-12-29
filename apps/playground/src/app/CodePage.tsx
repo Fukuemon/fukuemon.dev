@@ -3,7 +3,7 @@ import { Suspense, use } from "react";
 
 import { NodeLayout } from "../features/ide/layout/NodeLayout.container";
 import { SqlOnlyView } from "../features/sql-client/SqlOnlyView.container";
-import { useLayoutMode } from "../shared/layout/useLayoutMode";
+import { useLayoutMode, useNarrowWidth } from "../shared/layout/useLayoutMode";
 import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
 import { noticeReturnFocusRef } from "../shared/notices/return-focus";
 import { CodeMain } from "./CodeMain";
@@ -29,6 +29,7 @@ function Screen({
   projectId: string | undefined;
 }) {
   const mode = useLayoutMode();
+  const narrowWidth = useNarrowWidth();
   switch (load.kind) {
     case "failed":
       return (
@@ -38,7 +39,7 @@ function Screen({
       );
     case "sql":
       return (
-        <CodeMain column={mode !== "wide"} embedded={embedded}>
+        <CodeMain column={mode === "short" && !narrowWidth} embedded={embedded}>
           <SqlOnlyView
             embedded={embedded}
             session={load.session}

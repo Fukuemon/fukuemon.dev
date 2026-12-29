@@ -3,6 +3,14 @@
   margin-inline-end: var(--app-space-xs);
 }
 
+@media (width < 48rem) {
+  :where([data-narrow-layout]) .wrap > button {
+    border-radius: var(--app-radius-pill);
+    box-shadow: inset 0 0 0 1px var(--app-color-border);
+    color: var(--app-color-text);
+  }
+}
+
 .content {
   display: inline-flex;
   align-items: center;

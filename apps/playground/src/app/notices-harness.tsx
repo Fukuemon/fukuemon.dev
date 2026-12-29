@@ -191,7 +191,10 @@ export const renderSql = async ({
   act(async () =>
     render(
       <ToastProvider fallbackFocusRef={noticeReturnFocusRef}>
-        <CodeMain column={currentLayoutMode() !== "wide"} embedded={embedded}>
+        <CodeMain
+          column={currentLayoutMode() === "short" && window.matchMedia("(width >= 48rem)").matches}
+          embedded={embedded}
+        >
           <SqlOnlyView
             embedded={embedded}
             nodeDatabase
