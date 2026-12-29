@@ -1317,7 +1317,6 @@ describe("プレビューの案内の位置", () => {
     await document.fonts.ready;
     await nextFrames();
 
-    // URL の欄の帯の下の領域を、ペインの中身として測る
     const body = found(section.lastElementChild);
     const content = found(body.firstElementChild?.firstElementChild);
     expect(Math.abs(center(content).x - center(body).x)).toBeLessThanOrEqual(2);
@@ -1339,7 +1338,7 @@ describe("幅 320px の下の帯", () => {
     const list = tabBar();
     const scroller = found(list.parentElement);
     const bar = rect(byId("mobile-tabs"));
-    const tabs = within(list as HTMLElement).getAllByRole("tab");
+    const tabs = list.querySelectorAll('[role="tab"]');
     expect(tabs).toHaveLength(5);
     expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
     for (const tab of tabs) {

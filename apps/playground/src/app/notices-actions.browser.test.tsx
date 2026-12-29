@@ -187,9 +187,12 @@ describe("「ログ」の中の切り替え", () => {
     [390, 844],
   ])("%d×%d で、起動が終わってもタブのフォーカスを保ち、矢印で切り替えられる", async (w, h) => {
     await page.viewport(w, h);
-    const boot = Promise.withResolvers<RuntimeResult>();
+    let finishBoot: (result: RuntimeResult) => void = () => {};
+    const boot = new Promise<RuntimeResult>((resolve) => {
+      finishBoot = resolve;
+    });
     const startup = createStore<Startup>({ kind: "installing", autoStart: true });
-    await renderNode({ session: nodeSession({ runtime: createStore(boot.promise), startup }) });
+    await renderNode({ session: nodeSession({ runtime: createStore(boot), startup }) });
     await selectInLog(w, /ログ/u);
     const first = logTab(/ログ/u);
     act(() => first.focus());
@@ -200,7 +203,7 @@ describe("「ログ」の中の切り替え", () => {
 
     await act(async () => {
       startup.set({ kind: "started" });
-      boot.resolve({
+      finishBoot({
         kind: "running",
         runtime: fakeRuntime({
           consoleEntries: createStore([
