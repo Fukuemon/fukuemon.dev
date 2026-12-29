@@ -10,7 +10,7 @@ export type LinkRowProps = Omit<
   href: string;
   /** 行の名前。読み上げの名前は、名前、説明、技術の名前の順につながる。 */
   title: string;
-  /** 名前の下に置く 1 文の説明。 */
+  /** 名前の下に置く 1〜2 文の説明。 */
   description: string;
   /** 名前の右に並べる技術の名前。ロゴは出さない。 */
   technologies?: readonly string[] | undefined;

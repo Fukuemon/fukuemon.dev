@@ -28,9 +28,12 @@ const rowBoxes = async (page: Page, width: number) => {
   );
 };
 
-/** トークンを color に当てた要素の計算値。比べる側の色の書き方にそろえる */
+/** トークンを color に当てた要素の計算値。比べる側の色の書き方にそろえる。未定義の変数は親の色を継いで一致しうるので、例外を投げる */
 const tokenColor = (page: Page, token: string) =>
   page.evaluate((name) => {
+    if (getComputedStyle(document.documentElement).getPropertyValue(name).trim() === "") {
+      throw new Error(`${name} が定義されていない`);
+    }
     const probe = document.body.appendChild(document.createElement("span"));
     probe.style.color = `var(${name})`;
     const { color } = getComputedStyle(probe);
@@ -50,6 +53,12 @@ test.describe("プレイグラウンドの一覧", () => {
     const lead = page.getByTestId("playground-list-lead");
     await expect(heading).toHaveText("コードを動かす");
     await expect(lead).toHaveText("ブラウザの中でコードを書いて動かせます。");
+    await expect(page.getByRole("heading", { level: 2, name: "コードを動かす" })).toBeVisible();
+    // constraint: 件数を見出しの横の別の要素に出しても失敗するように、分類の領域の先頭から 1 件目の名前までの表示文を照合する
+    await expect(page.getByRole("region", { name: "コードを動かす" })).toHaveText(
+      /^\s*コードを動かす\s+ブラウザの中でコードを書いて動かせます。\s+React（Vite）/,
+      { useInnerText: true },
+    );
     // constraint: 行の全体が 1 つのリンクなので、リンクの文字は名前、説明、画面に出さない「使う技術:」、技術の名前をつないだものになる
     await expect(sampleRows(page)).toHaveText(
       PLAYGROUND_TOOLS.map(
@@ -108,13 +117,16 @@ test.describe("プレイグラウンドの一覧", () => {
     await expect(page).toHaveURL(`${PLAYGROUND_TOOLS[0].url}&theme=dark`);
   });
 
-  test("幅 320px で開いた場合、行が画面の幅に収まり、高さが 44px 以上になること", async ({
+  test("幅 320px で開いた場合、行が画面の幅に収まり、幅と高さが 44px 以上になること", async ({
     page,
   }) => {
     const rows = await rowBoxes(page, 320);
-    expect(rows.map((row) => row.height >= 44 && row.left >= 0 && row.right <= 320)).toStrictEqual(
-      PLAYGROUND_TOOLS.map(() => true),
-    );
+    expect(
+      rows.map(
+        (row) =>
+          row.right - row.left >= 44 && row.height >= 44 && row.left >= 0 && row.right <= 320,
+      ),
+    ).toStrictEqual(PLAYGROUND_TOOLS.map(() => true));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

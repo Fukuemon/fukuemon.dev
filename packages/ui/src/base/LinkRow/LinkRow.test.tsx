@@ -83,6 +83,9 @@ describe("LinkRow", () => {
   it("面、影、角丸、上と左右の枠を付けない", () => {
     render(<Default />);
     const style = getComputedStyle(row());
+    const probe = document.body.appendChild(document.createElement("div"));
+    const unpainted = getComputedStyle(probe).backgroundColor;
+    probe.remove();
     expect({
       background: style.backgroundColor,
       shadow: style.boxShadow,
@@ -91,8 +94,7 @@ describe("LinkRow", () => {
       left: style.borderLeftWidth,
       right: style.borderRightWidth,
     }).toStrictEqual({
-      background: getComputedStyle(document.body.appendChild(document.createElement("div")))
-        .backgroundColor,
+      background: unpainted,
       shadow: "none",
       radius: "0px",
       top: "0px",
