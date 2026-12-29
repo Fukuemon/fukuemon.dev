@@ -2,6 +2,7 @@ import { EditorFrame, HelpButton, type LiveAnnouncement, LiveRegion } from "@fuk
 import {
   type ReactNode,
   use,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -62,7 +63,9 @@ export function EditorPane({
   breadcrumbs?: boolean;
   filesButton?: ReactNode;
 }) {
-  const { project, embedded, runtime, files, editorFiles, start } = useRuntime();
+  const { project, embedded, runtime, files, editorFiles, start } = useRuntime({
+    keepsInput: true,
+  });
   const { resets } = useSqlEditorHistory();
   const { selection, dispatch } = useSelection();
   const status = useEditorStatus();
@@ -80,28 +83,37 @@ export function EditorPane({
   const onInteract = !pending.active && embedded && start ? () => void start() : undefined;
   const editorStates = use(EditorStatesContext);
   const pendingSince = useRef<number>(undefined);
-  const [typedPath, setTypedPath] = useState<string>();
+  // constraint: 確定待ちの始まりと終わりでエディタを作り直すので、フォーカスを次のエディタに引き継ぐ
+  const carriedFocus = useRef(false);
+  const committedPaths = useRef<ReadonlySet<string>>(new Set());
   // constraint: 子の CodeEditor はパッシブな Effect でエディタを作るので、その前のレイアウトの Effect で履歴を移す
   useLayoutEffect(() => {
     if (pending.active) {
       if (pendingSince.current !== undefined) return;
       pendingSince.current = pending.commits;
-      setTypedPath(undefined);
       deletePendingStates(editorStates);
       return;
     }
     if (pendingSince.current === undefined) return;
     const committed = pending.commits !== pendingSince.current;
     pendingSince.current = undefined;
+    const carried = new Set<string>();
+    committedPaths.current = carried;
     if (committed && editorStates) {
       for (const [key, state] of editorStates) {
         if (!key.startsWith(`${PENDING_KEY}:`)) continue;
         const path = key.slice(PENDING_KEY.length + 1);
         editorStates.set(embedded ? `${realKey}:${path}` : path, state);
+        carried.add(path);
       }
     }
     deletePendingStates(editorStates);
   }, [pending.active, pending.commits, editorStates, embedded, realKey]);
+  // constraint: 引き継ぎは、同じ描画で作るエディタにだけ使う。子の Effect の後に消す
+  useEffect(() => {
+    carriedFocus.current = false;
+    committedPaths.current = new Set();
+  });
   const showRemoved = selection.diffShownAt === resets;
   const [reported, setReported] = useState<{ key: string; report: DiffReport }>();
   const [announced, setAnnounced] = useState<{
@@ -177,9 +189,12 @@ export function EditorPane({
               (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
             }
             key={`${editorKey}:${file.id}`}
-            focusOnMount={!pending.active && typedPath === file.id}
+            focusOnMount={() => carriedFocus.current}
+            editableOnMount={() => committedPaths.current.has(file.id)}
+            onRemoveFocused={() => {
+              carriedFocus.current = true;
+            }}
             onInteract={onInteract}
-            onType={pending.active ? () => setTypedPath(file.id) : undefined}
             path={file.id}
             reporter={status?.reporter(file.id, editorKey)}
             stateKey={pending.active || embedded ? `${editorKey}:${file.id}` : file.id}

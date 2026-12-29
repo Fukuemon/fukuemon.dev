@@ -36,7 +36,7 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
  * sidebar でないとき（引き出しの中）は、状態の行が隠れるので、失敗の通知の題と理由を一覧の上にも出す。
  */
 export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
-  const { project, files } = useRuntime();
+  const { project, files } = useRuntime({ keepsInput: true });
   const { selection, dispatch } = useSelection();
   const tree = files?.tree ?? noTree;
   const live = useSyncExternalStore(tree.subscribe, tree.getSnapshot);

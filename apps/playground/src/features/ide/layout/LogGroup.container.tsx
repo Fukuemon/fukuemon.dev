@@ -33,7 +33,8 @@ export function LogGroup(props: Props) {
 }
 
 function CountedLogGroup(props: Props) {
-  const http = useHttpRecords();
+  // constraint: 確定の間にここが起動を待つと、タブの中の SQL のペインが作り直される
+  const http = useHttpRecords({ keepsInput: true });
   const consoleCount = useConsoleCount();
   return <LogGroupView {...props} consoleCount={consoleCount} httpCount={http.records.length} />;
 }

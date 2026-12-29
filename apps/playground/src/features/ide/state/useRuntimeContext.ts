@@ -67,6 +67,7 @@ const NO_PENDING_SQL = createStore<string | undefined>(undefined);
 const NO_PENDING_STATE = createStore<PendingResetState>("none");
 const NO_COMMITS = createStore(0);
 const NO_UNSAVED = createStore<ReadonlySet<string>>(new Set());
+const NO_LAUNCHED = createStore<Promise<unknown> | undefined>(undefined);
 const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
 
 /** `useRuntime` が返す、今の実行環境とファイル操作、端末の状態。 */
@@ -86,8 +87,9 @@ export type RuntimeSnapshot = {
  * 実行環境とファイル操作の状態を返す。
  * 単独のページでは起動の Promise を `use` で待ち、待つ間はペインの Suspense の fallback を出す。
  * 記事の枠では Promise を待たず `workspace` の store から読み、起動の前と途中も入力を途切れさせない。
+ * keepsInput を true にすると、単独のページでも、確定待ちと確定の間と、確定で起動し直した実行環境は `workspace` から読む。
  */
-export function useRuntime(): RuntimeSnapshot {
+export function useRuntime({ keepsInput = false }: { keepsInput?: boolean } = {}): RuntimeSnapshot {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const workspaceStore = value.workspace ?? NO_WORKSPACE;
@@ -102,10 +104,24 @@ export function useRuntime(): RuntimeSnapshot {
     pendingStore.getSnapshot,
     pendingStore.getSnapshot,
   );
-  if (value.embedded) {
+  const stateStore = value.pendingReset?.state ?? NO_PENDING_STATE;
+  const pendingState = useSyncExternalStore(
+    stateStore.subscribe,
+    stateStore.getSnapshot,
+    stateStore.getSnapshot,
+  );
+  const launchedStore = value.pendingReset?.launched ?? NO_LAUNCHED;
+  const launched = useSyncExternalStore(
+    launchedStore.subscribe,
+    launchedStore.getSnapshot,
+    launchedStore.getSnapshot,
+  );
+  // constraint: 確定の後も use に戻さない。戻すと読み込みの表示が一瞬出て、入力欄がフォーカスを失う
+  const readsWorkspace = keepsInput && (pendingState !== "none" || launched === value.runtime);
+  if (value.embedded || readsWorkspace) {
     return {
       project: value.project,
-      embedded: true,
+      embedded: value.embedded === true,
       runtime: workspace.runtime,
       files: pendingFiles ?? workspace.files,
       editorFiles: pendingFiles ?? workspace.editorFiles,

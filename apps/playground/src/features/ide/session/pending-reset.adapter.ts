@@ -15,61 +15,96 @@ export type NodePendingReset = PendingReset & {
   sqlQuery: Store<string | undefined>;
   /** 確定待ちの間の SQL の入力欄の入力。確定のきっかけになる。 */
   setSqlQuery: (sql: string) => void;
+  /** 最後の確定で起動し直した実行環境の起動の Promise。入力を受けるペインは、この Promise を待たない。 */
+  launched: Store<Promise<unknown> | undefined>;
 };
 
 /**
  * Node の画面の確定待ちを作る。reset は今の「初期の状態に戻す」、discard はページを離れるときの削除である。
  * 確定の後に、確定待ちの間の書き換えを currentFiles のファイルと SQL の入力欄に当てる。
+ * currentFiles が無い（起動できなかった）ときは、書き換えを当てた表を keepDraft に渡す。
  */
 export function createNodePendingReset({
   initialFiles,
   isDirty,
+  judge,
   reset,
   discard,
   currentFiles,
   applySql,
+  keepDraft = async () => undefined,
+  currentRuntime,
 }: {
   initialFiles: Readonly<Record<string, string>>;
   isDirty: () => boolean;
+  judge?: () => Promise<void> | undefined;
   reset: () => Promise<void>;
   discard: () => Promise<void>;
   currentFiles: () => Promise<NodeRuntime["files"] | undefined>;
   applySql: (sql: string) => void;
+  keepDraft?: (draft: NodeRuntime["files"]) => Promise<void>;
+  currentRuntime?: () => Promise<unknown>;
 }): NodePendingReset {
   const files = createStore<NodeRuntime["files"] | undefined>(undefined);
   const sqlQuery = createStore<string | undefined>(undefined);
+  const launched = createStore<Promise<unknown> | undefined>(undefined);
   let operations: FileOperation[] = [];
+  let draft: NodeRuntime["files"] | undefined;
+  /** 確定待ちの間に訪問者が替えた SQL。 */
+  const typedSql = () => {
+    const sql = sqlQuery.getSnapshot();
+    return sql === SQL_PANE_QUERY ? undefined : sql;
+  };
+  /** 起動できなかったときは、待つ間に足された書き換えと SQL も残るまで、保存を繰り返す。 */
+  const keepEdits = async () => {
+    if (!draft) return;
+    let count: number;
+    let sql: string | undefined;
+    do {
+      count = operations.length;
+      sql = typedSql();
+      if (sql !== undefined) applySql(sql);
+      await keepDraft(draft);
+    } while (operations.length !== count || typedSql() !== sql);
+  };
 
   const pending = createPendingReset({
     isDirty,
+    ...(judge && { judge }),
     apply: async ({ leaving }) => {
       if (leaving) {
         await discard();
         return;
       }
       await reset();
-      const sql = sqlQuery.getSnapshot();
-      if (sql !== undefined && sql !== SQL_PANE_QUERY) applySql(sql);
-      if (operations.length === 0) return;
+      launched.set(currentRuntime?.());
+      if (operations.length === 0 && typedSql() === undefined) return;
       const target = await currentFiles();
-      if (!target) return;
+      if (!target) {
+        await keepEdits();
+        return;
+      }
       // constraint: 当てている間に足された書き換えも、順に当てる
       for (let next = operations.shift(); next; next = operations.shift()) {
         await next(target).catch((error: unknown) => {
           console.error("確定待ちの間の書き換えを当てられない", error);
         });
       }
+      // constraint: SQL は書き換えを当てた後に移す。当てる間の入力も残すためである
+      const sql = typedSql();
+      if (sql !== undefined) applySql(sql);
     },
     onStart: () => {
       operations = [];
-      const draft = createDraftFiles(initialFiles).files;
+      const table = createDraftFiles(initialFiles).files;
+      draft = table;
       const record = async (operation: FileOperation) => {
-        await operation(draft);
+        await operation(table);
         operations.push(operation);
         void pending.commit();
       };
       files.set({
-        ...draft,
+        ...table,
         write: (path, contents) => record((target) => target.write(path, contents)),
         createDirectory: (path) => record((target) => target.createDirectory(path)),
         rename: (from, to) => record((target) => target.rename(from, to)),
@@ -79,6 +114,7 @@ export function createNodePendingReset({
     },
     onEnd: () => {
       operations = [];
+      draft = undefined;
       files.set(undefined);
       sqlQuery.set(undefined);
     },
@@ -88,6 +124,7 @@ export function createNodePendingReset({
     ...pending,
     files,
     sqlQuery,
+    launched,
     setSqlQuery: (sql) => {
       if (sql === sqlQuery.getSnapshot()) return;
       sqlQuery.set(sql);

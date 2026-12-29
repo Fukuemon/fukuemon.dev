@@ -83,7 +83,11 @@ let container: HTMLDivElement;
 let root: Root;
 let clipboard: { resolve: (text: string) => void; reject: () => void };
 
-const show = (shell: ShellTerminal, onInput?: (data: string) => void, idleHint?: string) => {
+const show = (
+  shell: ShellTerminal,
+  onInput?: (data: string) => boolean | void,
+  idleHint?: string,
+) => {
   act(() =>
     root.render(
       <TerminalView
@@ -219,6 +223,16 @@ describe("TerminalView の入力の読み取り", () => {
     await act(async () => clipboard.resolve("npx create-vite\n"));
     expect(onInput.mock.calls).toEqual([["npm i"], ["\r"], ["npx create-vite\r"]]);
     expect(shell.write.mock.calls).toEqual(onInput.mock.calls);
+  });
+
+  it("onInput が false を返した入力は、キーボード、補助のキーの行、貼り付けのどれも送らない", async () => {
+    const shell = fakeShell();
+    show(shell, () => false);
+    input("npm i");
+    clickKey("Enter");
+    click("playground-code-terminal-key-paste");
+    await act(async () => clipboard.resolve("npx create-vite\n"));
+    expect(shell.write).not.toHaveBeenCalled();
   });
 
   it("onInput が失敗しても、入力を送る", () => {
