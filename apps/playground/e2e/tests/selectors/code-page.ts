@@ -73,3 +73,6 @@ export const terminalTextarea = (page: Page | FrameLocator) =>
 /** 下の縦か横のタブの「ログ」。 */
 export const paneLogTab = (page: Page | FrameLocator) =>
   paneTabs(page).getByRole("tab", { name: "ログ" });
+
+/** ページの本文の地。テストの都合で testid を付けない。 */
+export const mainRegion = (page: Page) => page.locator("main");

@@ -1,7 +1,7 @@
 .body {
   display: flex;
   min-width: 0;
-  min-height: 12rem;
+  min-height: var(--terminal-frame-min-block-size, 12rem);
   flex: 1;
   flex-direction: column;
   overflow: hidden;

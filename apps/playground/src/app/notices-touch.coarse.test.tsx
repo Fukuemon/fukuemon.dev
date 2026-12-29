@@ -253,12 +253,48 @@ it("触る端末の 320px でも、続く通知が出た Node のヘッダは 56
   await page.viewport(320, 700);
   await renderNode({ session: nodeSession() });
   const height = () =>
-    Math.round(document.querySelector("header")?.getBoundingClientRect().height ?? 0);
+    Math.round(document.querySelector("main header")?.getBoundingClientRect().height ?? 0);
   expect(height()).toBe(56);
   cleanup();
 
   await renderNode({ session: noisyNodeSession() });
   expect(height()).toBe(56);
+});
+
+describe("触る端末の 320px の帯", () => {
+  const rect = (element: Element | null | undefined) => {
+    const { width, height, left, right } = element?.getBoundingClientRect() ?? new DOMRect();
+    return { width: Math.round(width), height: Math.round(height), left, right };
+  };
+
+  it.each([
+    ["Node", () => renderNode({ session: nodeSession() })],
+    ["SQL", () => renderSql({ session: noisySqlSession(), embedded: false })],
+  ])(
+    "%s の画面は、戻る、実行、「…」、明るさを 44×44px 以上にして、横にはみ出さない",
+    async (_, open) => {
+      await page.viewport(320, 700);
+      await open();
+      const theme = await screen.findByTestId("playground-code-theme");
+      const header = theme.closest("header");
+      const buttons = [byId("header-list"), byId("run"), byId("menu"), theme].map(rect);
+      const actions = header?.lastElementChild;
+      console.log(
+        JSON.stringify({
+          buttons,
+          course: rect(actions?.previousElementSibling),
+          header: rect(header),
+        }),
+      );
+      for (const { width, height, left, right } of buttons) {
+        expect(width).toBeGreaterThanOrEqual(44);
+        expect(height).toBeGreaterThanOrEqual(44);
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(right).toBeLessThanOrEqual(320);
+      }
+      expect(header?.scrollWidth).toBeLessThanOrEqual(320);
+    },
+  );
 });
 
 it("触る端末の狭い SQL 結果タブで、DB が停止しても見出しの帯の高さは 44px のまま", async () => {
