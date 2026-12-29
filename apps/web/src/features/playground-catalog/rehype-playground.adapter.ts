@@ -33,7 +33,7 @@ type Options = {
 };
 
 /**
- * `playground` のコードフェンスを、押すと実行環境の iframe を作るボタンに置き換える。
+ * `playground` のコードフェンスを、押すと実行環境の面を開くボタンに置き換える。
  * フェンスの中身は埋め込みの名前で、プロジェクトは記事の Markdown があるディレクトリの `playground/<名前>/` に置く。
  * コードの実行環境を埋め込む記事に、別の origin の画像と埋め込みがあると、ビルドを失敗させる。
  * Expressive Code より前に動かし、素の `<pre><code>` のまま拾う。
@@ -103,7 +103,7 @@ function embedElement(tool: PlaygroundTool, src: string, name: string): Element 
           dataKind: "操作",
           dataRepeat: "article-detail-playground-open-{name}",
         },
-        children: [{ type: "text", value: `${title}を開きます` }],
+        children: [{ type: "text", value: "エディタで開く" }],
       },
     ],
   };

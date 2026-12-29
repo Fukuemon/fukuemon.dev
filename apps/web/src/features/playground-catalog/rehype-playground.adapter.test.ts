@@ -65,7 +65,7 @@ const embed = (tool: PlaygroundTool, title: string, name: string): Element => ({
         dataKind: "操作",
         dataRepeat: "article-detail-playground-open-{name}",
       },
-      children: [{ type: "text", value: `${title}を開きます` }],
+      children: [{ type: "text", value: "エディタで開く" }],
     },
   ],
 });

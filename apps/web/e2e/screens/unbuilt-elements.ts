@@ -11,12 +11,6 @@ const UNIMPLEMENTED = {
 export const UNBUILT_ELEMENTS: readonly UnbuiltElement[] = [
   {
     ...UNIMPLEMENTED,
-    name: "バーのペインボタン",
-    testid: "article-detail-bar-pane-{pane}",
-    after: "記事本文",
-  },
-  {
-    ...UNIMPLEMENTED,
     name: "バーの「保存」ボタン",
     testid: "article-detail-bar-save",
     after: "バーのペインボタン",
@@ -26,12 +20,6 @@ export const UNBUILT_ELEMENTS: readonly UnbuiltElement[] = [
     name: "バーの「実行」ボタン",
     testid: "article-detail-bar-run",
     after: "バーの「保存」ボタン",
-  },
-  {
-    ...UNIMPLEMENTED,
-    name: "面の高さを変えるボタン",
-    testid: "article-detail-sheet-height",
-    after: "バーの「実行」ボタン",
   },
   {
     ...UNIMPLEMENTED,

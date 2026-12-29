@@ -1,0 +1,261 @@
+/*
+ * 記事の下のバーと、実行環境を置く面。幅 48rem 未満は下から引き上がる面、48rem 以上は右の列にする。
+ * 面の高さと幅は article-playground.adapter.ts が CSS の変数で渡し、iframe は DOM の中で動かさない（動かすと読み込み直される）。
+ */
+
+.root {
+  --article-dock-room: calc(4.875rem + env(safe-area-inset-bottom));
+}
+
+.scrim {
+  position: fixed;
+  z-index: 25;
+  inset: 0;
+  background-color: var(--app-color-overlay);
+  opacity: var(--sheet-full-ratio, 0);
+  pointer-events: none;
+  transition: opacity var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong);
+}
+
+.pane {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 画面のキーボードの高さ */
+  inset-block-end: var(--keyboard, 0);
+  block-size: var(--sheet-height, 60vh);
+  translate: 0 var(--sheet-offset, 0);
+  transition:
+    translate var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    block-size var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong);
+}
+
+.pane[data-at="closed"] {
+  visibility: hidden;
+  translate: 0 100%;
+  transition:
+    translate var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    visibility var(--app-motion-duration-stroke);
+}
+
+.root[data-dragging] .pane {
+  transition: none;
+}
+
+.root[data-dragging] :global(.playground-embed-frame) {
+  pointer-events: none;
+}
+
+.window {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下のバーの高さと余白の分を空け、iframe がバーに隠れないようにする */
+  padding-block-end: var(--article-dock-room);
+}
+
+.root[data-typing] .window {
+  padding-block-end: 0;
+}
+
+.grab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 2.75rem;
+  border: 0;
+  background: none;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.grab > span {
+  inline-size: 2.25rem;
+  block-size: 0.3125rem;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-border-field);
+}
+
+.slot {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.slot > :global(.playground-embed-frame) {
+  display: block;
+  border: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.split {
+  display: none;
+}
+
+.dock {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 段の余白に、端末の下の安全な領域を足す */
+  inset-block-end: calc(var(--app-space-md) + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.root[data-typing] .dock {
+  display: none;
+}
+
+.bar {
+  display: flex;
+  gap: var(--app-space-xs);
+  inline-size: calc(100% - 1.5rem);
+  block-size: 3.625rem;
+  padding: var(--app-space-xs);
+  pointer-events: auto;
+  transition:
+    inline-size var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    block-size var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong);
+}
+
+.dock[data-small] .bar {
+  inline-size: 17.25rem;
+  block-size: 3.25rem;
+}
+
+.item {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--app-radius-pill);
+  background: none;
+  color: var(--app-color-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item[aria-pressed="true"] {
+  background-color: var(--app-color-surface-subtle);
+  color: var(--app-color-primary);
+}
+
+.code-name {
+  display: none;
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-caption-size);
+}
+
+.dock[data-small] .full-label {
+  display: none;
+}
+
+.dock[data-small] .code-name {
+  display: inline;
+}
+
+.dialog {
+  max-inline-size: min(30rem, calc(100% - 2rem));
+  margin: auto;
+  padding: var(--app-space-xl);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+}
+
+.dialog::backdrop {
+  background-color: var(--app-color-overlay);
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-body-line-height);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-sm);
+}
+
+/* 本文の最後の行が、面とバーの下に隠れないだけの余白を取る */
+:global(body:has([data-article-playground]:not([hidden]))) {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の高さに応じて変わる余白 */
+  padding-block-end: var(--article-room, 6rem);
+}
+
+@media (min-width: 48rem) {
+  /* constraint: PC でバーを出すかは決まっていないので、決まるまで出さない */
+  .dock,
+  .scrim,
+  .grab {
+    display: none;
+  }
+
+  .pane {
+    inset-block: var(--app-space-md);
+    inset-inline: auto var(--app-space-md);
+    block-size: auto;
+    inline-size: var(--article-pane-width, 50vw);
+    translate: none;
+  }
+
+  .pane[data-at="closed"] {
+    translate: none;
+  }
+
+  .window {
+    padding-block-end: 0;
+  }
+
+  .split {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の左の外に出す仕切りの位置 */
+    inset-inline-start: -1.125rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .split::after {
+    content: "";
+    inline-size: 0.25rem;
+    block-size: 2.75rem;
+    border-radius: var(--app-radius-pill);
+    background-color: var(--app-color-border-field);
+  }
+
+  .split:is(:hover, :focus-visible)::after {
+    background-color: var(--app-color-primary);
+  }
+
+  :global(body:has([data-article-playground]:not([hidden]))) {
+    padding-block-end: 0;
+  }
+
+  :global(html[data-article-pane] body:has([data-article-playground]:not([hidden]))) {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の幅と余白の分だけ本文を左に寄せる */
+    padding-inline-end: calc(var(--article-pane-width, 50vw) + var(--app-space-md) * 2);
+  }
+}

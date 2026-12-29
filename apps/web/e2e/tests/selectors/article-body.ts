@@ -47,3 +47,25 @@ export const articleHeading = (page: Page, name: string): Locator =>
 /** 記事本文のリンク。Markdown 生成要素のため役割と名前で拾う。 */
 export const articleLink = (page: Page, name: string): Locator =>
   page.getByRole("link", { name, exact: true });
+
+/** 記事の実行環境の面。 */
+export const articlePane = (page: Page): Locator =>
+  page.getByRole("complementary", { name: "コードの実行環境" });
+
+/** 本文と面の幅を変える仕切り。 */
+export const articleSplit = (page: Page): Locator =>
+  page.getByRole("separator", { name: "記事とコードの幅を変える" });
+
+/** 書き換えを捨てて切り替えるかの確認。 */
+export const discardDialog = (page: Page): Locator => page.getByRole("dialog");
+
+/** 全面の面の背後で inert になった本文も拾う。 */
+export const mainIncludingHidden = (page: Page): Locator =>
+  page.getByRole("main", { includeHidden: true });
+
+/** 確認の取り消しと、捨てて切り替える操作。 */
+export const discardCancel = (page: Page): Locator =>
+  discardDialog(page).getByRole("button", { name: "キャンセル" });
+
+export const discardConfirm = (page: Page): Locator =>
+  discardDialog(page).getByRole("button", { name: "捨てて切り替える" });
