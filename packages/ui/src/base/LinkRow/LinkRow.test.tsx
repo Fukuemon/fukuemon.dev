@@ -110,13 +110,13 @@ describe("LinkRow", () => {
     expect(getComputedStyle(title).textDecorationThickness).toBe("2px");
   });
 
-  it("フォーカスの輪を行の全体の内側に引く", async () => {
+  it("フォーカスの輪を行の全体の外側に引く", async () => {
     render(<Default />);
     await userEvent.tab();
     expect(row()).toHaveFocus();
     const style = getComputedStyle(row());
     expect(style.outlineStyle).toBe("solid");
     expect(style.outlineWidth).toBe("2px");
-    expect(style.outlineOffset).toBe("-2px");
+    expect(style.outlineOffset).toBe("2px");
   });
 });

@@ -72,7 +72,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 並べるときは、一覧の上端に `border` の 1px の罫を引き、幅 56.25rem 未満は 1 列、幅 56.25rem 以上は 2 列（列の間は `--app-space-xl`）にする。行の高さは同じ段の中でそろう。
 - 状態: デフォルト、hover、フォーカス。
   - hover（`@media (hover: hover)` の中だけ）では、名前に 2px の下線を引く。面の色、影、罫は変えない。
-  - フォーカスの表示は、行の内側に `data-focus-ring="inset"` で引く。
+  - フォーカスの表示は、行の箱に `data-focus-ring="outer"` で引く。
   - ハイコントラストでは、行の罫と一覧の上の罫を `CanvasText` にする。
 - 内容の制約: `href`、`title`、`description` を必ず渡す。説明は 1〜2 文にする。
 - キーボード: Enter で移る。

@@ -31,7 +31,7 @@ export type LinkRowProps = Omit<
  */
 export function LinkRow({ title, description, technologies = [], ...props }: LinkRowProps) {
   return (
-    <a {...props} className={styles["root"]} data-focus-ring="inset">
+    <a {...props} className={styles["root"]} data-focus-ring="outer">
       <span className={styles["title"]}>{title}</span>
       <span className={styles["description"]}>{description}</span>
       {technologies.length > 0 && (
