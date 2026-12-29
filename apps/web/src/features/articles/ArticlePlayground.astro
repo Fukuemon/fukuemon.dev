@@ -82,6 +82,7 @@ import styles from "./ArticlePlayground.module.css";
         data-kind="操作"
         data-testid="article-detail-bar-save"
         data-focus-ring="inset"
+        aria-describedby="article-save-status"
       >
         保存
       </button>
@@ -97,7 +98,8 @@ import styles from "./ArticlePlayground.module.css";
         実行
       </button>
     </div>
-    <div class:list={[styles["bar"], glassSurfaceClassName({ shape: "pill" })]}>
+    <span id="article-save-status" class={styles["sr"]} data-save-status></span>
+    <div class:list={[styles["bar"], glassSurfaceClassName({ shape: "pill" })]} data-pane-bar>
       <button
         type="button"
         class={styles["item"]}

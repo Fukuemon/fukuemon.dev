@@ -44,6 +44,7 @@ import {
 import { useArticleCommand } from "../../infrastructure/article-link/useArticleCommand";
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
+import { useFocusPaneWhenActionsLeave } from "../../shared/layout/useFocusPaneWhenActionsLeave";
 import { useKeepInputFocus } from "../../shared/layout/useKeepInputFocus";
 import { useStore } from "../../shared/store/useStore";
 import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
@@ -121,7 +122,7 @@ export function SqlOnlyView({
   const actionsInFrame = controlled && connection.actionsInFrame;
   const stacked = connected && !controlled && mode !== "short";
   const executed = useStore(session.executed);
-  usePaneRequest(
+  const { focusPane } = usePaneRequest(
     articleLink,
     (requested) => {
       if (requested !== "editor" && requested !== "preview") return undefined;
@@ -132,6 +133,9 @@ export function SqlOnlyView({
     rootRef,
   );
   useKeepInputFocus(articleLink.connection, projectId !== undefined);
+  useFocusPaneWhenActionsLeave(articleLink.connection, () =>
+    focusPane(onInput ? "input" : "result"),
+  );
   useArticleReport(
     projectId === undefined
       ? undefined
@@ -208,8 +212,9 @@ export function SqlOnlyView({
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
   const narrowWidth = useNarrowWidth();
   const compact = narrowWidth && !stacked;
-  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
-  const statusRow = !narrowWidth || (connected && !actionsInFrame);
+  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」の置き場を受ける前は、状態の行を残す。記事のバーに出すときは、バーの「保存」が状態を伝える
+  const actionsInBar = controlled && connection.actionsInBar;
+  const statusRow = !narrowWidth || (connected && !actionsInFrame && !actionsInBar);
   const keyBarShown = useKeyBarShown();
   const statusLabel = saveStatusLabel({
     canSave: session.canSave,

@@ -21,6 +21,7 @@ import { EditorStatusContext, createEditorStatusStore } from "../state/useEditor
 import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
 import { nodeArticlePanes } from "./article-panes.logic";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { useFocusPaneWhenActionsLeave } from "../../../shared/layout/useFocusPaneWhenActionsLeave";
 import { useKeepInputFocus } from "../../../shared/layout/useKeepInputFocus";
 import { useStore } from "../../../shared/store/useStore";
 import { usePaneRequest } from "../../../shared/layout/usePaneRequest";
@@ -96,8 +97,9 @@ export function NodeLayout({
   const stacked = connected && !controlled && mode !== "short";
   const wide = mode === "wide" && !connected;
   const narrowWidth = useNarrowWidth();
-  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
-  const statusRow = !narrowWidth || (connected && !actionsInFrame);
+  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」の置き場を受ける前は、状態の行を残す。記事のバーに出すときは、バーの「保存」が状態を伝える
+  const actionsInBar = controlled && connection.actionsInBar;
+  const statusRow = !narrowWidth || (connected && !actionsInFrame && !actionsInBar);
   const filesOpen = chosenFilesOpen ?? (hasDirectory && !(stacked && narrowWidth));
   // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める。記事と接続した枠は、選んでいるペインを変えない
   if (!connected && mode === "wide" && chosenPane !== undefined) setNarrowPane(undefined);
@@ -126,7 +128,7 @@ export function NodeLayout({
       dispatch({ type: "select-switch", item: "result" });
     }
   };
-  const { rootRef, focusEditor } = usePaneRequest(
+  const { rootRef, focusEditor, focusPane } = usePaneRequest(
     articleLink,
     (pane) => {
       if (pane === "sql" && !panes.sql) return undefined;
@@ -136,6 +138,7 @@ export function NodeLayout({
     projectId !== undefined,
   );
   useKeepInputFocus(articleLink.connection, projectId !== undefined);
+  useFocusPaneWhenActionsLeave(articleLink.connection, () => focusPane(narrowPane));
   const databaseStatus = session.database?.status ?? noDatabaseStatus;
   const database = useSyncExternalStore(databaseStatus.subscribe, databaseStatus.getSnapshot);
   const sqlResets = useSyncExternalStore(

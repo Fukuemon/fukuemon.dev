@@ -443,7 +443,7 @@ test.describe("記事と接続した SQL の枠の全面（390×664）", () => {
 test.describe("高さの低い、幅の狭い記事（667×375）", () => {
   test.use({ viewport: { width: 667, height: 375 } });
 
-  test("「保存」と「実行」は下のバーの段に出て、枠の帯には出ず、状態の行が残ること", async ({
+  test("「保存」と「実行」は下のバーの段に出て、枠の帯には出ず、状態の行も出ないこと", async ({
     page,
     baseURL,
   }) => {
@@ -456,7 +456,7 @@ test.describe("高さの低い、幅の狭い記事（667×375）", () => {
     await expect(barRun(page)).toBeVisible();
     await expect(frameSave(frame)).toBeHidden();
     await expect(frameRun(frame)).toBeHidden();
-    await expect(frameStatusBar(frame)).toBeVisible();
+    await expect(frameStatusBar(frame)).toBeHidden();
   });
 });
 

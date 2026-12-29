@@ -387,10 +387,27 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
     });
   });
 
+  it("帯の「実行」にフォーカスがあるまま記事のバーへ移ると、選んでいるペインへ移す", async () => {
+    await mount();
+    await connect(true);
+    await receive({ type: "place-actions", version: 1, inFrame: true, request: 1 });
+    await receive({ type: "show-pane", version: 1, pane: "editor", focus: false });
+    screen.getByTestId("playground-code-run").focus();
+
+    await receive({ type: "place-actions", version: 1, inFrame: false, request: 2 });
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    const pane = document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane");
+    // constraint: 入力の領域にフォーカスを残して接続し直すと、jsdom に無い checkVisibility を呼ぶ
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    await connect(false);
+
+    expect(pane).toBe("editor");
+  });
+
   it.each([
     ["PC の記事の枠は、幅が狭く低くても", false, undefined, true],
     ["帯に置くよう求めない記事の枠は", true, undefined, true],
-    ["帯に出さないよう求めた記事の枠は", true, false, true],
+    ["記事のバーに出すと知らせた記事の枠は", true, false, false],
     ["帯に出すよう求めた記事の枠は", true, true, false],
   ])("%s、状態の行の有無が「保存」の置き場に合う", async (_, controlsPanes, inFrame, row) => {
     stubNarrowScreen({ short: true });

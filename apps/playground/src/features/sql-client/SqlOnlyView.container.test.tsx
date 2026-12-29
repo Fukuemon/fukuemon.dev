@@ -718,14 +718,31 @@ describe("SqlOnlyView（記事との接続）", () => {
     expect({ placed, told, removed: parts() }).toStrictEqual({
       placed: { save: true, run: true, row: false },
       told: true,
-      removed: { save: false, run: false, row: true },
+      removed: { save: false, run: false, row: false },
     });
+  });
+
+  it("帯の「実行」にフォーカスがあるまま記事のバーへ移ると、選んでいるペインへ移す", async () => {
+    layout.narrow = true;
+    await mountArticle(createSession());
+    await connect(true);
+    const place = (inFrame: boolean, request: number) =>
+      act(async () => {
+        articleLink.receive({ type: "place-actions", version: 1, inFrame, request });
+      });
+    await place(true, 1);
+    byTestId("playground-code-run")?.focus();
+
+    await place(false, 2);
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+    expect(document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane")).toBe("input");
   });
 
   it.each([
     ["PC の記事の枠は、幅が狭く低くても", false, undefined, true],
     ["帯に置くよう求めない記事の枠は", true, undefined, true],
-    ["帯に出さないよう求めた記事の枠は", true, false, true],
+    ["記事のバーに出すと知らせた記事の枠は", true, false, false],
     ["帯に出すよう求めた記事の枠は", true, true, false],
   ])("%s、状態の行の有無が「保存」の置き場に合う", async (_, controlsPanes, inFrame, row) => {
     layout.narrow = true;
