@@ -26,12 +26,15 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetFailed, setResetFailed] = useState(false);
+  const pendingState = useStore(session.pendingReset.state);
+  const pendingFailed = useStore(session.pendingReset.failed);
+  const confirmRequested = useStore(session.pendingReset.confirmRequested);
   const focusAfterReset = useRef(false);
   const runRef = useRef<HTMLButtonElement>(null);
 
   // constraint: 広い配置では、戻した後に「実行」へ移すので、<dialog> が閉じた後の描画で移す。狭い配置では、「…」から開いたダイアログは「…」へ戻るが、「お知らせ」の面から開いたダイアログは戻し先の件数のボタンが消えて body に落ちることがある
   useEffect(() => {
-    if (!focusAfterReset.current || confirming) return;
+    if (!focusAfterReset.current || confirming || confirmRequested) return;
     focusAfterReset.current = false;
     if (!narrow) {
       runRef.current?.focus();
@@ -42,7 +45,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     if (active === document.body || active?.closest("dialog:not([open])")) {
       noticeReturnFocusRef.current?.focus();
     }
-  }, [confirming, narrow]);
+  }, [confirming, confirmRequested, narrow]);
 
   const run = () => {
     startRunning(() => session.run().catch(() => undefined));
@@ -52,6 +55,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   const reset = () => {
     setResetting(true);
     setResetFailed(false);
+    session.pendingReset.failed.set(false);
     session
       .reset()
       .then(() => {
@@ -64,6 +68,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
       .finally(() => {
         setResetting(false);
         setConfirming(false);
+        session.pendingReset.confirmRequested.set(false);
       });
   };
 
@@ -86,11 +91,22 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     running,
     run,
     runRef,
-    confirming,
-    openConfirm: () => setConfirming(true),
-    cancelConfirm: () => setConfirming(false),
+    confirming: confirming || confirmRequested,
+    openConfirm: () => {
+      // constraint: DB を書き換えていなければ、消すのを遅らせて取り消せるようにする
+      if (session.databaseWritten.getSnapshot() || session.inTransaction.getSnapshot()) {
+        setConfirming(true);
+      } else if (!session.busy.getSnapshot()) {
+        session.pendingReset.start();
+      }
+    },
+    cancelConfirm: () => {
+      setConfirming(false);
+      session.pendingReset.confirmRequested.set(false);
+    },
+    pendingState,
     resetting,
-    resetFailed,
+    resetFailed: resetFailed || pendingFailed,
     reset,
   };
 }

@@ -52,7 +52,8 @@ export function BottomTabs(panes: Panes) {
 }
 
 function CountedBottomTabs(panes: Panes) {
-  const http = useHttpRecords();
+  // constraint: 確定の間にここが起動を待つと、タブの中の SQL のペインが作り直される
+  const http = useHttpRecords({ keepsInput: true });
   const consoleCount = useConsoleCount();
   return <BottomTabsView {...panes} consoleCount={consoleCount} httpCount={http.records.length} />;
 }

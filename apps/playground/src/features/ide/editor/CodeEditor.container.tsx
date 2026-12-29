@@ -1,6 +1,6 @@
 import { Compartment, EditorState, type Extension, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { use, useEffect, useRef } from "react";
+import { use, useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   EditorStatesContext,
@@ -46,6 +46,12 @@ type CodeEditorProps = {
   stateKey?: string;
   /** 元のコードから消えた行を並べて出すか。extensions に lineDiffExtension を渡したときだけ効く。 */
   showRemoved?: boolean;
+  /** 作ったときに入力欄へフォーカスを移す。関数は、エディタを作るときに呼ぶ。 */
+  focusOnMount?: boolean | (() => boolean);
+  /** true を返すと、connect が読み終える前から入力を受け付ける。保った状態に、これから読む中身があるときに使う。 */
+  editableOnMount?: (() => boolean) | undefined;
+  /** 入力欄にフォーカスがあるまま、画面から外すときに呼ぶ。 */
+  onRemoveFocused?: (() => void) | undefined;
 };
 
 /**
@@ -61,12 +67,36 @@ export function CodeEditor({
   connect,
   stateKey,
   showRemoved = false,
+  focusOnMount = false,
+  editableOnMount,
+  onRemoveFocused,
 }: CodeEditorProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const saved = use(EditorStatesContext);
   const viewRef = useRef<EditorView>(null);
   const shownRef = useRef(showRemoved);
-  const initial = useRef({ label, describedBy, initialText, extensions, connect, stateKey, saved });
+  const initial = useRef({
+    label,
+    describedBy,
+    initialText,
+    extensions,
+    connect,
+    stateKey,
+    saved,
+    focusOnMount,
+    editableOnMount,
+  });
+  const removeFocusedRef = useRef(onRemoveFocused);
+  useLayoutEffect(() => {
+    removeFocusedRef.current = onRemoveFocused;
+  });
+  // constraint: フォーカスは、DOM から外す前にしか読めないので、レイアウトの Effect の後始末で読む
+  useLayoutEffect(() => {
+    const parent = parentRef.current;
+    return () => {
+      if (parent?.contains(document.activeElement)) removeFocusedRef.current?.();
+    };
+  }, []);
 
   useEffect(() => {
     const {
@@ -77,13 +107,15 @@ export function CodeEditor({
       connect,
       stateKey,
       saved,
+      focusOnMount,
+      editableOnMount,
     } = initial.current;
     const editable = new Compartment();
     let connection: EditorConnection | undefined;
     const editorExtensions = [
       ...codeEditorExtensions({ label, describedBy }),
       ...extensions,
-      editable.of(EditorState.readOnly.of(true)),
+      editable.of(EditorState.readOnly.of(!editableOnMount?.())),
       EditorView.updateListener.of((update) => {
         // 外から読んだ中身で置き換えたときは、input を呼ばない
         if (!update.docChanged || update.transactions.some((t) => t.isUserEvent("load"))) return;
@@ -99,6 +131,7 @@ export function CodeEditor({
           : restoreState(saved, stateKey, initialText, editorExtensions),
     });
     viewRef.current = view;
+    if (typeof focusOnMount === "function" ? focusOnMount() : focusOnMount) view.focus();
     connection = connect?.({
       read: () => view.state.doc.toString(),
       replace: (text, options = {}) => {

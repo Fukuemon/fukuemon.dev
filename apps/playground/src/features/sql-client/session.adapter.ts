@@ -22,6 +22,7 @@ import {
 } from "../../infrastructure/persistence/workspace";
 import { coalesce } from "../../shared/lib/coalesce.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
+import { type PendingReset, createPendingReset } from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
 import {
@@ -48,8 +49,8 @@ export type SqlSession = {
   resets: Store<number>;
   /** PGlite の読み込みを始める。 */
   load: () => Promise<void>;
-  /** SQL を実行し、結果を返す。実行中に呼んだときは、実行せずに error を返す。 */
-  execute: (sql: string) => Promise<SqlResponse>;
+  /** SQL を実行し、結果を返す。実行中に呼んだときは、実行せずに error を返す。確定待ちの確定をやめて実行しなかったときは undefined を返す。 */
+  execute: (sql: string) => Promise<SqlResponse | undefined>;
   /** IndexedDB を読めず、入力欄の SQL を保存できないときは false である。 */
   canSave: boolean;
   /** 最後の保存が失敗したときは true である。 */
@@ -85,6 +86,8 @@ export type SqlSession = {
   inTransaction: Store<boolean>;
   /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。DB を消せた後に保存した SQL を消せないときも失敗し、トランザクションと DB の書き換えの扱いは戻して、入力欄と保存の状態は変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
+  /** 確認を出さない「初期の状態に戻す」の確定待ち。sqlQuery は、確定待ちの間だけ入力欄に出す SQL である。確定は DB を消さず、保存した SQL を消して入力欄を確定する。execute、setQuery、save は、確定待ちの間は確定してから働く。 */
+  pendingReset: PendingReset & { sqlQuery: Store<string | undefined> };
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
   shown: Store<{ id: number; response: SqlResponse } | undefined>;
   /** SQL を実行し終えるか、初期の状態に戻し終えるたびに増える数。テーブルの一覧は、増えたときに DB から読み直す。 */
@@ -159,14 +162,20 @@ export function createSqlSession(
     unfinished = { sql, version, savedAt: now() };
     saver.save(unfinished);
   };
-  const databaseWritten = createStore(false);
+  // constraint: written はこのページの書き換えだけを持つ。前に開いたときの印は、結果が出る前は true なので判定に使わない
+  let written = false;
+  const databaseWritten = createStore(writtenMark?.prior.getSnapshot() ?? false);
+  const publishWritten = () =>
+    databaseWritten.set(written || (writtenMark?.prior.getSnapshot() ?? false));
+  writtenMark?.prior.subscribe(publishWritten);
   const inTransaction = createStore(false);
   let txStartMark: WriteMark | undefined;
   const running = createStore(false);
   const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
   const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
   const markWritten = () => {
-    databaseWritten.set(true);
+    written = true;
+    publishWritten();
     writtenMark?.written();
   };
   // constraint: 保存しない DB は停止すると初期の状態に戻るので、判定の前の書き換えを残すのは保存する DB だけにする
@@ -196,8 +205,7 @@ export function createSqlSession(
   database.phase.subscribe(() => {
     const { kind } = database.phase.getSnapshot();
     // constraint: 実行せずに閉じた新しい DB が、次に開いたときに書き換えた扱いにならないようにする
-    if (kind === "ready" && !running.getSnapshot() && !databaseWritten.getSnapshot())
-      writtenMark?.unchanged();
+    if (kind === "ready" && !running.getSnapshot() && !written) writtenMark?.unchanged();
   });
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
@@ -232,6 +240,37 @@ export function createSqlSession(
     saveQuery,
     (result) => result,
   );
+  const pendingQuery = createStore<string | undefined>(undefined);
+  const isDirty = () => databaseWritten.getSnapshot() || inTransaction.getSnapshot();
+  const pending = createPendingReset({
+    isDirty,
+    apply: async ({ leaving }) => {
+      // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
+      unfinished = undefined;
+      await saver.clear();
+      if (leaving) return;
+      version = project.version;
+      hasSaved.set(false);
+      savedAt.set(undefined);
+      databaseChanged.set(false);
+      queryUnsaved.set(false);
+      query.set(initialQuery);
+      // constraint: 保存した SQL を消せた後に書く。clear は、先に並んだ保存を捨てる
+      const typed = pendingQuery.getSnapshot();
+      if (typed === undefined || typed === initialQuery) return;
+      query.set(typed);
+      queryUnsaved.set(true);
+      enqueue(typed);
+    },
+    onStart: () => pendingQuery.set(initialQuery),
+    onEnd: () => pendingQuery.set(undefined),
+  });
+  // constraint: 確定待ちの間に DB の書き換えが分かったら、時間を待たずに確認に替える
+  const askWhenDirty = () => {
+    if (pending.state.getSnapshot() === "pending" && isDirty()) void pending.commit();
+  };
+  databaseWritten.subscribe(askWhenDirty);
+  inTransaction.subscribe(askWhenDirty);
   return {
     status: database.status,
     phase: database.phase,
@@ -240,6 +279,12 @@ export function createSqlSession(
     running,
     resets,
     setQuery: (sql) => {
+      if (pending.state.getSnapshot() !== "none") {
+        if (sql === pendingQuery.getSnapshot()) return;
+        pendingQuery.set(sql);
+        void pending.commit();
+        return;
+      }
       // 同じ値の通知を保存し直すと、戻した直後に消したレコードが作り直される
       if (resetting || sql === query.getSnapshot()) return;
       query.set(sql);
@@ -250,6 +295,11 @@ export function createSqlSession(
     execute: async (sql) => {
       if (running.getSnapshot()) return { error: { message: "前の SQL を実行しています" }, ms: 0 };
       running.set(true);
+      // constraint: 保存した SQL を消し終える前に実行しない
+      if (pending.state.getSnapshot() !== "none" && !(await pending.commit())) {
+        running.set(false);
+        return undefined;
+      }
       try {
         writtenMark?.beforeRequest();
         const wasInTransaction = inTransaction.getSnapshot();
@@ -276,13 +326,13 @@ export function createSqlSession(
           txStartMark = undefined;
           inTransaction.set(false);
           const after = await readWriteMark();
-          const check = checkWrite(startMark, after, databaseWritten.getSnapshot());
+          const check = checkWrite(startMark, after, written);
           const changed =
             check.kind === "written" ||
             (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)));
           if (changed && !reverted()) {
             markWritten();
-          } else if (!databaseWritten.getSnapshot()) writtenMark?.unchanged();
+          } else if (!written) writtenMark?.unchanged();
         }
         shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
         return response;
@@ -295,7 +345,11 @@ export function createSqlSession(
     canSave,
     saveFailed: saver.failed,
     savedAt,
-    save: () => save(undefined),
+    save: async () => {
+      if (pending.state.getSnapshot() !== "none" && !(await pending.commit())) return "failed";
+      return save(undefined);
+    },
+    pendingReset: { ...pending, sqlQuery: pendingQuery },
     hasSaved,
     databaseChanged,
     queryUnsaved,
@@ -310,8 +364,9 @@ export function createSqlSession(
         .then(() => {
           // constraint: 保存した SQL の削除を待つ間にほかのタブが書く written を消さないように、印は DB を消せた直後に消す
           // limit: DB の削除の完了からこの行までの間にほかのタブが書いた written は消える
+          written = false;
           writtenMark?.reset();
-          databaseWritten.set(false);
+          publishWritten();
           forgetTransaction();
           // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
           unfinished = undefined;

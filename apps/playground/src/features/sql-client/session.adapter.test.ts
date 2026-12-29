@@ -924,7 +924,7 @@ describe("切り替えの確認に使う印", () => {
     const afterSelect = session.inTransaction.getSnapshot();
     await session.execute("COMMIT;");
     expect({
-      setTxHasError: "error" in setTx,
+      setTxHasError: setTx === undefined || "error" in setTx,
       afterBegin,
       afterSetTx,
       afterSelect,
@@ -948,7 +948,7 @@ describe("切り替えの確認に使う印", () => {
     const duringTx = session.inTransaction.getSnapshot();
     await session.execute("COMMIT;");
     expect({
-      setTxHasError: "error" in setTx,
+      setTxHasError: setTx === undefined || "error" in setTx,
       duringTx,
       afterCommitInTx: session.inTransaction.getSnapshot(),
       afterCommitWritten: session.databaseWritten.getSnapshot(),
@@ -1451,4 +1451,106 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
       });
     },
   );
+});
+
+describe("確認を出さない初期の状態に戻す", () => {
+  const record = { sql: "select 2;", version: "v1", savedAt: 1 };
+
+  const open = () => {
+    const saved: SqlRecord[] = [];
+    const events: string[] = [];
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async (next: SqlRecord) => {
+        events.push("save");
+        saved.push(next);
+      }),
+      clear: vi.fn(async () => {
+        events.push("clear");
+      }),
+    } satisfies Workspace<SqlRecord>;
+    const clearDatabase = vi.fn(async () => undefined);
+    const run = vi.fn(async (_sql: string) => {
+      events.push("run");
+      return response;
+    });
+    const session = createSqlSession(
+      project,
+      () => ({ ...fakeDatabase(run), clear: clearDatabase }),
+      { saved: { kind: "saved", record }, storage },
+    );
+    return { session, storage, clearDatabase, run, saved, events };
+  };
+
+  it("取り消すと、何も消さず、SQL は前のままである", () => {
+    const { session, storage, clearDatabase } = open();
+
+    session.pendingReset.start();
+    session.pendingReset.undo();
+
+    expect([
+      session.query.getSnapshot(),
+      storage.clear.mock.calls.length,
+      clearDatabase.mock.calls.length,
+    ]).toStrictEqual(["select 2;", 0, 0]);
+  });
+
+  it("確定は、DB を消さずに保存した SQL を消して、入力欄を初期の SQL にする", async () => {
+    const { session, storage, clearDatabase } = open();
+    session.pendingReset.start();
+
+    await session.pendingReset.commit();
+
+    expect([
+      session.query.getSnapshot(),
+      session.hasSaved.getSnapshot(),
+      storage.clear.mock.calls.length,
+      clearDatabase.mock.calls.length,
+    ]).toStrictEqual(["select 1;", false, 1, 0]);
+  });
+
+  it("入力で確定すると、打った内容を保存した SQL の削除の後に保存する", async () => {
+    const { session, events } = open();
+    session.pendingReset.start();
+
+    session.setQuery("select 1; -- typed");
+    await vi.waitFor(() => expect(events).toStrictEqual(["clear", "save"]));
+    expect(session.query.getSnapshot()).toBe("select 1; -- typed");
+  });
+
+  it("実行は、確定が終わってから行う", async () => {
+    const { session, events } = open();
+    session.pendingReset.start();
+
+    await session.execute("select 1;");
+
+    expect(events.slice(0, 2)).toStrictEqual(["clear", "run"]);
+  });
+
+  it("前に開いたときに書き換えた印があると、確定せずに確認を求める", async () => {
+    const prior = createStore(false);
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        load: async () => ({ kind: "empty" }),
+        save: async () => undefined,
+        clear: async () => undefined,
+      },
+      writtenMark: {
+        prior,
+        written: () => undefined,
+        unchanged: () => undefined,
+        reset: () => undefined,
+        beforeRequest: () => undefined,
+      },
+    });
+    session.pendingReset.start();
+
+    prior.set(true);
+    await vi.waitFor(() => expect(session.pendingReset.confirmRequested.getSnapshot()).toBe(true));
+    expect([
+      session.databaseWritten.getSnapshot(),
+      session.pendingReset.state.getSnapshot(),
+    ]).toStrictEqual([true, "none"]);
+  });
 });
