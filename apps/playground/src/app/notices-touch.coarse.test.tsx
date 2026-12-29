@@ -222,6 +222,31 @@ describe("触る端末の件数のボタン", () => {
     const toast = await screen.findByTestId("playground-code-toast");
     expect(overlap(toast, byId("notice-count"))).toBe(0);
   });
+
+  it.each([
+    [1280, 800],
+    [390, 844],
+  ])("%d×%d の「取り消す」は、縦も横も 44px 以上を押せる", async (w, h) => {
+    await page.viewport(w, h);
+    await renderSql({
+      session: noisySqlSession({
+        saveFailed: createStore(false),
+        status: createStore({ kind: "ready" } as const),
+        shown: createStore(undefined),
+        inTransaction: createStore(false),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(await screen.findByTestId("playground-code-reset"));
+    const undo = await screen.findByTestId("playground-code-undo");
+    await waitFor(() => {
+      const size = hitSize(undo);
+      expect({ wide: size.width >= 44, tall: size.height >= 44 }).toStrictEqual({
+        wide: true,
+        tall: true,
+      });
+    });
+  });
 });
 
 it("触る端末の 320px でも、続く通知が出た Node のヘッダは 56px で折り返さない", async () => {
