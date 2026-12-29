@@ -42,6 +42,21 @@ describe("SQL だけの単独の画面", () => {
     }).toStrictEqual({ left: 0, top: 0, gap: 0 });
   });
 
+  it("同じ画面の幅を変えると、余白が追従する", async () => {
+    const band = await open(390, 844);
+    const files = () =>
+      found(screen.getByRole("tablist", { name: "開いたファイル" }).parentElement);
+    const position = () => ({ left: rect(band).left, top: rect(band).top });
+
+    await act(() => page.viewport(844, 390));
+    await expect.poll(position).toStrictEqual({ left: 6, top: 6 });
+
+    await act(() => page.viewport(390, 844));
+    await expect
+      .poll(() => ({ ...position(), gap: rect(files()).top - rect(band).bottom }))
+      .toStrictEqual({ left: 0, top: 0, gap: 0 });
+  });
+
   it("幅 48rem 以上の低い画面では、帯の周りの 6px の余白を変えない", async () => {
     const band = await open(844, 390);
 

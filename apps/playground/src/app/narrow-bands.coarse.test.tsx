@@ -18,12 +18,6 @@ const found = (element: Element | null | undefined) => {
   return element;
 };
 
-// constraint: cdp() の型に send() が付くのはプロバイダの型を読み込んだときだけで、このプロジェクトの tsc では付かない
-type CdpSend = { send: (method: string, params: object) => Promise<unknown> };
-
-const isCdpSend = (session: unknown): session is CdpSend =>
-  typeof session === "object" && session !== null && "send" in session;
-
 const byId = (id: string) => screen.getByTestId(`playground-code-${id}`);
 const rect = (element: Element) => element.getBoundingClientRect();
 const style = (element: Element, pseudo?: string) => getComputedStyle(element, pseudo);
@@ -37,8 +31,8 @@ const computed = (value: string) => {
   return resolved;
 };
 
-/** 要素の中心から上下と左右へ 1px ずつ調べて、その要素に当たる点が続く長さ。 */
-const touchSize = (element: Element) => {
+/** 要素の中心から上下と左右へ 1px ずつ調べて、その要素に当たる点が続く範囲の端。 */
+const touchRange = (element: Element) => {
   const { left, top, width, height } = rect(element);
   const [x, y] = [left + width / 2, top + height / 2];
   const reach = (dx: number, dy: number) => {
@@ -51,7 +45,17 @@ const touchSize = (element: Element) => {
     }
     return step;
   };
-  return { width: reach(-1, 0) + reach(1, 0) + 1, height: reach(0, -1) + reach(0, 1) + 1 };
+  return {
+    left: x - reach(-1, 0),
+    right: x + reach(1, 0),
+    top: y - reach(0, -1),
+    bottom: y + reach(0, 1),
+  };
+};
+
+const touchSize = (element: Element) => {
+  const { left, right, top, bottom } = touchRange(element);
+  return { width: right - left + 1, height: bottom - top + 1 };
 };
 
 const openEdited = async (width: number, height: number) => {
@@ -82,30 +86,38 @@ const indicator = () => found(selectedTab().previousElementSibling);
 
 describe("狭い配置の「実行」", () => {
   it.each([
-    [320, "32px", 32],
-    [374, "32px", 32],
-    [375, "32px", undefined],
-    [390, "32px", undefined],
-  ] as const)("幅 %dpx では高さ %s で、44px 以上を押せる", async (width, height, iconOnly) => {
-    await openEdited(width, 700);
-    const run = byId("run");
-    const svg = found(run.querySelector("svg"));
-    const size = touchSize(run);
+    [320, true],
+    [374, true],
+    [375, false],
+    [390, false],
+  ] as const)(
+    "幅 %dpx では 44px 以上を押せて、374px 以下は三角だけにする",
+    async (width, iconOnly) => {
+      await openEdited(width, 700);
+      const run = byId("run");
+      const svg = found(run.querySelector("svg"));
+      const label = found(svg.nextElementSibling);
+      const size = touchSize(run);
 
-    expect({
-      height: style(run).height,
-      font: style(run).fontSize,
-      icon: style(svg).width,
-      iconOnly: rect(run).width === iconOnly,
-      touch: size.width >= 44 && size.height >= 44,
-    }).toStrictEqual({
-      height,
-      font: "13px",
-      icon: "16px",
-      iconOnly: iconOnly !== undefined,
-      touch: true,
-    });
-  });
+      expect({
+        height: style(run).height,
+        font: style(run).fontSize,
+        icon: style(svg).width,
+        buttonWidth32: rect(run).width === 32,
+        labelHidden: rect(label).width === 1,
+        clip: style(label).clipPath,
+        touch: size.width >= 44 && size.height >= 44,
+      }).toStrictEqual({
+        height: "32px",
+        font: "13px",
+        icon: "16px",
+        buttonWidth32: iconOnly,
+        labelHidden: iconOnly,
+        clip: iconOnly ? "inset(50%)" : "none",
+        touch: true,
+      });
+    },
+  );
 });
 
 describe("狭い配置の 2 つの帯", () => {
@@ -239,10 +251,16 @@ describe("幅 1280px の配置", () => {
   });
 });
 
+// constraint: cdp() の型に send() が付くのはプロバイダの型を読み込んだときだけで、このプロジェクトの tsc では付かない
+const canSend = (
+  session: unknown,
+): session is { send: (method: string, params: object) => Promise<unknown> } =>
+  typeof session === "object" && session !== null && "send" in session;
+
 describe("forced-colors: active の狭い配置", () => {
   const emulate = (value: "active" | "none") => {
     const session: unknown = cdp();
-    if (!isCdpSend(session)) throw new Error("CDP のセッションが send を持たない");
+    if (!canSend(session)) throw new Error("CDP のセッションが send を持たない");
     return session.send("Emulation.setEmulatedMedia", {
       features: [{ name: "forced-colors", value }],
     });
@@ -272,4 +290,23 @@ describe("forced-colors: active の狭い配置", () => {
       touch: true,
     });
   });
+
+  it.each([320, 374])(
+    "幅 %dpx でも「実行」は 44×44px 以上を押せて、「…」の押せる範囲に重ならない",
+    async (width) => {
+      await emulate("active");
+      await openEdited(width, 700);
+      const run = byId("run");
+      const menu = byId("menu");
+      const size = touchSize(run);
+      const gap = touchRange(menu).left - touchRange(run).right;
+      console.info(`touch ${width}: ${size.width}x${size.height}, gap ${gap}`);
+
+      expect({
+        width: size.width >= 44,
+        height: size.height >= 44,
+        apart: gap > 0,
+      }).toStrictEqual({ width: true, height: true, apart: true });
+    },
+  );
 });

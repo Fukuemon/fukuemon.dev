@@ -102,3 +102,10 @@
     inset-block: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
   }
 }
+
+@media (max-width: 374px) and (forced-colors: active) {
+  .root[data-narrow] > button::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset-inline: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
+  }
+}
