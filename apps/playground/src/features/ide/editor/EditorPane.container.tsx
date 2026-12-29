@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { EditorStatesContext } from "../../../shared/code-editor/editor-states";
+import { useKeyBarShown } from "../../../shared/key-bar/key-bar-store";
 import { useTyping } from "../../../shared/layout/typing";
 
 import { SaveButton } from "../../../shared/page-header/SaveButton";
@@ -82,7 +83,8 @@ export function EditorPane({
   const { openFiles, activeFile } = shownFiles(selection, entries);
   const hintId = useId();
   const save = useProjectSave();
-  const saveShown = saveButton && save !== undefined && !save.hidden;
+  const keyBarShown = useKeyBarShown();
+  const saveShown = saveButton && !keyBarShown && save !== undefined && !save.hidden;
   const editable = editorFiles !== undefined;
   // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
   const pending = usePendingResetState();

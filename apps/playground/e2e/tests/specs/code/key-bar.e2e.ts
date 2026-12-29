@@ -1,0 +1,355 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
+
+import { fakeRuntimeBackend } from "../../fixtures/code-page";
+import { openProjectFrame } from "../../fixtures/connected";
+import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
+import {
+  editorActiveLine,
+  editorContent,
+  editorSurface,
+  focusedInput,
+  keyBarButton,
+  keyBarKeys,
+  newFileButton,
+  paneTabs,
+  paneTerminalTab,
+  resultCell,
+  searchInput,
+  statusWith,
+  sqlContent,
+  terminalTextarea,
+} from "../../selectors/code-page";
+
+const KEYBOARD = 300;
+
+const keyBar = (page: Page | FrameLocator) => page.getByTestId("playground-code-key-bar");
+const key = (page: Page | FrameLocator, name: string) => keyBarButton(keyBar(page), name);
+const rightEnd = (page: Page | FrameLocator) => [
+  keyBar(page).getByTestId("playground-code-save"),
+  keyBar(page).getByTestId("playground-code-key-run"),
+  keyBar(page).getByTestId("playground-code-key-dismiss"),
+];
+
+const boxOf = async (target: Locator) => {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("要素が出ていない");
+  return box;
+};
+
+async function openCode(page: Page, query = "") {
+  await fakeRuntimeBackend(page);
+  await page.goto(`/code/${query}`);
+}
+
+/** エディタの末尾に空の行を足して、キーボードを出す */
+async function startTyping(page: Page, height = KEYBOARD) {
+  await editorContent(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  await openKeyboard(page, height);
+  await expect(keyBar(page)).toBeVisible();
+}
+
+/** キーの列が、キーボードを除いた領域の下端に接し、キーと右端の 3 つが 1 段に並ぶ */
+async function expectOneRow(page: Page, bottom: number) {
+  await expect(async () => {
+    const bar = await boxOf(keyBar(page));
+    expect(Math.abs(bar.y + bar.height - bottom)).toBeLessThanOrEqual(1);
+    const boxes = await Promise.all([key(page, "Tab"), ...rightEnd(page)].map(boxOf));
+    const centers = boxes.map((box) => box.y + box.height / 2);
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
+  }).toPass();
+}
+
+test.describe("エディタのキーの列（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("入力中だけ、キーボードのすぐ上に 1 段で並び、「保存」はキーの列だけに出ること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await editorContent(page).click();
+    await expect(keyBar(page)).toBeHidden();
+    await openKeyboard(page, KEYBOARD);
+    await expectOneRow(page, 664 - KEYBOARD);
+    await expect(page.getByTestId("playground-code-save")).toHaveCount(1);
+    await expect(keyBar(page).getByTestId("playground-code-save")).toBeVisible();
+    await expect(page.getByTestId("playground-code-run")).toBeHidden();
+  });
+
+  test("キーを押すと書き込みとカーソルの移動と取り消しができ、フォーカスが残ること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, "(").click();
+    await expect(editorActiveLine(page)).toHaveText("()");
+    await key(page, ")").click();
+    await expect(editorActiveLine(page)).toHaveText("()");
+    await key(page, ";").click();
+    await expect(editorActiveLine(page)).toHaveText("();");
+    await key(page, "左の矢印").click();
+    await key(page, "_").click();
+    await expect(editorActiveLine(page)).toHaveText("()_;");
+    await key(page, "右の矢印").click();
+    await key(page, "=").click();
+    await expect(editorActiveLine(page)).toHaveText("()_;=");
+    await key(page, "取り消す").click();
+    await expect(editorActiveLine(page)).toHaveText("()_;");
+    await key(page, "Tab").click();
+    await expect(editorActiveLine(page)).toHaveText(/^\s+\(\)_;$/);
+    await expect(editorContent(page)).toBeFocused();
+  });
+
+  test("上と下の矢印でカーソルの行が替わり、見えること", async ({ page }) => {
+    await openCode(page);
+    await editorContent(page).click();
+    await page.keyboard.press("ControlOrMeta+End");
+    for (let line = 0; line < 40; line += 1) await page.keyboard.press("Enter");
+    await page.keyboard.type("last");
+    await openKeyboard(page, KEYBOARD);
+    const visible = () =>
+      expectLineInView(editorActiveLine(page), editorSurface(page), {
+        top: 0,
+        bottom: 664 - KEYBOARD,
+      });
+    await visible();
+    for (let line = 0; line < 20; line += 1) await key(page, "上の矢印").click();
+    await expect(editorActiveLine(page)).not.toHaveText("last");
+    await visible();
+    for (let line = 0; line < 20; line += 1) await key(page, "下の矢印").click();
+    await expect(editorActiveLine(page)).toHaveText("last");
+    await visible();
+  });
+
+  test("日本語の変換中は、キーを押しても文字が変わらないこと", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    const session = await page.context().newCDPSession(page);
+    await session.send("Input.imeSetComposition", {
+      text: "にほん",
+      selectionStart: 3,
+      selectionEnd: 3,
+    });
+    await expect(editorActiveLine(page)).toHaveText("にほん");
+    for (const name of ["(", "左の矢印", "取り消す", "Tab"]) await key(page, name).click();
+    await expect(editorActiveLine(page)).toHaveText("にほん");
+    await expect(editorContent(page)).toBeFocused();
+  });
+
+  test("「保存」はキーボードを出したまま保存し、Toast はキーの列とカーソルの行に重ならないこと", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, ";").click();
+    await keyBar(page).getByTestId("playground-code-save").click();
+    const toast = page.getByTestId("playground-code-save-toast");
+    await expect(toast).toContainText("保存しました");
+    await expect(statusWith(page, "保存しました")).toHaveCount(1);
+    await expect(editorContent(page)).toBeFocused();
+    await expect(keyBar(page)).toBeVisible();
+    await expect(async () => {
+      const toastBox = await boxOf(page.getByTestId("playground-code-toast"));
+      for (const target of [keyBar(page), editorActiveLine(page)]) {
+        const box = await boxOf(target);
+        const overlaps = toastBox.y < box.y + box.height && toastBox.y + toastBox.height > box.y;
+        expect(overlaps).toBe(false);
+      }
+    }).toPass();
+  });
+
+  test("「キーボードを閉じる」でキーの列が消え、「実行」と「保存」がふだんの置き場に戻ること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, "キーボードを閉じる").click();
+    await closeKeyboard(page);
+    await expect(keyBar(page)).toBeHidden();
+    await expect(editorContent(page)).not.toBeFocused();
+    await expect(page.getByTestId("playground-code-run")).toBeVisible();
+    await expect(page.getByTestId("playground-code-save")).toBeVisible();
+  });
+
+  test("キーの列を選んでいる間は、キーボードが閉じても残り、「お知らせ」が重ならないこと", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, ";").focus();
+    await closeKeyboard(page);
+    await expect(keyBar(page)).toBeVisible();
+    await expect(paneTabs(page)).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(editorActiveLine(page)).toHaveText(";");
+    await expect(key(page, ";")).toBeFocused();
+    const notices = page.getByTestId("playground-code-notice-count");
+    if (await notices.isVisible()) {
+      const button = await boxOf(notices);
+      const bar = await boxOf(keyBar(page));
+      expect(button.y + button.height <= bar.y || button.y >= bar.y + bar.height).toBe(true);
+    }
+    await editorContent(page).focus();
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("ターミナルと、検索、ファイル名の欄では、キーの列を出さないこと", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    await page.keyboard.press("ControlOrMeta+f");
+    await expect(searchInput(page)).toBeFocused();
+    await expect(keyBar(page)).toBeHidden();
+    await page.keyboard.press("Escape");
+    await closeKeyboard(page);
+
+    await page.getByTestId("playground-code-file-picker").click();
+    await newFileButton(page).click();
+    await openKeyboard(page, KEYBOARD);
+    await expect(focusedInput(page)).toBeVisible();
+    await expect(keyBar(page)).toBeHidden();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await closeKeyboard(page);
+
+    await paneTerminalTab(page).click();
+    await terminalTextarea(page).focus();
+    await openKeyboard(page, KEYBOARD);
+    await expect(terminalTextarea(page)).toBeFocused();
+    await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("axe の違反が無いこと", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toStrictEqual([]);
+  });
+
+  test("DB を使う教材の SQL の欄では、「実行」が書いている SQL を実行すること", async ({
+    page,
+    baseURL,
+  }) => {
+    await fakeRuntimeBackend(page);
+    const { frame, send } = await openProjectFrame(page, baseURL ?? "", "node-db");
+    await expect(editorContent(frame)).toBeVisible();
+    await send({ type: "connect", version: 1, controlsPanes: true });
+    await send({ type: "show-pane", version: 1, pane: "sql", focus: true });
+    await sqlContent(frame).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("SELECT 766 AS answer;");
+    await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+    await expect(keyBar(frame).getByTestId("playground-code-save")).toBeVisible();
+    await keyBar(frame).getByTestId("playground-code-key-run").click();
+    await expect(resultCell(frame, "766")).toBeVisible();
+    await expect(sqlContent(frame)).toBeFocused();
+  });
+
+  test("単独の SQL の画面にも、同じキーの列が出ること", async ({ page }) => {
+    await page.goto("/code/?runtimes=sql");
+    await sqlContent(page).click();
+    await openKeyboard(page, KEYBOARD);
+    await expectOneRow(page, 664 - KEYBOARD);
+    await keyBar(page).getByTestId("playground-code-key-run").click();
+    await expect(sqlContent(page)).toBeFocused();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toStrictEqual([]);
+  });
+
+  test("記事と接続した枠では、入力中の知らせで出て、閉じるとふだんの置き場に戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    await fakeRuntimeBackend(page);
+    const { frame, send } = await openProjectFrame(page, baseURL ?? "", "node");
+    await expect(editorContent(frame)).toBeVisible();
+    await send({ type: "connect", version: 1, controlsPanes: true });
+    await send({ type: "place-actions", version: 1, inFrame: true, request: 1 });
+    await editorContent(frame).click();
+    await expect(keyBar(frame)).toBeHidden();
+    await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+    await expect(keyBar(frame)).toBeVisible();
+    await expect(frame.getByTestId("playground-code-save")).toHaveCount(1);
+    await key(frame, "キーボードを閉じる").click();
+    await send({ type: "set-typing", version: 1, typing: false, hideFileTabs: false });
+    await expect(keyBar(frame)).toBeHidden();
+    await expect(frame.getByTestId("playground-code-run")).toBeVisible();
+    await expect(frame.getByTestId("playground-code-save")).toBeVisible();
+  });
+});
+
+for (const forcedColors of ["none", "active"] as const) {
+  test.describe(`幅 320px のキーの列（forced-colors: ${forcedColors}）`, () => {
+    test.use({
+      viewport: { width: 320, height: 568 },
+      contextOptions: { forcedColors },
+      hasTouch: true,
+    });
+
+    test("どのキーも 44×44px 以上で、右端の 3 つがはみ出さず重ならないこと", async ({
+      page,
+    }, info) => {
+      await openCode(page);
+      await startTyping(page, 260);
+      const sizes: string[] = [];
+      for (const button of await keyBarKeys(keyBar(page)).all()) {
+        const box = await boxOf(button);
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        sizes.push(`キー ${box.width}×${box.height}`);
+      }
+      // constraint: 押せる範囲は ::after で見た目の外へ広がるので、中心から上下左右 21px の点が当たるかで測る。44×44px の範囲が重ならないことは、中心の間隔で確かめる
+      let last = -44;
+      let right = 0;
+      for (const button of rightEnd(page)) {
+        const box = await boxOf(button);
+        const center = box.x + box.width / 2;
+        sizes.push(`右端 中心 x=${center} 見た目 ${box.width}×${box.height}`);
+        expect(center - last).toBeGreaterThanOrEqual(44);
+        last = center;
+        right = center + 22;
+        const hits = await button.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const x = rect.x + rect.width / 2;
+          const y = rect.y + rect.height / 2;
+          return [
+            [x - 21, y],
+            [x + 21, y],
+            [x, y - 21],
+            [x, y + 21],
+          ].map(([px, py]) => element.contains(document.elementFromPoint(px ?? 0, py ?? 0)));
+        });
+        expect(hits).toStrictEqual([true, true, true, true]);
+      }
+      expect(right).toBeLessThanOrEqual(320);
+      info.annotations.push({ type: "size", description: sizes.join(", ") });
+      console.log(forcedColors, sizes.join(", "));
+    });
+  });
+}
+
+for (const [width, height] of [
+  [844, 340],
+  [734, 330],
+] as const) {
+  test.describe(`低い横向きのキーの列（${width}×${height}）`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("同じ 1 段が、キーボードのすぐ上に並ぶこと", async ({ page }) => {
+      await openCode(page);
+      await startTyping(page, 160);
+      await expectOneRow(page, height - 160);
+    });
+  });
+}
+
+test.describe("幅 1024px、高さ 768px", () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test("キーの列を出さず、「保存」と「実行」がふだんの置き場に残ること", async ({ page }) => {
+    await openCode(page);
+    await editorContent(page).click();
+    await openKeyboard(page, KEYBOARD);
+    await expect(keyBar(page)).toBeHidden();
+    await expect(page.getByTestId("playground-code-run")).toBeVisible();
+    await expect(page.getByTestId("playground-code-save")).toBeVisible();
+  });
+});

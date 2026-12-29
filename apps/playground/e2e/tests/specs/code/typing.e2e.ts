@@ -165,7 +165,9 @@ for (const [from, to] of [
       await openKeyboard(page, to.keyboard, { scale: 2 });
       const bottom = to.height - to.keyboard;
       await expect(paneTabs(page)).toBeHidden();
-      await expectSurfaceFits(page, bottom);
+      // constraint: エディタとキーボードの間には、キーの列がある
+      const bar = await page.getByTestId("playground-code-key-bar").boundingBox();
+      await expectSurfaceFits(page, bottom - (bar?.height ?? 0));
       await expectCursorVisible(page, { top: 0, bottom });
       await openKeyboard(page, 0, { scale: 2 });
       await expect(paneTabs(page)).toBeVisible();

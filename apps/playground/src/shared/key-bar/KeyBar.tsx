@@ -1,0 +1,56 @@
+import { EditorView } from "@codemirror/view";
+import { type EditorKey, EditorKeyBar } from "@fukuemon/ui";
+import type { ComponentProps } from "react";
+
+import { applyEditorKey } from "../code-editor/apply-editor-key";
+import { RunButton } from "../page-header/RunButton";
+import { SaveButton } from "../page-header/SaveButton";
+import { useStore } from "../store/useStore";
+import { keyBarRunStore } from "./key-bar-store";
+import { KEY_BAR_TEST_ID, useKeyBarTarget } from "./useKeyBarTarget";
+
+/**
+ * コードと SQL の入力欄のキーの列。出す条件は useKeyBarTarget にある。
+ * 「実行」は、書き込む先の入力欄に当たる持ち主が useKeyBarRun で渡した操作を呼ぶ。save を省くと「保存」を出さない。
+ */
+export function KeyBar({
+  enabled,
+  save,
+}: {
+  enabled: boolean;
+  save?: ComponentProps<typeof SaveButton> | undefined;
+}) {
+  const input = useKeyBarTarget(enabled);
+  const runs = useStore(keyBarRunStore);
+  if (!input) return null;
+  const run = runs[input.slot];
+  const onKey = (key: EditorKey) => {
+    // constraint: 閉じたファイルの入力欄は外れている。外れた入力欄の書き換えは戻さない
+    if (!input.element.isConnected) return;
+    const view = EditorView.findFromDOM(input.element);
+    if (view) applyEditorKey(view, key);
+  };
+  return (
+    <EditorKeyBar
+      actions={
+        <>
+          {save && <SaveButton {...save} />}
+          {run && (
+            <RunButton
+              data-testid="playground-code-key-run"
+              disabled={run.disabled}
+              isLoading={run.loading}
+              narrow
+              onClick={run.run}
+            />
+          )}
+        </>
+      }
+      onDismiss={() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      }}
+      onKey={onKey}
+      testIds={{ bar: KEY_BAR_TEST_ID, dismiss: "playground-code-key-dismiss" }}
+    />
+  );
+}

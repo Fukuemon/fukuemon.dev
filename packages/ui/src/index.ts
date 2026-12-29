@@ -79,6 +79,8 @@ export type {
 } from "./case/ConsoleEntryList/ConsoleValue";
 export { EditorFrame } from "./case/EditorFrame/EditorFrame";
 export type { EditorFile, EditorFrameProps } from "./case/EditorFrame/EditorFrame";
+export { EditorKeyBar } from "./case/EditorKeyBar/EditorKeyBar";
+export type { EditorKey, EditorKeyBarProps } from "./case/EditorKeyBar/EditorKeyBar";
 export { FileTree } from "./case/FileTree/FileTree";
 export { FileDrawer } from "./case/FileDrawer/FileDrawer";
 export type { FileDrawerProps } from "./case/FileDrawer/FileDrawer";

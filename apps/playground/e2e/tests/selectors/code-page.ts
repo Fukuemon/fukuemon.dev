@@ -1,4 +1,4 @@
-import type { FrameLocator, Page } from "@playwright/test";
+import type { FrameLocator, Locator, Page } from "@playwright/test";
 
 /** エディタの本文。CodeMirror が作る要素には testid を付けられない。 */
 export const editorContent = (page: Page | FrameLocator) =>
@@ -91,3 +91,30 @@ export const treeItem = (page: Page, name: string) => page.getByRole("treeitem",
 /** 開いているファイルの、最初のタブ。 */
 export const firstFileTab = (page: Page) =>
   page.getByTestId("playground-code-file-tabs").getByRole("tab").first();
+
+/** エディタのキーの列の、name のキー。 */
+export const keyBarButton = (bar: Locator, name: string) =>
+  bar.getByRole("button", { name, exact: true });
+
+/** エディタのキーの列の、横に送るキーの全部。 */
+export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
+
+/** 読み上げの status のうち、text を含むもの。 */
+export const statusWith = (page: Page, text: string) =>
+  page.getByRole("status").filter({ hasText: text });
+
+/** 検索パネルの検索の欄。CodeMirror のパネルなので testid を付けない。 */
+export const searchInput = (page: Page) => page.getByRole("textbox", { name: "検索" });
+
+/** ファイルの一覧の「新しいファイル」。 */
+export const newFileButton = (page: Page) => page.getByRole("button", { name: "新しいファイル" });
+
+/** フォーカスのある入力欄。 */
+export const focusedInput = (page: Page) => page.locator("input:focus");
+
+/** 下のタブの「ターミナル」。 */
+export const paneTerminalTab = (page: Page) =>
+  paneTabs(page).getByRole("tab", { name: "ターミナル" });
+
+/** 結果の表の、name のセル。 */
+export const resultCell = (page: FrameLocator, name: string) => page.getByRole("cell", { name });

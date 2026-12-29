@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, useLayoutEffect } from "react";
 
 import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../../domain/project/sample-switch";
+import { useKeyBarRun } from "../../../shared/key-bar/key-bar-store";
 import { useTyping } from "../../../shared/layout/typing";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
@@ -133,6 +134,7 @@ export function Toolbar({
     help: onShowKeys,
   };
   useShortcuts(actions);
+  useKeyBarRun("code", { run, disabled: busy || !canRun, loading: running });
   useLayoutEffect(() => {
     shortcutsRef.current = actions;
   });

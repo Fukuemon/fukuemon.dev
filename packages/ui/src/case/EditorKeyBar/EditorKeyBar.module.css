@@ -1,0 +1,62 @@
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  border-top: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-pane);
+}
+
+.keys {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: var(--app-space-xs-sm);
+  overflow-x: auto;
+  padding-block: var(--app-space-xs-sm);
+  padding-inline: var(--app-space-sm);
+  border: 0;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 1.125rem), transparent);
+}
+
+/* constraint: 触る端末では「保存」の押せる範囲が見た目の外へ広がるので、隣と重ならない間隔を空ける */
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding-inline: var(--app-space-xs-sm) var(--app-space-sm);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.key,
+.dismiss {
+  display: flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--app-radius-control-compact);
+  color: var(--app-color-text);
+  cursor: pointer;
+}
+
+.key {
+  padding-inline: var(--app-space-md);
+  background-color: var(--app-color-surface-pane-subtle);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+}
