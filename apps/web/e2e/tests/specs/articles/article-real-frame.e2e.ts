@@ -386,6 +386,7 @@ for (const [width, height, halfTop] of [
       await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
       await expect(async () => {
         expect((await boxOf(sheetPane(page))).y).toBeCloseTo(14, 0);
+        expect((await boxOf(realFrameElement(page))).y).toBeCloseTo(14 + 44, 0);
         for (const name of SQL_TABS) {
           const tab = await boxOf(frameSqlTopTab(frame, name));
           expect(overlaps(await boxOf(sheetGrab(page)), tab)).toBe(false);
