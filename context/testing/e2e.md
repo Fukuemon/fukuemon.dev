@@ -90,8 +90,16 @@ pnpm --filter @fukuemon/web run build
 pnpm --filter @fukuemon/web e2e
 ```
 
-- 配信ポートは実行ごとに空きポートを自動選択し、`PREVIEW_PORT` で固定できる。`BASE_URL` を渡したときは配信を立てない。
-- `apps/web/e2e/playwright.config.ts` は `chromium` と `garden` の 2 project を持つ。`pnpm --filter @fukuemon/web e2e` は `chromium`（`tests/specs/garden/` 以外）だけを実行し、`garden` は [トップの庭の E2E](e2e-garden.md) のコマンドで実行する。
+- サイトの配信ポートは実行ごとに空きポートを自動選択し、`PREVIEW_PORT` で固定できる。
+  - `BASE_URL` を渡したときはサイトの配信を立てない。
+  - `apps/web/e2e/playwright.config.ts` の `webServer` は、`apps/playground` の `vp dev` も起動する。  
+    `BASE_URL` を渡したときも起動する。
+- `apps/web/e2e/playwright.config.ts` は `chromium`、`real-frame`、`garden` の project を持つ。
+  - `chromium` は `tests/specs/garden/` と `*-real-frame.e2e.ts` を除く spec を実行する。
+  - `real-frame` は `*-real-frame.e2e.ts` を実行する。  
+    `apps/web/e2e/tests/fixtures/real-playground.ts` の `connectRealPlayground` で、本番の 2 つの origin をローカル環境の配信につなぐ。
+  - `pnpm --filter @fukuemon/web e2e` は `chromium` と `real-frame` を実行する。
+  - `garden` は [トップの庭の E2E](e2e-garden.md) のコマンドで実行する。
 - E2E の型チェックは `pnpm --filter @fukuemon/web typecheck`（`astro check` の後に `tsc -p e2e/tsconfig.json`）で行う。
 - ルートの `pnpm run test:e2e` はサイト、カタログ（`@fukuemon/ui`）、プレイグラウンド（`@fukuemon/playground`）の E2E を順に実行する。カタログ側は Storybook をビルドしてポート 6126 で配信するため、ポート使用中は起動に失敗する。
 - プレイグラウンドの E2E（`pnpm --filter @fukuemon/playground e2e`）は `apps/playground/e2e/playwright.config.ts` で実行する。
@@ -236,7 +244,8 @@ pnpm --filter @fukuemon/web e2e
 
 公開静的サイトのためログイン機能はない。  
 画面検証の定数と外部 URL スタブは `apps/web/e2e/tests/fixtures/` に集約する。  
-プレイグラウンドは `playground.ts`・`stub-playground.ts`、活動は `profile.ts`、庭の時刻は `garden-time.ts`、遅延は `delay-response.ts` に置く。
+プレイグラウンドは `playground.ts`・`stub-playground.ts`・`real-playground.ts` に置く。  
+活動は `profile.ts`、庭の時刻は `garden-time.ts`、遅延は `delay-response.ts` に置く。
 
 ## Timeouts
 
