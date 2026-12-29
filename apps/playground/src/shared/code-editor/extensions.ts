@@ -3,7 +3,9 @@ import {
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
+  closeCompletion,
   completionKeymap,
+  completionStatus,
 } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import {
@@ -174,6 +176,18 @@ const highlight = HighlightStyle.define([
 
 const guide = "var(--app-color-border)";
 
+// constraint: closeCompletion は候補を準備している間の Esc も受け取り、CodeMirror の tab focus mode に進ませない。一覧が画面に無いときは、ここで両方を行う。一覧が出たまま次の候補を準備していると completionStatus は "pending" になるので、一覧の有無は DOM で見る
+// constraint: CodeMirror が Esc の後に tab focus mode にする時間と同じにする
+const TAB_FOCUS_MS = 2000;
+
+const leaveWhilePreparing = (view: EditorView) => {
+  if (completionStatus(view.state) === null) return false;
+  if (view.dom.querySelector(".cm-tooltip-autocomplete")) return false;
+  closeCompletion(view);
+  view.setTabFocusMode(TAB_FOCUS_MS);
+  return true;
+};
+
 // 置換と行への移動の読み上げ、行へ移動のパネルの文言
 const phrases = EditorState.phrases.of({
   "current match": "今の一致",
@@ -197,6 +211,7 @@ export type CodeEditorOptions = {
  * プレイグラウンドのツールのエディタに共通の、CodeMirror 6 の拡張。言語の拡張は、呼ぶ側が足す。
  * 行番号、アクティブ行のハイライト、インデントガイド、対応する括弧のハイライトを出し、折りたたみのガターは出さない。
  * Tab キーでインデントする。Esc の後 2 秒の間の Tab で、エディタの外へ移る（CodeMirror の tab focus mode）。
+ * 補完の一覧が出ているときの Esc は一覧を閉じるだけにする。一覧を準備している間の Esc は、補完を取り消し、同じ 2 秒を始める。
  * 検索と置換のパネルは、Ctrl か ⌘ と F で上端に出す。パネルは search-panel.ts が組む。
  * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `data-focus-ring="editor"` を付けるか、ペインの包みに `data-focus-ring="editor-inset"` を付けて ::after に内側の輪を引く。輪をキーの操作で入ったときだけ引くときは、`useEditorFocusOrigin` を使う。
  */
@@ -221,6 +236,8 @@ export function codeEditorExtensions({
     indentOnInput(),
     bracketMatching(),
     closeBrackets(),
+    // constraint: autocompletion の Escape より先に受けるため、autocompletion より前に置く
+    Prec.highest(keymap.of([{ key: "Escape", run: leaveWhilePreparing }])),
     autocompletion({ icons: false }),
     indentationMarkers({
       colors: { light: guide, dark: guide, activeLight: guide, activeDark: guide },

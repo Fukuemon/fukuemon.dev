@@ -6,7 +6,10 @@ import styles from "./ShortcutsDialog.module.css";
 const rows = (screen: "node" | "sql", apple: boolean) => {
   const mod = apple ? "Command" : "Ctrl";
   const help = ["キーの一覧を開く（入力欄とターミナルの外）", "?"];
-  const leaveEditor = ["エディタの外へ移る", "Esc の後に Tab"];
+  const leaveEditor = [
+    "エディタの外へ移る",
+    "Esc の後に Tab（候補が出ているときの Esc は、候補を閉じるだけ）",
+  ];
   if (screen === "sql") {
     return [
       ["保存", `${mod}+S`],

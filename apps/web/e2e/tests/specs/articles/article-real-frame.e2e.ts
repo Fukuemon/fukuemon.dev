@@ -87,8 +87,6 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
     await step(page, "もし 書き換えて「保存」を押す", async () => {
       await tabTo(page, editorContent(frame));
       await page.keyboard.type(EDIT);
-      // constraint: 入力の直後の Escape は補完の取り消しに使われ、次の Tab が字下げになるので、2 回押す
-      await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
       await page.keyboard.press("Tab");
       await expect(barSave(page)).toBeFocused();
