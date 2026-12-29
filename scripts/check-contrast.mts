@@ -87,6 +87,12 @@ const TEXT_PAIRS: readonly Pair[] = [
     [`diff-${kind}`, "surface-pane"],
     [`diff-${kind}`, `diff-${kind}-surface`],
   ]),
+  // constraint: ファイルの一覧の印は、一覧の面（PC は surface-pane-subtle、引き出しは surface）、開いた項目の面、選んだ項目の面に乗る
+  ...(["add", "change"] as const).flatMap((kind): Pair[] =>
+    ["surface", "surface-pane-subtle", "surface-ground", "primary-surface"].map(
+      (bg): Pair => [`diff-${kind}`, bg],
+    ),
+  ),
   // constraint: 消えた行は diff-remove の字だけで塗るので、コードの色が乗るのは追加と変更の面だけである
   ...(["add", "change"] as const).flatMap((kind): Pair[] =>
     ["text", "comment", "keyword", "string", "number", "function", "type"].map(

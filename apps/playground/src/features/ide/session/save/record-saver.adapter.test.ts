@@ -309,4 +309,46 @@ describe("createRecordSaver", () => {
       afterRecreatedFail: true,
     });
   });
+
+  it("未保存のパスは、その変更を含む保存が通ると外れる", async () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: true,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+    saver.noteChange(["index.js"]);
+    const readAt = saver.changeCount();
+    saver.noteChange(["later.js"]);
+    saver.persist({ kind: "read", entries: [] }, readAt);
+    await saver.settled();
+    expect([...saver.unsavedPaths.getSnapshot()]).toStrictEqual(["later.js"]);
+  });
+
+  it("保存できないページでは、未保存のパスが残る", async () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: false,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+    saver.noteChange(["index.js"]);
+    saver.persist({ kind: "read", entries: [] });
+    await saver.settled();
+    expect([...saver.unsavedPaths.getSnapshot()]).toStrictEqual(["index.js"]);
+  });
 });

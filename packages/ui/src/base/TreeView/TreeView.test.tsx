@@ -170,10 +170,10 @@ describe("TreeView", () => {
     expect(item("名前の項目")).toHaveFocus();
   });
 
-  it("textSize を body-compact にすると、項目は 24 px の高さと 13 px の文字になり、選んだ項目を太字にしない（apps/playground/adr/dense-text-and-targets.md）", () => {
+  it("textSize を body-compact にすると、項目は 26 px の高さと 13 px の文字になり、選んだ項目を太字にしない（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<CompactBody />);
     for (const treeitem of screen.getAllByRole("treeitem")) {
-      expect(treeitem.getBoundingClientRect().height).toBe(24);
+      expect(treeitem.getBoundingClientRect().height).toBe(26);
       expect(getComputedStyle(treeitem).fontSize).toBe("13px");
       expect(getComputedStyle(treeitem).fontWeight).toBe("400");
     }

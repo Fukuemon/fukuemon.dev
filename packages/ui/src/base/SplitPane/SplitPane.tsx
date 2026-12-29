@@ -28,6 +28,10 @@ export type SplitPaneProps = {
   orientation?: SplitPaneOrientation;
   defaultSize?: number;
   unit?: SplitPaneUnit;
+  /** true のときは、左か上の領域と仕切りを隠す。要素は残すので、中身の状態と大きさは保たれ、secondary は作り直されない。 */
+  isPrimaryHidden?: boolean;
+  /** 左か上の領域の要素の id。領域を開閉するボタンが `aria-controls` で指すときに渡す。 */
+  primaryId?: string | undefined;
 };
 
 const RANGES: Record<SplitPaneUnit, { min: number; max: number; step: number; initial: number }> = {
@@ -56,10 +60,13 @@ export function SplitPane({
   orientation = "horizontal",
   defaultSize,
   unit = "percent",
+  isPrimaryHidden = false,
+  primaryId: givenPrimaryId,
 }: SplitPaneProps) {
   const range = RANGES[unit];
   const clamp = (value: number) => Math.min(range.max, Math.max(range.min, value));
-  const primaryId = useId();
+  const ownPrimaryId = useId();
+  const primaryId = givenPrimaryId ?? ownPrimaryId;
   const rootRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const [size, setSize] = useState(() => clamp(defaultSize ?? range.initial));
@@ -94,6 +101,7 @@ export function SplitPane({
     <div className={clsx(styles["root"], !isHorizontal && styles["vertical"])} ref={rootRef}>
       <div
         className={clsx(styles["primary"], unit === "px" && styles["primaryPx"])}
+        hidden={isPrimaryHidden}
         id={primaryId}
         // 大きさは決まった段を持たないので、style で渡す
         style={{ flexBasis: unit === "px" ? `${size}px` : `${size}%` }}
@@ -112,6 +120,7 @@ export function SplitPane({
           isHorizontal ? styles["separatorHorizontal"] : styles["separatorVertical"],
         )}
         data-focus-ring="inset"
+        hidden={isPrimaryHidden}
         onKeyDown={handleKeyDown}
         onPointerDown={(event) => {
           isDraggingRef.current = true;

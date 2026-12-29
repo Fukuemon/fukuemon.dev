@@ -71,6 +71,8 @@ describe("ファイル操作の失敗の通知", () => {
       const { session, recoveries } = failingFilesSession();
       await renderNode({ session, embedded });
       if (narrowOf(w)) fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+      // constraint: ディレクトリの無い教材の記事の枠は、一覧を閉じて始まる
+      else if (embedded) fireEvent.click(await screen.findByTestId("playground-code-files-toggle"));
       await createFile("a.txt");
       await waitFor(() => expect(noticeCount()).toContain("ファイルを操作できませんでした"));
       if (narrowOf(w)) fireEvent.click(byId("file-drawer-close"));

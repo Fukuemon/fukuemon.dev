@@ -1,0 +1,9 @@
+/* 開いている間は、主の色の文字と面にする */
+.wrap {
+  display: inline-flex;
+}
+
+.wrap > [aria-expanded="true"] {
+  background-color: var(--app-color-primary-surface);
+  color: var(--app-color-primary);
+}

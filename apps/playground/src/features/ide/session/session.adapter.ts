@@ -71,6 +71,8 @@ export type NodeSession = {
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページでは、変更の後は戻らない。 */
   savePending: Store<boolean>;
+  /** 保存が通っていない変更があるパス。 */
+  unsavedPaths: Store<ReadonlySet<string>>;
   /** このページで最後に保存が通った時刻。 */
   savedAt: Store<number | undefined>;
   /**
@@ -387,6 +389,7 @@ export function createNodeSession({
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,
     savePending: recordSaver.savePending,
+    unsavedPaths: recordSaver.unsavedPaths,
     savedAt: recordSaver.savedAt,
     save: () =>
       save({

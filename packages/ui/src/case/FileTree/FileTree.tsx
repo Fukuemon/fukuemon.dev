@@ -4,6 +4,7 @@ import { IconButton } from "../../base/IconButton/IconButton";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { withIcons } from "./FileTreeIcons";
+import { withStates } from "./FileTreeStates";
 import styles from "./FileTree.module.css";
 import { find } from "./file-tree-model";
 import { MoveDialog } from "./MoveDialog";
@@ -20,11 +21,21 @@ export type FileTreeResult = { id: string } | { error: string };
 /** 呼ぶ側が非同期に決めるときは、Promise で返す。FileTree は、決まるまで欄を開いたまま、確定を重ねて受けない。 */
 export type FileTreeOutcome = FileTreeResult | Promise<FileTreeResult>;
 
+/** 項目の印。inner は、中に変更か新規のファイルがあるディレクトリである。 */
+export type FileTreeState = {
+  unsaved?: boolean | undefined;
+  change?: "add" | "change" | "inner" | undefined;
+};
+
 export type FileTreeProps = {
   title?: string | undefined;
   /** ファイルとディレクトリの木。children を持つ項目がディレクトリである。項目の名前は label で描き、content を使わない。 */
   items: readonly TreeNode[];
   selectedId?: string | undefined;
+  /** 開いているファイル。主の色の面と `aria-current` で示し、選んだ項目の灰色の面と分ける。 */
+  currentId?: string | undefined;
+  /** 項目の id ごとの印。ディレクトリの印は、閉じている間だけ出す。 */
+  fileStates?: ReadonlyMap<string, FileTreeState> | undefined;
   onSelect: (id: string) => void;
   defaultExpandedIds?: readonly string[] | undefined;
   /** 渡すと、新しいファイルのボタンを出す。parentId は、選んだディレクトリか、選んだファイルのディレクトリである。 */
@@ -85,6 +96,8 @@ export function FileTree({
   title = "ファイル",
   items,
   selectedId,
+  currentId,
+  fileStates,
   onSelect,
   defaultExpandedIds,
   onCreate,
@@ -211,7 +224,9 @@ export function FileTree({
           density="compact"
           editor={editor}
           focusAfterEdit={focusAfterEdit}
-          items={withIcons(items)}
+          appearance="outline"
+          currentId={currentId}
+          items={withStates(withIcons(items), fileStates)}
           label={title}
           onRequestDelete={onDelete}
           canDropOn={isMoveTarget}

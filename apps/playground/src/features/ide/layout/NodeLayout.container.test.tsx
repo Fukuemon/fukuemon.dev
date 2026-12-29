@@ -166,6 +166,9 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
     const session = await open();
 
     await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ファイルの一覧" }));
+    });
+    await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
     });
     const field = document.querySelector<HTMLInputElement>(
@@ -179,6 +182,30 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
 
     const tree = session.workspace.getSnapshot().files?.tree.getSnapshot();
     expect(tree?.map((entry) => entry.path)).toContain("added.js");
+  });
+
+  it("ディレクトリの無い教材は一覧を閉じて開き、ボタンで開閉してもエディタを作り直さない", async () => {
+    await open();
+    const toggle = screen.getByRole("button", { name: "ファイルの一覧" });
+    const files = () => screen.getByTestId("playground-code-files").closest("[hidden]");
+    const before = editorView();
+    const closed = { expanded: toggle.getAttribute("aria-expanded"), hidden: files() !== null };
+
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+
+    expect({
+      closed,
+      open: { expanded: toggle.getAttribute("aria-expanded"), hidden: files() !== null },
+      controls: document.getElementById(toggle.getAttribute("aria-controls") ?? "") !== null,
+      sameEditor: editorView() === before,
+    }).toStrictEqual({
+      closed: { expanded: "false", hidden: true },
+      open: { expanded: "true", hidden: false },
+      controls: true,
+      sameEditor: true,
+    });
   });
 });
 
