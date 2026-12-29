@@ -2,7 +2,12 @@
  * 記事の面（スマホは下から引き上がる面、PC は右の列）と下のバーの操作。
  * 面の開閉と大きさ、読んでいる節の判定を持つ。枠の読み込みと接続は article-connection.adapter.ts が持つ。
  */
-import { type KeyboardInsets, keyboardInsets, LOW_HEIGHT } from "@fukuemon/ui/keyboard";
+import {
+  isPinchZoomed,
+  type KeyboardInsets,
+  keyboardInsets,
+  LOW_HEIGHT,
+} from "@fukuemon/ui/keyboard";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import { createConnection, type Code, type Connection } from "./article-connection.adapter";
 import {
@@ -376,6 +381,7 @@ function fitKeyboard(context: Context, viewport: VisualViewport): void {
     ? keyboardInsets(
         {
           layoutHeight: innerHeight,
+          layoutWidth: document.documentElement.clientWidth,
           height: viewport.height,
           offsetTop: viewport.offsetTop,
           scale: viewport.scale,
@@ -473,6 +479,8 @@ export function mountArticlePlayground(): void {
       // constraint: 枠はエディタを押すと面を広げるよう求める。訪問者が選んだ段ではないので、chosen は変えない
       expand: () => {
         if (wide.matches || context.state.stop === "closed") return;
+        // constraint: 枠の中の拡大率は常に 1 なので、拡大は記事の側で判定する。拡大中に広げると、キーボードを閉じても段が戻らない
+        if (isPinchZoomed(visualViewport?.scale ?? 1)) return;
         context.state.stop = "full";
         render(context);
       },
@@ -504,6 +512,8 @@ export function mountArticlePlayground(): void {
     context.connection.reconnect();
   });
   addEventListener("resize", () => {
+    // constraint: 端末を回すと、innerHeight が visualViewport の知らせより後に変わることがある
+    refitKeyboard(context);
     renderSheet(context);
     renderSplit(context);
   });

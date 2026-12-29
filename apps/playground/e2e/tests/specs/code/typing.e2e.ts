@@ -13,6 +13,8 @@ import {
 
 /** 足す行の数。低くした画面に収まらない長さにする */
 const ADDED_LINES = 40;
+/** エディタの下端と、見えている領域の下端の間に残る余白の上限 */
+const SURFACE_MARGIN = 24;
 
 const toolbarMenu = (page: Page) => page.getByTestId("playground-code-menu");
 const fileTabs = (page: Page) => page.getByTestId("playground-code-file-tabs");
@@ -129,3 +131,45 @@ test.describe("入力中の単独の画面（844×390）", () => {
     await expectCursorVisible(page, { top: 0, bottom: 210 });
   });
 });
+
+/** 端末の向き。keyboard は、その向きでキーボードが覆う高さ */
+const PORTRAIT = { width: 390, height: 844, keyboard: 400 };
+const LANDSCAPE = { width: 844, height: 390, keyboard: 180 };
+
+/** 単独の画面のエディタが、キーボードを除いて見えている領域の下端まで詰まる */
+async function expectSurfaceFits(page: Page, bottom: number) {
+  await expect(async () => {
+    const box = await editorSurface(page).boundingBox();
+    if (!box) throw new Error("エディタが出ていない");
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.height).toBeGreaterThan(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(bottom);
+    expect(box.y + box.height).toBeGreaterThan(bottom - SURFACE_MARGIN);
+  }).toPass();
+}
+
+for (const [from, to] of [
+  [PORTRAIT, LANDSCAPE],
+  [LANDSCAPE, PORTRAIT],
+] as const) {
+  test.describe(`入力中に拡大したまま回す単独の画面（${from.width}×${from.height} から）`, () => {
+    test.use({ viewport: { width: from.width, height: from.height } });
+
+    test("回した後の高さに合わせ直し、閉じると戻ること", async ({ page }) => {
+      await openCode(page);
+      await typeAtEnd(page);
+      await openKeyboard(page, from.keyboard, { offsetTop: 100 });
+      await openKeyboard(page, from.keyboard, { offsetTop: 100, scale: 2 });
+      await expect(paneTabs(page)).toBeHidden();
+      await page.setViewportSize({ width: to.width, height: to.height });
+      await openKeyboard(page, to.keyboard, { scale: 2 });
+      const bottom = to.height - to.keyboard;
+      await expect(paneTabs(page)).toBeHidden();
+      await expectSurfaceFits(page, bottom);
+      await expectCursorVisible(page, { top: 0, bottom });
+      await openKeyboard(page, 0, { scale: 2 });
+      await expect(paneTabs(page)).toBeVisible();
+      await expect(toolbarMenu(page)).toBeVisible();
+    });
+  });
+}

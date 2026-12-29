@@ -47,6 +47,7 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
         ? keyboardInsets(
             {
               layoutHeight: window.innerHeight,
+              layoutWidth: document.documentElement.clientWidth,
               height: viewport.height,
               offsetTop: viewport.offsetTop,
               scale: viewport.scale,
@@ -58,12 +59,15 @@ export function watchStandaloneTyping(store: WritableStore<Typing> = typingStore
   };
   viewport.addEventListener("resize", update);
   viewport.addEventListener("scroll", update);
+  // constraint: 端末を回すと、innerHeight が visualViewport の知らせより後に変わることがある
+  window.addEventListener("resize", update);
   document.addEventListener("focusin", update);
   document.addEventListener("focusout", update);
   update();
   return () => {
     viewport.removeEventListener("resize", update);
     viewport.removeEventListener("scroll", update);
+    window.removeEventListener("resize", update);
     document.removeEventListener("focusin", update);
     document.removeEventListener("focusout", update);
     apply(undefined, NOT_TYPING);

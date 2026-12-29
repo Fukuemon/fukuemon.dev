@@ -2,6 +2,11 @@
 const KEYBOARD_MIN = 120;
 /** この拡大率までは、端数の誤差として拡大していないとみなす */
 const SCALE_TOLERANCE = 1.01;
+/** 掛け戻した高さの差のうち、この値までの負の値は丸めの誤差とみなす */
+const ROUNDING_ERROR = 1;
+
+/** ピンチで拡大しているか。端数の誤差は拡大とみなさない。 */
+export const isPinchZoomed = (scale: number): boolean => scale > SCALE_TOLERANCE;
 
 /** この高さ未満の画面は、横向きとして扱う。キーボードを除く前の表示領域の高さで比べる */
 export const LOW_HEIGHT = 500;
@@ -10,6 +15,8 @@ export const LOW_HEIGHT = 500;
 export type ViewportMetrics = Readonly<{
   /** 拡大とキーボードを含まない表示領域の高さ */
   layoutHeight: number;
+  /** 拡大を含まない表示領域の幅。端末を回すと変わる */
+  layoutWidth: number;
   /** 見えている領域の高さ */
   height: number;
   /** 見えている領域の上端の位置 */
@@ -26,32 +33,52 @@ export type KeyboardInsets = Readonly<{
   bottom: number;
   /** 見えている領域の上端の位置 */
   top: number;
+  /** 拡大していないときに最後に測った、表示領域の幅 */
+  layoutWidth: number;
+  /** 拡大中に端末を回したか。回した後は、拡大が終わるまで実測のたびに計算し直す */
+  rotated: boolean;
 }>;
 
 /**
  * 画面のキーボードで入力しているかと、面を置く位置を返す。
  * ピンチの拡大中は表示領域が低くなるので、直前が入力中なら直前の値を使い続け、入力中でなければ入力中にしない。
+ * 拡大中に端末を回した（幅が変わった）後は、回した後の高さに合わせて、下端だけを覆う値を返す。
  *
  * @param viewport - 見えている領域の実測値
  * @param last - 直前の値。直前が入力中でなければ undefined
  * @returns 入力中の値。入力中でないとみなすときは undefined
  * @example
- * keyboardInsets({ layoutHeight: 800, height: 500, offsetTop: 100, scale: 1 }, undefined);
- * // => { covered: 300, bottom: 200, top: 100 }
+ * keyboardInsets({ layoutHeight: 800, layoutWidth: 390, height: 500, offsetTop: 100, scale: 1 }, undefined);
+ * // => { covered: 300, bottom: 200, top: 100, layoutWidth: 390, rotated: false }
  */
 export function keyboardInsets(
-  { layoutHeight, height, offsetTop, scale }: ViewportMetrics,
+  { layoutHeight, layoutWidth, height, offsetTop, scale }: ViewportMetrics,
   last: KeyboardInsets | undefined,
 ): KeyboardInsets | undefined {
-  if (scale > SCALE_TOLERANCE) {
-    // constraint: 拡大中の height は拡大した分だけ低いので、掛け戻してキーボードが閉じたかを見る
-    return Math.round(layoutHeight - height * scale) > KEYBOARD_MIN ? last : undefined;
-  }
+  if (isPinchZoomed(scale))
+    return last && zoomedInsets(layoutHeight - height * scale, layoutWidth, last);
   const covered = Math.round(layoutHeight - height);
   if (covered <= KEYBOARD_MIN) return undefined;
   return {
     covered,
     bottom: Math.max(0, Math.round(layoutHeight - height - offsetTop)),
     top: Math.round(offsetTop),
+    layoutWidth,
+    rotated: false,
   };
+}
+
+/** 拡大中の値。拡大中の height は拡大した分だけ低いので、呼ぶ側で掛け戻した差を受け取る */
+function zoomedInsets(
+  difference: number,
+  layoutWidth: number,
+  last: KeyboardInsets,
+): KeyboardInsets | undefined {
+  const covered = Math.round(difference);
+  // constraint: 回す途中は高さと拡大率が別々に届き、差が負になる。キーボードを閉じたときは 0 に近い値になる
+  if (covered < -ROUNDING_ERROR) return last;
+  if (covered <= KEYBOARD_MIN) return undefined;
+  if (!last.rotated && layoutWidth === last.layoutWidth) return last;
+  // constraint: 拡大中の offsetTop は指で動かした分を含むので、上端の位置に使わない
+  return { covered, bottom: covered, top: 0, layoutWidth: last.layoutWidth, rotated: true };
 }
