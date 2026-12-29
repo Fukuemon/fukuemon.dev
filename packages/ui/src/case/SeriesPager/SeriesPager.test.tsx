@@ -40,6 +40,27 @@ describe("SeriesPager", () => {
     expect(link).toHaveAttribute("data-testid", "series-link");
   });
 
+  it("シリーズの名前のリンクは、高さ 24 px 以上で押せる", () => {
+    render(<WithSeriesLink />);
+    const link = screen.getByRole("link", { name: "OAuth を手で追う" });
+    expect(link.getClientRects()).toHaveLength(1);
+    expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+  });
+
+  it("幅 320 で折り返したシリーズの名前のリンクは、どの行も高さ 24 px 以上で押せ、次の記事のリンクに重ならない", () => {
+    const name = "認可と認証の仕組みを最初から手を動かして一つずつ追いかける";
+    render(
+      <div style={{ width: 320 }}>
+        <WithSeriesLink series={name} />
+      </div>,
+    );
+    const rects = [...screen.getByRole("link", { name }).getClientRects()];
+    expect(rects.length).toBeGreaterThan(1);
+    for (const rect of rects) expect(rect.height).toBeGreaterThanOrEqual(24);
+    const below = screen.getByRole("link", { name: /前の記事/ }).getBoundingClientRect();
+    expect(Math.max(...rects.map((rect) => rect.bottom))).toBeLessThanOrEqual(below.top);
+  });
+
   it("seriesHref を渡さないと、シリーズの名前を文字だけで描く", () => {
     render(<Middle />);
     expect(screen.queryByRole("link", { name: "OAuth を手で追う" })).toBeNull();
