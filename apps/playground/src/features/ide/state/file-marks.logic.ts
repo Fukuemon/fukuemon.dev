@@ -1,4 +1,5 @@
 import type { FileEntry } from "@fukuemon/node-runtime";
+import type { FileTreeState } from "@fukuemon/ui";
 
 import {
   isExcludedFromSave,
@@ -6,12 +7,6 @@ import {
 } from "../../../domain/project/save-rules.logic";
 import { sameLines } from "../../../shared/lib/line-diff.logic";
 import { isWithin, nameOf } from "./tree.logic";
-
-/** ファイルとディレクトリの一覧に出す印。inner は、中のファイルに変更か新規があるディレクトリの印である。 */
-export type FileState = {
-  unsaved?: boolean | undefined;
-  change?: "add" | "change" | "inner" | undefined;
-};
 
 /** 依存を入れ直すと中身が変わるファイル。訪問者が書き換えても印を出さない。 */
 const UNMARKED_NAMES = new Set(["package-lock.json"]);
@@ -43,14 +38,14 @@ export function fileStates(
   entries: readonly FileEntry[],
   contents: ReadonlyMap<string, string>,
   unsaved: ReadonlySet<string>,
-): ReadonlyMap<string, FileState> {
-  const states = new Map<string, FileState>();
+): ReadonlyMap<string, FileTreeState> {
+  const states = new Map<string, FileTreeState>();
   const unsavedPaths = [...unsaved];
   for (const { path, kind } of entries) {
     if (kind === "directory" || isUnmarked(path)) continue;
     const original = Object.hasOwn(base, path) ? base[path] : undefined;
     const current = contents.get(path);
-    let change: FileState["change"];
+    let change: FileTreeState["change"];
     if (original === undefined) change = "add";
     else if (current !== undefined && !sameLines(original, current)) change = "change";
     const isUnsaved =
