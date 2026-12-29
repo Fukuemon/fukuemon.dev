@@ -27,6 +27,7 @@ export type FileTreeState = {
   change?: "add" | "change" | "inner" | undefined;
 };
 
+/** FileTree の props。作成、名前の変更、移動、削除は、対応する関数を渡した操作だけを画面に出す。title を省くと「ファイル」になる。 */
 export type FileTreeProps = {
   title?: string | undefined;
   /** ファイルとディレクトリの木。children を持つ項目がディレクトリである。項目の名前は label で描き、content を使わない。 */
@@ -91,6 +92,20 @@ export type FileTreeProps = {
  * 名前の変更は、木の項目の F2 のキーか、選んだ項目の操作のメニューから、その行の名前を欄に替えて行う。ファイルは拡張子の前までを選んで始める。
  * 名前の欄の確定、やめる、誤りの表示は NameField のとおりで、欄を外した後は、フォーカスを木の項目へ戻す。
  * Delete のキーを押すと、その項目で onDelete を呼ぶ（onDelete を渡したとき）。確認のダイアログは呼ぶ側が開く。
+ *
+ * @param props - ファイルの木と印、選択、操作ごとの関数
+ * @returns 題と操作のボタンを持つ ToolPane の要素。state を渡すと、木の代わりにその中身を出す。state を省き items が空のときは「ファイルがありません。」を出す
+ * @example
+ * ```tsx
+ * <FileTree
+ *   items={[{ id: "src", label: "src", children: [{ id: "src/index.ts", label: "index.ts" }] }]}
+ *   selectedId={selectedId}
+ *   onSelect={setSelectedId}
+ *   onRename={(id, name) =>
+ *     name.includes("/") ? { error: "名前に / は使えません" } : { id: renameFile(id, name) }
+ *   }
+ * />
+ * ```
  */
 export function FileTree({
   title = "ファイル",
