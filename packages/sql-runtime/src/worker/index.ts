@@ -1,9 +1,11 @@
 import { type WorkerSqlDatabase, createWorkerDatabase } from "./database";
 
 export type { LoadPhase, WorkerSqlDatabase } from "./database";
+export type { ProbeRow } from "./handler";
+export { lastTransactionStatus } from "./handler";
 
 /** PGlite の idb:// の DB を、IndexedDB に置く名前。PGlite は、DB をマウントするパスを名前にする。 */
-const indexedDbName = (storageName: string) => `/pglite/${storageName}`;
+export const indexedDbName = (storageName: string) => `/pglite/${storageName}`;
 
 /** ほかのタブが同じ IndexedDB を開いていて `clear` がブロックされたときのエラーメッセージ。 */
 export const DELETE_BLOCKED =
