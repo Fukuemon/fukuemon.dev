@@ -8,6 +8,7 @@ import {
   restoreState,
 } from "../../../shared/code-editor/editor-states";
 import { codeEditorExtensions } from "../../../shared/code-editor/extensions";
+import { firstDiffPosition, setShowRemoved } from "../../../shared/code-editor/line-diff-extension";
 import styles from "./CodeEditor.module.css";
 
 /** エディタの中身を読み書きする口。外から中身を置き換えるときに使う。 */
@@ -25,6 +26,9 @@ export type EditorDocument = {
 /** エディタと、外の中身をつなぐ処理。input は訪問者の入力のたびに呼び、close はエディタを閉じるときに呼ぶ。 */
 export type EditorConnection = { input: (text: string) => void; close: () => void };
 
+/** 差分へ送るとき、上に残す行数。 */
+const CONTEXT_LINES = 2;
+
 type CodeEditorProps = {
   /** 入力欄の読み上げる名前。 */
   label: string;
@@ -40,6 +44,8 @@ type CodeEditorProps = {
   connect?: ((document: EditorDocument) => EditorConnection) | undefined;
   /** EditorStatesContext の入れ物に状態を保つときの名前。ファイルのパスを渡す。 */
   stateKey?: string;
+  /** 元のコードから消えた行を並べて出すか。extensions に lineDiffExtension を渡したときだけ効く。 */
+  showRemoved?: boolean;
 };
 
 /**
@@ -54,9 +60,12 @@ export function CodeEditor({
   extensions,
   connect,
   stateKey,
+  showRemoved = false,
 }: CodeEditorProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const saved = use(EditorStatesContext);
+  const viewRef = useRef<EditorView>(null);
+  const shownRef = useRef(showRemoved);
   const initial = useRef({ label, describedBy, initialText, extensions, connect, stateKey, saved });
 
   useEffect(() => {
@@ -89,6 +98,7 @@ export function CodeEditor({
           ? EditorState.create({ doc: initialText, extensions: editorExtensions })
           : restoreState(saved, stateKey, initialText, editorExtensions),
     });
+    viewRef.current = view;
     connection = connect?.({
       read: () => view.state.doc.toString(),
       replace: (text, options = {}) => {
@@ -106,8 +116,26 @@ export function CodeEditor({
     return () => {
       connection?.close();
       view.destroy();
+      viewRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ effects: setShowRemoved.of(showRemoved) });
+    // constraint: 切り替えたときだけ最初の差分へ送る。作ったときに送ると、保ったスクロールの位置を失う
+    if (shownRef.current === showRemoved) return;
+    shownRef.current = showRemoved;
+    const position = firstDiffPosition(view.state);
+    if (position === undefined) return;
+    view.dispatch({
+      effects: EditorView.scrollIntoView(position, {
+        y: "start",
+        yMargin: view.defaultLineHeight * CONTEXT_LINES,
+      }),
+    });
+  }, [showRemoved]);
 
   return <div className={styles["root"]} ref={parentRef} />;
 }

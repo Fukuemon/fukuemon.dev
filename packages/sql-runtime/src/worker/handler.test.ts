@@ -1,30 +1,35 @@
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it, vi } from "vitest";
 
-import { type FromWorker, RUN_WAIT_FAILED, createHandler, lastTransactionStatus } from "./handler";
+import {
+  type FromWorker,
+  RUN_WAIT_FAILED,
+  createHandler,
+  lastTransactionStatus,
+  wireMessage as wire,
+} from "./handler";
 
 type Database = Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction">;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-function wire(type: string, ...parts: Uint8Array[]): Uint8Array {
-  const length = parts.reduce((sum, part) => sum + part.length, 0);
-  const out = new Uint8Array(5 + length);
-  out[0] = type.charCodeAt(0);
-  new DataView(out.buffer).setInt32(1, 4 + length);
-  let at = 5;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
-
 const text = (value: string) => encoder.encode(`${value}\0`);
 const query = (sql: string) => wire("Q", text(sql));
 const parse = (sql: string) => wire("P", text(""), text(sql), new Uint8Array([0, 0]));
 const sync = () => wire("S");
+const emptyParams = new Uint8Array(2);
+const bind = (value: string) =>
+  wire(
+    "B",
+    text(""),
+    text(""),
+    emptyParams,
+    new Uint8Array([0, 1, 0, 0, 0, value.length]),
+    encoder.encode(value),
+    emptyParams,
+  );
+const execute = () => wire("E", text(""), new Uint8Array(4));
 const terminate = () => wire("X");
 
 function startup(): Uint8Array {
@@ -71,7 +76,8 @@ function setup({
         (message) =>
           (message.type === "response" ||
             message.type === "exchanged" ||
-            message.type === "exchange-failed") &&
+            message.type === "exchange-failed" ||
+            message.type === "probed") &&
           message.id === id,
       );
       if (!found) throw new Error(`${id} の応答が無い`);
@@ -98,7 +104,14 @@ function setup({
     if (found.type !== "response") throw new Error(JSON.stringify(found));
     return found.response;
   };
-  return { handle, posted, reply, answered, exchange, exchanged, run, ran };
+  const probed = async (sql: string) => {
+    const id = nextId++;
+    void handle({ type: "probe", id, sql });
+    const found = await reply(id);
+    if (found.type !== "probed") throw new Error(JSON.stringify(found));
+    return found.row;
+  };
+  return { handle, posted, reply, answered, exchange, exchanged, run, ran, probed };
 }
 
 const lastRows = (response: Awaited<ReturnType<ReturnType<typeof setup>["ran"]>>) =>
@@ -505,6 +518,48 @@ describe("createHandler の init", () => {
     });
     await handle({ type: "init", dataDir: "node/c" });
     expect(posted).toStrictEqual([{ type: "init-failed", error: { message: "idb broken" } }]);
+  });
+});
+
+describe("createHandler の probe", () => {
+  it("Sync を挟んでも、接続の無名の準備済み文を消さない", async () => {
+    const { handle, exchanged, probed } = setup();
+    await handle({ type: "init" });
+    await exchanged("a", startup());
+    await exchanged("a", new Uint8Array([...parse("select $1::int"), ...sync()]));
+    expect(await probed("select 1, null::text, true")).toStrictEqual(["1", null, "t"]);
+    const bound = await exchanged("a", new Uint8Array([...bind("7"), ...execute(), ...sync()]));
+    expect(bound.firstColumns).toStrictEqual(["7"]);
+  });
+
+  it("Execute で失敗した判定の次の判定は、成功する", async () => {
+    const { handle, probed } = setup();
+    await handle({ type: "init" });
+    expect(await probed("select 1 / 0")).toBeUndefined();
+    expect(await probed("select 1")).toStrictEqual(["1"]);
+  });
+
+  it("利用者が fukuemon_probe の名前で用意した文を消さない", async () => {
+    const { handle, ran, probed } = setup();
+    await handle({ type: "init" });
+    await ran("prepare fukuemon_probe as select 7 as n");
+    await probed("select 1");
+    expect(lastRows(await ran("execute fukuemon_probe"))).toStrictEqual([[7]]);
+  });
+
+  it("失敗した判定の文を残さない", async () => {
+    const { handle, ran, probed } = setup();
+    await handle({ type: "init" });
+    await probed("select 1 / 0");
+    const left = await ran("select count(*)::int from pg_prepared_statements");
+    expect(lastRows(left)).toStrictEqual([[0]]);
+  });
+
+  it("DB を起動していないときと、行が無いときは、行を返さない", async () => {
+    const { handle, probed } = setup();
+    expect(await probed("select 1")).toBeUndefined();
+    await handle({ type: "init" });
+    expect(await probed("select 1 where false")).toBeUndefined();
   });
 });
 

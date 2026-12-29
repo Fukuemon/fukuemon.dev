@@ -2,7 +2,8 @@
  * 記事の面（スマホは下から引き上がる面、PC は右の列）と下のバーの操作。
  * 枠とは接続しないので、面の開閉、教材の読み込み、読み進めに合わせた教材の ID の切り替えだけを持つ。
  */
-import { readThemeChoice, withThemeParam } from "@fukuemon/ui/color-theme";
+import type { ArticleMessage } from "@fukuemon/playground-project/messages";
+import { readThemeChoice, THEME_CHANGE, withThemeParam } from "@fukuemon/ui/color-theme";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import {
   clampPaneWidth,
@@ -95,9 +96,19 @@ const frameState = (state: State): FrameState =>
 const themedSrc = (code: Code) =>
   withThemeParam(code.src, readThemeChoice(document.documentElement));
 
+// constraint: 枠は別の origin で保存した値を読めないので、開いた後に選び直した値はメッセージで渡す
+function sendTheme(frame: HTMLIFrameElement): void {
+  const theme = readThemeChoice(document.documentElement);
+  if (theme === undefined) return;
+  const message: ArticleMessage = { type: "set-theme", version: 1, theme };
+  frame.contentWindow?.postMessage(message, PLAYGROUND_ORIGIN);
+}
+
 function createFrame(parts: Parts, code: Code): HTMLIFrameElement {
   const frame = document.createElement("iframe");
   frame.src = themedSrc(code);
+  // constraint: 枠を作ってから受け口が登録されるまでに選び直した値は届かないので、load でも送る
+  frame.addEventListener("load", () => sendTheme(frame));
   frame.title = code.title;
   frame.className = "playground-embed-frame";
   // constraint: コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ Node の実行環境を起動する
@@ -441,6 +452,9 @@ export function mountArticlePlayground(): void {
     },
   };
   root.hidden = false;
+  document.documentElement.addEventListener(THEME_CHANGE, () => {
+    if (context.state.frame) sendTheme(context.state.frame);
+  });
   watchButtons(context);
   watchScroll(context);
   watchGrab(context);

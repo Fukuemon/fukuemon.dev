@@ -109,6 +109,17 @@ describe("selectionReducer", () => {
     });
   });
 
+  it("「差分」を切り替えると、オンにした回数を持ち、もう一度で消す", () => {
+    const on = selectionReducer(state(), { type: "toggle-diff", resets: 0 });
+    expect(on.diffShownAt).toBe(0);
+    expect(selectionReducer(on, { type: "toggle-diff", resets: 0 }).diffShownAt).toBeUndefined();
+  });
+
+  it("初期の状態に戻した後の切り替えは、今の回数でオンにする", () => {
+    const on = selectionReducer(state(), { type: "toggle-diff", resets: 0 });
+    expect(selectionReducer(on, { type: "toggle-diff", resets: 1 }).diffShownAt).toBe(1);
+  });
+
   it("HTTP の一覧の通信を選ぶ", () => {
     expect(selectionReducer(state(), { type: "select-exchange", id: "3" })).toStrictEqual({
       ...state(),

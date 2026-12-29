@@ -16,6 +16,13 @@ const xactCommittedSql = (startId: bigint, endId: bigint) =>
 /** WRITE_PROBE_SQL で読んだ印。next は次に振るトランザクション ID、assigned は開いているトランザクションに ID が振られているか。 */
 export type WriteMark = { next: string; assigned: boolean };
 
+/** 値がテキスト形式の 1 行から印を読む。行が無いときは undefined を返す。 */
+export function parseWriteMarkRow(
+  row: readonly (string | null)[] | undefined,
+): WriteMark | undefined {
+  return row && { next: String(row[0]), assigned: row[1] === "t" };
+}
+
 /** WRITE_PROBE_SQL の結果から印を読む。実行できなかったときと、行が無いときは undefined を返す。 */
 export function parseWriteMark(response: SqlResponse | undefined): WriteMark | undefined {
   const row = response && "results" in response ? response.results[0]?.rows[0] : undefined;
@@ -60,4 +67,8 @@ export function checkWrite(
 export function parseCommitted(response: SqlResponse | undefined): boolean {
   const value = response && "results" in response ? response.results[0]?.rows[0]?.[0] : undefined;
   return typeof value === "boolean" ? value : true;
+}
+/** checkWrite が返した sql の、テキスト形式の 1 行から、aborted でない ID があるかを読む。読めないときは安全側に true を返す。 */
+export function parseCommittedRow(row: readonly (string | null)[] | undefined): boolean {
+  return row?.[0] !== "f";
 }

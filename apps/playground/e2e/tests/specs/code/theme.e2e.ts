@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { fakeCommandOutput, fakeRuntimeBackend } from "../../fixtures/code-page";
-import { openEmbeddedPage } from "../../fixtures/embedded";
+import { openArticleFrame, openEmbeddedPage } from "../../fixtures/embedded";
 import { breakPreferences } from "../../fixtures/storage";
 import {
   editorContent,
@@ -124,4 +124,31 @@ test("記事の枠は、URL の theme の値を使う", async ({ page }) => {
   const frame = await openEmbeddedPage(page, "/code/?theme=dark");
 
   await expect(rootElement(frame)).toHaveAttribute("data-theme", "dark");
+});
+
+test("記事の枠は、記事のサイトから届いた値に替えて保存する", async ({ page, baseURL }) => {
+  const { frame, send } = await openArticleFrame(page, `${baseURL}/code/?theme=light`);
+  await expect(editorContent(frame)).toBeVisible();
+
+  await send({ type: "set-theme", version: 1, theme: "dark" });
+
+  await expect(rootElement(frame)).toHaveAttribute("data-theme", "dark");
+  await expect(rootElement(frame)).toHaveAttribute("data-theme-setting", "dark");
+});
+
+test("記事の枠は、記事のサイトでない origin の親から届いた値を捨てる", async ({ page }) => {
+  const frame = await openEmbeddedPage(page, "/code/?theme=light");
+  await expect(editorContent(frame)).toBeVisible();
+
+  // constraint: 親と枠が同じ origin なので、枠の受け口より後に登録した受け口で、届いたことを待てる
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const target = document.querySelector("iframe")?.contentWindow;
+        target?.addEventListener("message", () => resolve(), { once: true });
+        target?.postMessage({ type: "set-theme", version: 1, theme: "dark" }, "*");
+      }),
+  );
+
+  await expect(rootElement(frame)).toHaveAttribute("data-theme", "light");
 });

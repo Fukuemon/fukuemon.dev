@@ -73,3 +73,7 @@ export const discardConfirm = (page: Page): Locator =>
 /** JavaScript が無効なときに本文に出す案内。Playwright の文字の検索は noscript の中を拾わないので、要素で指す。 */
 export const scriptNotice = (page: Page): Locator =>
   page.locator(".playground-code noscript p").first();
+
+/** 記事に埋め込んだ枠の中の、受け取ったメッセージの一覧。枠は代わりのページ（`stubPlaygroundReceiver`）にする。 */
+export const embedReceivedMessages = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("listitem");

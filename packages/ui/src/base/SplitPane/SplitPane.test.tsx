@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { SplitPane } from "./SplitPane";
 import * as stories from "./SplitPane.stories";
 import { present } from "../../test/present";
 
@@ -101,5 +102,26 @@ describe("SplitPane", () => {
     const y = p.top + p.height / 2;
     expect(primary.contains(document.elementFromPoint(p.right - 6, y))).toBe(true);
     expect(secondary.contains(document.elementFromPoint(s.left + 6, y))).toBe(true);
+  });
+});
+
+describe("SplitPane の隠す左の領域", () => {
+  it("領域と仕切りを隠しても、右の領域の要素を作り直さない", () => {
+    const view = (hidden: boolean) => (
+      <SplitPane
+        isPrimaryHidden={hidden}
+        label="境界"
+        primary={<p>一覧</p>}
+        primaryId="files"
+        secondary={<p>エディタ</p>}
+      />
+    );
+    const { rerender } = render(view(false));
+    const secondary = screen.getByText("エディタ");
+    rerender(view(true));
+    expect(screen.queryByRole("separator")).toBeNull();
+    expect(screen.getByText("一覧")).not.toBeVisible();
+    expect(screen.getByText("エディタ")).toBe(secondary);
+    expect(present(screen.getByText("一覧").parentElement).id).toBe("files");
   });
 });
