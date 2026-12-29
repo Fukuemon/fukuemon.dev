@@ -924,7 +924,7 @@ describe("切り替えの確認に使う印", () => {
     const afterSelect = session.inTransaction.getSnapshot();
     await session.execute("COMMIT;");
     expect({
-      setTxHasError: "error" in (setTx as SqlResponse),
+      setTxHasError: setTx === undefined || "error" in setTx,
       afterBegin,
       afterSetTx,
       afterSelect,
@@ -948,7 +948,7 @@ describe("切り替えの確認に使う印", () => {
     const duringTx = session.inTransaction.getSnapshot();
     await session.execute("COMMIT;");
     expect({
-      setTxHasError: "error" in (setTx as SqlResponse),
+      setTxHasError: setTx === undefined || "error" in setTx,
       duringTx,
       afterCommitInTx: session.inTransaction.getSnapshot(),
       afterCommitWritten: session.databaseWritten.getSnapshot(),

@@ -47,7 +47,7 @@ type CodeEditorProps = {
   /** 元のコードから消えた行を並べて出すか。extensions に lineDiffExtension を渡したときだけ効く。 */
   showRemoved?: boolean;
   /** 作ったときに入力欄へフォーカスを移す。 */
-  autoFocus?: boolean;
+  focusOnMount?: boolean;
 };
 
 /**
@@ -63,7 +63,7 @@ export function CodeEditor({
   connect,
   stateKey,
   showRemoved = false,
-  autoFocus = false,
+  focusOnMount = false,
 }: CodeEditorProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const saved = use(EditorStatesContext);
@@ -77,7 +77,7 @@ export function CodeEditor({
     connect,
     stateKey,
     saved,
-    autoFocus,
+    focusOnMount,
   });
 
   useEffect(() => {
@@ -89,7 +89,7 @@ export function CodeEditor({
       connect,
       stateKey,
       saved,
-      autoFocus,
+      focusOnMount,
     } = initial.current;
     const editable = new Compartment();
     let connection: EditorConnection | undefined;
@@ -112,7 +112,7 @@ export function CodeEditor({
           : restoreState(saved, stateKey, initialText, editorExtensions),
     });
     viewRef.current = view;
-    if (autoFocus) view.focus();
+    if (focusOnMount) view.focus();
     connection = connect?.({
       read: () => view.state.doc.toString(),
       replace: (text, options = {}) => {

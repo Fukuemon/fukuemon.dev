@@ -55,7 +55,7 @@ type FileEditorProps = {
   /** 消えた行を並べて出すか。 */
   showRemoved?: boolean;
   /** 作ったときに入力欄へフォーカスを移す。 */
-  autoFocus?: boolean;
+  focusOnMount?: boolean;
   /** 訪問者が文字を入力するたびに呼ぶ。 */
   onType?: (() => void) | undefined;
 };
@@ -72,7 +72,7 @@ export function FileEditor({
   onDiff,
   baseText,
   showRemoved = false,
-  autoFocus = false,
+  focusOnMount = false,
   onType,
 }: FileEditorProps) {
   const shortcuts = use(ShortcutActionsContext);
@@ -98,7 +98,7 @@ export function FileEditor({
       label={path}
       stateKey={stateKey ?? path}
       showRemoved={showRemoved}
-      autoFocus={autoFocus}
+      focusOnMount={focusOnMount}
       extensions={[
         ...languageExtension(path),
         shortcutKeymap(shortcuts),

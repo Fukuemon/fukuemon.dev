@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
+import { ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  NoticeCenterBridge,
+  type NoticeCenterHandle,
+} from "../../../shared/notices/NoticeCenterBridge";
 import { createStore } from "../../../shared/store/store";
 import { fakeNodeSession } from "../session/fake-session.adapter";
 import type { NodeSession } from "../session/session.adapter";
@@ -11,22 +14,13 @@ import type { Startup } from "../session/session-state.logic";
 import { ProjectSaveProvider } from "../state/useProjectSave";
 import { Toolbar } from "./Toolbar.container";
 
-const center: { open: () => void; close: () => void } = { open: () => {}, close: () => {} };
-function CenterBridge() {
-  const value = useNoticeCenter();
-  useLayoutEffect(() => {
-    if (!value) return;
-    center.open = () => value.openPanel();
-    center.close = () => value.closePanel();
-  });
-  return null;
-}
+const center: NoticeCenterHandle = { open: () => {}, close: () => {} };
 
 const open = async (session: NodeSession) => {
   await act(async () => {
     render(
       <ToastProvider>
-        <CenterBridge />
+        <NoticeCenterBridge onHandle={(handle) => Object.assign(center, handle)} />
         <ProjectSaveProvider embedded={false} session={session}>
           <Toolbar
             embedded={false}

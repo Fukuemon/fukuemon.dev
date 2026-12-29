@@ -162,7 +162,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
               (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
             }
             key={`${editorKey}:${file.id}`}
-            autoFocus={!pending.active && typedPath === file.id}
+            focusOnMount={!pending.active && typedPath === file.id}
             onInteract={onInteract}
             onType={pending.active ? () => setTypedPath(file.id) : undefined}
             path={file.id}

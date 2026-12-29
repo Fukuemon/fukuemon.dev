@@ -1,30 +1,24 @@
 // @vitest-environment jsdom
-import { ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
+import { ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  NoticeCenterBridge,
+  type NoticeCenterHandle,
+} from "../../shared/notices/NoticeCenterBridge";
 import { createStore } from "../../shared/store/store";
 import { fakeSqlSession } from "./fake-session.adapter";
 import type { SqlSession } from "./session.adapter";
 import { SqlOnlyView } from "./SqlOnlyView.container";
 
-const center: { open: () => void; close: () => void } = { open: () => {}, close: () => {} };
-function CenterBridge() {
-  const value = useNoticeCenter();
-  useLayoutEffect(() => {
-    if (!value) return;
-    center.open = () => value.openPanel();
-    center.close = () => value.closePanel();
-  });
-  return null;
-}
+const center: NoticeCenterHandle = { open: () => {}, close: () => {} };
 
 const open = async (session: SqlSession) => {
   await act(async () => {
     render(
       <ToastProvider>
-        <CenterBridge />
+        <NoticeCenterBridge onHandle={(handle) => Object.assign(center, handle)} />
         <SqlOnlyView embedded nodeDatabase={false} projectName="SQL" session={session} />
         <ToastViewport testIds={{ toast: "toast", undo: "undo" }} />
       </ToastProvider>,
