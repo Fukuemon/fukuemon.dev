@@ -9,6 +9,7 @@ import {
   sqlContent,
   paneLogTab,
   terminalTextarea,
+  panelTab,
 } from "../../selectors/code-page";
 
 const connect = { type: "connect", version: 1, controlsPanes: true };
@@ -89,4 +90,26 @@ test("SQL だけの教材の枠は、プレビューに結果とテーブルと 
   await expect(frame.getByTestId("playground-code-sql-switch")).toBeVisible();
   await expect(frame.getByTestId("playground-code-sql-tabs")).toBeHidden();
   await expect(frame.getByTestId("playground-code-menu")).toBeVisible();
+});
+
+test("記事がペインを切り替えない広い枠は、エディタの下に「プレビュー」などのタブを置く", async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 666, height: 700 });
+  const { frame, send, received } = await openProjectFrame(page, baseURL ?? "", "node");
+  await expect(editorContent(frame)).toBeVisible();
+
+  await send({ ...connect, controlsPanes: false });
+
+  await expect
+    .poll(async () => (await received()).map((message) => message.type))
+    .toContain("ready");
+  await expect(panelTab(frame, "プレビュー")).toHaveAttribute("aria-selected", "true");
+  await expect(editorContent(frame)).toBeVisible();
+  await expect(frame.getByTestId("playground-code-run")).toBeVisible();
+
+  await panelTab(frame, "ログ").click();
+
+  await expect(logTabs(frame)).toBeVisible();
 });

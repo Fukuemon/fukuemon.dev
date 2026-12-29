@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { postgresqlSample } from "../../domain/samples/samples";
+import { articleLink } from "../../infrastructure/article-link/article-connection";
 import { createStore } from "../../shared/store/store";
 import { createSqlSession, type SqlSession } from "./session.adapter";
 import { SqlOnlyView } from "./SqlOnlyView.container";
@@ -46,7 +47,7 @@ const createSession = (database: () => WorkerSqlDatabase = fakeDatabase): SqlSes
 });
 
 /** 幅の狭い画面か広い画面かを切り替えられる matchMedia。切り替えると、購読した関数を呼ぶ。 */
-const layout = { narrow: true, listeners: new Set<(event: Event) => void>() };
+const layout = { narrow: true, short: false, listeners: new Set<(event: Event) => void>() };
 const resize = (narrow: boolean) =>
   act(() => {
     layout.narrow = narrow;
@@ -58,10 +59,13 @@ let root: Root;
 
 beforeEach(() => {
   layout.narrow = true;
+  layout.short = false;
   layout.listeners.clear();
   vi.stubGlobal("matchMedia", (query: string) => ({
     get matches() {
-      return query.includes("max-width") && layout.narrow;
+      return query.includes("max-height")
+        ? layout.short
+        : query.includes("max-width") && layout.narrow;
     },
     addEventListener: (_: string, listener: (event: Event) => void) =>
       layout.listeners.add(listener),
@@ -591,4 +595,126 @@ describe("SqlOnlyView の通知", () => {
     await act(() => vi.advanceTimersByTimeAsync(4_000));
     expect(toast()).toBeNull();
   });
+});
+
+describe("SqlOnlyView（記事との接続）", () => {
+  const posted = vi.fn();
+  const connect = (controlsPanes: boolean) =>
+    act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes });
+    });
+
+  beforeEach(() => {
+    posted.mockClear();
+    vi.spyOn(window, "postMessage").mockImplementation(posted);
+  });
+
+  const mountArticle = async (session: SqlSession) => {
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <SqlOnlyView
+            embedded
+            nodeDatabase={false}
+            projectId="intro/sql"
+            projectName="SQL"
+            session={session}
+          />
+        </ToastProvider>,
+      );
+    });
+  };
+
+  const state = (): { pane?: unknown; boot?: unknown } =>
+    posted.mock.calls
+      .map(([message]) => message)
+      .reverse()
+      .find((message) => JSON.stringify(message).includes('"type":"state"')) ?? {};
+  const selectedIn = (testId: string) =>
+    byTestId(testId)?.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+  const clickIn = (testId: string, label: string) =>
+    act(async () => {
+      [...(byTestId(testId)?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])]
+        .find((element) => element.textContent === label)
+        ?.click();
+    });
+
+  // constraint: articleLink の接続はファイルの中で残るので、接続の前を見るテストを先に置く
+  it("接続して記事がペインを切り替えない間だけ「保存」を出し、押すと 1 回だけ保存する", async () => {
+    layout.narrow = false;
+    const save = vi.fn(async () => "saved" as const);
+    await mountArticle({ ...createSession(), save });
+    const shownParts = () => ({
+      save: byTestId("playground-code-save") !== null,
+      status: byTestId("playground-code-save-status") !== null,
+    });
+    const before = shownParts();
+    await connect(false);
+    const connected = shownParts();
+    await act(async () => byTestId("playground-code-save")?.click());
+    await connect(true);
+
+    expect({ before, connected, controlled: shownParts().save }).toStrictEqual({
+      before: { save: false, status: false },
+      connected: { save: true, status: true },
+      controlled: false,
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("DB の読み込みの後の boot は idle で、1 回実行した後は ready である", async () => {
+    await mountArticle(createSession());
+    await connect(false);
+    const loaded = state().boot;
+    await act(async () => byTestId("playground-code-sql-run")?.click());
+
+    expect({ loaded, ran: state().boot }).toStrictEqual({ loaded: "idle", ran: "ready" });
+  });
+
+  it.each(["テーブル", "ER 図"])(
+    "上下の配置の下のタブの「%s」は、配置を替えて戻しても残る",
+    async (label) => {
+      await mountArticle(createSession());
+      await connect(false);
+      const initial = state().pane;
+      await clickIn("playground-code-sql-switch", label);
+      const stacked = state().pane;
+      await connect(true);
+      const controlled = { item: selectedIn("playground-code-sql-switch"), pane: state().pane };
+      await connect(false);
+
+      expect({
+        initial,
+        stacked,
+        controlled,
+        again: { item: selectedIn("playground-code-sql-switch"), pane: state().pane },
+      }).toStrictEqual({
+        initial: "editor",
+        stacked: "preview",
+        controlled: { item: label, pane: "preview" },
+        again: { item: label, pane: "preview" },
+      });
+    },
+  );
+
+  it.each(["テーブル", "ER 図"])(
+    "高さ 500px 未満の枠のタブの「%s」は、配置を替えて戻しても残る",
+    async (label) => {
+      layout.short = true;
+      await mountArticle(createSession());
+      await connect(false);
+      await clickIn("playground-code-sql-tabs", label);
+      await connect(true);
+      const controlled = { item: selectedIn("playground-code-sql-switch"), pane: state().pane };
+      await connect(false);
+
+      expect({
+        controlled,
+        again: { item: selectedIn("playground-code-sql-tabs"), pane: state().pane },
+      }).toStrictEqual({
+        controlled: { item: label, pane: "preview" },
+        again: { item: label, pane: "preview" },
+      });
+    },
+  );
 });

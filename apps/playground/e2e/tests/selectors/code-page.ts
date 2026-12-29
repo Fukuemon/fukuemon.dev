@@ -76,3 +76,7 @@ export const paneLogTab = (page: Page | FrameLocator) =>
 
 /** ページの本文の地。テストの都合で testid を付けない。 */
 export const mainRegion = (page: Page) => page.locator("main");
+
+/** 下のパネルのタブの並びの、name のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+export const panelTab = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name }).first();

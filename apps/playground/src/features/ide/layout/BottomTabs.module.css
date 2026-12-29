@@ -24,3 +24,12 @@
   min-block-size: 0;
   flex: 1;
 }
+
+.preview {
+  display: flex;
+  flex-direction: column;
+}
+
+.preview[hidden] {
+  display: none;
+}

@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, useTransition } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
 import { SqlConsole } from "../../../shared/sql/SqlConsole";
-import { SqlSwitch, type SqlSwitchItem } from "../../../shared/sql/SqlSwitch.view";
+import { SqlSwitch } from "../../../shared/sql/SqlSwitch.view";
 import { TableList } from "../../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../../shared/sql/tables/tables";
 import {
@@ -12,6 +12,7 @@ import {
   useDatabase,
   usePendingResetState,
   useRuntime,
+  useSelection,
   useSettlePendingReset,
   useSqlEditorHistory,
   useSqlQuery,
@@ -71,7 +72,8 @@ function SqlPaneConsole({
   const { editorStates, resets, onSqlRun } = useSqlEditorHistory();
   const [runs, setRuns] = useState(0);
   const [isOpen, setOpen] = useState(false);
-  const [switched, setSwitched] = useState<SqlSwitchItem>("result");
+  const { selection, dispatch } = useSelection();
+  const switched = selection.switched ?? "result";
   const [openTables, toggleTable] = useOpenTables();
   const switchRef = useRef<HTMLDivElement>(null);
   const read = useCallback(() => readSchema(database), [database]);
@@ -116,7 +118,7 @@ function SqlPaneConsole({
       onPick={(table) => {
         setQuery(appendSelect(query, table.identifier));
         if (tables !== "switch") return;
-        setSwitched("result");
+        dispatch({ type: "select-switch", item: "result" });
         // 押したボタンは「結果」に替えると消えるので、足した文のある入力欄にフォーカスを移す
         requestAnimationFrame(() => {
           switchRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
@@ -134,7 +136,7 @@ function SqlPaneConsole({
     return (
       <div className={styles["contents"]} ref={switchRef}>
         <SqlSwitch
-          onSelect={setSwitched}
+          onSelect={(item) => dispatch({ type: "select-switch", item })}
           er={<ErDiagram owner={database} read={read} version={runs + resets} />}
           results={sqlConsole}
           selected={switched}

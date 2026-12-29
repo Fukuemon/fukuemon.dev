@@ -92,6 +92,8 @@ export type SqlConsoleProps = {
   renderNarrowResults?: (results: ReactNode) => ReactNode;
   /** true のときは、幅と高さにかかわらず狭い配置にし、タブの帯を出さない。ペインは呼ぶ側が切り替える。 */
   controlled?: boolean;
+  /** true のときは、幅と高さにかかわらず、広い配置の上下の並びにする。件数と時間は結果の欄の上に出す。 */
+  stacked?: boolean;
   renderWideResults?: (parts: {
     results: ReactNode;
     resultSummary: string | undefined;
@@ -133,11 +135,12 @@ export function SqlConsole({
   renderWideResults,
   renderNarrowResults,
   controlled = false,
+  stacked = false,
 }: SqlConsoleProps) {
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
   const hintId = useId();
   const layout = useLayoutMode();
-  const mode = controlled && layout === "wide" ? "narrow" : layout;
+  const mode = stacked ? "wide" : controlled && layout === "wide" ? "narrow" : layout;
   const { panes, rootRef, showResult } = useSqlPanes(givenPanes);
   const { shown, run } = useSqlRun({
     value,
@@ -193,7 +196,7 @@ export function SqlConsole({
     <SqlResults
       dense={dense || mode === "wide"}
       progress={progress}
-      showSummary={!narrowTabs && !(mode === "wide" && renderWideResults)}
+      showSummary={stacked || (!narrowTabs && !(mode === "wide" && renderWideResults))}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
       shown={shown}
     />

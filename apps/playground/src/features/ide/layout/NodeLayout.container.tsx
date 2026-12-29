@@ -12,7 +12,7 @@ import type { Panes, RuntimeSelection } from "../../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
 import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
-import { useLayoutMode } from "../../../shared/layout/useLayoutMode";
+import { useLayoutMode, useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { type ShortcutActions, ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
 import { ShortcutsDialog } from "../../../shared/page-header/ShortcutsDialog";
 import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
@@ -23,7 +23,12 @@ import { articleLink } from "../../../infrastructure/article-link/article-connec
 import { useStore } from "../../../shared/store/useStore";
 import { usePaneRequest } from "../../../shared/layout/usePaneRequest";
 import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "../session/messages.logic";
-import { type BottomTab, initialSelection, selectionReducer } from "../state/selection.logic";
+import {
+  type BottomTab,
+  initialSelection,
+  type SelectionAction,
+  selectionReducer,
+} from "../state/selection.logic";
 import type { NodeSession } from "../session/session.adapter";
 import { ProjectSaveProvider } from "../state/useProjectSave";
 import { StatusBar } from "../controls/StatusBar.container";
@@ -35,6 +40,9 @@ import { WidePanes } from "./WidePanes.container";
 const initialBottomTab = (selection: RuntimeSelection, panes: Panes): BottomTab =>
   selection.first === "sql" && panes.sql ? "sql" : "log";
 
+/** 下のパネルのタブに当たる、狭い配置のペイン。ER 図は SQL のペインの中にある。 */
+const paneOfTab = (tab: BottomTab): NarrowPane => (tab === "er" ? "sql" : tab);
+
 const noDatabaseStatus = {
   subscribe: () => () => undefined,
   getSnapshot: () => undefined,
@@ -44,6 +52,7 @@ const noDatabaseStatus = {
  * Node の実行環境の画面。ページのヘッダと、配置（広い、狭い）に合わせたペインを並べ、ペインが読む実行環境と選択の状態を Context で渡す。
  * title は、ページのヘッダの題で、埋め込みのときは渡さない。
  * projectId は、記事の枠で開いた教材の ID で、あるときだけ記事と接続する。記事のバーがペインを切り替える間は、幅と高さにかかわらず、タブの帯を出さない狭い配置にする。
+ * 記事と接続した枠は、ほかの間、高さが 500px 以上なら、幅にかかわらず上下の配置にする。
  */
 export function NodeLayout({
   session,
@@ -69,24 +78,53 @@ export function NodeLayout({
   const [editorStatus] = useState(() => createEditorStatusStore({ autoFocus: !embedded }));
   const mode = useLayoutMode();
   // constraint: 記事の一覧は、開いた時点（保存から戻したファイルを含む）にディレクトリがあれば開く。配置が替わっても、初期の状態に戻しても、訪問者が選んだ開閉を保つ
-  const [filesOpen, setFilesOpen] = useState(() =>
+  const [hasDirectory] = useState(() =>
     (
       session.workspace.getSnapshot().files?.tree.getSnapshot() ?? projectEntries(project.files)
     ).some((entry) => entry.kind === "directory"),
   );
+  const [chosenFilesOpen, setFilesOpen] = useState<boolean>();
   const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
-  const [narrowPane, setNarrowPane] = useState<NarrowPane>("editor");
+  const [chosenPane, setNarrowPane] = useState<NarrowPane>();
   const connection = useStore(articleLink.connection);
   const connected = projectId !== undefined && connection !== undefined;
   const controlled = connected && connection.controlsPanes;
-  const wide = mode === "wide" && !controlled;
+  const stacked = connected && !controlled && mode !== "short";
+  const wide = mode === "wide" && !connected;
+  const narrowWidth = useNarrowWidth();
+  const filesOpen = chosenFilesOpen ?? (hasDirectory && !(stacked && narrowWidth));
   // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める。記事と接続した枠は、選んでいるペインを変えない
-  if (!connected && mode === "wide" && narrowPane !== "editor") setNarrowPane("editor");
+  if (!connected && mode === "wide" && chosenPane !== undefined) setNarrowPane(undefined);
+  if (connected && chosenPane === undefined) {
+    setNarrowPane(stacked ? paneOfTab(selection.bottom ?? "preview") : "editor");
+  }
+  const narrowPane = chosenPane ?? "editor";
+  // constraint: 記事の枠は配置が替わっても同じペインを出すので、下のタブ、狭い配置のペイン、SQL の切り替えの選択をそろえる
+  const choosePane = (pane: NarrowPane) => {
+    setNarrowPane(pane);
+    if (projectId === undefined || pane === "editor") return;
+    const tab = pane === "sql" && selection.switched === "er" ? "er" : pane;
+    dispatch({ type: "select-bottom", tab });
+  };
+  const select = (action: SelectionAction) => {
+    dispatch(action);
+    if (projectId === undefined) return;
+    if (action.type === "select-switch") {
+      setNarrowPane("sql");
+      dispatch({ type: "select-bottom", tab: action.item === "er" ? "er" : "sql" });
+    }
+    if (action.type !== "select-bottom") return;
+    setNarrowPane(paneOfTab(action.tab));
+    if (action.tab === "er") dispatch({ type: "select-switch", item: "er" });
+    if (action.tab === "sql" && selection.switched === "er") {
+      dispatch({ type: "select-switch", item: "result" });
+    }
+  };
   const { rootRef, focusEditor } = usePaneRequest(
     articleLink,
     (pane) => {
       if (pane === "sql" && !panes.sql) return undefined;
-      setNarrowPane(pane);
+      choosePane(pane);
       return pane;
     },
     projectId !== undefined,
@@ -148,10 +186,10 @@ export function NodeLayout({
         ...(session.database && { database: session.database }),
       }}
     >
-      <ProjectSaveProvider embedded={embedded} session={session}>
+      <ProjectSaveProvider embedded={embedded} session={session} stacked={stacked}>
         <Toolbar
           embedded={embedded}
-          narrow={!wide}
+          narrow={!wide && !stacked}
           controlled={controlled}
           article={
             projectId === undefined
@@ -165,15 +203,17 @@ export function NodeLayout({
           title={title}
         />
         <ShortcutsDialog isOpen={keysOpen} onClose={() => setKeysOpen(false)} screen="node" />
-        <SelectionContext value={{ selection, dispatch }}>
+        <SelectionContext value={{ selection, dispatch: select }}>
           <EditorStatesContext value={editorStates}>
             <EditorStatusContext value={editorStatus}>
               <ShortcutActionsContext value={shortcutsRef}>
-                {wide ? (
+                {wide || stacked ? (
                   <WidePanes
+                    stacked={stacked}
+                    narrowWidth={stacked && narrowWidth}
                     embedded={embedded}
                     filesOpen={filesOpen}
-                    onToggleFiles={() => setFilesOpen((open) => !open)}
+                    onToggleFiles={() => setFilesOpen(!filesOpen)}
                     initialBottom={initialBottomTab(runtimes, panes)}
                     sql={panes.sql}
                   />
@@ -186,12 +226,14 @@ export function NodeLayout({
                     embedded={embedded}
                     footer={<StatusBar details={false} embedded={embedded} />}
                     mode={mode === "wide" ? "narrow" : mode}
-                    onSelectPane={setNarrowPane}
+                    onSelectPane={choosePane}
                     pane={narrowPane}
                   />
                 )}
               </ShortcutActionsContext>
-              {wide && <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />}
+              {(wide || stacked) && (
+                <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
+              )}
             </EditorStatusContext>
           </EditorStatesContext>
         </SelectionContext>

@@ -61,10 +61,13 @@ export const useProjectSave = (): ProjectSave | undefined => use(ProjectSaveCont
 export function ProjectSaveProvider({
   session,
   embedded,
+  stacked = false,
   children,
 }: {
   session: NodeSession;
   embedded: boolean;
+  /** 上下の配置では true にする。保存の状態の文を、幅にかかわらず広い配置の文にする。 */
+  stacked?: boolean;
   children: ReactNode;
 }) {
   const startup = useStore(session.startup);
@@ -73,7 +76,7 @@ export function ProjectSaveProvider({
   const overLimit = useStore(session.overLimit);
   const pending = useStore(session.savePending);
   const savedAt = useStore(session.savedAt);
-  const compact = useNarrowWidth();
+  const compact = useNarrowWidth() && !stacked;
 
   // constraint: 記事の枠は起動に失敗しても編集して保存するので、保存の状態を出し続ける。起動に失敗した後も startup は installing のままである
   const hidden = bootFailed && !embedded;

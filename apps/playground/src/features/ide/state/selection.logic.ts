@@ -1,5 +1,6 @@
 import type { FileEntry } from "@fukuemon/node-runtime";
 
+import type { SqlSwitchItem } from "../../../shared/sql/SqlSwitch.view";
 import { isWithin } from "./tree.logic";
 
 /** 画面の選択の状態。開いたファイルと、選んだ項目は、作業ディレクトリからのパスで持つ。 */
@@ -12,14 +13,16 @@ export type Selection = {
   exchange?: string;
   /** 下のパネルで選んだタブ。 */
   bottom?: BottomTab;
+  /** 狭い配置の SQL のペインで選んだ項目。 */
+  switched?: SqlSwitchItem;
   /** 「ログ」の中で選んだタブ。 */
   logTab?: LogTab;
   /** 「差分」をオンにしたときの、初期の状態に戻した回数。オフのときは undefined。回数が変わると、オンとみなさない。 */
   diffShownAt?: number | undefined;
 };
 
-/** 下のパネルのタブ。ログ、ターミナル、SQL、ER 図。 */
-export type BottomTab = "log" | "terminal" | "sql" | "er";
+/** 下のパネルのタブ。プレビュー、ログ、ターミナル、SQL、ER 図。プレビューは、上下の配置の下のパネルだけに並ぶ。 */
+export type BottomTab = "preview" | "log" | "terminal" | "sql" | "er";
 
 /** 「ログ」の中のタブ。ログ、コンソール、HTTP。 */
 export type LogTab = "log" | "console" | "http";
@@ -35,6 +38,7 @@ export type SelectionAction =
   | { type: "select-exchange"; id: string }
   | { type: "select-bottom"; tab: BottomTab }
   | { type: "select-log"; tab: LogTab }
+  | { type: "select-switch"; item: SqlSwitchItem }
   | { type: "toggle-diff"; resets: number };
 
 /** 開いた直後の選択。`open` のファイルだけを開き、ツリーでも選ぶ。 */
@@ -102,6 +106,8 @@ export function selectionReducer(state: Selection, action: SelectionAction): Sel
       return { ...state, bottom: action.tab };
     case "select-log":
       return { ...state, logTab: action.tab };
+    case "select-switch":
+      return { ...state, switched: action.item };
     case "toggle-diff":
       return {
         ...state,
