@@ -47,6 +47,7 @@ const READY_FOR_QUERY = 0x5a;
 const SYNC_TAG = 0x53;
 const LENGTH_FIELD_BYTES = 4;
 const MESSAGE_HEADER_BYTES = 1 + LENGTH_FIELD_BYTES;
+/** ワイヤプロトコルの Sync のメッセージ。拡張クエリの区切りで、切れた接続が途中で残した拡張クエリを終わらせるときにも送る。 */
 export const SYNC = new Uint8Array([SYNC_TAG, 0, 0, 0, LENGTH_FIELD_BYTES]);
 
 // constraint: 単純 Query と無名の文は、接続の無名の準備済み文を消すので、判定には固有の名前の拡張クエリを使う(出典: https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)
@@ -58,6 +59,13 @@ const NAME_RADIX = 36;
 const FRACTION_START = 2;
 const DATA_ROW = 0x44;
 
+/**
+ * ワイヤプロトコルのクライアントから送るメッセージを 1 つ組む。長さの欄には、長さの欄自身と本体を合わせたバイト数を入れる。
+ *
+ * @param tag - メッセージの種類を表す ASCII の 1 文字
+ * @param parts - 本体のバイト列。渡した順につなげる
+ * @returns 種類、長さ、本体の順に並べたバイト列
+ */
 export function wireMessage(tag: string, ...parts: Uint8Array[]): Uint8Array {
   const length = parts.reduce((sum, part) => sum + part.length, LENGTH_FIELD_BYTES);
   const message = new Uint8Array(1 + length);
