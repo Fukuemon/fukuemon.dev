@@ -24,6 +24,7 @@ import { TerminalPane } from "../terminal/TerminalPane.container";
 import styles from "./NarrowPanes.module.css";
 
 const NARROW_PANES = ["editor", "preview", "log", "terminal", "sql"] as const;
+/** 狭い配置で 1 つずつ全幅に出すペインの名前。`sql` のタブは、NarrowPanes の database が true のときだけ出る。 */
 export type NarrowPane = (typeof NARROW_PANES)[number];
 
 /**
