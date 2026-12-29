@@ -20,6 +20,7 @@ import { EditorStatusContext, createEditorStatusStore } from "../state/useEditor
 import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
 import { nodeArticlePanes } from "./article-panes.logic";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { useKeepInputFocus } from "../../../shared/layout/useKeepInputFocus";
 import { useStore } from "../../../shared/store/useStore";
 import { usePaneRequest } from "../../../shared/layout/usePaneRequest";
 import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "../session/messages.logic";
@@ -129,6 +130,7 @@ export function NodeLayout({
     },
     projectId !== undefined,
   );
+  useKeepInputFocus(articleLink.connection, projectId !== undefined);
   const databaseStatus = session.database?.status ?? noDatabaseStatus;
   const database = useSyncExternalStore(databaseStatus.subscribe, databaseStatus.getSnapshot);
   const sqlResets = useSyncExternalStore(

@@ -41,6 +41,7 @@ import {
 import { useArticleCommand } from "../../infrastructure/article-link/useArticleCommand";
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
+import { useKeepInputFocus } from "../../shared/layout/useKeepInputFocus";
 import { useStore } from "../../shared/store/useStore";
 import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
 import type { SqlSession } from "./session.adapter";
@@ -126,6 +127,7 @@ export function SqlOnlyView({
     projectId !== undefined,
     rootRef,
   );
+  useKeepInputFocus(articleLink.connection, projectId !== undefined);
   useArticleReport(
     projectId === undefined
       ? undefined

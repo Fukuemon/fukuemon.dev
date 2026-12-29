@@ -8,9 +8,10 @@ import {
   fakeRuntimeFiles,
   fakeShellTerminal,
 } from "../features/ide/session/fake-session.adapter";
+import { fakeSqlSession } from "../features/sql-client/fake-session.adapter";
 import { articleLink } from "../infrastructure/article-link/article-connection";
 import { createStore } from "../shared/store/store";
-import { nodeSession, renderNode } from "./notices-harness";
+import { nodeSession, renderNode, renderSql } from "./notices-harness";
 
 afterEach(cleanup);
 
@@ -149,6 +150,71 @@ describe("記事と接続した、幅 666 の触る端末の上下の配置", ()
           keysWhole: span.bottom - span.top >= keys.getBoundingClientRect().height - 0.5,
         }).toStrictEqual({ twoRows: true, keysWhole: true });
       });
+    },
+  );
+});
+
+describe("記事がペインを切り替える、幅 390 の低い枠", () => {
+  const connect = () =>
+    act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: true });
+    });
+  const show = (pane: "editor" | "terminal") =>
+    act(async () => {
+      articleLink.receive({ type: "show-pane", version: 1, pane, focus: false });
+    });
+  /** 表示中の状態の行の上端。 */
+  const statusTop = () => {
+    const [bar] = [...document.querySelectorAll("[data-element=ステータスバー]")]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.height > 0);
+    if (!bar) throw new Error("状態の行が無い");
+    return bar.top;
+  };
+  const endsAboveStatus = (id: string) =>
+    byId(id).getBoundingClientRect().bottom <= statusTop() + 0.5;
+
+  it.each([205, 286])(
+    "高さ %d は、エディタの末尾のカーソルの行と、ターミナルの補助のキーの行が状態の行の上に見える",
+    async (height) => {
+      await page.viewport(390, height);
+      await renderNode({ session: longSession(), embedded: true, projectId: "intro/node" });
+      await connect();
+      await show("editor");
+      await waitFor(() => expect(document.querySelector(".cm-editor")).not.toBeNull());
+      await document.fonts.ready;
+      const editor = document.querySelector<HTMLElement>(".cm-editor");
+      const view = editor && EditorView.findFromDOM(editor);
+      if (!view) throw new Error("エディタが無い");
+      act(() => {
+        view.focus();
+        view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
+      });
+      await waitFor(() => {
+        const line = document.querySelector(".cm-activeLine");
+        if (!line) throw new Error("カーソルの行が無い");
+        const span = visibleSpan(line);
+        expect({
+          editorAboveStatus: endsAboveStatus("editor"),
+          cursorLine:
+            span.bottom - span.top >= line.getBoundingClientRect().height - 0.5 &&
+            span.bottom <= statusTop() + 0.5,
+        }).toStrictEqual({ editorAboveStatus: true, cursorLine: true });
+      });
+
+      await show("terminal");
+      await screen.findByTestId("playground-code-terminal-keys");
+      await waitFor(() => expect(endsAboveStatus("terminal-keys")).toBe(true));
+    },
+  );
+
+  it.each([205, 286])(
+    "高さ %d は、SQL だけの教材の入力欄が状態の行の上に収まる",
+    async (height) => {
+      await page.viewport(390, height);
+      await renderSql({ session: fakeSqlSession(), embedded: true, projectId: "intro/sql" });
+      await connect();
+      await waitFor(() => expect(endsAboveStatus("sql-query")).toBe(true));
     },
   );
 });
