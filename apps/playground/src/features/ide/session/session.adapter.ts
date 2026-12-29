@@ -73,6 +73,8 @@ export type NodeSession = {
   savePending: Store<boolean>;
   /** 保存が通っていない変更があるパス。 */
   unsavedPaths: Store<ReadonlySet<string>>;
+  /** 中身が保存されないファイルのパス。未保存の印を付けない。 */
+  unsavablePaths: Store<ReadonlySet<string>>;
   /** このページで最後に保存が通った時刻。 */
   savedAt: Store<number | undefined>;
   /**
@@ -390,6 +392,7 @@ export function createNodeSession({
     overLimit: recordSaver.overLimit,
     savePending: recordSaver.savePending,
     unsavedPaths: recordSaver.unsavedPaths,
+    unsavablePaths: recordSaver.unsavablePaths,
     savedAt: recordSaver.savedAt,
     save: () =>
       save({

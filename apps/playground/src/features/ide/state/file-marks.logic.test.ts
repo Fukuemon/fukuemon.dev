@@ -57,6 +57,31 @@ describe("fileStates", () => {
     });
   });
 
+  it("パスの規則に合わないファイルには未保存を付けず、親にも出さない", () => {
+    expect(states({ ...BASE, "lib/a\\b.js": "1" }, { unsaved: ["lib/a\\b.js"] })).toEqual({
+      "lib/a\\b.js": { unsaved: false, change: "add" },
+      lib: { unsaved: false, change: "inner" },
+    });
+  });
+
+  it("中身が保存されないファイル（一覧では file のリンクなど）には未保存を付けず、親にも出さない", () => {
+    const paths = ["link/a.js", "src/a.js"];
+    const marks = fileStates(
+      {},
+      paths.map((path) => ({ path, kind: "file" })),
+      new Map(),
+      new Set(paths),
+      new Set(["link/a.js"]),
+    );
+
+    expect(Object.fromEntries(marks)).toStrictEqual({
+      "link/a.js": { unsaved: false, change: "add" },
+      link: { unsaved: false, change: "inner" },
+      "src/a.js": { unsaved: true, change: "add" },
+      src: { unsaved: true, change: "inner" },
+    });
+  });
+
   it("未保存のディレクトリのパスは、下のファイルに当たる", () => {
     expect(states(BASE, { unsaved: ["src"] })).toEqual({
       "src/app.js": { unsaved: true, change: undefined },

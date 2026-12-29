@@ -53,7 +53,7 @@
 }
 
 @media (pointer: fine) {
-  .rowBodyCompact {
+  .treeOutline .rowBodyCompact {
     min-height: 1.625rem;
   }
 }
