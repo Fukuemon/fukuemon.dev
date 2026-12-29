@@ -8,6 +8,8 @@
 - 受ける側は、送り元の origin と window の両方を確認したうえでデータの形を検証し、合わないものを捨てる。
 - 枠が自身のタブを隠して選んだペインだけを枠いっぱいに出すのは、`controlsPanes: true` の接続要求を受けたとき（幅 48rem 未満の記事）と、画面のキーボードで入力している間（`typing`）とする。幅 48rem 以上の記事では `controlsPanes: false` を送り、入力中でない間は枠自身のタブを残して高さ 500px 以上なら上下の配置にする。画面のキーボードで入力している間は `controlsPanes` の値によらずタブを隠し、キーボードを閉じると戻す。
 - 幅 48rem 未満の記事のページは、`connect` の直後と、高さ 500px 未満かつ幅 48rem 未満の条件が変わったときに `place-actions`（`inFrame`）を枠へ送る。`controlsPanes: true` の枠は `inFrame: true` で帯の「実行」とエディタの「保存」を出し、「…」に「保存」を足さず、描いた後に `actions-placed` を返す。
+- `controlsPanes: true` の枠は、`connect` の直後で `place-actions` を受ける前は状態の行を残し、`place-actions` の `inFrame: false` を受けると状態の行を出さない。
+- `place-actions` の `inFrame: false` を受けて「保存」と「実行」が記事のバーへ移るとき、枠の帯のそのボタンにあったフォーカスは選んでいるペインへ移す。
 - 記事のページは `actions-placed` を受けるまでバーの上の段（「保存」と「実行」）を残す。`place-actions` か `actions-placed` を知らない相手とも、バーの上の段で操作できる。
 - 記事のページは、接続した枠へ入力中の状態（`set-typing` の `typing` と `hideFileTabs`）を、値が変わったときと入力中に `ready` を受けたときに送る。枠は `connect` を受けると入力中でない状態に戻す。
 - 記事と接続した枠は、入力中（`set-typing` の `typing`）でコードか SQL の入力欄にフォーカスがある間、枠の中にキーの列と「保存」「実行」を出す。記事と接続できない枠には出さない。
