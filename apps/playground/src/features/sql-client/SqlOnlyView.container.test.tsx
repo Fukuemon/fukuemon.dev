@@ -667,6 +667,28 @@ describe("SqlOnlyView（記事との接続）", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["ペインを切り替える", true, false],
+    ["ペインを切り替えない", false, true],
+  ])(
+    "記事が%sとき、記事の save と run は 1 回ずつ働き、枠の「保存」と「実行」の有無がそろう",
+    async (_, controlsPanes, shown) => {
+      layout.narrow = false;
+      const save = vi.fn(async () => "saved" as const);
+      const execute = vi.fn(async () => response);
+      await mountArticle({ ...createSession(), save, execute });
+      await connect(controlsPanes);
+      await act(async () => articleLink.receive({ type: "save", version: 1 }));
+      await act(async () => articleLink.receive({ type: "run", version: 1 }));
+
+      expect({
+        save: byTestId("playground-code-save") !== null,
+        run: byTestId("playground-code-sql-run") !== null,
+        calls: [save.mock.calls.length, execute.mock.calls.length],
+      }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
+    },
+  );
+
   it("DB の読み込みの後の boot は idle で、1 回実行した後は ready である", async () => {
     await mountArticle(createSession());
     await connect(false);

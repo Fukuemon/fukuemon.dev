@@ -8,6 +8,7 @@ import {
   type NoticeCenterHandle,
 } from "../../../shared/notices/NoticeCenterBridge";
 import { createStore } from "../../../shared/store/store";
+import { articleLink } from "../../../infrastructure/article-link/article-connection";
 import { fakeNodeSession } from "../session/fake-session.adapter";
 import type { NodeSession } from "../session/session.adapter";
 import type { Startup } from "../session/session-state.logic";
@@ -145,5 +146,47 @@ describe("Toolbar の確定待ち", () => {
     expect(screen.getByTestId("toast").textContent).not.toContain("保存できませんでした");
     await advance(6_000);
     expect(screen.getByTestId("toast").textContent).toContain("保存できませんでした");
+  });
+});
+
+describe("記事からの操作", () => {
+  it("save は、枠の保存を呼んで結果を知らせる", async () => {
+    const save = vi.fn(async () => ({ result: "saved" as const, reruns: true }));
+    const { session } = node({ save });
+    await open(session);
+    await act(async () => articleLink.receive({ type: "save", version: 1 }));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("toast").textContent).toContain("保存しました。実行し直します");
+  });
+
+  it("run は、枠の実行を呼ぶ", async () => {
+    const run = vi.fn(async () => undefined);
+    const { session } = node({ run });
+    await open(session);
+    await act(async () => articleLink.receive({ type: "run", version: 1 }));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("run は、「実行」を押せない間は何もしない", async () => {
+    const run = vi.fn(async () => undefined);
+    const { session } = node({ run, busy: createStore(true) });
+    await open(session);
+    await act(async () => articleLink.receive({ type: "run", version: 1 }));
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("prepare-switch は、保存して switch-result を親へ返す", async () => {
+    const postMessage = vi.spyOn(window.parent, "postMessage").mockImplementation(() => {});
+    const { session } = node();
+    await open(session);
+    await act(async () =>
+      articleLink.receive({ type: "prepare-switch", version: 1, requestId: "7" }),
+    );
+    expect(postMessage.mock.calls).toStrictEqual([
+      [
+        { type: "switch-result", version: 1, requestId: "7", result: "ready" },
+        "https://fukuemon.dev",
+      ],
+    ]);
   });
 });

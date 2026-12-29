@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { noticeReturnFocusRef } from "../../../shared/notices/return-focus";
 import { createStore } from "../../../shared/store/store";
 import { useStore } from "../../../shared/store/useStore";
@@ -50,6 +51,10 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   const run = () => {
     startRunning(() => session.run().catch(() => undefined));
   };
+  const runnable = !bootFailed && canRun(startup);
+  useArticleCommand("run", () => {
+    if (!busy && runnable && !running) run();
+  });
 
   // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
   const reset = () => {
@@ -75,7 +80,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   return {
     busy,
     startup,
-    canRun: !bootFailed && canRun(startup),
+    canRun: runnable,
     hasSaved: useStore(session.hasSaved),
     versionChanged: useStore(session.versionChanged),
     bootNotice: useStore(session.bootNotice ?? NO_BOOT_NOTICE),

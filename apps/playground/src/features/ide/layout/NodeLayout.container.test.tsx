@@ -299,11 +299,12 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
     vi.spyOn(window, "postMessage").mockImplementation(posted);
   });
 
-  const mount = async () => {
+  const mount = async (overrides: Parameters<typeof fakeNodeSession>[0] = {}) => {
     const session = fakeNodeSession({
       project: { ...nodeDefaultProject, database: true },
       database: fakeWorkerSqlDatabase(),
       runtime: createStore(Promise.resolve({ kind: "idle" as const })),
+      ...overrides,
     });
     await act(async () => {
       render(
@@ -338,6 +339,27 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
   const shown = () => ({ tab: selectedIn("playground-code-panel-tabs"), pane: statePane() });
   const controlledPane = () =>
     document.querySelector("[data-pane]:not([hidden])")?.getAttribute("data-pane");
+
+  it.each([
+    ["ペインを切り替える", true, false],
+    ["ペインを切り替えない", false, true],
+  ])(
+    "記事が%sとき、記事の save と run は 1 回ずつ働き、枠の「保存」と「実行」の有無がそろう",
+    async (_, controlsPanes, shown) => {
+      const save = vi.fn(async () => ({ result: "saved" as const, reruns: false }));
+      const run = vi.fn(async () => undefined);
+      await mount({ save, run });
+      await connect(controlsPanes);
+      await receive({ type: "save", version: 1 });
+      await receive({ type: "run", version: 1 });
+
+      expect({
+        save: screen.queryByTestId("playground-code-save") !== null,
+        run: screen.queryByTestId("playground-code-run") !== null,
+        calls: [save.mock.calls.length, run.mock.calls.length],
+      }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
+    },
+  );
 
   it("初めは runtimes の先頭が sql でも「プレビュー」を選び、下のタブを順に並べる", async () => {
     await mount();

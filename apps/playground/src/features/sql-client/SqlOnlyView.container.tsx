@@ -25,6 +25,7 @@ import {
   SQL_SAVE_CANNOT_DETAIL,
   SQL_SAVE_FAILED_DETAIL,
 } from "./messages.logic";
+import { prepareSqlSwitch } from "./prepare-switch.adapter";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
 import { progressLabel } from "./progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
@@ -33,7 +34,11 @@ import { SqlPanels } from "./SqlPanels.view";
 import { useSqlReset } from "./SqlResetControl.container";
 import { SqlArticleHeader } from "./SqlArticleHeader.container";
 import { SQL_ARTICLE_PANES, sqlArticleState } from "./article-report.logic";
-import { articleLink } from "../../infrastructure/article-link/article-connection";
+import {
+  answerPrepareSwitch,
+  articleLink,
+} from "../../infrastructure/article-link/article-connection";
+import { useArticleCommand } from "../../infrastructure/article-link/useArticleCommand";
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
 import { useKeepInputFocus } from "../../shared/layout/useKeepInputFocus";
@@ -111,9 +116,7 @@ export function SqlOnlyView({
   const connected = projectId !== undefined && connection !== undefined;
   const controlled = connected && connection.controlsPanes;
   const stacked = connected && !controlled && mode !== "short";
-  // constraint: 記事は訪問者が 1 回実行した後は自動で切り替えないので、初期の状態に戻しても idle に戻さない
-  const [ran, setRan] = useState(false);
-  if (running && !ran) setRan(true);
+  const executed = useStore(session.executed);
   usePaneRequest(
     articleLink,
     (requested) => {
@@ -133,7 +136,7 @@ export function SqlOnlyView({
           panes: SQL_ARTICLE_PANES,
           state: sqlArticleState({
             pane,
-            ran,
+            ran: executed,
             running,
             canSave: session.canSave,
             saveFailed,
@@ -192,6 +195,12 @@ export function SqlOnlyView({
   const [keysOpen, setKeysOpen] = useState(false);
   const showKeys = () => setKeysOpen(true);
   useShortcuts({ save, help: showKeys });
+  useArticleCommand("save", save);
+  useArticleCommand("run", () => consoleRef.current?.run());
+  useArticleCommand("prepare-switch", (command) => {
+    if (command.type !== "prepare-switch") return;
+    void answerPrepareSwitch(command.requestId, () => prepareSqlSwitch(session));
+  });
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
   const compact = useNarrowWidth() && !stacked;
   useSqlOnlyNotices(noticeKinds, save, { toastAction: embedded });

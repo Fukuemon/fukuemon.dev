@@ -1,6 +1,8 @@
 import { createContext, createElement, type ReactNode, use } from "react";
 
 import { saveStatusLabel } from "../../../domain/project/labels";
+import { answerPrepareSwitch } from "../../../infrastructure/article-link/article-connection";
+import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { useManualSave } from "../../../shared/notices/useManualSave";
 import { useStore } from "../../../shared/store/useStore";
@@ -9,6 +11,7 @@ import {
   SAVE_FAILED_DETAIL,
   SAVE_OVER_LIMIT_DETAIL,
 } from "../session/messages.logic";
+import { prepareNodeSwitch } from "../session/prepare-switch.adapter";
 import type { NodeSession } from "../session/session.adapter";
 
 /** 保存の通知の題と本文。保存できているか、上の帯の保存状態に任せるときは undefined を返す。 */
@@ -136,6 +139,13 @@ export function ProjectSaveProvider({
     // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
     return { ...outcome, failure: spoken && { id: "save", ...spoken } };
   }, [session.saveFailed, session.overLimit]);
+  useArticleCommand("save", () => {
+    if (!hidden) save();
+  });
+  useArticleCommand("prepare-switch", (command) => {
+    if (command.type !== "prepare-switch") return;
+    void answerPrepareSwitch(command.requestId, () => prepareNodeSwitch(session));
+  });
   const statusLabel = saveStatusLabel({
     canSave: session.canSave,
     installing,

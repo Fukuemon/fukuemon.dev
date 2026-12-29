@@ -5,12 +5,19 @@ import {
   type PaneId,
 } from "@fukuemon/playground-project/messages";
 
+import { type SwitchDecision, switchDecision } from "../../domain/project/article-switch.logic";
+import type { ManualSaveResult } from "../../shared/lib/manual-save";
 import type { PaneRequest } from "../../shared/lib/pane-request";
 import { SITE_ORIGIN } from "../../shared/lib/site-origin";
+import type { PendingReset } from "../../shared/store/pending-reset";
+import { settlePendingReset } from "../../shared/store/settle-pending-reset";
 import { createStore } from "../../shared/store/store";
 
 /** 記事から受けた接続の要求。count は `connect` を受けた回数で、同じ値の要求でも増える。 */
 export type ArticleConnection = { controlsPanes: boolean; count: number };
+
+/** 記事が枠に頼む操作のメッセージ。 */
+export type ArticleCommand = Extract<ArticleMessage, { type: "save" | "run" | "prepare-switch" }>;
 
 /** 枠が `ready` で知らせる、ペインが使えるかどうかと理由。 */
 export type ArticlePane = Extract<FrameMessage, { type: "ready" }>["panes"][number];
@@ -44,30 +51,96 @@ export function sendToArticle(
 }
 
 /**
+ * 確定待ちを終わらせて保存し、切り替えてよいかを返す。
+ *
+ * @param pending - 「初期の状態に戻す」の確定待ち
+ * @param save - 実行せずに保存する関数
+ * @param losesData - 保存の後に、切り替えると消えるデータがあるかを返す関数
+ * @returns 確認のダイアログを出したときは blocked、戻せなかったときは confirm で、ほかは保存の結末と消えるデータで決める
+ */
+export async function decideSwitch(
+  pending: PendingReset,
+  save: () => Promise<ManualSaveResult>,
+  losesData: () => boolean,
+): Promise<SwitchDecision> {
+  const settled = await settlePendingReset(pending);
+  if (settled === "dirty") return { result: "blocked" };
+  if (settled === "failed") {
+    return { result: "confirm", reason: "初期の状態に戻せませんでした。" };
+  }
+  const saved = await save();
+  return switchDecision(saved, losesData());
+}
+
+/**
+ * prepare-switch の判定を待ち、同じ requestId の switch-result を記事へ送る。判定が失敗したときは、記事に確認を出させる。
+ *
+ * @param requestId - 届いた prepare-switch の requestId
+ * @param prepare - 保存して判定する関数
+ * @param send - 記事へ送る関数
+ * @example
+ * void answerPrepareSwitch("1", async () => ({ result: "ready" }));
+ */
+export async function answerPrepareSwitch(
+  requestId: string,
+  prepare: () => Promise<SwitchDecision>,
+  send: (message: FrameMessage) => void = sendToArticle,
+): Promise<void> {
+  const decision = await prepare().catch((error: unknown): SwitchDecision => {
+    console.error("切り替える前の保存に失敗した", error);
+    return { result: "confirm", reason: "保存を確かめられませんでした。" };
+  });
+  send({ type: "switch-result", version: MESSAGE_VERSION, requestId, ...decision });
+}
+
+/**
  * 記事との接続の状態を作る。画面を開く前に届いた `connect` は持っておき、開いた画面が読む。
  *
  * @param send - 枠から記事へ送る関数
- * @returns 接続と開くペインの要求の Store、受けたメッセージの取り込み、画面ごとの知らせ、面を広げる要求
+ * @returns 接続と開くペインの要求の Store、受けたメッセージの取り込み、操作の登録、画面ごとの知らせ、面を広げる要求
  */
 export function createArticleLink(send: (message: FrameMessage) => void = sendToArticle) {
   const connection = createStore<ArticleConnection | undefined>(undefined);
   const paneRequest = createStore<PaneRequest<PaneId> | undefined>(undefined);
   let readySent = false;
+  const handlers: Partial<
+    Record<ArticleCommand["type"], ((command: ArticleCommand) => void) | undefined>
+  > = {};
 
   return {
     connection,
     paneRequest,
-    /** 記事から受けたメッセージのうち、接続と開くペインを取り込む。ほかのメッセージは何もしない。 */
+    /** 記事から受けたメッセージのうち、接続、開くペイン、操作を取り込む。操作は、登録が無いときは捨てる。 */
     receive: (message: ArticleMessage) => {
-      if (message.type === "connect") {
-        connection.set({
-          controlsPanes: message.controlsPanes,
-          count: (connection.getSnapshot()?.count ?? 0) + 1,
-        });
+      switch (message.type) {
+        case "connect":
+          connection.set({
+            controlsPanes: message.controlsPanes,
+            count: (connection.getSnapshot()?.count ?? 0) + 1,
+          });
+          return;
+        case "show-pane":
+          paneRequest.set({ pane: message.pane, focus: message.focus });
+          return;
+        case "save":
+        case "run":
+        case "prepare-switch":
+          handlers[message.type]?.(message);
+          return;
+        case "set-theme":
+          return;
       }
-      if (message.type === "show-pane") {
-        paneRequest.set({ pane: message.pane, focus: message.focus });
-      }
+    },
+    /**
+     * 記事の操作を行う関数を登録する。操作ごとに 1 つだけを持ち、後の登録が前の登録を置き換える。
+     *
+     * @returns 登録を外す関数
+     */
+    onCommand: (type: ArticleCommand["type"], handler: (command: ArticleCommand) => void) => {
+      handlers[type] = handler;
+      return () => {
+        if (handlers[type] === handler) handlers[type] = undefined;
+      };
     },
     /**
      * 1 つの画面の知らせを作る。呼ぶたびに、`connect` を受けた直後なら `ready` と `state` を送り、ほかは `state` が変わったときだけ送る。
