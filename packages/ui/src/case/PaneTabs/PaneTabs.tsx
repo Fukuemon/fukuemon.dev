@@ -176,7 +176,8 @@ export function PaneTabs({
     >
       {bar}
       <div className={styles["body"]}>
-        <div className={styles["panels"]}>
+        {/* constraint: 帯が無い枠はパネルが枠の端まで広がり、パネルの外側の輪の左右が枠の外に出る */}
+        <div className={styles["panels"]} data-focus-ring={hasBar ? undefined : "frame"}>
           {items.map((item) => (
             <div
               aria-label={hasBar ? undefined : item.label}
