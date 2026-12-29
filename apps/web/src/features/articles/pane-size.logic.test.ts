@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clampPaneWidth, paneWidthRange, releasedStop, sheetStops } from "./pane-size.logic";
+import {
+  clampPaneWidth,
+  keyboardHeight,
+  paneWidthRange,
+  releasedStop,
+  sheetStops,
+} from "./pane-size.logic";
 
 describe("面の段の高さ", () => {
   it.each([
@@ -27,12 +33,26 @@ describe("面を離したときの段", () => {
   });
 });
 
+describe("画面のキーボードが覆う高さ", () => {
+  it.each([
+    ["見えている領域が低くなった分", 500, 0, 1, 300],
+    ["上端の位置の分は引く", 500, 100, 1, 200],
+    ["アドレス欄の伸び縮みは数えない", 700, 0, 1, 0],
+    ["ピンチで拡大している間は 0", 400, 0, 2, 0],
+    ["拡大率の端数の誤差は 1 とみなす", 500, 0, 1.01, 300],
+  ] as const)("%s", (_, visible, offsetTop, scale, expected) => {
+    expect(keyboardHeight(800, visible, offsetTop, scale)).toBe(expected);
+  });
+});
+
 describe("PC の面の幅", () => {
   it.each([
-    [1280, { min: 420, max: 840, initial: 666 }],
-    [860, { min: 420, max: 420, initial: 420 }],
-    [800, { min: 360, max: 440, initial: 416 }],
-    [768, { min: 360, max: 408, initial: 399 }],
+    [1280, { min: 420, max: 816, initial: 666 }],
+    [884, { min: 420, max: 420, initial: 420 }],
+    [883, { min: 360, max: 499, initial: 459 }],
+    [860, { min: 360, max: 476, initial: 447 }],
+    [800, { min: 360, max: 416, initial: 416 }],
+    [768, { min: 360, max: 384, initial: 384 }],
   ] as const)("画面幅 %s", (width, expected) => {
     expect(paneWidthRange(width)).toStrictEqual(expected);
   });

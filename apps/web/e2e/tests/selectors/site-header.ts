@@ -30,3 +30,6 @@ export const siteHeaderThemeByName = (page: Page) =>
 
 /** ヘッダーの 2 つのリンクを並べる枠。 */
 export const siteHeaderNavList = (page: Page) => siteHeader(page).getByRole("list");
+
+/** ヘッダーの全ての操作（ロゴ、移動のリンク、ボタン）。 */
+export const siteHeaderOperations = (page: Page) => siteHeader(page).locator("a, button");

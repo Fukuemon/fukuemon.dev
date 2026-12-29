@@ -7,6 +7,7 @@ import { readThemeChoice, THEME_CHANGE, withThemeParam } from "@fukuemon/ui/colo
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import {
   clampPaneWidth,
+  keyboardHeight,
   paneWidthRange,
   releasedStop,
   sheetStops,
@@ -19,8 +20,6 @@ import {
   type FrameState,
 } from "./section-switch.logic";
 
-/** 画面のキーボードが覆うとみなす高さの下限。アドレス欄の伸び縮みは超えない */
-const KEYBOARD_MIN = 120;
 /** この位置より上では、バーを縮めない */
 const SHRINK_AFTER = 40;
 /** これより小さい指の動きは、押した操作とみなす */
@@ -120,39 +119,47 @@ function createFrame(parts: Parts, code: Code): HTMLIFrameElement {
 /** iframe の src を書き換えると履歴が増え、「戻る」が記事でなく iframe を戻すので、replace で読み替える */
 function loadInFrame(context: Context, code: Code): void {
   const { state, parts } = context;
-  if (!state.frame) state.frame = createFrame(parts, code);
-  else {
+  if (!state.frame) {
+    state.frame = createFrame(parts, code);
+    state.frame.addEventListener("blur", () => refitKeyboard(context));
+  } else {
     state.frame.title = code.title;
     state.frame.contentWindow?.location.replace(themedSrc(code));
   }
   state.shown = code;
 }
 
-/** 端末の「戻る」で面を閉じるために、面を開いている間は履歴を 1 つ足す */
+/** 端末の「戻る」で面を閉じるために、面を開くときは履歴を 1 つ足す */
 type BackStop = { sync: (open: boolean) => void };
 
-function createBackStop(close: () => void): BackStop {
-  let pushed = false;
-  let closing = false;
-  addEventListener("popstate", () => {
-    if (closing) {
-      closing = false;
-      return;
-    }
-    if (!pushed) return;
-    pushed = false;
-    close();
+/** 面を開く前の項目と、面のために足した項目の印 */
+type HistoryMark = "articleOrigin" | "articlePane";
+
+const hasMark = (state: unknown, mark: HistoryMark): boolean =>
+  typeof state === "object" && state !== null && mark in state;
+
+const markEntry = (mark: HistoryMark): void =>
+  history.replaceState({ ...history.state, [mark]: true }, "");
+
+// limit: 閉じるときに history.back() を呼ぶと、読んでいた位置が戻り、枠の中で移動したページも戻る。足した項目は残して使い回すので、閉じた後の「戻る」は 1 回何も起こさない
+function createBackStop(close: () => void, keepsEntry: () => boolean): BackStop {
+  addEventListener("popstate", (event) => {
+    if (hasMark(event.state, "articleOrigin")) close();
+    else if (!hasMark(event.state, "articlePane") && keepsEntry()) markEntry("articlePane");
   });
+  // constraint: 元の項目の位置は「戻る」で復元させないが、読み込み直しとページの移動の後は復元させる
+  const restoreOnOrigin = (restoration: ScrollRestoration) => () => {
+    if (hasMark(history.state, "articleOrigin")) history.scrollRestoration = restoration;
+  };
+  addEventListener("pagehide", restoreOnOrigin("auto"));
+  addEventListener("pageshow", restoreOnOrigin("manual"));
   return {
     sync(open) {
-      if (open && !pushed) {
-        history.pushState({ articlePane: true }, "");
-        pushed = true;
-      } else if (!open && pushed) {
-        pushed = false;
-        closing = true;
-        history.back();
-      }
+      if (!open || hasMark(history.state, "articlePane")) return;
+      markEntry("articleOrigin");
+      history.scrollRestoration = "manual";
+      history.pushState({ articlePane: true }, "");
+      history.scrollRestoration = "auto";
     },
   };
 }
@@ -178,10 +185,16 @@ function renderSheet(context: Context): void {
   );
 }
 
+/** 指定した幅を、今の画面の幅の範囲に収める */
+function paneWidth(state: State): number {
+  const range = paneWidthRange(innerWidth);
+  return clampPaneWidth(state.paneWidth ?? range.initial, range.min, range.max);
+}
+
 function renderSplit(context: Context): void {
   const { parts, state } = context;
   const range = paneWidthRange(innerWidth);
-  const width = clampPaneWidth(state.paneWidth ?? range.initial, range.min, range.max);
+  const width = paneWidth(state);
   const percent = (value: number) => String(Math.round((value / innerWidth) * PERCENT));
   document.documentElement.style.setProperty("--article-pane-width", `${width}px`);
   parts.split.setAttribute("aria-valuemin", percent(range.min));
@@ -212,6 +225,7 @@ function close(context: Context): void {
   const hadFocus = parts.pane.contains(document.activeElement);
   state.stop = "closed";
   render(context);
+  refitKeyboard(context);
   const opener = state.opener;
   const lost = document.activeElement === document.body;
   if (opener?.isConnected && (hadFocus || lost || document.activeElement === parts.articleButton)) {
@@ -366,7 +380,7 @@ function watchSplit(context: Context): void {
     state.paneWidth = clampPaneWidth(width, range.min, range.max);
     renderSplit(context);
   };
-  const current = () => state.paneWidth ?? paneWidthRange(innerWidth).initial;
+  const current = () => paneWidth(state);
   let start: { x: number; width: number } | undefined;
   parts.split.addEventListener("pointerdown", (event) => {
     parts.split.setPointerCapture(event.pointerId);
@@ -392,12 +406,19 @@ function watchSplit(context: Context): void {
 
 /** 画面のキーボードが出たら、面をキーボードの上に寄せ、バーを隠す */
 function fitKeyboard(context: Context, viewport: VisualViewport): void {
-  const covered = Math.max(0, Math.round(innerHeight - viewport.height - viewport.offsetTop));
-  const typing = document.activeElement === context.state.frame;
-  context.state.keyboard = typing && covered > KEYBOARD_MIN ? covered : 0;
-  context.parts.root.style.setProperty("--keyboard", `${context.state.keyboard}px`);
-  context.parts.root.toggleAttribute("data-typing", context.state.keyboard > 0);
+  const { state, parts } = context;
+  const typing = state.stop !== "closed" && document.activeElement === state.frame;
+  state.keyboard = typing
+    ? keyboardHeight(innerHeight, viewport.height, viewport.offsetTop, viewport.scale)
+    : 0;
+  if (state.keyboard > 0) parts.root.style.setProperty("--keyboard", `${state.keyboard}px`);
+  else parts.root.style.removeProperty("--keyboard");
+  parts.root.toggleAttribute("data-typing", state.keyboard > 0);
   renderSheet(context);
+}
+
+function refitKeyboard(context: Context): void {
+  if (visualViewport) fitKeyboard(context, visualViewport);
 }
 
 function watchButtons(context: Context): void {
@@ -439,7 +460,10 @@ export function mountArticlePlayground(): void {
   const context: Context = {
     parts,
     wide,
-    history: createBackStop(() => close(context)),
+    history: createBackStop(
+      () => close(context),
+      () => !wide.matches && context.state.stop !== "closed",
+    ),
     state: {
       codes,
       shown: first,
@@ -462,6 +486,7 @@ export function mountArticlePlayground(): void {
   const viewport = visualViewport;
   viewport?.addEventListener("resize", () => fitKeyboard(context, viewport));
   viewport?.addEventListener("scroll", () => fitKeyboard(context, viewport));
+  document.addEventListener("focusin", () => refitKeyboard(context));
   wide.addEventListener("change", () => render(context));
   addEventListener("resize", () => {
     renderSheet(context);

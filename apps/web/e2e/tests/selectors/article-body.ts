@@ -77,3 +77,14 @@ export const scriptNotice = (page: Page): Locator =>
 /** 記事に埋め込んだ枠の中の、受け取ったメッセージの一覧。枠は代わりのページ（`stubPlaygroundReceiver`）にする。 */
 export const embedReceivedMessages = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("listitem");
+
+/** 記事の面とバーの根。画面のキーボードの状態を属性で持つ。 */
+export const articlePlaygroundRoot = (page: Page): Locator =>
+  page.locator("[data-article-playground]");
+
+/** 枠の代わりのページ（`stubPlaygroundForm`）の、次のページへのリンクと入力欄。 */
+export const stubFrameLink = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("link", { name: "次のページ" });
+
+export const stubFrameMemo = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "メモ" });

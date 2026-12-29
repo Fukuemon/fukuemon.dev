@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { check, step } from "@fukuemon/e2e/caption";
-import { stubPlayground } from "../../fixtures/stub-playground";
+import { stubPlayground, stubPlaygroundForm } from "../../fixtures/stub-playground";
 import {
   articlePane,
+  articlePlaygroundRoot,
   articleSplit,
   codeFrame,
   discardCancel,
@@ -11,7 +12,10 @@ import {
   discardDialog,
   mainIncludingHidden,
   playgroundEmbedFrame,
+  stubFrameLink,
+  stubFrameMemo,
 } from "../../selectors/article-body";
+import { siteHeader, siteHeaderOperations } from "../../selectors/site-header";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
@@ -26,6 +30,36 @@ const frameUrls = (page: Page) => () =>
     .frames()
     .map((frame) => frame.url())
     .join(" ");
+
+const scrollToRatio = (page: Page, ratio: number) =>
+  page.evaluate((value) => {
+    scrollTo({ top: document.documentElement.scrollHeight * value, behavior: "instant" });
+    return scrollY;
+  }, ratio);
+
+const scrollTop = (page: Page) => page.evaluate(() => scrollY);
+
+/** 履歴の移動と、移動で戻る位置の反映を待つ。移動が起きないときは、描画の回数で打ち切る */
+const settle = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let frames = 30;
+        addEventListener("popstate", () => (frames = Math.min(frames, 2)), { once: true });
+        const tick = () => (frames-- > 0 ? requestAnimationFrame(tick) : resolve());
+        requestAnimationFrame(tick);
+      }),
+  );
+
+/** ページの中の見出しのリンクを押したときと同じ、同じページの中の移動を起こす */
+const followHashLink = (page: Page) =>
+  page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "#heading-for-test";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  });
 
 test.beforeEach(async ({ page }) => {
   await stubPlayground(page);
@@ -139,6 +173,186 @@ test.describe("記事の面（幅 390）", () => {
     await check(page, "ならば 選んだ教材を読み込む", async () => {
       await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
       await expect(playgroundEmbedFrame(page)).toHaveCount(1);
+    });
+  });
+});
+
+test.describe("記事の面の履歴と読んでいた位置（幅 390）", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("本文を送ってから「記事」で閉じても、読んでいた位置が変わらないこと", async ({ page }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    const position = await scrollToRatio(page, 0.6);
+    const moved = settle(page);
+    await barPane(page, "article").click();
+    await moved;
+    await check(page, "ならば 面が閉じ、位置は変わらない", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      expect(await scrollTop(page)).toBe(position);
+    });
+  });
+
+  test("本文を送ってから「戻る」で閉じても、読んでいた位置が変わらないこと", async ({ page }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    const position = await scrollToRatio(page, 0.6);
+    const moved = settle(page);
+    await page.goBack();
+    await moved;
+    await check(page, "ならば 面が閉じ、位置は変わらない", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      expect(await scrollTop(page)).toBe(position);
+    });
+  });
+
+  test("戻る、進む、本文を送る、開く、戻るの順でも、読んでいた位置が跳ばないこと", async ({
+    page,
+  }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    await page.goBack();
+    await expect(articlePane(page)).toBeHidden();
+    await page.goForward();
+    await scrollToRatio(page, 0.4);
+    await barPane(page, "editor").click();
+    const position = await scrollToRatio(page, 0.6);
+    const moved = settle(page);
+    await page.goBack();
+    await moved;
+    await check(page, "ならば 面が閉じ、位置は変わらない", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      expect(await scrollTop(page)).toBe(position);
+    });
+  });
+
+  test("「戻る」で閉じた後に読み込み直すと、読んでいた位置が復元されること", async ({ page }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    await page.goBack();
+    await expect(articlePane(page)).toBeHidden();
+    const position = await scrollToRatio(page, 0.6);
+    await page.reload();
+    await check(page, "ならば 位置が復元される", async () => {
+      await expect.poll(() => scrollTop(page)).toBe(position);
+    });
+  });
+
+  test("面を開いたまま読み込み直しても、開き直して「戻る」で記事に残ること", async ({ page }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    await page.reload();
+    const length = await page.evaluate(() => history.length);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    await check(page, "ならば 履歴は増えない", async () => {
+      expect(await page.evaluate(() => history.length)).toBe(length);
+    });
+    await page.goBack();
+    await check(page, "ならば 記事のまま面が閉じる", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      await expect(page).toHaveURL(ARTICLE);
+    });
+  });
+
+  test("ページの中の見出しのリンクを 2 回押しても、面が閉じないこと", async ({ page }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    for (let count = 0; count < 2; count += 1) {
+      const moved = settle(page);
+      await followHashLink(page);
+      await moved;
+    }
+    await check(page, "ならば 面は開いたまま", async () => {
+      await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+      await expect(articlePane(page)).toBeVisible();
+    });
+  });
+
+  test("枠の中でページを移動した後に閉じて開き直しても、枠のページと入力が残ること", async ({
+    page,
+  }) => {
+    await stubPlaygroundForm(page);
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await stubFrameLink(page).click();
+    await expect.poll(frameUrls(page)).toContain("/next");
+    await stubFrameMemo(page).fill("書きかけ");
+    const moved = settle(page);
+    await barPane(page, "article").click();
+    await moved;
+    await barPane(page, "editor").click();
+    await check(page, "ならば 枠のページと入力が残る", async () => {
+      await expect(stubFrameMemo(page)).toHaveValue("書きかけ");
+      await expect.poll(frameUrls(page)).toContain("/next");
+    });
+  });
+
+  test("ピンチで拡大しても、画面のキーボードが出たとみなさないこと", async ({ page }) => {
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeFocused();
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    await expect.poll(() => page.evaluate(() => visualViewport?.scale)).toBe(2);
+    await settle(page);
+    await check(page, "ならば バーは隠れない", async () => {
+      await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-typing");
+    });
+  });
+});
+
+test.describe("記事の面とヘッダー", () => {
+  for (const [viewport, columnMin] of [
+    [768, 360],
+    [860, 360],
+    [1280, 440],
+  ] as const) {
+    test(`幅 ${viewport} で面を開いても、ヘッダーの操作が隠れず、本文の幅を保つこと`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport, height: 800 });
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      await expect(playgroundEmbedFrame(page)).toBeVisible();
+      if (viewport === 1280) {
+        for (let count = 0; count < 10; count += 1) await articleSplit(page).press("ArrowLeft");
+      }
+      await check(page, "ならば 全ての操作が面の左にあり、本文の幅は下限以上", async () => {
+        const pane = await articlePane(page).boundingBox();
+        const header = await siteHeader(page).boundingBox();
+        if (!pane || !header) throw new Error("面かヘッダーが無い");
+        expect(header.width).toBeGreaterThanOrEqual(columnMin);
+        for (const operation of await siteHeaderOperations(page).all()) {
+          const box = await operation.boundingBox();
+          if (!box) continue;
+          expect(box.x + box.width).toBeLessThanOrEqual(pane.x);
+          expect(box.x).toBeGreaterThanOrEqual(header.x);
+        }
+      });
+    });
+  }
+
+  test("仕切りを広げてから画面を縮めても、右の矢印のキー 1 回で幅が変わること", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(playgroundEmbedFrame(page)).toBeVisible();
+    for (let count = 0; count < 10; count += 1) await articleSplit(page).press("ArrowLeft");
+    const width = async () => (await articlePane(page).boundingBox())?.width ?? 0;
+    await page.setViewportSize({ width: 900, height: 800 });
+    await expect.poll(width).toBe(436);
+    await articleSplit(page).press("ArrowRight");
+    await check(page, "ならば 面が下限まで狭まる", async () => {
+      await expect.poll(width).toBe(420);
     });
   });
 });
