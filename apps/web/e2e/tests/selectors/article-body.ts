@@ -47,3 +47,7 @@ export const articleHeading = (page: Page, name: string): Locator =>
 /** 記事本文のリンク。Markdown 生成要素のため役割と名前で拾う。 */
 export const articleLink = (page: Page, name: string): Locator =>
   page.getByRole("link", { name, exact: true });
+
+/** 記事に埋め込んだ枠の中の、受け取ったメッセージの一覧。枠は代わりのページ（`stubPlaygroundReceiver`）にする。 */
+export const embedReceivedMessages = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("listitem");

@@ -21,3 +21,27 @@ export const openEmbeddedSql = (page: Page) => openEmbeddedPage(page, "/code/?ru
 
 /** Node の画面を、記事の枠に入れて開き、その iframe を返す。 */
 export const openEmbeddedNode = (page: Page) => openEmbeddedPage(page, "/code/");
+
+/**
+ * src の画面を、記事のサイトの origin の親に入れて開き、その iframe を返す。親は配信せず、ここで返す。
+ * 親の `send` は、枠へメッセージを送る。
+ */
+export const openArticleFrame = async (page: Page, src: string) => {
+  const article = "https://fukuemon.dev/embed-host.html";
+  // constraint: Chromium は、公開の origin のページから localhost の枠を読むことを、許可が無いと止める
+  await page
+    .context()
+    .grantPermissions(["local-network-access"], { origin: new URL(article).origin });
+  await page.route(article, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html lang="ja"><title>記事</title><iframe title="プレイグラウンド" src="${src}" style="width:100vw;height:100vh"></iframe></html>`,
+    }),
+  );
+  await page.goto(article);
+  const send = (data: unknown) =>
+    page.evaluate((message) => {
+      document.querySelector("iframe")?.contentWindow?.postMessage(message, "*");
+    }, data);
+  return { frame: page.frameLocator("iframe"), send };
+};
