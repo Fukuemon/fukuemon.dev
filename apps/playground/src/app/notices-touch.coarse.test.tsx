@@ -280,7 +280,8 @@ describe("触る端末の件数のボタン", () => {
     fireEvent.click(await screen.findByTestId("playground-code-reset"));
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
-    expect(overlap(toast, byId("notice-count"))).toBe(0);
+    // constraint: ボタンと Toast は次のフレームで置き直すので、置き終えるのを待つ
+    await waitFor(() => expect(overlap(toast, byId("notice-count"))).toBe(0));
   });
 
   it.each([
