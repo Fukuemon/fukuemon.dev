@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { useArticleCommand } from "../../../shared/lib/useArticleCommand";
+import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { noticeReturnFocusRef } from "../../../shared/notices/return-focus";
 import { createStore } from "../../../shared/store/store";
 import { useStore } from "../../../shared/store/useStore";

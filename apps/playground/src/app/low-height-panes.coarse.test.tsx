@@ -8,6 +8,7 @@ import {
   fakeRuntimeFiles,
   fakeShellTerminal,
 } from "../features/ide/session/fake-session.adapter";
+import { articleLink } from "../infrastructure/article-link/article-connection";
 import { createStore } from "../shared/store/store";
 import { nodeSession, renderNode } from "./notices-harness";
 
@@ -125,4 +126,29 @@ describe.each([false, true])("幅 1024 の触る端末（埋め込み %s）", (e
       });
     });
   });
+});
+
+describe("記事と接続した、幅 666 の触る端末の上下の配置", () => {
+  it.each([500, 668, 700])(
+    "高さ %d は、補助のキーの行の全体と、端末の文字が 2 行以上見える",
+    async (height) => {
+      await page.viewport(666, height);
+      await renderNode({ session: longSession(), embedded: true, projectId: "intro/node" });
+      await act(async () => {
+        articleLink.receive({ type: "connect", version: 1, controlsPanes: false });
+      });
+      fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+      await screen.findByTestId("playground-code-terminal-keys");
+      await document.fonts.ready;
+
+      await waitFor(() => {
+        const keys = byId("terminal-keys");
+        const span = visibleSpan(keys);
+        expect({
+          twoRows: visibleTerminalRows() >= 2,
+          keysWhole: span.bottom - span.top >= keys.getBoundingClientRect().height - 0.5,
+        }).toStrictEqual({ twoRows: true, keysWhole: true });
+      });
+    },
+  );
 });

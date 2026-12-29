@@ -7,7 +7,7 @@ import {
   NoticeCenterBridge,
   type NoticeCenterHandle,
 } from "../../shared/notices/NoticeCenterBridge";
-import { dispatchArticleCommand } from "../../shared/lib/article-commands";
+import { articleLink } from "../../infrastructure/article-link/article-connection";
 import { createStore } from "../../shared/store/store";
 import { fakeSqlSession } from "./fake-session.adapter";
 import type { SqlSession } from "./session.adapter";
@@ -134,8 +134,8 @@ describe("記事からの操作", () => {
     const save = vi.fn(async () => "saved" as const);
     const execute = vi.fn(async () => ({ results: [], ms: 0 }));
     await open(session({ save, execute, query: createStore("select 3;") }));
-    await act(async () => dispatchArticleCommand({ type: "save", version: 1 }));
-    await act(async () => dispatchArticleCommand({ type: "run", version: 1 }));
+    await act(async () => articleLink.receive({ type: "save", version: 1 }));
+    await act(async () => articleLink.receive({ type: "run", version: 1 }));
     expect([save.mock.calls.length, execute.mock.calls]).toStrictEqual([1, [["select 3;"]]]);
   });
 
@@ -143,7 +143,7 @@ describe("記事からの操作", () => {
     const postMessage = vi.spyOn(window.parent, "postMessage").mockImplementation(() => {});
     await open(session());
     await act(async () =>
-      dispatchArticleCommand({ type: "prepare-switch", version: 1, requestId: "7" }),
+      articleLink.receive({ type: "prepare-switch", version: 1, requestId: "7" }),
     );
     expect(postMessage.mock.calls.map(([message]): unknown => message)).toStrictEqual([
       { type: "switch-result", version: 1, requestId: "7", result: "ready" },

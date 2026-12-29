@@ -16,7 +16,7 @@ const project = {
 const response: SqlResponse = { results: [], ms: 1 };
 
 /** 実物のセッションを、DB と保存先だけを偽物にして作る。 */
-const real = () => {
+const real = (save: () => Promise<void> = async () => undefined) => {
   const run = vi.fn(async () => response);
   const clear = vi.fn(async () => undefined);
   const removeSaved = vi.fn(async () => undefined);
@@ -36,7 +36,7 @@ const real = () => {
       saved: { kind: "empty" },
       storage: {
         load: async () => ({ kind: "empty" }),
-        save: async () => undefined,
+        save,
         clear: removeSaved,
       },
     },
@@ -74,6 +74,22 @@ describe("prepareSqlSwitch", () => {
     await expect(prepareSqlSwitch(session)).resolves.toStrictEqual({ result: "ready" });
 
     expect([run.mock.calls.length, session.queryUnsaved.getSnapshot()]).toStrictEqual([0, false]);
+  });
+
+  it("保存の途中は、書き終えてから ready にする", async () => {
+    let finish = () => {};
+    const { session } = real(() => new Promise<void>((resolve) => (finish = resolve)));
+    session.setQuery("select 2;");
+    void session.save();
+    let decided: unknown;
+    const decision = prepareSqlSwitch(session).then((value) => (decided = value));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(decided).toBeUndefined();
+
+    finish();
+    await decision;
+
+    expect(decided).toStrictEqual({ result: "ready" });
   });
 
   it("確定待ちの間は、戻し終えてから ready にする", async () => {

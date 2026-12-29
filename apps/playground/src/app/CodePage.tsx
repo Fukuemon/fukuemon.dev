@@ -18,7 +18,16 @@ const openEmbeddedScreen = createScreenOpener({ embedded: true });
 /** プロジェクトの読み込みと起動の、画面を覆う待ちの文。 */
 const BOOT_LABEL = "実行環境を起動しています";
 
-function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
+function Screen({
+  load,
+  embedded,
+  projectId,
+}: {
+  load: ScreenLoad;
+  embedded: boolean;
+  /** 記事の枠で開いた教材の ID。 */
+  projectId: string | undefined;
+}) {
   const mode = useLayoutMode();
   switch (load.kind) {
     case "failed":
@@ -37,6 +46,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
             projectName={load.projectName}
             sample={load.sample}
             nodeDatabase={load.nodeDatabase}
+            projectId={projectId}
           />
         </CodeMain>
       );
@@ -46,6 +56,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
           <NodeLayout
             embedded={embedded}
             panes={load.panes}
+            projectId={projectId}
             selection={load.selection}
             session={load.session}
             title={!embedded && srTitle}
@@ -57,7 +68,11 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
 
 function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
   const openScreen = embedded ? openEmbeddedScreen : openStandaloneScreen;
-  return <Screen embedded={embedded} load={use(openScreen(search))} />;
+  // constraint: 記事は埋め込みの ID で教材を照合するので、`project` を持たない枠は接続しない
+  const projectId = embedded
+    ? (new URLSearchParams(search).get("project") ?? undefined)
+    : undefined;
+  return <Screen embedded={embedded} load={use(openScreen(search))} projectId={projectId} />;
 }
 
 /**

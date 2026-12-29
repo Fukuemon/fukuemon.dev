@@ -8,7 +8,7 @@ import {
   type NoticeCenterHandle,
 } from "../../../shared/notices/NoticeCenterBridge";
 import { createStore } from "../../../shared/store/store";
-import { dispatchArticleCommand } from "../../../shared/lib/article-commands";
+import { articleLink } from "../../../infrastructure/article-link/article-connection";
 import { fakeNodeSession } from "../session/fake-session.adapter";
 import type { NodeSession } from "../session/session.adapter";
 import type { Startup } from "../session/session-state.logic";
@@ -154,7 +154,7 @@ describe("記事からの操作", () => {
     const save = vi.fn(async () => ({ result: "saved" as const, reruns: true }));
     const { session } = node({ save });
     await open(session);
-    await act(async () => dispatchArticleCommand({ type: "save", version: 1 }));
+    await act(async () => articleLink.receive({ type: "save", version: 1 }));
     expect(save).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("toast").textContent).toContain("保存しました。実行し直します");
   });
@@ -163,7 +163,7 @@ describe("記事からの操作", () => {
     const run = vi.fn(async () => undefined);
     const { session } = node({ run });
     await open(session);
-    await act(async () => dispatchArticleCommand({ type: "run", version: 1 }));
+    await act(async () => articleLink.receive({ type: "run", version: 1 }));
     expect(run).toHaveBeenCalledTimes(1);
   });
 
@@ -171,7 +171,7 @@ describe("記事からの操作", () => {
     const run = vi.fn(async () => undefined);
     const { session } = node({ run, busy: createStore(true) });
     await open(session);
-    await act(async () => dispatchArticleCommand({ type: "run", version: 1 }));
+    await act(async () => articleLink.receive({ type: "run", version: 1 }));
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -180,7 +180,7 @@ describe("記事からの操作", () => {
     const { session } = node();
     await open(session);
     await act(async () =>
-      dispatchArticleCommand({ type: "prepare-switch", version: 1, requestId: "7" }),
+      articleLink.receive({ type: "prepare-switch", version: 1, requestId: "7" }),
     );
     expect(postMessage.mock.calls).toStrictEqual([
       [

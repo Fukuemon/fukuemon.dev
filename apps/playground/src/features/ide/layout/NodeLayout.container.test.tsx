@@ -3,14 +3,17 @@ import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
 import { ToastProvider } from "@fukuemon/ui";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { parseRuntimes } from "../../../domain/runtime/runtimes";
+import { articleLink } from "../../../infrastructure/article-link/article-connection";
 import { TERMINAL_IDLE_HINT } from "../session/messages.logic";
 import { NodeLayout } from "./NodeLayout.container";
 import { createNodeSession } from "../session/session.adapter";
+import { fakeNodeSession, fakeWorkerSqlDatabase } from "../session/fake-session.adapter";
+import { createStore } from "../../../shared/store/store";
 
 const { written } = vi.hoisted((): { written: string[] } => ({ written: [] }));
 
@@ -74,7 +77,10 @@ afterEach(() => {
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /** 記事の枠の画面を、起動の前の状態で開く。 */
-const open = async ({ supported = true }: { supported?: boolean } = {}) => {
+const open = async ({
+  supported = true,
+  projectId,
+}: { supported?: boolean; projectId?: string } = {}) => {
   const boot = vi.fn((_options: BootOptions) => new Promise<NodeRuntime>(() => {}));
   const session = createNodeSession({
     project: nodeDefaultProject,
@@ -97,6 +103,7 @@ const open = async ({ supported = true }: { supported?: boolean } = {}) => {
           panes={{ node: true, sql: false }}
           selection={parseRuntimes("?runtimes=node")}
           session={session}
+          projectId={projectId}
         />
       </ToastProvider>,
     );
@@ -266,5 +273,264 @@ describe("NodeLayout の保存の状態", () => {
       narrow,
       wide: screen.queryByTestId("playground-code-save-done") !== null,
     }).toStrictEqual({ narrow: true, wide: true });
+  });
+});
+
+// constraint: articleLink の接続はファイルの中で残るので、接続の前の状態から始めるこの describe を、接続する describe の先に置く
+const isState = (message: unknown): message is { type: "state"; pane: unknown } =>
+  typeof message === "object" && message !== null && "type" in message && message.type === "state";
+
+const first = <T,>([head]: T[]): T => {
+  if (head === undefined) throw new Error("要素が無い");
+  return head;
+};
+
+describe("NodeLayout（記事の上下の配置と再接続）", () => {
+  const posted = vi.fn();
+  const receive = (message: Parameters<typeof articleLink.receive>[0]) =>
+    act(async () => {
+      articleLink.receive(message);
+    });
+  const connect = (controlsPanes: boolean) =>
+    receive({ type: "connect", version: 1, controlsPanes });
+
+  beforeEach(() => {
+    posted.mockClear();
+    vi.spyOn(window, "postMessage").mockImplementation(posted);
+  });
+
+  const mount = async (overrides: Parameters<typeof fakeNodeSession>[0] = {}) => {
+    const session = fakeNodeSession({
+      project: { ...nodeDefaultProject, database: true },
+      database: fakeWorkerSqlDatabase(),
+      runtime: createStore(Promise.resolve({ kind: "idle" as const })),
+      ...overrides,
+    });
+    await act(async () => {
+      render(
+        <ToastProvider>
+          <NodeLayout
+            embedded
+            panes={{ node: true, sql: true }}
+            selection={parseRuntimes("?runtimes=sql,node")}
+            session={session}
+            projectId="intro/db"
+          />
+        </ToastProvider>,
+      );
+    });
+    await connect(false);
+  };
+
+  const statePane = (): unknown =>
+    posted.mock.calls
+      .map(([message]: unknown[]) => message)
+      .filter(isState)
+      .at(-1)?.pane;
+  const panelTabs = () => screen.getByTestId("playground-code-panel-tabs");
+  const click = (container: HTMLElement, name: string) =>
+    act(async () => {
+      fireEvent.click(
+        first(within(container).getAllByRole("tab", { name: (label) => label.startsWith(name) })),
+      );
+    });
+  const selectedIn = (testId: string) =>
+    screen.getByTestId(testId).querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+  const shown = () => ({ tab: selectedIn("playground-code-panel-tabs"), pane: statePane() });
+  const controlledPane = () =>
+    document.querySelector("[data-pane]:not([hidden])")?.getAttribute("data-pane");
+
+  it.each([
+    ["ペインを切り替える", true, false],
+    ["ペインを切り替えない", false, true],
+  ])(
+    "記事が%sとき、記事の save と run は 1 回ずつ働き、枠の「保存」と「実行」の有無がそろう",
+    async (_, controlsPanes, shown) => {
+      const save = vi.fn(async () => ({ result: "saved" as const, reruns: false }));
+      const run = vi.fn(async () => undefined);
+      await mount({ save, run });
+      await connect(controlsPanes);
+      await receive({ type: "save", version: 1 });
+      await receive({ type: "run", version: 1 });
+
+      expect({
+        save: screen.queryByTestId("playground-code-save") !== null,
+        run: screen.queryByTestId("playground-code-run") !== null,
+        calls: [save.mock.calls.length, run.mock.calls.length],
+      }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
+    },
+  );
+
+  it("初めは runtimes の先頭が sql でも「プレビュー」を選び、下のタブを順に並べる", async () => {
+    await mount();
+
+    const list = first(within(panelTabs()).getAllByRole("tablist"));
+    expect({
+      labels: within(list)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+      ...shown(),
+    }).toStrictEqual({
+      labels: ["プレビュー", "ログ", "ターミナル", "SQL", "ER 図"],
+      tab: "プレビュー",
+      pane: "preview",
+    });
+  });
+
+  it.each([
+    ["ターミナル", "terminal"],
+    ["ログ", "log"],
+    ["SQL", "sql"],
+  ])("下のタブの「%s」は、配置を替えて戻しても残る", async (label, pane) => {
+    await mount();
+    await click(panelTabs(), label);
+    const stacked = shown();
+    await connect(true);
+    const controlled = { visible: controlledPane(), pane: statePane() };
+    await connect(false);
+
+    expect({ stacked, controlled, again: shown() }).toStrictEqual({
+      stacked: { tab: label, pane },
+      controlled: { visible: pane, pane },
+      again: { tab: label, pane },
+    });
+  });
+
+  it("記事が選んだターミナルとプレビューは、上下の配置の下のタブに出る", async () => {
+    await mount();
+    const tabs: unknown[] = [];
+    for (const pane of ["terminal", "preview"] as const) {
+      await connect(true);
+      await receive({ type: "show-pane", version: 1, pane, focus: false });
+      await connect(false);
+      tabs.push(shown());
+    }
+
+    expect(tabs).toStrictEqual([
+      { tab: "ターミナル", pane: "terminal" },
+      { tab: "プレビュー", pane: "preview" },
+    ]);
+  });
+
+  it("ER 図は、記事のペインの SQL の切り替えにも残り、下のタブの SQL は結果に戻す", async () => {
+    await mount();
+    await click(panelTabs(), "ER 図");
+    const stacked = shown();
+    await connect(true);
+    const controlled = { item: selectedIn("playground-code-sql-switch"), pane: statePane() };
+    await connect(false);
+    const again = shown();
+    await click(panelTabs(), "SQL");
+    await connect(true);
+
+    expect({
+      stacked,
+      controlled,
+      again,
+      result: selectedIn("playground-code-sql-switch"),
+    }).toStrictEqual({
+      stacked: { tab: "ER 図", pane: "sql" },
+      controlled: { item: "ER 図", pane: "sql" },
+      again: { tab: "ER 図", pane: "sql" },
+      result: "結果",
+    });
+  });
+
+  it("記事のペインで選んだテーブルと ER 図は、配置を替えて戻しても残る", async () => {
+    await mount();
+    await connect(true);
+    await receive({ type: "show-pane", version: 1, pane: "sql", focus: false });
+    const sqlSwitch = () => screen.getByTestId("playground-code-sql-switch");
+    await click(sqlSwitch(), "テーブル");
+    await connect(false);
+    const tables = shown();
+    await connect(true);
+    const kept = selectedIn("playground-code-sql-switch");
+    await click(sqlSwitch(), "ER 図");
+    await connect(false);
+
+    expect({ tables, kept, er: shown() }).toStrictEqual({
+      tables: { tab: "SQL", pane: "sql" },
+      kept: "テーブル",
+      er: { tab: "ER 図", pane: "sql" },
+    });
+  });
+
+  it("エディタを選んで上下の配置に替わると、下のタブは直前のままで、選んだ時に state を替える", async () => {
+    await mount();
+    await click(panelTabs(), "ログ");
+    await connect(true);
+    await receive({ type: "show-pane", version: 1, pane: "editor", focus: false });
+    await connect(false);
+    const released = shown();
+    await click(panelTabs(), "ログ");
+    const chosen = shown();
+    await connect(true);
+
+    expect({ released, chosen, visible: controlledPane() }).toStrictEqual({
+      released: { tab: "ログ", pane: "editor" },
+      chosen: { tab: "ログ", pane: "log" },
+      visible: "log",
+    });
+  });
+});
+
+describe("NodeLayout（記事との接続）", () => {
+  const connect = (controlsPanes: boolean) =>
+    act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes });
+    });
+  const posted = vi.fn();
+  const sentOf = (type: string) =>
+    posted.mock.calls.filter(([message]) => JSON.stringify(message).includes(`"type":"${type}"`));
+  const showPane = (pane: "editor" | "log") =>
+    act(async () => {
+      articleLink.receive({ type: "show-pane", version: 1, pane, focus: false });
+    });
+
+  beforeEach(() => {
+    posted.mockClear();
+    vi.spyOn(window, "postMessage").mockImplementation(posted);
+  });
+
+  it("2 回目の connect では配置だけを替え、ready と state を返し直す", async () => {
+    await open({ projectId: "intro/hello" });
+    // constraint: 前のテストの接続が残る枠は開いた時点で ready を送るので、この先の connect の分だけを数える
+    posted.mockClear();
+    await connect(true);
+    await showPane("log");
+    const tabs = () => screen.queryByTestId("playground-code-mobile-tabs") !== null;
+    const connected = tabs();
+    await connect(false);
+    const released = {
+      narrowTabs: tabs(),
+      run: screen.queryByTestId("playground-code-run") !== null,
+      bottomTabs: screen.queryByTestId("playground-code-panel-tabs") !== null,
+    };
+    await connect(true);
+
+    expect({
+      connected,
+      released,
+      again: tabs(),
+      logHidden: document.querySelector("[data-pane=log]")?.hasAttribute("hidden"),
+      ready: sentOf("ready").length,
+    }).toStrictEqual({
+      connected: false,
+      released: { narrowTabs: false, run: true, bottomTabs: true },
+      again: false,
+      logHidden: false,
+      ready: 3,
+    });
+    expect(sentOf("state").at(-1)?.[0]).toMatchObject({ pane: "log", boot: "idle" });
+  });
+
+  it("値の変わらない描き直しでは、同じ state を続けて送らない", async () => {
+    await open({ projectId: "intro/hello" });
+    await connect(true);
+    const before = sentOf("state").length;
+    await showPane("editor");
+
+    expect(sentOf("state")).toHaveLength(before);
   });
 });

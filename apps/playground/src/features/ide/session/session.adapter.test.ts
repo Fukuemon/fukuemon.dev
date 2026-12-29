@@ -6006,6 +6006,26 @@ describe("手動の保存", () => {
     expect(commands.map((handle) => handle.killed)).toStrictEqual([false, false]);
   });
 
+  it("保存の途中の切り替え前の判定は、書き終えてから ready を返す", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce(page.workspace.save, async (record) => {
+      page.saves.push(record);
+    });
+    void page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    let decided: unknown;
+    const decision = prepareNodeSwitch(page.session).then((value) => (decided = value));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(decided).toBeUndefined();
+
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    await decision;
+
+    expect(decided).toStrictEqual({ result: "ready" });
+  });
+
   it("起動の途中は、保存だけをする", async () => {
     const { session, latest } = setup(
       { kind: "empty" },

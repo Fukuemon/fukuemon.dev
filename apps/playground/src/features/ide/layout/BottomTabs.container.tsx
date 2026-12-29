@@ -6,6 +6,8 @@ import type { BottomTab } from "../state/selection.logic";
 import styles from "./BottomTabs.module.css";
 
 type Panes = {
+  /** プレビューのパネル。上下の配置だけで渡し、先頭のタブにする。 */
+  preview?: ReactNode;
   /** ログ、コンソール、ネットワークをまとめたパネル。 */
   log: ReactNode;
   terminal: ReactNode;
@@ -18,13 +20,16 @@ type Panes = {
 };
 
 /**
- * 下のパネルの、ログ、ターミナル、SQL、ER 図を切り替えるタブ。
- * 選んでいないタブのパネルは Activity で隠す。隠している間の記録は store が持つ。
+ * 下のパネルの、プレビュー、ログ、ターミナル、SQL、ER 図を切り替えるタブ。
+ * プレビューは `hidden` 属性で隠し、ほかの選んでいないタブのパネルは Activity で隠す。隠している間の記録は store が持つ。
  * ターミナルのエンジンは、隠すと Effect の後始末で破棄され、見せると作り直して出力の記録を書き直す。スクロールの位置と選択は残らない。
  */
-export function BottomTabs({ log, terminal, sql, er, initial }: Panes) {
+export function BottomTabs({ preview, log, terminal, sql, er, initial }: Panes) {
   const { selection, dispatch } = useSelection();
   const panes: { id: BottomTab; label: string; node: ReactNode }[] = [
+    ...(preview === undefined
+      ? []
+      : [{ id: "preview" as const, label: "プレビュー", node: preview }]),
     { id: "log", label: "ログ", node: log },
     { id: "terminal", label: "ターミナル", node: terminal },
     ...(sql === undefined ? [] : [{ id: "sql" as const, label: "SQL", node: sql }]),
@@ -35,11 +40,18 @@ export function BottomTabs({ log, terminal, sql, er, initial }: Panes) {
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
     <div className={styles["content"]}>
-      {panes.map(({ id, node }) => (
-        <Activity key={id} mode={selected === id ? "visible" : "hidden"}>
-          {node}
-        </Activity>
-      ))}
+      {panes.map(({ id, node }) =>
+        // constraint: Activity で隠すと PortFrame の後始末が走り、iframe が残っていても中継が切れる
+        id === "preview" ? (
+          <div className={styles["preview"]} hidden={selected !== id} key={id}>
+            {node}
+          </div>
+        ) : (
+          <Activity key={id} mode={selected === id ? "visible" : "hidden"}>
+            {node}
+          </Activity>
+        ),
+      )}
     </div>
   );
   return (

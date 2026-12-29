@@ -21,6 +21,8 @@ type SqlConsoleTabsProps = {
   mode: Exclude<LayoutMode, "wide">;
   embedded: boolean;
   rootRef: Ref<HTMLDivElement>;
+  /** タブの帯を出さないときは true にする。 */
+  controlled?: boolean;
 };
 
 /**
@@ -38,6 +40,7 @@ export function SqlConsoleTabs({
   mode,
   embedded,
   rootRef,
+  controlled = false,
 }: SqlConsoleTabsProps) {
   return (
     <div className={styles["root"]} ref={rootRef}>
@@ -74,7 +77,7 @@ export function SqlConsoleTabs({
         ]}
         label="SQL のペイン"
         onSelect={panes.onSelect}
-        placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
+        placement={controlled ? "none" : mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={panes.selected}
         testId="playground-code-sql-tabs"
         mark={{ "data-element": "SQL のペインのタブ", "data-kind": "操作" }}
