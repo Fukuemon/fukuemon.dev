@@ -1,0 +1,36 @@
+import type { FrameLocator, Page } from "@playwright/test";
+
+/** 記事に埋め込んだ、`apps/playground` の枠の中身。 */
+export const realFrame = (page: Page): FrameLocator => page.frameLocator(".playground-embed-frame");
+
+/** 枠の中の、教材の URL を持つ iframe。 */
+export const realFrameElement = (page: Page) => page.locator(".playground-embed-frame");
+
+/** 枠の中のログの種類のタブ。 */
+export const frameLog = (frame: FrameLocator) => frame.getByTestId("playground-code-log-tabs");
+
+/** 枠の中のプレビューの URL の欄。サーバーが待ち受ける前から、プレビューのペインに出る。 */
+export const framePreview = (frame: FrameLocator) => frame.getByTestId("playground-code-url");
+
+/** 枠の「保存」と「実行」。 */
+export const frameSave = (frame: FrameLocator) => frame.getByTestId("playground-code-save");
+
+export const frameRun = (frame: FrameLocator) => frame.getByTestId("playground-code-run");
+
+/** 枠の中の保存の状態。 */
+export const frameSaveStatus = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-save-status");
+
+/** 枠の中の下のタブの並び。 */
+export const framePanelTabs = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-panel-tabs");
+
+/** 下のタブの `name` のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+export const framePanelTab = (frame: FrameLocator, name: string) =>
+  framePanelTabs(frame).getByRole("tab", { name }).first();
+
+/** 枠の中の SQL の「実行」と結果。 */
+export const frameSqlRun = (frame: FrameLocator) => frame.getByTestId("playground-code-sql-run");
+
+export const frameSqlResult = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-sql-result");
