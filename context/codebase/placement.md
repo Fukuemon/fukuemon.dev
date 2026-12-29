@@ -63,6 +63,7 @@ package を切り出すのは、次のどちらかが成り立つときにする
 - トークンは `packages/ui/src/tokens/` の DTCG の JSON（`base.tokens.json`、`app.tokens.json`、`app-dark.tokens.json`）に置き、`app.gen.css` を生成する。ダークの割り当ては `app-dark.css` に置く。
 - コンポーネントは Base を `packages/ui/src/base/<名前>/` に、Case を `packages/ui/src/case/<名前>/` に置き、story とテストを同じディレクトリに置く。
 - React に依存しないブラウザ判定と設定の関数は `packages/ui/src/platform/` に置き、サブパス export で配る。ページ読み込み初期のスクリプトが React コンポーネントを読まずに呼べるようにするため。
+- 署名の SVG（`sign.svg`）、変換関数（`sign.ts`）、ライセンス表記（`OFL.txt`）は `packages/ui/src/sign/` に置く。サブパス export（`@fukuemon/ui/sign`、`@fukuemon/ui/sign.svg`）で配る。
 - カタログはドキュメントサイトの `catalog/` に並べ、Worker 設定とレスポンスヘッダは `apps/docs-site/` に置く。
 
 ## apps/playground
