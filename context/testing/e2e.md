@@ -241,5 +241,9 @@ pnpm --filter @fukuemon/web e2e
 ## Timeouts
 
 project `chromium` は Playwright デフォルトの待ち時間を使い、固定の待ちは E2E lint で禁止する（`fixedWaitAllowedFiles` の 2 ファイルのみ例外）。  
+プレイグラウンドの E2E では、DB の準備を待つ箇所だけ 20 秒まで待つ。  
+定数は `apps/playground/e2e/tests/fixtures/timeouts.ts`、待機は `apps/playground/e2e/tests/specs/code/steps.ts` にある。  
+DB の準備を待つ 2 件の spec（`accessibility.e2e.ts`、`save.e2e.ts`）は、段階ごとの時間を `[db-timing]` の行として標準出力に出す。  
+記録には `apps/playground/e2e/tests/fixtures/database-timing.ts` の `recordDatabaseTiming` を使う。  
 project `garden` のタイムアウト特例は [トップの庭の E2E](e2e-garden.md#実行と-swiftshader-の特例) にある。  
 CI で E2E が失敗したときのテスト結果は `.github/workflows/e2e.yml` が `e2e-test-results` artifact（保持 7 日）として保存する。

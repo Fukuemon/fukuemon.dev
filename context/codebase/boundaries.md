@@ -65,9 +65,9 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 
 ## packages/ui と実行環境の所有境界
 
-- `packages/ui` のコンポーネントは Base（`src/base/`）と Case（`src/case/`）だけを持つ。
+- `packages/ui` のコンポーネントは Base（`src/base/`）と Case（`src/case/`）だけを持つ。コンポーネントのほか、トークン（`src/tokens/`）、挿絵（`src/art/`）、署名の SVG（`src/sign/`）、非 React の関数（`src/platform/`）などを置く。
   - Domain のコンポーネントは `packages/ui` に置かず、`apps/web/src/features/<機能>/` または `apps/playground/src/` の関心ごとのディレクトリに置く。
-  - ブラウザ判定と設定の非 React 関数は `src/platform/` に置き、サブパス export で配る。ページ読み込み初期のスクリプトが React コンポーネントを読まずに呼べるようにするため。
+  - ブラウザ判定と設定の非 React 関数は `src/platform/` に、署名の SVG と変換関数は `src/sign/` に置き、サブパス export で配る。ページ読み込み初期のスクリプトや Astro のページが、React コンポーネントを読まずに呼べるようにするため。
   - カタログの Worker 設定とヘッダは `apps/docs-site/` が持つ。
 - `@fukuemon/node-runtime`、`@fukuemon/sql-runtime`、`@fukuemon/go-runtime` は、workspace の他 package にも React にも依存しない。
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。

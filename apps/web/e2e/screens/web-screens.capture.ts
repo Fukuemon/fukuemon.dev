@@ -63,6 +63,10 @@ const LIVE_REGION = "読み上げ通知領域";
 const BAR = ["バーのペインボタン"];
 /** 面の中の操作。閉じた面と、幅 48rem 以上では見えない */
 const SHEET = ["面の高さを変えるボタン"];
+/** 面を閉じる操作。面を開き、幅が 48rem 以上のときだけ出る */
+const CLOSE = "コードの面を閉じるボタン";
+/** 記事と枠が接続した後か、起動の後に別の節へ読み進めたときだけ出る */
+const CONNECTED = ["節のコードを切り替えるボタン", "バーの「保存」ボタン", "バーの「実行」ボタン"];
 
 const GARDEN_ONLY = [
   "立体の庭ステージ",
@@ -127,6 +131,8 @@ const TARGETS: Target[] = [
       "実行環境を開く操作",
       ...BAR,
       ...SHEET,
+      CLOSE,
+      ...CONNECTED,
       "「前の記事」リンク",
     ],
   },
@@ -142,6 +148,8 @@ const TARGETS: Target[] = [
       ...unbuiltNames("article-detail"),
       ...(viewport === "desktop" ? BAR : []),
       ...SHEET,
+      CLOSE,
+      ...CONNECTED,
       "「次の記事」リンク",
     ],
   },
@@ -155,10 +163,20 @@ const TARGETS: Target[] = [
       await page.goto(EMBED_ARTICLE);
       await page.locator('[data-testid^="article-detail-playground-open-"]').click();
       await expect(page.locator(".playground-embed-frame")).toBeVisible();
+      // constraint: 面は開く動きの途中だと背後の本文が透けて写る
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a instanceof CSSTransition)
+            .map((a) => a.finished),
+        ),
+      );
     },
     absent: (viewport) => [
       ...unbuiltNames("article-detail"),
-      ...(viewport === "desktop" ? [...BAR, ...SHEET] : []),
+      ...(viewport === "desktop" ? [...BAR, ...SHEET] : [CLOSE]),
+      ...CONNECTED,
       "「次の記事」リンク",
     ],
   },

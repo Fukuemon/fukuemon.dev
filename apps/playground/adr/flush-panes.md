@@ -3,7 +3,9 @@
 ## 決定
 
 - コードを動かす画面だけ、ペインを間を空けずに並べて 1px の罫で仕切り、ペインの面の角を丸めず、詰めた帯のボタンはステッチの無い `size="XS"` にする。
-- `surface-ground`、`surface-pane`、`surface-pane-subtle`、`rounded-control-compact` は、コードを動かす画面と、図とスライドのエディタ（未実装）の外で使わない。
+- ペインの面は、帯（`surface-pane-subtle`）、ファイルの一覧などの脇の面（`surface-pane-side`）、エディタなどのペインの面（`surface-pane`）の 3 つに分ける。
+- PC の配置の単独のページでは、ペインの角は丸めずに、ペイン全体を余白を取った角丸と影の枠で囲む。記事の埋め込みは枠で囲まない。
+- 次のトークンは、コードを動かす画面と、図とスライドのエディタ（未実装）の外で使わない。`surface-ground`、`surface-pane`、`surface-pane-side`、`surface-pane-subtle`、`rounded-control-compact` が当たる。
 
 ## 理由（Why）
 

@@ -45,13 +45,14 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 
 ## Structure and Flow
 
-| パス                                      | 持つもの                                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `src/tokens/`                             | 3 つの層の CSS、書体の読み込み、生成したコードのテーマ                                                 |
-| `src/base/`、`src/case/`、`src/patterns/` | コンポーネントと story とテスト。`src/patterns/` は、パターンを置くときに作る                          |
-| `src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配る |
-| `.storybook/`                             | Storybook の設定                                                                                       |
-| `scripts/`（ルート）                      | トークンの CSS とコードのテーマの生成、コントラスト、色の値、CSS Modules のチェック                    |
+| パス                                      | 持つもの                                                                                                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tokens/`                             | 3 つの層の CSS、書体の読み込み、生成したコードのテーマ                                                                                                |
+| `src/base/`、`src/case/`、`src/patterns/` | コンポーネントと story とテスト。`src/patterns/` は、パターンを置くときに作る                                                                         |
+| `src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配る                                                |
+| `src/sign/`                               | 署名の SVG（`sign.svg`）、変換関数（`signSvg`）、ライセンス表記（`OFL.txt`）。サブパスの export（`@fukuemon/ui/sign`、`@fukuemon/ui/sign.svg`）で配る |
+| `.storybook/`                             | Storybook の設定                                                                                                                                      |
+| `scripts/`（ルート）                      | トークンの CSS とコードのテーマの生成、コントラスト、色の値、CSS Modules のチェック                                                                   |
 
 `apps/web` と `apps/playground` は `@fukuemon/ui` を `workspace:*` で読み、ビルドせずに TypeScript のまま使う。  
 チェックのコマンドは [README](README.md#tests-and-checks) にある。

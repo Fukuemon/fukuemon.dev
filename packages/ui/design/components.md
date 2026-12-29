@@ -82,7 +82,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: 記事の中の例の切り替え、エディタのファイルのタブ、狭い画面での 2 つのペインの切り替え、コードを動かす画面のペインの切り替え（端末とコンソールと HTTP の流れ、端末のプロセス）。
 - 使わない場面と、代わりに使うもの: 内容を開いて閉じるだけなら `Disclosure`。ページを移るなら `Link`。
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
-  - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
+  - `start` に渡した操作（ファイルの一覧の開閉ボタンなど）は、タブの並びの外の左に置く。並びを横に送っても左に残り、Tab のキーの順はタブの前になる。
+  - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、入り切らないときは次の行の右端へ折り返す。Tab のキーの順はタブの後になる。`start` か `end` を持つ帯は、タブの並びに 4rem の最小幅を持つ。
   - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。プレイグラウンドの作業画面の compact のタブに使う。
   - 書体の `labelFont`。`code` はタブの文字を等幅にし、太さを標準にする。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。触る端末（`pointer: coarse`）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
@@ -117,7 +118,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 配置の `end`（既定）と `start`。帯の左に置くボタンは `start` にし、メニューをボタンの左端にそろえる。
   - 密度の `default` と `compact`（ボタンと項目 28px）。触る端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-- 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。
+- 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。開いている間にフォーカスのある項目が消えると、メニューを閉じて開くボタンへフォーカスを戻す。
 - 内容の制約: `label` を開くボタンの名前に渡す。
 - キーボード: 開くと最初の項目へフォーカスが移る。上下の矢印のキーで項目を移り、端から反対の端へ回る。Home と End で端の項目へ移る。Esc で閉じて開くボタンへフォーカスを戻し、Tab で閉じる。
 
@@ -391,9 +392,11 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `compact` は、コードを動かす画面のコンポーネントだけに使う。
   - 押せる領域を 44×44 CSS px 以上にする原則（`TARGET-SIZE`）の例外にする。WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 触る端末（`pointer: coarse`）では、行の高さを 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。24px の行に 44px の押せる領域を重ねると、隣の行の押せる領域と重なるためである。
-  - `compact` の文字は、`textSize` で 12px（コンソールの値の木）か 13px（ファイルの木）にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` の文字は、`textSize` で 12px（コンソールの値の木、高さ 24px）か 13px（`body-compact`）にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `appearance="outline"` は、16px の字下げ、縦の罫線、選んだ項目を灰色の面、`currentId` で渡した開いている項目を `primary-surface` の面と左の 2px の `primary` の罫で示す。`body-compact` と `appearance="outline"` を組み合わせたときは、マウスで操作する端末（`pointer: fine`）で行の高さを 26px にする。
+  - 項目の `mark` は名前の後ろに出す印、`closedMark` は枝を閉じている間だけ `mark` の後ろに出す印として描く。
   - `compact` の行の hover の面は `var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle))` で塗る。`--app-pane-hover-bg` に `surface-ground` を渡した面の中では、`surface-ground` になる。
-  - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す。
+  - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す（`appearance="outline"` では開いている項目をこの見た目にする）。
   - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 - 状態: 枝の開閉、選択、hover、フォーカス、名前の欄を開いている。
   - `editor` を渡すと、項目の名前の代わり（`rename`）か、枝の子の先頭に足した行（`insert`）に、名前の欄を描く。
@@ -434,7 +437,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: エディタ、端末、プレビューの間の境界。
 - 使わない場面と、代わりに使うもの: 大きさを利用者が変えない並びには使わない。
 - 変種: 左右に分ける `horizontal` と、上下に分ける `vertical`。
-  - 仕切りの値の単位を `unit` で選ぶ。`percent` は左か上の領域の割合（20〜80%、5% ずつ）、`px` は左か上の領域の幅か高さ（160〜480px、16px ずつ）である。画面の左に並べるファイルの一覧は、`px` で初期の幅を 220px にする。
+  - 仕切りの値の単位を `unit` で選ぶ。`percent` は左か上の領域の割合（20〜80%、5% ずつ）、`px` は左か上の領域の幅か高さ（160〜480px、16px ずつ、既定 220px）である。画面の左に並べるファイルの一覧は、`px` で初期の幅を単独のページでは 240px、記事の埋め込みでは 200px にする。
+  - `isPrimaryHidden` に `true` を渡すと、左か上の領域と仕切りを隠しつつ要素を残し、中身の状態と大きさを保つ。`primaryId` は、領域を開閉するボタンが `aria-controls` で指すときに渡す。
 - 状態: デフォルト、フォーカス、引いている間。
 - 内容の制約: `label` を仕切りの名前に渡す。
 - 押せる領域: 仕切りは場所を取らず、押せる幅 8px を、両側のペインに 4px ずつ重ねて置く。ペインの間は空けず、境に 1px の罫を引く（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)、[apps/playground の flush-panes](../../../apps/playground/adr/flush-panes.md)）。
@@ -505,20 +509,22 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: コードを動かす画面のファイルとディレクトリの一覧、作成、名前の変更、移動、削除。`TreeView`、`ActionMenu`、`Dialog` を組む。
 - 使わない場面と、代わりに使うもの: 一覧を見せるだけなら、操作の props を渡さずに読むだけの木にする。
 - 変種: 渡す操作（作成、ディレクトリの作成、名前の変更、移動、削除）ごとに、一覧の上の操作の行とメニューの項目が出る。
-  - `sidebar` を渡すと、面を `surface-pane-subtle` で塗り、行の hover の面を `surface-ground` にする。PC の配置で、画面の左にエディタと並べるときに使う。
+  - `sidebar` を渡すと、面を `surface-pane-side` で塗り、行の hover の面を `surface-ground` にする。PC の配置で、画面の左にエディタと並べるときに使う。
+  - `currentId` で開いているファイルを渡し、`primary-surface` の面と `aria-current` で示し、選んだ項目の灰色の面と分ける。
+  - `fileStates` で項目ごとの印を渡し、未保存の点、`+`（新規）、`~`（変更）、閉じたディレクトリの `•`（中に変更あり）を行の右端に表示する。
 - 状態: 選んだ項目あり、選んだ項目なし、作成中と名前の変更中の欄、名前の誤り、メニューを開いている、移す先を選んでいる、移す先の誤り、空、起動を待つ空（`pending`）、読み込み中、エラー。削除は `ActionMenu` の `isDanger` の項目にする。
   - 作成と名前の変更は、木の行の中の欄で行う。ペインの上に欄を出すと、どの場所に項目ができるかが欄から分からないためである。
   - 作成の欄の行は、選んだディレクトリ（ファイルを選んでいるときは、そのファイルのディレクトリ）の子の先頭に足す。そのディレクトリまでの枝を開き、行の字下げとアイコンをほかの行とそろえる。
   - 名前の変更の欄は、その行の名前の代わりに出す。ファイルは拡張子の前までを選んで始め、ディレクトリと `.` で始まる名前は全体を選ぶ。
-  - 欄の行は 24px（触る端末では 44px）の高さで、欄の枠は `border-field`、誤りのときは `danger` の 1px の罫にする。
+  - 欄の行は 26px（触る端末では 44px）の高さで、欄の枠は `border-field`、誤りのときは `danger` の 1px の罫にする。
     - 欄にフォーカスがある間は、輪が `danger` の罫に重なる。そのため、`danger` の罫は、ほかのウィンドウへ移って欄からフォーカスが外れたときだけ見える。
-    - `TextField` の面と下罫でなく、4 辺の枠にする。24px の行の中で、薄い面と下罫だけでは欄の範囲が分かりにくいためである。
+    - `TextField` の面と下罫でなく、4 辺の枠にする。26px の行の中で、薄い面と下罫だけでは欄の範囲が分かりにくいためである。
   - 欄にフォーカスがある間は、欄の枠に重ねて、内側の輪（`data-focus-ring="inset"`）を引く。欄の行には輪を引かない。
     - 誤りのときも、輪は墨のままにする（`FOCUS-ONE`）。誤りは、欄の下の印と理由と、`aria-invalid` で示す。
     - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](../adr/inset-focus-ring.md)
   - 欄の中の名前は、欄を開いていない行の名前とほぼ同じ位置に描く。名前の変更を始めたときに、名前が横へ動かないためである。
   - 誤りの理由は、`TextField` と同じ誤りのアイコンを付けて欄の下に出し、下の行を押し下げる。下の行に重ねて出すと、詰めたペインで下の行の名前を隠すためである。
-  - 欄は `TextField` を使わず、`FileTree` が持つ。`TextField` は `compact` でも 28px の高さがあり、24px の行に収まらないためである。
+  - 欄は `TextField` を使わず、`FileTree` が持つ。`TextField` は `compact` でも 28px の高さがあり、26px の行に収まらないためである。
 - 移す操作: `onMove` を渡すと、メニューに「移動」を足し、木の項目をドラッグ＆ドロップでも移せる。
   - 「移動」は、題が「<名前> を移す」のダイアログを開く。ディレクトリだけの木の先頭に「プロジェクトのルート」の行を置き、初めは項目のいまの親を選ぶ。ルートの行は、閉じないよう、ディレクトリの 1 段目と同じ段に置く。ボタンは「やめる」と「移動する」である。
   - ドラッグ＆ドロップでは、ファイルの行の上に落とすと、そのファイルのディレクトリへ移す。落とす先の表示は `TreeView` の規則に従う。
@@ -549,20 +555,21 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### PaneTabs
 
 - 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。未実装のスライドのエディタの狭い配置で、「エディタ」と「プレビュー」を切り替える場面にも使う。
-  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインと状態の行だけを表示する](../../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では選んだペインと状態の行だけを表示する](../../../apps/playground/adr/narrow-layout.md)
 - 使わない場面と、代わりに使うもの: 記事の中の例と、エディタのファイルの切り替えは `Tabs`。ペインを並べられる幅では `SplitPane`。
-- 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）。
+- 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）、`none`（帯を描かず、呼ぶ側がペインを切り替える）。
   - `bottom` と `start` は、20px の印の下に 12px のラベルを置く。`top` は、印の右に 13px の太字のラベルを置く。
   - ラベルは折り返さない。
+  - `bottom` の帯は、画面の縁から離した浮いた丸い帯（`surface-glass-solid` の面と影、角丸 `--app-radius-pill`）にする。幅 374px 以下では帯と項目の余白を詰める。
   - `bottom` のタブは、幅をラベルの長さ以上にする。並べた幅が帯を超えるときは、帯を横にスクロールさせる。
-  - `bottom` の帯は、右に隠れたタブがある間、右端を `surface-pane` の色で薄くする（`PaneTabs.module.css` の `.scroller::after`）。
-    色は `--app-scroll-fade-bg` の `surface-pane` で、幅は 24px である。
+  - `bottom` の帯は、右に隠れたタブがある間、右端を `surface-glass-solid` の色で薄くする（`PaneTabs.module.css` の `.scroller::after`）。
+    色は `--app-scroll-fade-bg` の `surface-glass-solid`（`bottom` 以外の置き場では `surface-pane`）で、幅は 24px である。
   - `bottom` のラベルは、隣のラベルと重ならない。
   - 選んだタブが帯の外にあっても、帯は自動では送らない。
   - 帯の先頭に、タブの並びの外の操作を 1 つ置ける（`leading`）。ファイルのドロワーを開くボタンに使う。タブの並び（`role="tablist"`）の中に、タブ以外の操作を置けないためである。
   - 選んでいるペインの下に帯を置ける（`footer`）。
     - 置き場が `bottom` のときはタブの並びの直上になり、ペインを切り替えても作り直さない。
-- 状態: デフォルト、hover、フォーカス、選択。選んだタブには、帯のペインの側の端に緑の筆の線を引き、ラベルを太字にする。
+- 状態: デフォルト、hover、フォーカス、選択。`top` と `start` の選んだタブには帯のペインの側の端に緑の筆の線を引き、`bottom` の選んだタブは `primary-surface` の丸い面で示す。選んだタブはラベルを太字にする。
   - 選んでいないペインも描いたまま、`hidden` で隠す。タブを替えても、端末の出力とエディタの入力を残すためである。
 - 内容の制約: `label` をタブの並びの名前に渡す。どのタブにも印とラベルを渡す。
   - タブと先頭の操作は、どの置き場でも 44×44 px 以上を押せる（`TARGET-SIZE`）。
@@ -594,7 +601,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードを動かす画面と、スライドの Markdown を書く画面で、ファイルのタブと、エディタのエンジンと、下の状態の帯を置く。
 - 使わない場面と、代わりに使うもの: 記事の中の書き換えないコードは、コードブロックで出す。
-- 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`actions` に渡した操作（「差分」ボタン、操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。
+- 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`start` に渡した操作はファイルのタブの並びの左に置き、開いたファイルが無いときも帯を残して出す。`actions` に渡した操作（「保存」、「差分」ボタン、操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。`keepActions` に `true` を渡すと、開いたファイルが無くても帯を残して `actions` を置く。
   - ファイルのタブの文字は 13px の等幅にし、太さを標準にする。
   - エンジンを置く領域は、ペインの面（`surface-pane`）で塗る。
 - 状態: 中身あり、ファイルを選んでいない空、起動を待つ空（`pending`）、読み込み中、エラー。タブの選択、hover、フォーカスは `Tabs` のとおり。
@@ -605,7 +612,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードを動かす画面で、端末のエンジンを置く。
 - 使わない場面と、代わりに使うもの: 実行の結果を文で知らせるだけなら `Notice`。
-- 変種: コードの色のテーマ（`light`、`dark`）。中身の上の行に並べる操作（`actions`）。端末を足すボタンは、端末のタブの帯の `end` に置く（`Tabs`）。
+- 変種: コードの色のテーマ（`light`、`dark`）。中身の上の行に並べる操作（`actions`）。端末を足すボタンは、端末のタブの帯の `end` に置く（`Tabs`）。中身の最小の高さは既定 12rem で、`--terminal-frame-min-block-size` で替えられる。
 - 状態: 中身あり、空、起動を待つ空（`pending`）、読み込み中、エラー。
 - 内容の制約: エンジンは、関数の子として渡す。枠はエンジンを選ばない。
 - キーボード: 枠は操作を持たない。
@@ -630,6 +637,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 記事の中の図と画像は、本文に置く。
 - 変種: `onReload` を渡すと再読み込みのボタンが出る。`onNavigate` を渡すと、URL の欄を書き換えられる。
 - 状態: 中身あり、空、起動を待つ空（`pending`）、読み込み中、エラー。
+  - 読み込み中とエラーの知らせは枠の中央に置く（`isStatusCentered`）。ほかの `ToolPane` の知らせは左上に置く。
   - 帯には、再読み込み、URL の欄の順に並べる。
   - URL の欄とボタンは、上下の中央をそろえる。
   - 欄とボタンの間は 8px のままにする。ボタンは枠を持たないので、欄の外へ 4px 広がるフォーカスの輪と枠が並ばないためである。
@@ -698,13 +706,14 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### コードを動かす画面の配置
 
 - 目的: Node、SQL、Go のツールのページと記事の埋め込みで、ファイル、エディタ、端末、プレビュー、出力のペインを、画面の幅と高さに合わせて並べる。未実装の図（draw.io、Excalidraw）とスライドのエディタでも、上の帯、下端の状態の行、狭い配置をこの規則にそろえる。
-  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインと状態の行だけを表示する](../../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では選んだペインと状態の行だけを表示する](../../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../../apps/playground/adr/flush-panes.md)
 - 並べる領域と使うコンポーネント: ペインを `ToolPane` の面として、間を空けずに並べ、`SplitPane` で仕切る。
-  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: ペインを `SplitPane` で並べ、画面の縁まで広げる。ファイルの一覧は、初期の幅を 220px にする。
+  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: 単独のページは上に共通のヘッダーを置き、ペインを余白 `--app-space-md`、角丸 `--app-radius-sheet`、影と枠線の枠で囲む（ペインの角は丸めない）。記事の埋め込みは枠で囲まない。ペインを `SplitPane` で並べ、ファイルの一覧の初期の幅は単独で 240px、記事で 200px にする。
+  - 記事と接続し `controlsPanes` が偽で高さ 500px 以上の配置: 幅にかかわらず上下の配置にする。
   - 縦の狭い配置（幅 48rem 未満で、高さ 500px 以上）: ファイルの木を `FileDrawer` で出し、ほかのペインを `PaneTabs` の下の帯で 1 つずつ出す。
   - 横の狭い配置（高さ 500px 未満）: `PaneTabs` の帯を左の縦の帯にする。ページの題は読み上げだけに残す。
-  - 記事に埋め込んだ縦の狭い配置: `PaneTabs` の帯を枠の上に置き、地を出さず、ペインの面を枠いっぱいに置いて角を丸めない。
+  - 記事に埋め込んだ縦の狭い配置: `PaneTabs` の帯を枠の上に置き、地を出さず、ペインの面を枠いっぱいに置いて角を丸めない。記事のバーがペインを切り替える枠では、`PaneTabs` の `placement` を `none` にして帯を出さない。
 - ペインの面: `ToolPane` は、`surface-pane` の面にし、四方の枠を引かない。  
   角を丸めず、隣のペインとは間を空けずに 1px の罫で区切る（[apps/playground の flush-panes](../../../apps/playground/adr/flush-panes.md)）。  
   罫は `SplitPane` が引く。

@@ -5,9 +5,8 @@ export const SKIPPED_PARENTS: readonly string[] = [
   "ツールバー",
   "パネルのタブ",
   "ログの切り替え",
-  // constraint: captured-elements の JSON を撮り直すまで、JSON に残る前の名前も親にしない
-  "ターミナルの切り替え",
   "SQL の切り替え",
+  "サイトヘッダー",
 ];
 
 const CODE = "playground-code";
@@ -86,30 +85,32 @@ const licenseLink = (name: string, id: string, after: string): Row => [
 
 /** 表の順に並べる。`after` は、先に差し込んだ要素を指す必要がある。 */
 const CODE_ELEMENTS: readonly UnbuiltElement[] = [
-  ...unimplemented(CODE, "#622、#623", [
+  ...notCaptured(CODE, "プロジェクトの名前の全文を開いた状態を撮らない", [
+    ["プロジェクトの名前の全文", "表示", `${CODE}-project-name-full`, "記事のプロジェクトの名前"],
+  ]),
+  ...notCaptured(CODE, "SQL だけの埋め込みで、保存した SQL か DB の書き換えがある状態を撮らない", [
+    ["「初期の状態に戻す」ボタン", "操作", `${CODE}-reset`, "サンプルのメニューの項目"],
+  ]),
+  ...notCaptured(CODE, "「取り消す」の付いた通知が出ている状態を撮らない", [
     ["「取り消す」ボタン", "操作", `${CODE}-undo`, "「初期の状態に戻す」ボタン"],
   ]),
-  ...notCaptured(CODE, "狭い配置の「…」メニューを開いた状態を撮らない", [
-    ["メニューの「実行環境を起動し直す」", "操作", `${CODE}-menu-restart`, "「…」メニューボタン"],
+  ...notCaptured(CODE, "「…」メニューを開いた状態を撮らない", [
+    ["メニューの「保存」", "操作", `${CODE}-menu-save`, "「…」メニューボタン"],
+    ["メニューの「実行環境を起動し直す」", "操作", `${CODE}-menu-restart`, "メニューの「保存」"],
     [
       "メニューの「キーの一覧」",
       "操作",
       `${CODE}-menu-shortcuts`,
       "メニューの「実行環境を起動し直す」",
     ],
-    ["メニューの「初期の状態に戻す」", "操作", `${CODE}-menu-reset`, "メニューの「キーの一覧」"],
-    [
-      "メニューの「保存の状態について」",
-      "操作",
-      `${CODE}-menu-help`,
-      "メニューの「初期の状態に戻す」",
-    ],
+    ["メニューの「保存の状態について」", "操作", `${CODE}-menu-help`, "メニューの「キーの一覧」"],
     [
       "メニューの「ライセンス」",
       "操作",
       `${CODE}-menu-licenses`,
       "メニューの「保存の状態について」",
     ],
+    ["メニューの「初期の状態に戻す」", "操作", `${CODE}-menu-reset`, "メニューの「ライセンス」"],
   ]),
   ...notCaptured(CODE, "ファイルの一覧のドロワーを開いた状態を撮らない", [
     ["ファイルの一覧のドロワー", "表示", `${CODE}-file-drawer`, "ファイルを選ぶボタン"],
@@ -120,9 +121,6 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
       "ファイルの一覧のドロワー",
       "ファイルの一覧のドロワー",
     ],
-  ]),
-  ...notCaptured(CODE, "教材の元のコードとの差分がある状態を撮らない", [
-    ["「差分」ボタン", "操作", `${CODE}-diff`, "パンくず"],
   ]),
   ...notCaptured(CODE, "install の前の注意が出る状態を撮らない", [
     ["install の前の注意", "表示", `${CODE}-install-warning`, "ログ"],
