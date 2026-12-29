@@ -48,6 +48,43 @@ export const articleHeading = (page: Page, name: string): Locator =>
 export const articleLink = (page: Page, name: string): Locator =>
   page.getByRole("link", { name, exact: true });
 
+/** 記事の実行環境の面。 */
+export const articlePane = (page: Page): Locator =>
+  page.getByRole("complementary", { name: "コードの実行環境" });
+
+/** 本文と面の幅を変える仕切り。 */
+export const articleSplit = (page: Page): Locator =>
+  page.getByRole("separator", { name: "記事とコードの幅を変える" });
+
+/** 書き換えを捨てて切り替えるかの確認。 */
+export const discardDialog = (page: Page): Locator => page.getByRole("dialog");
+
+/** 全面の面の背後で inert になった本文も拾う。 */
+export const mainIncludingHidden = (page: Page): Locator =>
+  page.getByRole("main", { includeHidden: true });
+
+/** 確認の取り消しと、捨てて切り替える操作。 */
+export const discardCancel = (page: Page): Locator =>
+  discardDialog(page).getByRole("button", { name: "キャンセル" });
+
+export const discardConfirm = (page: Page): Locator =>
+  discardDialog(page).getByRole("button", { name: "捨てて切り替える" });
+
+/** JavaScript が無効なときに本文に出す案内。Playwright の文字の検索は noscript の中を拾わないので、要素で指す。 */
+export const scriptNotice = (page: Page): Locator =>
+  page.locator(".playground-code noscript p").first();
+
 /** 記事に埋め込んだ枠の中の、受け取ったメッセージの一覧。枠は代わりのページ（`stubPlaygroundReceiver`）にする。 */
 export const embedReceivedMessages = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("listitem");
+
+/** 記事の面とバーの根。画面のキーボードの状態を属性で持つ。 */
+export const articlePlaygroundRoot = (page: Page): Locator =>
+  page.locator("[data-article-playground]");
+
+/** 枠の代わりのページ（`stubPlaygroundForm`）の、次のページへのリンクと入力欄。 */
+export const stubFrameLink = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("link", { name: "次のページ" });
+
+export const stubFrameMemo = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "メモ" });
