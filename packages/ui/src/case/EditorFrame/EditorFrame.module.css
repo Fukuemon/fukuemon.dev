@@ -16,21 +16,33 @@
   min-height: 0;
 }
 
-/* ファイルが無いときも、タブの帯と同じ面と高さで、左の操作を残す */
-.emptyBar {
+/* 開いたファイルが無いときに、左の操作と右の操作を残す帯。Tabs の compact の帯と面、高さ、罫をそろえる */
+.bar {
+  --app-pane-hover-bg: var(--app-color-surface-ground);
+
   display: flex;
+  min-height: 2rem;
   flex-shrink: 0;
   align-items: center;
-  min-height: 2rem;
-  padding-inline: var(--app-space-xs);
-  border-bottom: 1px solid var(--app-color-border);
+  justify-content: flex-end;
+  border-bottom: 1px solid color-mix(in oklab, var(--app-color-border) 60%, transparent);
   background-color: var(--app-color-surface-pane-subtle);
+  padding-right: var(--app-space-xs);
+}
+
+.barStart {
+  margin-right: auto;
+  padding-left: var(--app-space-xs);
 }
 
 @media (pointer: coarse) {
-  .emptyBar {
+  .bar {
     min-height: 2.75rem;
-    padding-inline: var(--app-space-xs-sm);
+    padding-right: var(--app-space-xs-sm);
+  }
+
+  .barStart {
+    padding-left: var(--app-space-xs-sm);
   }
 }
 

@@ -2,7 +2,7 @@ import { Button } from "@fukuemon/ui";
 
 import styles from "./SaveButton.module.css";
 
-/** 「保存」ボタン。右上に、保存待ちと失敗の間は丸印を、手動の保存の直後は完了の印を出す。 */
+/** 「保存」ボタン。幅 374px 以下では印だけを見せ、名前は「保存」のままにする。右上に、保存待ちと失敗の間は丸印を、手動の保存の直後は完了の印を出す。 */
 export function SaveButton({
   onSave,
   pending,
@@ -24,7 +24,10 @@ export function SaveButton({
         size="XS"
         variant="secondary"
       >
-        保存
+        <svg aria-hidden="true" className={styles["icon"]} viewBox="0 0 24 24">
+          <path d="M4.5 6A1.5 1.5 0 0 1 6 4.5h10l3.5 3.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18zM8 4.5v4.7h7V4.5M7.8 19.5v-6h8.4v6" />
+        </svg>
+        <span className={styles["label"]}>保存</span>
       </Button>
       {pending || failed ? (
         <span aria-hidden="true" className={styles["dot"]} data-testid="playground-code-save-dot" />

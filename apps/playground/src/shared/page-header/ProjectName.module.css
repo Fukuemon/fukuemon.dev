@@ -1,0 +1,48 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  min-inline-size: 0;
+}
+
+.name {
+  display: inline-flex;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  align-items: center;
+  border: 0;
+  border-radius: var(--app-radius-control-compact);
+  background: none;
+  padding-inline: var(--app-space-sm);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full {
+  position: absolute;
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 名前の下端に全文の上端を合わせる割合で、段のトークンに無い */
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 20;
+  inline-size: max-content;
+  max-inline-size: min(18rem, 80vw);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  padding-inline: var(--app-space-md);
+  padding-block: var(--app-space-sm);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-playground);
+  font-size: var(--app-text-body-compact-size);
+  font-weight: var(--app-text-body-weight);
+  line-height: var(--app-text-body-compact-line-height);
+  overflow-wrap: anywhere;
+}

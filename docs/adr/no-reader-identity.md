@@ -3,8 +3,10 @@
 ## 決定
 
 - サイトは匿名の訪問者向けにし、アカウント、認証、Bookmark、Highlight、Annotation を作らない。
-- Worker は静的アセットの配信だけを行い、訪問者の状態はブラウザの中にだけ置く。
-- 例外は、シェルのペインから外への HTTP を通す Worker だけにし、この Worker も訪問者の状態を持たない。
+- 訪問者の状態はブラウザの中にだけ置き、Worker は静的アセットの配信を基本とする。
+- 静的アセットの配信以外の処理を許す Worker は次に限り、いずれも訪問者の状態を持たない。
+  - `shell.fukuemon.dev`: イメージの配信と、許したホストへの HTTP の取得を認める。
+  - `preview.fukuemon.dev`: Node のプレビューの中継のページとスクリプトを配信する。
 
 ## 理由（Why）
 
@@ -28,4 +30,5 @@
 - [fukuemon.dev PRD](../PRD.md)
 - [fukuemon.dev Design Doc](../design/DesignDoc.md)
 - [shell-pane-with-unkernel](shell-pane-with-unkernel.md)
+- [packages/node-runtime の preview-on-sibling-origin](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
 - [cloudflare-workers-static-assets](cloudflare-workers-static-assets.md)

@@ -8,7 +8,7 @@ import {
   type WireResponse,
   toSqlError,
 } from "../index";
-import type { FromWorker, ToWorker } from "./handler";
+import type { FromWorker, ProbeRow, ToWorker } from "./handler";
 
 /** PGlite の読み込みの段階。画面は、読み込みの進み具合をこの値で出す。 */
 export type LoadPhase =
@@ -33,6 +33,11 @@ export type WorkerSqlDatabase = SqlDatabase &
     load: () => Promise<void>;
     /** Web Worker を終了し、保存した DB を消す。次の load か run で、初期データの SQL から作り直す。消せないときは失敗する。 */
     clear: () => Promise<void>;
+    /**
+     * 書き換えの判定の SQL を実行し、最初の行を返す。接続の無名の準備済み文を消さない。
+     * 開いたトランザクションがある間は、閉じるまで待つ。実行できなかったときと、行が無いときは undefined を返す。
+     */
+    probe: (sql: string) => Promise<ProbeRow | undefined>;
   };
 
 /** `createWorkerDatabase` に渡す Web Worker 生成と永続化の設定。 */
@@ -79,6 +84,8 @@ const isFromWorker = (data: unknown): data is FromWorker => {
       return hasId && "message" in data && data.message instanceof Uint8Array;
     case "exchange-failed":
       return hasId && "error" in data && isSqlError(data.error);
+    case "probed":
+      return hasId && (!("row" in data) || Array.isArray(data.row));
     default:
       return false;
   }
@@ -120,6 +127,7 @@ export function createWorkerDatabase({
   const phase = createStore<LoadPhase>({ kind: "idle" });
   const pending = new Map<number, (response: SqlResponse) => void>();
   const exchanges = new Map<number, (response: WireResponse) => void>();
+  const probes = new Map<number, (row: ProbeRow | undefined) => void>();
   let worker: WorkerLike | undefined;
   let booted: Promise<SqlError | undefined> | undefined;
   let settleBoot: (error: SqlError) => void = () => undefined;
@@ -135,6 +143,8 @@ export function createWorkerDatabase({
     pending.clear();
     for (const resolve of exchanges.values()) resolve({ error: { message: reason } });
     exchanges.clear();
+    for (const resolve of probes.values()) resolve(undefined);
+    probes.clear();
   };
 
   const failLoading = (error: SqlError) => {
@@ -167,6 +177,10 @@ export function createWorkerDatabase({
       case "exchange-failed":
         exchanges.get(message.id)?.({ error: message.error });
         exchanges.delete(message.id);
+        return;
+      case "probed":
+        probes.get(message.id)?.(message.row);
+        probes.delete(message.id);
         return;
     }
   };
@@ -247,6 +261,12 @@ export function createWorkerDatabase({
         exchanges,
         (id) => ({ type: "exchange", id, connection, message }),
         (error) => ({ error }),
+      ),
+    probe: (sql) =>
+      send<ProbeRow | undefined>(
+        probes,
+        (id) => ({ type: "probe", id, sql }),
+        () => undefined,
       ),
     close: (connection) => {
       // constraint: exchange と同じく読み込みを待ってから送る。すぐに送ると、先に呼んだ exchange を追い越して Web Worker に届く

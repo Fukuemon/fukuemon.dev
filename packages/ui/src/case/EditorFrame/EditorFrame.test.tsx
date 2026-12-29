@@ -24,6 +24,23 @@ describe("EditorFrame", () => {
     expect(screen.getByTestId("body")).toHaveTextContent("エンジン");
   });
 
+  it.each([
+    [true, true],
+    [false, false],
+  ])("keepActions が %s なら、ファイルが無いときの操作の有無は %s である", (keepActions, shown) => {
+    render(
+      <EditorFrame
+        actions={<button type="button">保存</button>}
+        files={[]}
+        keepActions={keepActions}
+        onSelect={() => undefined}
+      >
+        {() => null}
+      </EditorFrame>,
+    );
+    expect(screen.queryByRole("button", { name: "保存" }) !== null).toBe(shown);
+  });
+
   it("選んだファイルのエンジンに、テーマの名前のテーマとファイルを渡す", () => {
     render(<Default themeName="dark" />);
     const engine = screen.getByRole("region", { name: "server.js のコード" });

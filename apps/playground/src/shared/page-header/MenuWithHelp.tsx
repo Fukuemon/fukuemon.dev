@@ -5,7 +5,7 @@ import { SaveHelpLines } from "./SaveHelpLines";
 import styles from "./MenuWithHelp.module.css";
 
 /**
- * 狭い配置の「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明（helpLines）を「…」の下に開く。
+ * ヘッダの「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明（helpLines）を「…」の下に開く。
  * trailingItems は「保存の状態について」の後に並べる。
  * 説明は、外を押すか、フォーカスが「…」と説明の外へ出るか、「…」を押すと閉じる。Escape キーでは、閉じてフォーカスを「…」へ戻す。
  */

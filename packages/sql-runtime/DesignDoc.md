@@ -38,19 +38,21 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 
 ## Structure and Flow
 
-エントリーポイントは 2 つに分ける。
+エントリーポイントは次のとおり。
 
-| エントリーポイント             | 中身                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `@fukuemon/sql-runtime`        | 型と、`runSql` と `readSchema`。PGlite からは型だけを import し、DOM と Worker の API を使わない                               |
-| `@fukuemon/sql-runtime/worker` | PGlite を Web Worker で動かす `SqlDatabase` と `WireProtocolDatabase` の実装。Web Worker のスクリプトは `src/worker/worker.ts` |
+| エントリーポイント              | 中身                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `@fukuemon/sql-runtime`         | 型と、`runSql` と `readSchema`。PGlite からは型だけを import し、DOM と Worker の API を使わない                                      |
+| `@fukuemon/sql-runtime/worker`  | PGlite を Web Worker で動かす `SqlDatabase` と `WireProtocolDatabase` の実装。Web Worker のスクリプトは `src/worker/worker.ts`        |
+| `@fukuemon/sql-runtime/testing` | 同じプロセスで handler と PGlite を動かすテスト用の DB（`createInProcessDatabase`）。停止、読み込みと削除の失敗、応答の保留を起こせる |
 
 型は `src/index.ts` にある。
 `Store` は、ほかの実行環境の package とキャンバスも同じ形を使う（`subscribe` と `getSnapshot`）。
 
 - `run` は SQL を受け、文ごとの結果（`results`）か `error` を返す。SQL の失敗でも、DB が止まっているときでも、Promise を失敗させない。
 - `exchange` は、Node のコードの接続の ID と、Postgres のワイヤプロトコルのメッセージを受け、応答のバイト列を返す。
-- Web Worker で動かす実装は、ほかに読み込みの段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを始める関数、初期の状態に戻す `clear` を持つ。Web Worker は、最初に読み込みか `run` か `exchange` を呼んだときに作る。
+- `probe` は判定用の SQL を受け、判定ごとに乱数の名前の拡張クエリを送り、Sync の後に文を閉じる。最初の行を返し、失敗したときと行が無いときは `undefined` を返す。利用者の準備済み文と、接続の無名の準備済み文は消さない。
+- Web Worker で動かす実装は、ほかに読み込みの段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを始める関数、初期の状態に戻す `clear` を持つ。Web Worker は、最初に読み込みか `run`、`exchange`、`probe` のいずれかを呼んだときに作る。
 
 `runSql` は、次のとおり結果を作る。
 
@@ -68,10 +70,10 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 - テーブルと、外部キーの参照先のテーブルには、OID を付ける。別のスキーマにある同じ名前のテーブルを、名前では見分けられないためである。
 - 読めないときも Promise を失敗させず、`error` を返す。
 
-Web Worker は、`run` と `exchange` を 1 つのキューに並べ、PGlite に 1 つずつ渡す。
+Web Worker は、`run`、`exchange`、`probe` を 1 つのキューに並べ、PGlite に 1 つずつ渡す。
 
 - 応答の最後の `ReadyForQuery` がトランザクションの中を示す間は、その接続の要求だけを通す。
-- ほかの接続のトランザクションの間に来た `run` は、30 秒待っても始まらないときに `error` を返す。`exchange` は上限なしで待つ。
+- ほかの接続のトランザクションの間に来た `run` は、30 秒待っても始まらないときに `error` を返す。`exchange` と `probe` は上限なしで、開いたトランザクションが閉じるまで待つ。
 - `Terminate` は PGlite に渡さない。PGlite は `Terminate` に `ReadyForQuery` を返さず、その接続がキューを持ち続けるためである。
 - 接続が閉じたときは、待っている要求を捨て、キューを持っていたら `Sync` と、トランザクションの中なら `ROLLBACK` を流してから空ける。
 

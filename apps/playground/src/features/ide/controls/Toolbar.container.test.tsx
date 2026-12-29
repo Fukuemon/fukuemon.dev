@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -11,11 +11,14 @@ import {
   RESET_DIALOG_TEST_IDS,
   SAMPLE_SWITCH_DIALOG_TEST_IDS,
 } from "../../../shared/page-header/test-ids";
+import { SaveButton } from "../../../shared/page-header/SaveButton";
+import { SaveStatus } from "../../../shared/page-header/SaveStatus";
 import type { ManualSaveResult } from "../../../shared/lib/manual-save";
 import type { ReloadNotice, Startup } from "../session/session-state.logic";
 import { createStore } from "../../../shared/store/store";
 import { Toolbar } from "./Toolbar.container";
 import { fakeNodeSession } from "../session/fake-session.adapter";
+import { ProjectSaveProvider, useProjectSave } from "../state/useProjectSave";
 
 const fakeSession = ({
   hasSaved = false,
@@ -62,8 +65,13 @@ const dialogTestIds: readonly (string | undefined)[] = [
   ...Object.values(RESET_DIALOG_TEST_IDS),
   ...Object.values(SAMPLE_SWITCH_DIALOG_TEST_IDS),
 ];
+/** 上の帯の中の testid を、並びの順に返す。 */
 const testIds = (markup: string) =>
-  [...markup.matchAll(/data-testid="([^"]+)"/g)]
+  [
+    ...markup
+      .slice(markup.indexOf("<header"), markup.indexOf("</header>"))
+      .matchAll(/data-testid="([^"]+)"/g),
+  ]
     .map(([, id]) => id)
     .filter((id) => !dialogTestIds.includes(id));
 
@@ -75,12 +83,33 @@ const stubWideScreen = () =>
     removeEventListener: () => undefined,
   }));
 
+/** 保存の状態と「保存」を、状態の行とエディタのタブの帯と同じ条件で描く。 */
+function SaveControls() {
+  const save = useProjectSave();
+  if (!save || save.hidden) return null;
+  return (
+    <>
+      {!save.alert && <SaveStatus label={save.statusLabel} pending={save.pending} />}
+      <SaveButton done={save.done} failed={save.failed} onSave={save.save} pending={save.pending} />
+    </>
+  );
+}
+
+function ToolbarWithSave(props: ComponentProps<typeof Toolbar>) {
+  return (
+    <ProjectSaveProvider embedded={props.embedded} session={props.session}>
+      <Toolbar {...props} />
+      <SaveControls />
+    </ProjectSaveProvider>
+  );
+}
+
 describe("Toolbar", () => {
   beforeEach(stubWideScreen);
 
-  it("狭い配置では、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
+  it("狭い配置では、戻る、名前、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -91,17 +120,17 @@ describe("Toolbar", () => {
     );
     expect(markup).toContain("todo-app");
     expect(testIds(markup)).toStrictEqual([
-      "playground-code-save-status",
-      "playground-code-save",
+      "playground-code-header-list",
+      "playground-code-project-name",
       "playground-code-run",
       "playground-code-menu",
     ]);
     expect(markup).not.toContain("flex-wrap");
   });
 
-  it("広い配置では、名前、初期の状態に戻す、保存の状態、保存の状態のヘルプ、実行の順に並べる", () => {
+  it("広い配置でも、名前、実行、「…」の順に並べ、初期の状態に戻すと保存の状態のヘルプをヘッダに置かない", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -113,46 +142,22 @@ describe("Toolbar", () => {
     expect(markup).toContain("todo-app");
     expect(testIds(markup)).toStrictEqual([
       "playground-code-toolbar",
-      "playground-code-reset",
-      "playground-code-save-status",
-      "playground-code-help",
-      "playground-code-licenses",
-      "playground-code-save",
       "playground-code-run",
+      "playground-code-menu",
     ]);
   });
 
   it.each([
-    ["埋め込まないとき", false, false],
-    ["埋め込むとき", true, false],
-    ["起動に失敗したとき", false, true],
-  ])("広い配置の%sは、ライセンスのリンクを新しいタブで開く形で置く", (_, embedded, bootFailed) => {
+    ["狭い", true],
+    ["広い", false],
+  ])("%s配置では、ヘッダの直下にライセンスのリンクを出さない", (_, narrow) => {
     const markup = staticMarkup(
-      <Toolbar
-        onShowLog={() => undefined}
-        onShowKeys={() => undefined}
-        shortcutsRef={{ current: {} }}
-        embedded={embedded}
-        narrow={false}
-        session={fakeSession({ bootFailed })}
-      />,
-    );
-    const ids = testIds(markup).filter((id) => id !== "playground-code-save");
-    expect(ids.indexOf("playground-code-licenses")).toBe(ids.indexOf("playground-code-run") - 1);
-    const anchor = /<a[^>]*data-testid="playground-code-licenses"[^>]*>/.exec(markup)?.[0];
-    expect(anchor).toContain('href="/licenses/?material=node-http"');
-    expect(anchor).toContain('target="_blank"');
-    expect(anchor).toContain('rel="noopener noreferrer"');
-  });
-
-  it("狭い配置では、ヘッダの直下にライセンスのリンクを出さない", () => {
-    const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
         embedded={false}
-        narrow
+        narrow={narrow}
         session={fakeSession()}
       />,
     );
@@ -161,7 +166,7 @@ describe("Toolbar", () => {
 
   it("埋め込まない広い配置では、名前の前に一覧へ戻るリンクを置く", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -172,18 +177,16 @@ describe("Toolbar", () => {
     );
     expect(testIds(markup)).toStrictEqual([
       "playground-code-header-list",
-      "playground-code-save-status",
-      "playground-code-help",
-      "playground-code-licenses",
-      "playground-code-save",
+      "playground-code-project-name",
       "playground-code-run",
+      "playground-code-menu",
     ]);
     expect(markup).toContain('href="https://fukuemon.dev/playground"');
   });
 
   it("起動できなかったときは、保存の状態を出さず、メニューを残す", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -192,7 +195,13 @@ describe("Toolbar", () => {
         session={fakeSession({ bootFailed: true })}
       />,
     );
-    expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+    expect(markup).not.toContain("playground-code-save");
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
+      "playground-code-project-name",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
   });
   // constraint: 起動に失敗した後も、起動の進みは installing のままになる
   const failedBoot = {
@@ -207,7 +216,7 @@ describe("Toolbar", () => {
   ])("記事の枠で起動に失敗し、%sときは、通知を出して保存の状態を隠す", (_, state, title) => {
     render(
       <ToastProvider>
-        <Toolbar
+        <ToolbarWithSave
           onShowLog={() => undefined}
           onShowKeys={() => undefined}
           shortcutsRef={{ current: {} }}
@@ -225,7 +234,7 @@ describe("Toolbar", () => {
 
   it("記事の枠で起動に失敗しても、保存できているときは保存の状態を出す", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -243,7 +252,7 @@ describe("Toolbar", () => {
   ])("%sで保存に失敗したときは、「保存済み」と並べない", (_, narrow) => {
     render(
       <ToastProvider>
-        <Toolbar
+        <ToolbarWithSave
           onShowLog={() => undefined}
           onShowKeys={() => undefined}
           shortcutsRef={{ current: {} }}
@@ -261,7 +270,7 @@ describe("Toolbar", () => {
 
   it("単独のページで起動に失敗したときは、保存に失敗しても保存の状態と知らせを出さない", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -270,12 +279,18 @@ describe("Toolbar", () => {
         session={fakeSession({ ...failedBoot, saveFailed: true })}
       />,
     );
-    expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+    expect(markup).not.toContain("playground-code-save");
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
+      "playground-code-project-name",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
   });
 
   it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -285,9 +300,8 @@ describe("Toolbar", () => {
       />,
     );
     expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
       "playground-code-sample-menu",
-      "playground-code-save-status",
-      "playground-code-save",
       "playground-code-run",
       "playground-code-menu",
     ]);
@@ -296,7 +310,7 @@ describe("Toolbar", () => {
 
   it("埋め込みでは、サンプルを開いても名前を文字のままにする", () => {
     const markup = staticMarkup(
-      <Toolbar
+      <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
@@ -316,7 +330,7 @@ describe("Toolbar", () => {
     (reloadNotice, opening) => {
       render(
         <ToastProvider>
-          <Toolbar
+          <ToolbarWithSave
             onShowLog={() => undefined}
             onShowKeys={() => undefined}
             shortcutsRef={{ current: {} }}
@@ -369,7 +383,7 @@ describe("Toolbar の手動の保存の知らせ", () => {
     });
     render(
       <ToastProvider>
-        <Toolbar
+        <ToolbarWithSave
           onShowLog={() => undefined}
           onShowKeys={() => undefined}
           shortcutsRef={{ current: {} }}
@@ -468,7 +482,7 @@ describe("Toolbar の手動の保存の知らせ", () => {
     }
     render(
       <ToastProvider>
-        <Toolbar
+        <ToolbarWithSave
           onShowLog={() => undefined}
           onShowKeys={() => undefined}
           shortcutsRef={{ current: {} }}

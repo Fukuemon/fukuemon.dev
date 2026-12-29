@@ -32,6 +32,7 @@ const fakeDatabase = (): WorkerSqlDatabase => ({
   run: async () => response,
   exchange: async () => ({ message: new Uint8Array() }),
   close: () => undefined,
+  probe: async () => undefined,
   clear: async () => undefined,
 });
 
@@ -82,12 +83,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const mount = async (session: SqlSession, sample?: typeof postgresqlSample) => {
+const mount = async (session: SqlSession, sample?: typeof postgresqlSample, embedded = false) => {
   await act(async () => {
     root.render(
       <ToastProvider>
         <SqlOnlyView
-          embedded={false}
+          embedded={embedded}
           nodeDatabase={false}
           projectName="SQL"
           sample={sample}
@@ -107,6 +108,24 @@ const tab = (label: string) =>
 const selectedTab = () =>
   tabList()?.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
 const byTestId = (id: string) => container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+describe("SqlOnlyView の保存", () => {
+  it.each([
+    ["単独の画面の狭い配置では、", true, false, true],
+    ["単独の画面の広い配置では、", false, false, true],
+    ["記事の枠の狭い配置では、", true, true, false],
+    ["記事の枠の広い配置では、", false, true, false],
+  ])("%s「保存」と状態の行の保存の状態の有無がそろう", async (_, narrow, embedded, shown) => {
+    layout.narrow = narrow;
+    await mount(createSession(), undefined, embedded);
+    const status = byTestId("playground-code-save-status");
+    expect({
+      save: byTestId("playground-code-save") !== null,
+      status: status !== null,
+    }).toStrictEqual({ save: shown, status: shown });
+    if (status) expect(status.closest('[data-element="ステータスバー"]')).not.toBeNull();
+  });
+});
 
 describe("SqlOnlyView の狭い配置", () => {
   it("下のタブに「エディタ」「結果」「テーブル」「ER 図」を並べ、「SQL の切り替え」を出さない", async () => {
@@ -171,7 +190,7 @@ describe("SqlOnlyView の狭い配置", () => {
     expect(selectedTab()).toBe("エディタ");
   });
 
-  it("「…」のメニューの「初期の状態に戻す」から確認して戻すと、「エディタ」に移り、「SQL を実行」にフォーカスを移す", async () => {
+  it("「…」のメニューの「初期の状態に戻す」から確認して戻すと、「エディタ」に移り、「実行」にフォーカスを移す", async () => {
     // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
     Object.assign(HTMLDialogElement.prototype, {
       showModal(this: HTMLDialogElement) {
@@ -187,13 +206,13 @@ describe("SqlOnlyView の狭い配置", () => {
     });
     const session = createSession();
     await mount(session);
-    await act(async () => byTestId("playground-code-sql-run")?.click());
+    await act(async () => byTestId("playground-code-run")?.click());
     expect(selectedTab()).toBe("結果");
     await act(async () => byTestId("playground-code-menu")?.click());
     await act(async () => byTestId("playground-code-menu-reset")?.click());
     await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
     expect(selectedTab()).toBe("エディタ");
-    expect(document.activeElement?.getAttribute("data-testid")).toBe("playground-code-sql-run");
+    expect(document.activeElement?.getAttribute("data-testid")).toBe("playground-code-run");
   });
 });
 
@@ -233,7 +252,7 @@ describe("SqlOnlyView の広い配置", () => {
 
   it("「ER 図」を開いて「結果」に戻っても、入力欄の SQL、結果の表、ページの位置が残る", async () => {
     await mount(manyRowsSession());
-    await act(async () => byTestId("playground-code-sql-run")?.click());
+    await act(async () => byTestId("playground-code-run")?.click());
     const next = [...container.querySelectorAll("button")].find(
       (button) => button.textContent === "次のページ",
     );
@@ -252,14 +271,14 @@ describe("SqlOnlyView の広い配置", () => {
   it("「ER 図」を開いたまま実行すると、「結果」に移る", async () => {
     await mount(manyRowsSession());
     await act(async () => panelTab("ER 図")?.click());
-    await act(async () => byTestId("playground-code-sql-run")?.click());
+    await act(async () => byTestId("playground-code-run")?.click());
     expect(selectedPanelTab()).toBe("結果");
     expect(resultText()).toContain("1 / 2");
   });
 
   it("実行に成功した後も、矢印のキーで移った先のタブがフォーカスを持つ", async () => {
     await mount(manyRowsSession());
-    await act(async () => byTestId("playground-code-sql-run")?.click());
+    await act(async () => byTestId("playground-code-run")?.click());
     const press = (key: string) =>
       act(async () => {
         document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
