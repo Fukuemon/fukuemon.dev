@@ -65,6 +65,8 @@ type Link = {
   /** 保存を確かめられなかったので、読み進めによる切り替えを止めたか */
   held: boolean;
   pane: PaneId | undefined;
+  /** 次の `ready` の後に出すペイン。`pane` は枠の `state` が上書きするので、別に持つ */
+  wanted: PaneId | undefined;
   focusOnReady: boolean;
   paneSent: boolean;
   /** 読み進めによる切り替えの、応答を待っている教材の ID */
@@ -176,10 +178,12 @@ function preferredPane(ready: Ready, wanted: PaneId | undefined): PaneId {
 
 function onReady(context: Context, message: Ready): void {
   const { link, host } = context;
+  const { wanted } = link;
+  link.wanted = undefined;
   link.ready = message;
   if (!link.paneSent && !host.isWide()) {
     link.paneSent = true;
-    link.pane = preferredPane(message, link.pane);
+    link.pane = preferredPane(message, wanted ?? link.pane);
     send(context, { type: "show-pane", version: 1, pane: link.pane, focus: link.focusOnReady });
     link.focusOnReady = false;
   }
@@ -196,18 +200,16 @@ function onReport(context: Context, report: FrameReport): void {
 }
 
 function onMessage(context: Context, message: FrameMessage): void {
-  const { link, host, switches } = context;
-  if (message.type === "switch-result") {
-    switches.settle(message);
-  } else if (message.type === "expand") {
-    host.expand();
-  } else if (message.project !== link.shown.id) {
-    return;
-  } else if (message.type === "ready") {
-    onReady(context, message);
-  } else {
-    onReport(context, message);
-  }
+  if (message.type === "switch-result") context.switches.settle(message);
+  else if (message.type === "expand") context.host.expand();
+  else onFrameStatus(context, message);
+}
+
+/** 切り替える前の教材の知らせは捨てる */
+function onFrameStatus(context: Context, message: Ready | FrameReport): void {
+  if (message.project !== context.link.shown.id) return;
+  if (message.type === "ready") onReady(context, message);
+  else onReport(context, message);
 }
 
 /** 検証の zod は記事の表示を遅らせるので、iframe を作るときに読み込む */
@@ -253,6 +255,7 @@ function createFrame(context: Context, code: Code): HTMLIFrameElement {
 function loadCode(context: Context, code: Code): void {
   const { link } = context;
   link.shown = code;
+  link.wanted = undefined;
   if (!link.frame) {
     link.frame = createFrame(context, code);
     return;
@@ -296,18 +299,43 @@ async function mayLeave(context: Context, action: "prepare" | "confirm"): Promis
   return false;
 }
 
+/** 読み進めによる切り替えを取り消し、選んだ教材への切り替え方を返す */
+function decideSwitch(context: Context, code: Code): ReturnType<typeof requestSwitch> {
+  context.link.following = undefined;
+  context.switches.cancel();
+  return requestSwitch({
+    frame: frameState(context),
+    shownId: context.link.shown.id,
+    targetId: code.id,
+  });
+}
+
+/** 指定のペインを出す。接続していないときは、`ready` の後に送る */
+function requestPane(context: Context, wanted: PaneId): void {
+  const { link } = context;
+  link.focusOnReady = false;
+  if (!link.ready) {
+    link.wanted = wanted;
+    return;
+  }
+  link.pane = preferredPane(link.ready, wanted);
+  send(context, { type: "show-pane", version: 1, pane: link.pane, focus: false });
+}
+
+type Opening = { code: Code; opener: HTMLElement; wanted?: PaneId | undefined };
+
+function revealCode(context: Context, { opener, wanted }: Opening): void {
+  if (wanted) requestPane(context, wanted);
+  context.host.show(opener);
+}
+
 /**
  * 訪問者が選んだ教材を開く。起動を始めた後の別の教材は、保存を終えるか確認を取ってから読み込む。
  */
-async function openCode(context: Context, code: Code, opener: HTMLElement): Promise<void> {
-  const { link, host, switches } = context;
-  link.following = undefined;
-  switches.cancel();
-  const action = requestSwitch({
-    frame: frameState(context),
-    shownId: link.shown.id,
-    targetId: code.id,
-  });
+async function openCode(context: Context, opening: Opening): Promise<void> {
+  const { link, host } = context;
+  const { code, opener } = opening;
+  const action = decideSwitch(context, code);
   if (action === "prepare" || action === "confirm") {
     if (!(await mayLeave(context, action))) {
       // constraint: blocked は枠が自分の確認を出しているので、面を開いて見えるようにする
@@ -319,7 +347,7 @@ async function openCode(context: Context, code: Code, opener: HTMLElement): Prom
   } else if (action === "load") {
     loadCode(context, code);
   }
-  host.show(opener);
+  revealCode(context, opening);
 }
 
 /** 読み進めによる切り替え。保存できないときと消えるデータがあるときは、確認を出さずに止めてボタンを出す */
@@ -364,9 +392,10 @@ function pressPane(context: Context, button: HTMLButtonElement): void {
   if (!link.ready) {
     if (host.isOpen()) return;
     link.focusOnReady = !link.frame;
-    void openCode(context, link.frame ? link.shown : link.reading, button);
+    void openCode(context, { code: link.frame ? link.shown : link.reading, opener: button });
     return;
   }
+  link.wanted = undefined;
   link.pane = id;
   host.show(button);
   send(context, { type: "show-pane", version: 1, pane: id, focus: true });
@@ -409,7 +438,9 @@ function watchActions(context: Context): void {
   elements.offer.addEventListener("click", () => {
     const target = codes.find((code) => code.id === link.reading.id) ?? link.reading;
     const opener = target.element.querySelector<HTMLElement>(".playground-embed-open");
-    void openCode(context, target, opener ?? elements.offer).then(() => host.rerender());
+    void openCode(context, { code: target, opener: opener ?? elements.offer }).then(() =>
+      host.rerender(),
+    );
   });
 }
 
@@ -453,6 +484,7 @@ export function createConnection(
       started: false,
       held: false,
       pane: undefined,
+      wanted: undefined,
       focusOnReady: false,
       paneSent: false,
       following: undefined,
@@ -464,7 +496,8 @@ export function createConnection(
   document.documentElement.addEventListener(THEME_CHANGE, () => sendTheme(context));
   return {
     frame: () => context.link.frame,
-    open: (code, opener) => void openCode(context, code, opener),
+    open: (code, opener) =>
+      void openCode(context, { code, opener, wanted: host.isWide() ? undefined : "editor" }),
     follow: (reading) => follow(context, reading),
     render: () => renderConnection(context),
     reconnect: () => sendConnect(context),

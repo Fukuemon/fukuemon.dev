@@ -23,11 +23,14 @@ import {
   frameCode,
   frameReceived,
   mainIncludingHidden,
+  paneBar,
   playgroundEmbedFrame,
   sectionSwitch,
 } from "../../selectors/article-body";
 
 const SWITCH_TIMEOUT_MS = 5000;
+/** 要素の位置の小数の誤差 */
+const SUBPIXEL = 0.5;
 const ARTICLE = "/articles/article-elements/playground-node/";
 const PLAIN_ARTICLE = "/articles/article-elements/body-and-figure/";
 const SERVER = "article-detail-playground-open-node-server";
@@ -288,6 +291,106 @@ test.describe("接続した記事の面（幅 390）", () => {
       await expect(barSave(page)).toBeInViewport();
     });
   });
+
+  test("本文の「エディタで開く」は、前に見ていたペインでなく、エディタを出すこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await step(page, "もし 「ターミナル」を見て記事に戻り、「エディタで開く」を押す", async () => {
+      await barPane(page, "terminal").click();
+      await barPane(page, "article").click();
+      await page.getByTestId(SERVER).click();
+    });
+    await check(page, "ならば エディタが出る", async () => {
+      await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane")).toContainText([
+        '"pane":"editor","focus":false',
+        '"pane":"terminal","focus":true',
+        '"pane":"editor","focus":false',
+      ]);
+    });
+  });
+
+  test("切り替えの確認の間に枠が状態を送っても、別の教材の「エディタで開く」はエディタを出すこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { stateOnPrepare: true });
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "terminal").click();
+    await barPane(page, "article").click();
+    await page.getByTestId(OAUTH).click();
+    await check(page, "ならば 節の教材のエディタが出る", async () => {
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+      await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane")).toContainText(['"pane":"editor"']);
+    });
+  });
+
+  for (const switchAnswer of ["confirm", "blocked"] as const) {
+    test(`切り替えの応答が ${switchAnswer} で切り替えないときは、見ていたペインを変えないこと`, async ({
+      page,
+    }) => {
+      await stubConnectedPlayground(page, { switchAnswer });
+      await openConnected(page);
+      await boot(page);
+      await barPane(page, "terminal").click();
+      await barPane(page, "article").click();
+      await page.getByTestId(OAUTH).click();
+      if (switchAnswer === "confirm") await discardCancel(page).click();
+      await check(page, "ならば 「ターミナル」のまま", async () => {
+        await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+        await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      });
+    });
+  }
+
+  test("バーの側から教材を切り替えたときは、前に見ていたペインが残ること", async ({ page }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "terminal").click();
+    await readOauthSection(page);
+    await barPane(page, "article").click();
+    await step(page, "もし 「oauth-code-flow」のコードへを押す", async () => {
+      await sectionSwitch(page).click();
+    });
+    await check(page, "ならば 節の教材の「ターミナル」が出る", async () => {
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+      await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+
+  for (const width of [320, 360, 390, 412, 430, 440]) {
+    test(`幅 ${width} で、6 つのペインが画面とバーに収まり、44px 以上で重ならないこと`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await stubConnectedPlayground(page, { sql: true });
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      await expect(barPane(page, "sql")).toBeVisible();
+      // constraint: 開くときに縮んだバーが広がる途中は幅が定まらないので、収まるまで測り直す
+      await expect(async () => {
+        const bar = (await paneBar(page).boundingBox()) ?? { x: 0, width: 0 };
+        let previousRight = Math.max(0, bar.x);
+        const limit = Math.min(width, bar.x + bar.width);
+        for (const pane of ["article", "editor", "log", "terminal", "preview", "sql"] as const) {
+          const box = (await barPane(page, pane).boundingBox()) ?? {
+            x: -1,
+            width: 0,
+            height: 0,
+          };
+          expect(box.width, pane).toBeGreaterThanOrEqual(44);
+          expect(box.height, pane).toBeGreaterThanOrEqual(44);
+          expect(box.x + SUBPIXEL, pane).toBeGreaterThanOrEqual(previousRight);
+          expect(box.x + box.width, pane).toBeLessThanOrEqual(limit + SUBPIXEL);
+          previousRight = box.x + box.width;
+        }
+      }).toPass();
+    });
+  }
 
   test("面を閉じた状態、半分、全面で、axe の違反が無いこと", async ({ page }) => {
     await stubConnectedPlayground(page);

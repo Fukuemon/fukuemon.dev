@@ -222,8 +222,8 @@
   min-inline-size: 0;
 }
 
-/* 320px の幅に 6 つのペインを収める */
-@media (max-width: 24rem) {
+/* constraint: 画面の幅が 27rem 以下では、通常の余白と字の大きさだと 6 つのペインがバーに収まらない */
+@media (max-width: 27rem) {
   .bar {
     gap: 0;
     inline-size: calc(100% - 0.5rem);
