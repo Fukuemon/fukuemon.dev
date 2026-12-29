@@ -575,7 +575,7 @@ Node の画面ではエディタのタブの帯（開いたファイルが無く
 - 幅 48rem 未満の狭い配置のとき、丸い形にし、本文の色の文字と `border` の 1px の枠で表示する。
 - 幅 48rem 未満の狭い配置で保存できなかったとき、ほかの配置と同じエラー色の枠で表示する。
 - 保存の状態の文は、見える表示を足さず、ボタンの説明として読み上げる。見える表示は右上の印だけにする。
-- Node の枠では、`controlsPanes: true` かつ `inFrame` が偽または `place-actions` を受ける前を除いて表示する。
+- Node の枠のうち、`controlsPanes: true` の接続した枠では、`place-actions` を受けて `inFrame` が真の間だけ表示する。それ以外の Node の枠では表示する。
 - SQL だけの枠では、`controlsPanes: false` の接続した枠と、`controlsPanes: true` で `inFrame` が真の接続した枠に表示する。
 - `controlsPanes: true` で `inFrame` が偽のときと `place-actions` を受ける前は、記事のバーが持つ。
 - 未接続の SQL の枠には置かず、保存の失敗の Toast と「お知らせ」の面に「保存」を置く。
@@ -657,7 +657,7 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 表示
 
-- `runtimes` で `node` または `go` を選んでおり、`controlsPanes: true` かつ `inFrame` が偽または `place-actions` を受ける前ではないとき表示する。
+- `runtimes` で `node` または `go` を選ぶときは、`controlsPanes: true` の接続した枠では `place-actions` を受けて `inFrame` が真の間だけ表示する。それ以外の Node の画面と枠では表示する。
 - SQL だけの画面では、単独の画面、または `controlsPanes: true` で `inFrame` が真の接続した枠のときに表示する。
 - 幅 48rem 未満の狭い配置のとき、高さ 32px、13px の文字、16px の三角で表示し、押せる範囲を 44×44px 以上にする。
 - 幅 374px 以下の狭い配置のとき、高さと幅が 32px の丸に 16px の三角だけを表示し、押せる範囲を 44×44px 以上にする。

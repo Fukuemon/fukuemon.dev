@@ -90,7 +90,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
 - 記事から枠へ送るメッセージは `connect`（`controlsPanes`）、`show-pane`（`pane`、`focus`）、`place-actions`、`save`、`run`、`set-theme`、`prepare-switch` である。`place-actions` は `inFrame` と `request`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
-- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`actions-placed`、`expand`、`switch-result` である。`state` は `project`、`pane`、`boot`、`running`、`canRun`、`save`、`actions-placed` は `project` と `request` を持つ。`switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
+- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`actions-placed`、`expand`、`switch-result` である。`state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。`actions-placed` は `project` と `request` を持つ。`switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
 - 画面を開く前に届いた `connect` は保持する。`save`、`run`、`prepare-switch` は、受ける登録が無い間は捨てる。
 - `expand` は、エディタの `.cm-scroller` を押すか `.cm-content` に入力したときに、`ready` を送った後だけ送る。
 - `prepare-switch` は確定待ちを確定し、実行せずに保存して判定する。確定で DB の確認ダイアログを出したときは `blocked`、戻せなかったときと判定が失敗したときは `confirm` を返す。
