@@ -272,10 +272,11 @@ test.describe("ライトとダークの切り替え", () => {
     await presetTheme(page, "light");
     await openEmbed(page);
     const sent = (theme: string) => JSON.stringify({ type: "set-theme", version: 1, theme });
-    await expect(embedReceivedMessages(page)).toHaveText([sent("light")]);
+    const connect = JSON.stringify({ type: "connect", version: 1, controlsPanes: false });
+    await expect(embedReceivedMessages(page)).toHaveText([sent("light"), connect]);
     await openMenu(page);
     await themeItem(page, "dark").click();
-    await expect(embedReceivedMessages(page)).toHaveText([sent("light"), sent("dark")]);
+    await expect(embedReceivedMessages(page)).toHaveText([sent("light"), connect, sent("dark")]);
   });
 
   test("theme の付いた URL で開いて値を選び直した場合、ほかの引数とハッシュを残して theme を消し、読み込み直しても選んだ値になること", async ({

@@ -92,7 +92,8 @@
   block-size: 100%;
 }
 
-.split {
+.split,
+.dismiss {
   display: none;
 }
 
@@ -105,6 +106,74 @@
   display: flex;
   justify-content: center;
   pointer-events: none;
+}
+
+.dock {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--app-space-xs);
+}
+
+.actions {
+  display: flex;
+  gap: var(--app-space-xs);
+  padding: var(--app-space-xs);
+  pointer-events: auto;
+}
+
+.actions[hidden],
+.why[hidden],
+.offer[hidden],
+.item[hidden] {
+  display: none;
+}
+
+.actions > .item {
+  flex: none;
+  min-inline-size: 5rem;
+}
+
+.root[data-actions] {
+  --article-dock-room: calc(8.5rem + env(safe-area-inset-bottom));
+}
+
+.why {
+  max-inline-size: calc(100% - 1.5rem);
+  padding: var(--app-space-sm) var(--app-space-md);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  font-size: var(--app-text-caption-size);
+}
+
+.sr {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  white-space: nowrap;
+}
+
+.offer {
+  position: fixed;
+  z-index: 35;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 1.5rem);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- バーの上に置く */
+  inset-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.pane:not([data-at="closed"]) ~ .offer {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上に置く */
+  inset-block-end: calc(var(--sheet-height, 60vh) + var(--keyboard, 0px) + var(--app-space-sm));
+}
+
+.pane[data-at="full"] ~ .offer {
+  display: none;
 }
 
 .root[data-typing] .dock {
@@ -129,8 +198,9 @@
 }
 
 .item {
-  flex: 1;
-  min-inline-size: 0;
+  flex: 1 0 auto;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--app-space-xs);
   min-block-size: 2.75rem;
   overflow: hidden;
   border: 0;
@@ -146,6 +216,31 @@
   white-space: nowrap;
 }
 
+.dock[data-small] .item {
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: 0;
+}
+
+/* constraint: 画面の幅が 27rem 以下では、通常の余白と字の大きさだと 6 つのペインがバーに収まらない */
+@media (max-width: 27rem) {
+  .bar {
+    gap: 0;
+    inline-size: calc(100% - 0.5rem);
+    overflow-x: auto;
+  }
+
+  .item {
+    padding-inline: 0;
+    font-size: var(--app-text-compact-size);
+  }
+}
+
+.item[aria-disabled="true"] {
+  color: var(--app-color-text-secondary);
+  cursor: default;
+}
+
 .item[aria-pressed="true"] {
   background-color: var(--app-color-surface-subtle);
   color: var(--app-color-primary);
@@ -155,6 +250,10 @@
   display: none;
   font-family: var(--app-text-font-mono);
   font-size: var(--app-text-caption-size);
+}
+
+.dock[data-small] .item:not([data-bar]) {
+  display: none;
 }
 
 .dock[data-small] .full-label {
@@ -200,6 +299,15 @@
   padding-block-end: var(--article-room, 6rem);
 }
 
+@media (min-width: 48rem) and (pointer: coarse) {
+  .dismiss::before {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目を小さいまま、触る範囲を 44px にする */
+    inset: -0.625rem;
+  }
+}
+
 @media (min-width: 48rem) {
   /* constraint: 幅 48rem 以上では枠のタブでペインを切り替えるので、記事のバーを出さない */
   .dock,
@@ -222,6 +330,26 @@
 
   .window {
     padding-block-end: 0;
+  }
+
+  /* 仕切りの帯の上端に置き、枠の中の操作に重ねない */
+  .dismiss {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 仕切りの帯の中央に置く */
+    inset-inline-start: -1.125rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border: 1px solid var(--app-color-border-field);
+    border-radius: var(--app-radius-pill);
+    background-color: var(--app-color-surface-raised);
+    color: var(--app-color-text);
+    cursor: pointer;
+    font-family: inherit;
   }
 
   .split {
@@ -252,6 +380,17 @@
 
   :global(body:has([data-article-playground]:not([hidden]))) {
     padding-block-end: 0;
+  }
+
+  .offer,
+  .pane:not([data-at="closed"]) ~ .offer {
+    inset-block-end: var(--app-space-md);
+  }
+
+  .pane:not([data-at="closed"]) ~ .offer {
+    display: inline-flex;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の左の本文の中央に置く */
+    inset-inline-end: calc(var(--article-pane-width, 50vw) + var(--app-space-md) * 2);
   }
 
   :global(html[data-article-pane] body:has([data-article-playground]:not([hidden]))) {

@@ -38,6 +38,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@axe-core/playwright": "4.14.1",
     "@fontsource/zen-old-mincho": "5.3.1",
     "@fukuemon/config": "workspace:*",
     "@fukuemon/e2e": "workspace:*",
