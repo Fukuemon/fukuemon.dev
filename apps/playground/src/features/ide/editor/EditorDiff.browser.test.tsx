@@ -38,14 +38,14 @@ describe("差分のあるエディタの検索の一致", () => {
 });
 
 // constraint: cdp() の型に send() が付くのはプロバイダの型を読み込んだときだけで、このプロジェクトの tsc では付かない
-type CdpSend = { send: (method: string, params: object) => Promise<unknown> };
-
-const isCdpSend = (session: unknown): session is CdpSend =>
+const canSend = (
+  session: unknown,
+): session is { send: (method: string, params: object) => Promise<unknown> } =>
   typeof session === "object" && session !== null && "send" in session;
 
 const setForcedColors = (value: "active" | "none") => {
   const session: unknown = cdp();
-  if (!isCdpSend(session)) throw new Error("CDP のセッションが send を持たない");
+  if (!canSend(session)) throw new Error("CDP のセッションが send を持たない");
   return session.send("Emulation.setEmulatedMedia", {
     features: [{ name: "forced-colors", value }],
   });
