@@ -24,8 +24,19 @@
   background-color: var(--app-color-surface-pane);
 }
 
+/* 下の帯は、画面の縁から離した丸い帯にする */
 .barBottom {
-  border-top: 1px solid var(--app-color-border);
+  margin: 0 var(--app-space-md) var(--app-space-md);
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-surface-glass-solid);
+  padding-inline: var(--app-space-xs);
+  box-shadow:
+    0 4px 1rem var(--app-color-glass-shadow),
+    0 0 0 1px var(--app-color-border);
+}
+
+.barBottom .scroller {
+  --app-scroll-fade-bg: var(--app-color-surface-glass-solid);
 }
 
 .barStart {
@@ -141,9 +152,12 @@
   line-height: var(--app-text-compact-line-height);
 }
 
+/* 項目は帯の幅を分け合い、入りきらないときは横に送る */
 .tabBottom {
   flex: auto;
   flex-shrink: 0;
+  border-radius: var(--app-radius-pill);
+  isolation: isolate;
 }
 
 .indicator {
@@ -154,10 +168,13 @@
   pointer-events: none;
 }
 
+/* 下の帯の選んでいる項目は、字の後ろの面で示す */
 .indicatorBottom {
-  inset-inline: var(--app-space-md);
-  top: 0;
-  height: 0.1875rem;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-primary-surface);
+  mask: none;
 }
 
 .indicatorTop {
@@ -175,6 +192,23 @@
 .icon {
   position: relative;
   display: flex;
+}
+
+/* 幅 320 px で 5 項目が横に送らず収まるように、狭い画面では帯と項目の余白を詰める */
+@media (width < 23.4375rem) {
+  .barBottom {
+    margin-inline: var(--app-space-sm);
+    padding-inline: var(--app-space-2xs);
+  }
+
+  .tabBottom {
+    padding-inline: var(--app-space-2xs);
+  }
+}
+
+/* 下の帯のタブの並びは、帯の幅いっぱいに広げる */
+.barBottom .tabList {
+  flex: 1;
 }
 
 .label {
@@ -216,5 +250,12 @@
   .indicator {
     background-color: CanvasText !important;
     mask: none !important;
+  }
+
+  /* 面の形は文字を塗りつぶすので、下の線にする */
+  .indicatorBottom {
+    inset: auto var(--app-space-md) 0;
+    z-index: auto;
+    height: 0.1875rem;
   }
 }

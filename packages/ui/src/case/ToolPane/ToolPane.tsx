@@ -31,7 +31,7 @@ export type ToolPaneProps = {
   state?: ToolPaneState | undefined;
   /**
    * code はペインの面と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
-   * sidebar は面を `surface-pane-subtle` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
+   * sidebar は面を `surface-pane-side` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
    */
   surface?: "plain" | "code" | "sidebar" | undefined;
   /** 中身の領域に付ける `data-testid`。空、読み込み中、エラーの知らせも、この領域に出す。 */

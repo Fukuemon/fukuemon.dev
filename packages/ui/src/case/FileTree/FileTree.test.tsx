@@ -756,12 +756,12 @@ describe("FileTree", () => {
     }).toStrictEqual({ region: true, tree: null, status: null, empty: null, button: null });
   });
 
-  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする", async () => {
+  it("sidebar では、一覧の面を surface-pane-side で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする", async () => {
     render(<Default sidebar />);
     const pane = screen.getByRole("region", { name: "ファイル" });
-    expect(getComputedStyle(pane).backgroundColor).toBe(tokenColor("surface-pane-subtle"));
+    expect(getComputedStyle(pane).backgroundColor).toBe(tokenColor("surface-pane-side"));
     const ground = tokenColor("surface-ground");
-    expect(ground).not.toBe(tokenColor("surface-pane-subtle"));
+    expect(ground).not.toBe(tokenColor("surface-pane-side"));
     const button = htmlElement(screen.getAllByRole("button")[0]);
     await userEvent.hover(button);
     await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(ground);

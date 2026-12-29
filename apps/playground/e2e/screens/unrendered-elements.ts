@@ -5,6 +5,8 @@ export const SKIPPED_PARENTS: readonly string[] = [
   "ツールバー",
   "パネルのタブ",
   "ログの切り替え",
+  // constraint: captured-elements の JSON を撮り直すまで、JSON に残る前の名前も親にしない
+  "ターミナルの切り替え",
   "SQL の切り替え",
 ];
 

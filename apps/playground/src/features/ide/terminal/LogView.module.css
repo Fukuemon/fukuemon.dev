@@ -31,10 +31,20 @@
   color: var(--app-color-text-secondary);
 }
 
+/* constraint: 時刻の字を小さくしても、桁の幅（9ch）は行の字の大きさで決める */
+.clock {
+  font-size: var(--app-text-compact-size);
+}
+
 .mark {
   inline-size: 3ch;
   font-weight: 700;
   text-align: center;
+}
+
+.mark svg {
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .text {

@@ -211,14 +211,15 @@ describe("状態の行の位置", () => {
   });
 
   it.each([
-    [1280, 800, false],
-    [640, 560, true],
-    [844, 360, false],
-  ])("Node の %d×%d（埋め込み %s）で、画面の下端に置く", async (w, h, embedded) => {
+    [1280, 800, false, 12],
+    [640, 560, true, 0],
+    [844, 360, false, 0],
+  ])("Node の %d×%d（埋め込み %s）で、画面の下端から %dpx に置く", async (w, h, embedded, gap) => {
     await page.viewport(w, h);
     await renderNode({ session: nodeSession(), embedded });
     await screen.findAllByRole("tab");
-    expect(Math.round(window.innerHeight - rect(byId("status-bar")).bottom)).toBe(0);
+    // constraint: PC の配置の単独のページは、ペインを 12px の余白の枠で囲むので、下端にも余白が付く
+    expect(Math.round(window.innerHeight - rect(byId("status-bar")).bottom)).toBe(gap);
   });
 
   it.each([
@@ -242,9 +243,12 @@ describe("状態の行の位置", () => {
 });
 
 describe("SQL の広い配置の状態の行", () => {
-  it.each([false, true])(
-    "埋め込み %s で、中身が画面より低くても下端に置き、ページを送れるようにしない",
-    async (embedded) => {
+  it.each([
+    [false, 12],
+    [true, 0],
+  ])(
+    "埋め込み %s で、中身が画面より低くても下端から %dpx に置き、ページを送れるようにしない",
+    async (embedded, gap) => {
       await page.viewport(1280, 800);
       await renderSql({
         session: noisySqlSession({ shown: createStore(undefined) }),
@@ -257,7 +261,7 @@ describe("SQL の広い配置の状態の行", () => {
         pageBottom: Math.round(rect(found(document.querySelector("main"))).bottom),
         // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
         notScrollable: root.scrollHeight - window.innerHeight <= 1,
-      }).toStrictEqual({ gap: 0, pageBottom: window.innerHeight, notScrollable: true });
+      }).toStrictEqual({ gap, pageBottom: window.innerHeight - gap, notScrollable: true });
     },
   );
 });
