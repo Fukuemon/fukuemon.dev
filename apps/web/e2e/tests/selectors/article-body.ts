@@ -83,7 +83,10 @@ export const barPane = (
 /** バーのペインのボタンを並べる帯。「記事」のボタンの親で指す。 */
 export const paneBar = (page: Page): Locator => barPane(page, "article").locator("xpath=..");
 
-/** バーの「保存」と「実行」。 */
+/** 「保存」「実行」とペインのボタンを持つバー全体。ペインの帯の親で指す。 */
+export const dock = (page: Page): Locator => paneBar(page).locator("xpath=..");
+
+/** 「保存」と「実行」。 */
 export const barSave = (page: Page): Locator => page.getByTestId("article-detail-bar-save");
 
 export const barRun = (page: Page): Locator => page.getByTestId("article-detail-bar-run");

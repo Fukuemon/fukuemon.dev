@@ -240,8 +240,13 @@ describe("NodeLayout の保存の状態", () => {
     stubNarrowScreen();
     await open();
 
+    const names = within(screen.getByTestId("playground-code-mobile-tabs"))
+      .getAllByRole("tab")
+      .map((tab) => tab.textContent);
+    expect(names).toStrictEqual(["エディタ", "プレビュー", "ログ", "ターミナル"]);
+
     const shown: Record<string, boolean> = {};
-    for (const name of ["エディタ", "プレビュー", "ログ", "ターミナル"]) {
+    for (const name of names) {
       await act(async () => {
         fireEvent.click(screen.getByRole("tab", { name }));
       });

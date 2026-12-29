@@ -19,6 +19,7 @@ import {
   discardCancel,
   discardConfirm,
   discardDialog,
+  dock,
   embedReceivedMessages,
   frameCode,
   frameReceived,
@@ -244,6 +245,31 @@ test.describe("接続した記事の面（幅 390）", () => {
     await check(page, "ならば バーでは枠へ送る", async () => {
       await expect(frameReceived(page, "save")).toHaveCount(1);
     });
+    await barPane(page, "editor").click();
+    await page.getByTestId("article-detail-sheet-height").focus();
+    await page.keyboard.press("Control+s");
+    await check(page, "ならば 面の帯でも枠へ送る", async () => {
+      await expect(frameReceived(page, "save")).toHaveCount(2);
+    });
+  });
+
+  test("読み進めるとバーが縮み、戻ると広がること", async ({ page }) => {
+    await stubPlayground(page);
+    await page.goto(ARTICLE);
+    // constraint: 本文の高さが定まる前に送ると、スクロールの量が足りない
+    await expect(barPane(page, "article")).toBeVisible();
+    await step(page, "もし 下へ読み進める", async () => {
+      await page.mouse.wheel(0, 600);
+    });
+    await check(page, "ならば バーが縮む", async () => {
+      await expect(dock(page)).toHaveAttribute("data-small", "");
+    });
+    await step(page, "もし 上へ戻る", async () => {
+      await page.mouse.wheel(0, -200);
+    });
+    await check(page, "ならば バーが広がる", async () => {
+      await expect(dock(page)).not.toHaveAttribute("data-small");
+    });
   });
 
   test("キーボードだけで、本文からコードを開き、書き換え、保存し、本文へ戻れること", async ({
@@ -289,6 +315,18 @@ test.describe("接続した記事の面（幅 390）", () => {
       await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
       await expect(barPane(page, "editor")).toBeInViewport();
       await expect(barSave(page)).toBeInViewport();
+      await expect(barRun(page)).toBeInViewport();
+    });
+    await step(page, "もし 「実行」を押し、面を全面にして、記事に戻る", async () => {
+      await barRun(page).click();
+      await page.getByTestId("article-detail-sheet-height").click();
+      await expect(mainIncludingHidden(page)).toHaveAttribute("inert", "");
+      await barPane(page, "article").click();
+    });
+    await check(page, "ならば 枠が実行を受け取り、本文に戻る", async () => {
+      await expect(frameReceived(page, "run")).toHaveCount(1);
+      await expect(articlePane(page)).toBeHidden();
+      await expect(mainIncludingHidden(page)).not.toHaveAttribute("inert");
     });
   });
 

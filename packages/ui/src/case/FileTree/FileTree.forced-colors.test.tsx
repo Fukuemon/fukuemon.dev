@@ -44,4 +44,36 @@ describe("FileTree の forced-colors: active", () => {
       dotShown: true,
     });
   });
+
+  it("追加と変更の印を地の色と違う色で出す", () => {
+    render(
+      <FileTree
+        fileStates={
+          new Map([
+            ["added.js", { unsaved: false, change: "add" }],
+            ["edited.js", { unsaved: false, change: "change" }],
+          ] as const)
+        }
+        items={[
+          { id: "added.js", label: "added.js" },
+          { id: "edited.js", label: "edited.js" },
+        ]}
+        onSelect={() => undefined}
+      />,
+    );
+    const markOf = (file: string, className: string) => {
+      const mark = present(
+        screen.getByRole("treeitem", { name: new RegExp(file) }).querySelector(className),
+      );
+      return { text: mark.textContent, shown: style(mark).color !== canvas() };
+    };
+
+    expect({
+      added: markOf("added.js", '[class*="_add_"]'),
+      edited: markOf("edited.js", '[class*="_change_"]'),
+    }).toStrictEqual({
+      added: { text: "+", shown: true },
+      edited: { text: "~", shown: true },
+    });
+  });
 });

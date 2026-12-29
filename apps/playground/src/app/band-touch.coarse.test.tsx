@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
@@ -6,6 +6,7 @@ import {
   fakeRuntime,
   fakeRuntimeFiles,
   fakeShellTerminal,
+  fakeSqlDatabase,
 } from "../features/ide/session/fake-session.adapter";
 import { createStore } from "../shared/store/store";
 import { nodeSession, renderNode } from "./notices-harness";
@@ -68,6 +69,24 @@ describe("触る端末の上の帯とエディタのタブの帯", () => {
           ["header-list", "project-name", "run", "menu"].map((id) => [id, hasTouchSize(byId(id))]),
         ),
       ).toStrictEqual({ "header-list": true, "project-name": true, run: true, menu: true });
+    },
+  );
+
+  it.each(SIZES.filter(([width]) => width < 1280))(
+    "%d×%d で、DB を使う教材の下のタブの 5 つのボタンは 44px 以上を押せる",
+    async (width, height) => {
+      await page.viewport(width, height);
+      await renderNode({ session: nodeSession({ database: fakeSqlDatabase() }), sql: true });
+      const list = await screen.findByTestId("playground-code-mobile-tabs");
+      await document.fonts.ready;
+
+      expect(within(list).getAllByRole("tab").map(hasTouchSize)).toStrictEqual([
+        true,
+        true,
+        true,
+        true,
+        true,
+      ]);
     },
   );
 
