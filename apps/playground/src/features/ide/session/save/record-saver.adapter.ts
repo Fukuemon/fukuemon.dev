@@ -40,6 +40,8 @@ export type RecordSaver = {
   savePending: Store<boolean>;
   /** 保存が通っていない変更があるパス。書き込みに失敗したパスも入る。ディレクトリのパスは、その下の全てを指す。保存できないページでは残り続ける。 */
   unsavedPaths: Store<ReadonlySet<string>>;
+  /** 最後に読んだ作業ディレクトリのうち、中身が保存されないリンクと、テキストとして読めないファイルのパス。上限を超えて項目が返らない読み込みでは、前の値を残す。 */
+  unsavablePaths: Store<ReadonlySet<string>>;
   /** このページで最後に保存が通った時刻。まだ保存していないときと、消した後は undefined である。 */
   savedAt: Store<number | undefined>;
   /** 実行中の訪問者のファイル操作が終わるまで待つ。 */
@@ -76,6 +78,9 @@ const sameFiles = (a: Record<string, string>, b: Record<string, string> | undefi
   b !== undefined &&
   Object.keys(a).length === Object.keys(b).length &&
   Object.entries(a).every(([path, text]) => Object.hasOwn(b, path) && b[path] === text);
+
+const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((value) => b.has(value));
 
 /**
  * Node のページの作業ディレクトリと SQL を 1 つのレコードにして保存する RecordSaver を作る。needsRewrite が true のときは、作った時点で record の書き直しを頼む。
@@ -131,15 +136,16 @@ export function createRecordSaver({
     return false;
   };
   const unsavedPaths = createStore<ReadonlySet<string>>(new Set());
+  const unsavablePaths = createStore<ReadonlySet<string>>(new Set());
+  const setUnsavablePaths = (next: ReadonlySet<string>) => {
+    if (!sameSet(next, unsavablePaths.getSnapshot())) unsavablePaths.set(next);
+  };
   // constraint: 値は記録した時点の変更の数。保存が通ったら、読む前の数までのパスを外す
   const changedPaths = new Map<string, number>();
   const updateUnsavedPaths = () => {
     for (const [path, count] of changedPaths) if (count <= savedUpTo) changedPaths.delete(path);
     const next = new Set([...changedPaths.keys(), ...failedWrites.keys()]);
-    const current = unsavedPaths.getSnapshot();
-    if (next.size !== current.size || [...next].some((path) => !current.has(path))) {
-      unsavedPaths.set(next);
-    }
+    if (!sameSet(next, unsavedPaths.getSnapshot())) unsavedPaths.set(next);
   };
   const updateSavePending = () => {
     updateUnsavedPaths();
@@ -213,6 +219,7 @@ export function createRecordSaver({
     overLimit,
     savePending,
     unsavedPaths,
+    unsavablePaths,
     savedAt,
     writesSettled: () =>
       pendingWrites === 0
@@ -280,6 +287,12 @@ export function createRecordSaver({
     rewriteIfUnsaved,
     /** 上限を超えたときは、前に保存したレコードを残す。保存しないパスを落としたレコードだけは書き直す (apps/playground/adr/save-visitor-files.md)。 */
     persist: (read, readAt = changes) => {
+      if (read.kind === "read") {
+        const unsavable = read.entries.filter(
+          ({ kind, text }) => kind === "other" || text === null,
+        );
+        setUnsavablePaths(new Set(unsavable.map(({ path }) => path)));
+      }
       const saving = read.kind === "over-limit" ? read : filesToSave(read.entries);
       overLimit.set(saving.kind === "over-limit");
       if (saving.kind === "over-limit") {
@@ -339,6 +352,7 @@ export function createRecordSaver({
       succeededWriteSeq.clear();
       invalidatedUpTo.clear();
       changedPaths.clear();
+      setUnsavablePaths(new Set());
       writeGeneration++;
       pendingWrites = 0;
       savedUpTo = changes;

@@ -38,6 +38,8 @@ export type RuntimeValue = {
   database?: SqlDatabase;
   /** 保存が通っていない変更があるパス。 */
   unsavedPaths?: NodeSession["unsavedPaths"];
+  /** 中身が保存されないファイルのパス。 */
+  unsavablePaths?: NodeSession["unsavablePaths"];
   /** 今の実行環境の起動の進み。 */
   startup: Store<Startup>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。確定待ちの間は、ファイルと SQL の入力欄に初期の内容を出す。 */
@@ -224,6 +226,14 @@ export function useUnsavedPaths(): ReadonlySet<string> {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const paths = value.unsavedPaths ?? NO_UNSAVED;
+  return useSyncExternalStore(paths.subscribe, paths.getSnapshot, paths.getSnapshot);
+}
+
+/** 中身が保存されないファイルのパス。provider が渡さないときは空である。 */
+export function useUnsavablePaths(): ReadonlySet<string> {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const paths = value.unsavablePaths ?? NO_UNSAVED;
   return useSyncExternalStore(paths.subscribe, paths.getSnapshot, paths.getSnapshot);
 }
 

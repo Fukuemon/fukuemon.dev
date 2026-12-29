@@ -60,8 +60,9 @@
   content: none;
 }
 
-/* 開いたメニューの項目は、帯の字を引き継がない */
-.course [role="menu"] {
+/* constraint: 開いたメニューの項目と確認のダイアログは、帯の字を引き継がない */
+.course [role="menu"],
+.course dialog {
   font-family: var(--app-text-font-playground);
   font-weight: var(--app-text-body-weight);
 }

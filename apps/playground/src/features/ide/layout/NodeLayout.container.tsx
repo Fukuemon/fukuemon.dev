@@ -117,6 +117,7 @@ export function NodeLayout({
         sqlResets: session.sqlResets,
         startup: session.startup,
         unsavedPaths: session.unsavedPaths,
+        unsavablePaths: session.unsavablePaths,
         installWarning: session.installWarning,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>

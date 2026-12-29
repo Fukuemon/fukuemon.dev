@@ -1,5 +1,5 @@
 import { ActionMenu, type ActionMenuItem } from "@fukuemon/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { SaveHelpLines } from "./SaveHelpLines";
 import styles from "./MenuWithHelp.module.css";
@@ -22,6 +22,17 @@ export function MenuWithHelp({
 }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const [isHelpOpen, setHelpOpen] = useState(false);
+
+  // constraint: 説明を DOM から消す前に、フォーカスが説明の中にあるかを調べる。消した後は body へ移っていて区別できない
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (hasHelp || !isHelpOpen || !root) return;
+    const panel = root.querySelector("[data-testid=playground-code-help-text]");
+    if (panel?.contains(document.activeElement)) {
+      root.querySelector<HTMLElement>("[data-testid=playground-code-menu]")?.focus();
+    }
+    setHelpOpen(false);
+  }, [hasHelp, isHelpOpen]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -74,7 +85,7 @@ export function MenuWithHelp({
         mark={{ "data-element": "「…」メニューボタン", "data-kind": "操作" }}
         testId="playground-code-menu"
       />
-      {isHelpOpen && hasHelp && (
+      {isHelpOpen && (
         <div
           className={styles["help"]}
           data-element="保存の状態のヘルプの説明"
