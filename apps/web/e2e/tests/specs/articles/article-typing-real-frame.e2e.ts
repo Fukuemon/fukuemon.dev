@@ -8,7 +8,7 @@ import {
   openKeyboard,
 } from "../../../../../playground/e2e/tests/fixtures/keyboard";
 import { editorContent } from "../../../../../playground/e2e/tests/selectors/code-page";
-import { delayFrameMessage } from "../../fixtures/delay-response";
+import { delayFrameMessage, releaseFrameMessages } from "../../fixtures/delay-response";
 import { connectRealPlayground } from "../../fixtures/real-playground";
 import {
   articlePlaygroundRoot,
@@ -239,12 +239,14 @@ test.describe("入力中の記事の面（390×664）", () => {
     await delayFrameMessage(page, {
       origin: "https://play.fukuemon.dev",
       type: "connect",
-      ms: 3000,
+      ms: "manual",
     });
     await openCode(page, baseURL ?? "");
     await editorContent(realFrame(page)).click();
     await openKeyboard(page, 300);
+    await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
     await expect(frameToolbar(realFrame(page))).toBeVisible();
+    await releaseFrameMessages(frameToolbar(realFrame(page)));
     await expect(frameToolbar(realFrame(page))).toBeHidden();
   });
 
