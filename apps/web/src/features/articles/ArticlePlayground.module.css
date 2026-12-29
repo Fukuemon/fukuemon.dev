@@ -198,8 +198,9 @@
 }
 
 .item {
-  flex: 1;
-  min-inline-size: 0;
+  flex: 1 0 auto;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--app-space-xs);
   min-block-size: 2.75rem;
   overflow: hidden;
   border: 0;
@@ -213,6 +214,26 @@
   line-height: var(--app-text-label-line-height);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dock[data-small] .item {
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: 0;
+}
+
+/* 320px の幅に 6 つのペインを収める */
+@media (max-width: 24rem) {
+  .bar {
+    gap: 0;
+    inline-size: calc(100% - 0.5rem);
+    overflow-x: auto;
+  }
+
+  .item {
+    padding-inline: 0;
+    font-size: var(--app-text-compact-size);
+  }
 }
 
 .item[aria-disabled="true"] {
