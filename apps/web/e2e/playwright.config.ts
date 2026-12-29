@@ -42,7 +42,7 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      // `apps/playground` の dev server の枠を開く spec。dev server がモジュールを 1 つずつ変換するので、枠が最初に開くまで長く待つ
+      // constraint: apps/playground の dev server がモジュールを 1 つずつ変換するので、枠が最初に開くまで長く待つ
       name: "real-frame",
       testMatch: "**/*-real-frame.e2e.ts",
       timeout: 90_000,

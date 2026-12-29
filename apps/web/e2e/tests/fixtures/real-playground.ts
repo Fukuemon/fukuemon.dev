@@ -34,15 +34,13 @@ const devServerAgent = new Agent({ keepAlive: false, maxSockets: 8 });
 const getOnce = (url: string, headers: Record<string, string>): Promise<Fetched> =>
   new Promise((resolve, reject) => {
     request(url, { agent: devServerAgent, headers }, (response) => {
-      const entries = Object.entries(response.headers).map(([name, value]) => [
-        name,
-        String(value),
-      ]);
+      const received: Record<string, string> = {};
+      for (const [name, value] of Object.entries(response.headers)) received[name] = String(value);
       buffer(response).then(
         (body) =>
           resolve({
             status: response.statusCode ?? HTTP_BAD_GATEWAY,
-            headers: Object.fromEntries(entries),
+            headers: received,
             body,
           }),
         reject,
