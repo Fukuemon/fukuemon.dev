@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { SAMPLES } from "../../domain/samples/samples";
 import { materialIdOf } from "../../domain/project/material-id";
 import { PLAYGROUND_LIST_URL } from "../../shared/page-header/ListBackLink";
+import { useThemedUrl } from "../../shared/theme/useThemeChoice";
 import { LicenseLinks } from "./LicenseLinks.view";
 import { type LicenseLoad, loadLicenseLinks } from "./manifest.adapter";
 import { ALPINE_SOURCE_URL, isMaterialId } from "./manifest.logic";
@@ -88,6 +89,7 @@ function NotFound() {
 }
 
 function Guides() {
+  const listUrl = useThemedUrl(PLAYGROUND_LIST_URL);
   return (
     <ul aria-label="ほかのページ" className={styles["list"]}>
       <li>
@@ -106,7 +108,7 @@ function Guides() {
           data-element="「プレイグラウンドの一覧」リンク"
           data-kind="操作"
           data-testid="playground-licenses-list"
-          href={PLAYGROUND_LIST_URL}
+          href={listUrl}
           isStandalone
         >
           プレイグラウンドの一覧
@@ -117,6 +119,7 @@ function Guides() {
 }
 
 function SampleList() {
+  const listUrl = useThemedUrl(PLAYGROUND_LIST_URL);
   return (
     <>
       <p className={styles["text"]}>
@@ -155,7 +158,7 @@ function SampleList() {
             data-element="「プレイグラウンドの一覧」リンク"
             data-kind="操作"
             data-testid="playground-licenses-list"
-            href={PLAYGROUND_LIST_URL}
+            href={listUrl}
             isStandalone
           >
             プレイグラウンドの一覧

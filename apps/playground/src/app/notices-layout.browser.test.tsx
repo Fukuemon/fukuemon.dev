@@ -131,7 +131,7 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
         }),
       });
       await screen.findByTestId("playground-code-notice-count");
-      const header = found(document.querySelector("header"));
+      const header = found(document.querySelector("main header"));
       expect(header.contains(countButton())).toBe(false);
       expect(byId("status-bar").contains(countButton())).toBe(true);
       expect(countButton().textContent).toBe("失敗 2 注意 2 お知らせ 1");
@@ -441,7 +441,7 @@ describe("Node のヘッダは通知が出ても高さが変わらない", () =>
         embedded,
       });
       await screen.findByTestId("playground-code-toast");
-      const header = found(document.querySelector("header"));
+      const header = found(document.querySelector("main header"));
       expect({
         height: Math.round(rect(header).height),
         overflow: !noHorizontalOverflow(),

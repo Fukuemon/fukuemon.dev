@@ -58,3 +58,6 @@ export const editorSurface = (page: Page) =>
 /** 端末の面。xterm が作る。 */
 export const terminalSurface = (page: Page) =>
   page.getByTestId("playground-code-terminal").locator(".xterm-scrollable-element");
+
+/** ページの本文の地。テストの都合で testid を付けない。 */
+export const mainRegion = (page: Page) => page.locator("main");

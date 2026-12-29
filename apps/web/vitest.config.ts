@@ -31,7 +31,6 @@ export default defineConfig({
         "src/features/garden-scene/garden-camera.logic.ts",
         "src/features/profile/activities.logic.ts",
         "src/domain/season.ts",
-        "src/shared/sign/sign.ts",
         "src/features/garden-stage/stage.adapter.ts",
         "src/features/garden-stage/visit.adapter.ts",
         "src/domain/article-graph.ts",
