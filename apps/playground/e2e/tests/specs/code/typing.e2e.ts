@@ -1,7 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
-import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
+import {
+  closeKeyboard,
+  expectLineInView,
+  holdKeyboard,
+  installKeyboardHold,
+  openKeyboard,
+} from "../../fixtures/keyboard";
 import {
   editorActiveLine,
   editorContent,
@@ -148,20 +154,29 @@ async function expectSurfaceFits(page: Page, bottom: number) {
   }).toPass();
 }
 
+/** 回す途中の `window` の `resize` だけの段階で、覆う高さの差が閉じたときの範囲に入る向き */
+const SMALL_PORTRAIT = { width: 390, height: 664, keyboard: 300 };
+const SMALL_LANDSCAPE = { width: 664, height: 390, keyboard: 180 };
+
 for (const [from, to] of [
   [PORTRAIT, LANDSCAPE],
   [LANDSCAPE, PORTRAIT],
+  [SMALL_PORTRAIT, SMALL_LANDSCAPE],
+  [SMALL_LANDSCAPE, SMALL_PORTRAIT],
 ] as const) {
   test.describe(`入力中に拡大したまま回す単独の画面（${from.width}×${from.height} から）`, () => {
     test.use({ viewport: { width: from.width, height: from.height } });
 
     test("回した後の高さに合わせ直し、閉じると戻ること", async ({ page }) => {
+      await installKeyboardHold(page);
       await openCode(page);
       await typeAtEnd(page);
       await openKeyboard(page, from.keyboard, { offsetTop: 100 });
       await openKeyboard(page, from.keyboard, { offsetTop: 100, scale: 2 });
       await expect(paneTabs(page)).toBeHidden();
-      await page.setViewportSize({ width: to.width, height: to.height });
+      await holdKeyboard(page, { width: to.width, height: to.height });
+      await expect(paneTabs(page)).toBeHidden();
+      expect((await editorSurface(page).boundingBox())?.height).toBeGreaterThan(0);
       await openKeyboard(page, to.keyboard, { scale: 2 });
       const bottom = to.height - to.keyboard;
       await expect(paneTabs(page)).toBeHidden();

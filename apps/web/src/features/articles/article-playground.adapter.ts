@@ -4,9 +4,11 @@
  */
 import {
   isPinchZoomed,
+  KEYBOARD_SETTLE_MS,
   type KeyboardInsets,
   keyboardInsets,
   LOW_HEIGHT,
+  placedInsets,
 } from "@fukuemon/ui/keyboard";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import { createConnection, type Code, type Connection } from "./article-connection.adapter";
@@ -52,6 +54,12 @@ type State = {
   paneWidth: number | undefined;
   /** 画面のキーボードで入力している間の値 */
   insets: KeyboardInsets | undefined;
+  /** 面を置く値。回す途中で insets を保っている間は、面の高さが残るように抑える */
+  placed: KeyboardInsets | undefined;
+  /** insets を最後に測り直したときの、表示領域の高さ */
+  measuredHeight: number;
+  /** 拡大中に、知らせが止んでから閉じたかを判定し直すタイマー */
+  settleTimer: number | undefined;
 };
 
 type Context = {
@@ -141,13 +149,13 @@ function setBackgroundInert(root: HTMLElement, inert: boolean): void {
   }
 }
 
-const coveredHeight = (state: State): number => state.insets?.covered ?? 0;
+const coveredHeight = (state: State): number => state.placed?.covered ?? 0;
 
 /** 段の高さ。入力中に広げた面は、上端も見えている領域に合わせる */
 function shownHeight(state: State, stops: Record<SheetStop, number>): number {
-  if (!state.expanded || !state.insets) return stops[state.stop];
-  const { covered, bottom, top } = state.insets;
-  return stops.full + covered - bottom - top;
+  if (!state.expanded || !state.placed) return stops[state.stop];
+  const { covered, bottom, top } = state.placed;
+  return Math.max(0, stops.full + covered - bottom - top);
 }
 
 function renderSheet(context: Context): void {
@@ -374,9 +382,11 @@ function watchSplit(context: Context): void {
  * 画面のキーボードが出たら、面をキーボードの上に寄せ、バーを隠す。
  * 幅 48rem 未満の画面と高さ 500px 未満の画面では、面も画面いっぱいに広げて枠に知らせ、閉じると訪問者が選んだ段に戻す。
  */
-function fitKeyboard(context: Context, viewport: VisualViewport): void {
+function fitKeyboard(context: Context, viewport: VisualViewport, mayClose = false): void {
   const { state, parts } = context;
+  clearTimeout(state.settleTimer);
   const typing = state.stop !== "closed" && document.activeElement === context.connection.frame();
+  const previous = state.insets;
   state.insets = typing
     ? keyboardInsets(
         {
@@ -387,11 +397,22 @@ function fitKeyboard(context: Context, viewport: VisualViewport): void {
           scale: viewport.scale,
         },
         state.insets,
+        mayClose,
       )
     : undefined;
   const { insets } = state;
-  setPixels(parts.root, "--keyboard", insets?.bottom);
-  setPixels(parts.root, "--viewport-top", insets?.top);
+  const held = insets === previous && innerHeight !== state.measuredHeight;
+  if (insets !== previous) state.measuredHeight = innerHeight;
+  const placed = insets && held ? placedInsets(insets, innerHeight) : insets;
+  state.placed = placed;
+  if (!mayClose && insets && isPinchZoomed(viewport.scale)) {
+    state.settleTimer = window.setTimeout(
+      () => fitKeyboard(context, viewport, true),
+      KEYBOARD_SETTLE_MS,
+    );
+  }
+  setPixels(parts.root, "--keyboard", placed?.bottom);
+  setPixels(parts.root, "--viewport-top", placed?.top);
   parts.root.toggleAttribute("data-typing", insets !== undefined);
   const low = innerHeight < LOW_HEIGHT;
   const expanded = insets !== undefined && (!context.wide.matches || low);
@@ -495,6 +516,9 @@ export function mountArticlePlayground(): void {
       opener: undefined,
       paneWidth: undefined,
       insets: undefined,
+      placed: undefined,
+      measuredHeight: 0,
+      settleTimer: undefined,
     },
   };
   root.hidden = false;
