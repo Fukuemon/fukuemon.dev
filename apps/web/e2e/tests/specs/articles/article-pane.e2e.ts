@@ -13,6 +13,8 @@ import {
   discardDialog,
   mainIncludingHidden,
   playgroundEmbedFrame,
+  sheetGrab,
+  sheetPane,
   stubFrameLink,
   stubFrameMemo,
 } from "../../selectors/article-body";
@@ -177,6 +179,65 @@ test.describe("記事の面（幅 390）", () => {
       await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
       await expect(playgroundEmbedFrame(page)).toHaveCount(1);
     });
+  });
+});
+
+/** 面の上端の位置。面が下に隠れた分は含めない */
+const paneTop = async (page: Page) => (await sheetPane(page).boundingBox())?.y ?? Number.NaN;
+
+/** 取っ手を押して上下に引く。指を止めてから離し、速さでは段を送らない */
+async function dragGrab(page: Page, dy: number) {
+  const box = await sheetGrab(page).boundingBox();
+  if (!box) throw new Error("取っ手が出ていない");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + dy, { steps: 5 });
+  // constraint: 離す直前の速さが段を決めるので、速さを数える時間より長く止める
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+}
+
+test.describe("半分の面（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(ARTICLE);
+    await barPane(page, "editor").click();
+    await expect.poll(() => paneTop(page)).toBeCloseTo(664 - 432, 0);
+  });
+
+  test("面の高さは画面の約 65% で、取っ手は面の上端をまたいで 108×44px であること", async ({
+    page,
+  }) => {
+    const top = await paneTop(page);
+    const grab = await sheetGrab(page).boundingBox();
+    expect(grab?.width).toBeCloseTo(108, 0);
+    expect(grab?.height).toBeCloseTo(44, 0);
+    expect((grab?.y ?? 0) - top).toBeCloseTo(-32, 0);
+    expect((grab?.x ?? 0) + (grab?.width ?? 0) / 2).toBeCloseTo(195, 0);
+    // constraint: 枠は面の上端から始まるので、取っ手の段が残っていないことを枠の上端で確かめる
+    expect((await playgroundEmbedFrame(page).boundingBox())?.y).toBeCloseTo(top, 0);
+  });
+
+  test("取っ手を引くと、閉じた状態、半分、全面のどれかで止まること", async ({ page }) => {
+    await dragGrab(page, -150);
+    await expect.poll(() => paneTop(page)).toBeCloseTo(14, 0);
+    const grab = await sheetGrab(page).boundingBox();
+    expect(grab?.y).toBeGreaterThanOrEqual(0);
+    await dragGrab(page, 150);
+    await expect.poll(() => paneTop(page)).toBeCloseTo(664 - 432, 0);
+    await dragGrab(page, 380);
+    await expect(articlePane(page)).toBeHidden();
+  });
+
+  test("取っ手にフォーカスして Enter を押すと、半分と全面が入れ替わること", async ({ page }) => {
+    await sheetGrab(page).focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => paneTop(page)).toBeCloseTo(14, 0);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => paneTop(page)).toBeCloseTo(664 - 432, 0);
   });
 });
 

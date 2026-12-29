@@ -17,9 +17,14 @@ import {
   discardConfirm,
   discardDialog,
   sectionSwitch,
+  sheetGrab,
 } from "../../selectors/article-body";
 import {
+  frameBandName,
+  frameCodeLines,
   frameLog,
+  frameMenu,
+  frameMenuItem,
   framePanelTab,
   framePanelTabs,
   framePreview,
@@ -234,5 +239,81 @@ test.describe("実際の枠をつないだ記事（幅 1280）", () => {
       await siteHeaderThemeItem(page, theme).click();
       await expect(rootElement(frame)).toHaveAttribute("data-theme", theme);
     }
+  });
+});
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const boxOf = async (target: Locator): Promise<Box> => {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("要素が出ていない");
+  return box;
+};
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** 下のバーより上に、全体が見えているコードの行の数 */
+async function visibleCodeLines(page: Page) {
+  const dockTop = (await boxOf(barSave(page))).y;
+  const lines = await frameCodeLines(realFrame(page)).all();
+  const boxes = await Promise.all(lines.map(boxOf));
+  return boxes.filter((box) => box.y + box.height <= dockTop).length;
+}
+
+for (const [width, height, lines] of [
+  [390, 664, 7],
+  [320, 568, 4],
+] as const) {
+  test.describe(`実際の枠をつないだ記事の半分の面（${width}×${height}）`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("コードの行が下のバーに隠れず、取っ手が教材名と「…」に重ならず、「…」で面の高さが変わらないこと", async ({
+      page,
+      baseURL,
+    }) => {
+      await openArticle(page, baseURL ?? "");
+      const frame = realFrame(page);
+      await press(page, SERVER);
+      await waitForEditor(page);
+      await expect(barSave(page)).toBeVisible();
+
+      await expect.poll(() => visibleCodeLines(page)).toBeGreaterThanOrEqual(lines);
+
+      const grab = await boxOf(sheetGrab(page));
+      const name = await boxOf(frameBandName(frame));
+      const menu = await boxOf(frameMenu(frame));
+      expect(overlaps(grab, menu)).toBe(false);
+      // constraint: 教材名は押せないので、取っ手の線と字が重ならないことを見る。線は取っ手の上端から 38px の位置にある
+      expect(grab.y + 43).toBeLessThanOrEqual(name.y);
+
+      const paneHeight = (await boxOf(articlePane(page))).height;
+      await frameMenu(frame).click();
+      await expect(frameMenuItem(frame, "restart")).toBeVisible();
+      expect((await boxOf(articlePane(page))).height).toBe(paneHeight);
+    });
+  });
+}
+
+test.describe("記事と接続できない枠の面（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("取っ手の線が帯の字に重ならず、「…」と「実行」が押せること", async ({ page, baseURL }) => {
+    await delayFrameMessage(page, {
+      origin: "https://play.fukuemon.dev",
+      type: "connect",
+      ms: 600_000,
+    });
+    await openArticle(page, baseURL ?? "");
+    const frame = realFrame(page);
+    await press(page, SERVER);
+    await waitForEditor(page);
+
+    const grab = await boxOf(sheetGrab(page));
+    expect(grab.y + 43).toBeLessThanOrEqual((await boxOf(frameBandName(frame))).y);
+    expect(overlaps(grab, await boxOf(frameMenu(frame)))).toBe(false);
+    expect(overlaps(grab, await boxOf(frameRun(frame)))).toBe(false);
+    await frameMenu(frame).click();
+    await expect(frameMenuItem(frame, "restart")).toBeVisible();
   });
 });

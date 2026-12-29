@@ -60,12 +60,20 @@
   padding-block-end: 0;
 }
 
+/*
+ * 取っ手は、面の上端をまたいで教材名の帯に重ねる。帯の字は面の上端から 12px より下なので、帯の側には 12px だけ重ねる。
+ * 幅は帯の中央の 108px にして、帯の左の教材名と右の「…」「実行」を避ける。
+ */
 .grab {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: 100%;
+  --grab-overhang: 2rem;
+
+  position: absolute;
+  z-index: 2;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上端より上に出す高さ */
+  inset-block-start: calc(-1 * var(--grab-overhang));
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 帯の中央に置く */
+  inset-inline-start: calc(50% - 3.375rem);
+  inline-size: 6.75rem;
   block-size: 2.75rem;
   border: 0;
   background: none;
@@ -73,7 +81,23 @@
   touch-action: none;
 }
 
+/* constraint: 全面の面の上の余白は 14px、高さ 520px 未満では 6px で、それより上に出すと押せる範囲が画面の外に出る */
+.pane[data-at="full"] .grab {
+  --grab-overhang: 0.875rem;
+}
+
+@media (max-height: 519.98px) {
+  .pane[data-at="full"] .grab {
+    --grab-overhang: 0.375rem;
+  }
+}
+
 .grab > span {
+  position: absolute;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上端から 6px に線を置く */
+  inset-block-start: calc(var(--grab-overhang) + 0.375rem);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 線の中央を取っ手の中央に合わせる */
+  inset-inline-start: calc(50% - 1.125rem);
   inline-size: 2.25rem;
   block-size: 0.3125rem;
   border-radius: var(--app-radius-pill);
@@ -168,8 +192,10 @@
 }
 
 .pane:not([data-at="closed"]) ~ .offer {
-  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上に置く */
-  inset-block-end: calc(var(--sheet-height, 60vh) + var(--keyboard, 0px) + var(--app-space-sm));
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上に出た取っ手の上に置く */
+  inset-block-end: calc(
+    var(--sheet-height, 60vh) + var(--keyboard, 0px) + 2rem + var(--app-space-sm)
+  );
 }
 
 .pane[data-at="full"] ~ .offer {
