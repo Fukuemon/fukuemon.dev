@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { check, step } from "@fukuemon/e2e/caption";
 import {
@@ -37,6 +37,8 @@ const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
 const OAUTH = "article-detail-playground-open-oauth-code-flow";
 const EDIT = "// edited-in-article";
+/** 記事のページの先頭から目的の要素へ着くまでに押す Tab の上限 */
+const MAX_TABS = 60;
 
 async function openArticle(page: Page, baseURL: string, rewrite?: (html: string) => string) {
   await connectRealPlayground(page, baseURL, rewrite);
@@ -47,6 +49,15 @@ async function openArticle(page: Page, baseURL: string, rewrite?: (html: string)
 async function press(page: Page, testId: string) {
   await page.getByTestId(testId).focus();
   await page.keyboard.press("Enter");
+}
+
+/** 目的の要素にフォーカスが移るまで Tab を押す */
+async function tabTo(page: Page, target: Locator) {
+  for (let count = 0; count < MAX_TABS; count += 1) {
+    if (await target.evaluate((element) => element.matches(":focus"))) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
 }
 
 const waitForEditor = (page: Page) => expect(editorContent(realFrame(page))).toBeVisible();
@@ -74,26 +85,32 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
       await expect(barPane(page, "terminal")).toBeVisible();
     });
     await step(page, "もし 書き換えて「保存」を押す", async () => {
-      await pressBar(page, "editor");
-      await expect(editorContent(frame)).toBeFocused();
+      await tabTo(page, editorContent(frame));
       await page.keyboard.type(EDIT);
-      await barSave(page).focus();
+      // constraint: 入力の直後の Escape は補完の取り消しに使われ、次の Tab が字下げになるので、2 回押す
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Tab");
+      await expect(barSave(page)).toBeFocused();
       await page.keyboard.press("Enter");
     });
     await check(page, "ならば 保存される", async () => {
       await expect(frameSaveStatus(frame)).toContainText("保存済み");
     });
     await step(page, "もし 「記事」を押す", async () => {
-      await pressBar(page, "article");
+      await tabTo(page, barPane(page, "article"));
+      await page.keyboard.press("Enter");
     });
     await check(page, "ならば 本文へ戻る", async () => {
       await expect(barPane(page, "article")).toHaveAttribute("aria-pressed", "true");
       await expect(articlePane(page)).toBeHidden();
       await expect(page.getByTestId(SERVER)).toBeInViewport();
+      await expect(page.getByTestId(SERVER)).toBeFocused();
     });
     await step(page, "もし 読み込み直して、もう一度開く", async () => {
       await page.reload();
-      await press(page, SERVER);
+      await tabTo(page, page.getByTestId(SERVER));
+      await page.keyboard.press("Enter");
     });
     await check(page, "ならば 保存した内容が残る", async () => {
       await expect(editorContent(frame)).toContainText(EDIT);
