@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { listenToArticle } from "../infrastructure/article-link/article-link";
+import { dispatchArticleCommand } from "../shared/lib/article-commands";
 import { CodePage } from "./CodePage";
 
 const embedded = window.self !== window.top;
@@ -13,6 +14,7 @@ if (embedded)
   listenToArticle((message) => {
     if (message.type === "set-theme")
       changeTheme(document.documentElement, () => localStorage, message.theme);
+    dispatchArticleCommand(message);
   });
 
 const root = document.getElementById("root");

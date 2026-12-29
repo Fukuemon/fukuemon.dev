@@ -132,6 +132,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   unsavedPaths: createStore<ReadonlySet<string>>(new Set()),
   savedAt: createStore(undefined),
   save: async () => ({ result: "saved", reruns: false }),
+  saveForSwitch: async () => "saved",
   restartReadFailed: createStore(false),
   bootFailed: createStore(false),
   hasSaved: createStore(false),

@@ -82,6 +82,8 @@ export type NodeSession = {
    * 保存の途中に重ねて呼んだときは、今の保存の後にもう 1 回だけ保存し、呼んだ全部が最後の保存の結末を受け取る。
    */
   save: () => Promise<ManualSave>;
+  /** save と同じく待っている保存を実行し、コードは実行し直さない。確定待ちは確定しないので、呼ぶ前に終わらせる。 */
+  saveForSwitch: () => Promise<ManualSaveResult>;
   /** 最後に起動し直したときに作業ディレクトリを読めず、前に読んだときのファイルで起動したときは true である。起動し直しを始めるときと、初期の状態に戻したときに false に戻る。 */
   restartReadFailed: Store<boolean>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
@@ -440,6 +442,7 @@ export function createNodeSession({
         ran: !busy.getSnapshot() && state.startup.getSnapshot().kind === "started",
       });
     },
+    saveForSwitch: async () => (await save({ instance: current, ran: false })).result,
     restartReadFailed: state.restartReadFailed,
     bootFailed: state.bootFailed,
     bootNotice: state.bootNotice,

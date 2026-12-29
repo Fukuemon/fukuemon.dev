@@ -7,6 +7,7 @@ import {
   NoticeCenterBridge,
   type NoticeCenterHandle,
 } from "../../shared/notices/NoticeCenterBridge";
+import { dispatchArticleCommand } from "../../shared/lib/article-commands";
 import { createStore } from "../../shared/store/store";
 import { fakeSqlSession } from "./fake-session.adapter";
 import type { SqlSession } from "./session.adapter";
@@ -125,5 +126,27 @@ describe("SqlOnlyView の確定待ち", () => {
     expect(toastText()).not.toContain("保存できませんでした");
     await advance(6_000);
     expect(toastText()).toContain("保存できませんでした");
+  });
+});
+
+describe("記事からの操作", () => {
+  it("save は保存を、run は入力欄の SQL の実行を呼ぶ", async () => {
+    const save = vi.fn(async () => "saved" as const);
+    const execute = vi.fn(async () => ({ results: [], ms: 0 }));
+    await open(session({ save, execute, query: createStore("select 3;") }));
+    await act(async () => dispatchArticleCommand({ type: "save", version: 1 }));
+    await act(async () => dispatchArticleCommand({ type: "run", version: 1 }));
+    expect([save.mock.calls.length, execute.mock.calls]).toStrictEqual([1, [["select 3;"]]]);
+  });
+
+  it("prepare-switch は switch-result を親へ返す", async () => {
+    const postMessage = vi.spyOn(window.parent, "postMessage").mockImplementation(() => {});
+    await open(session());
+    await act(async () =>
+      dispatchArticleCommand({ type: "prepare-switch", version: 1, requestId: "7" }),
+    );
+    expect(postMessage.mock.calls.map(([message]) => message)).toStrictEqual([
+      { type: "switch-result", version: 1, requestId: "7", result: "ready" },
+    ]);
   });
 });

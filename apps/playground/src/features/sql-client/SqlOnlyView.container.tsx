@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 
 import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
 import { useLayoutMode, useNarrowWidth } from "../../shared/layout/useLayoutMode";
+import { useArticleCommand } from "../../shared/lib/useArticleCommand";
 import { useShortcuts } from "../../shared/lib/useShortcuts";
 import { useManualSave } from "../../shared/notices/useManualSave";
 import { SaveButton } from "../../shared/page-header/SaveButton";
@@ -18,6 +19,7 @@ import { SQL_STOPPED_HINT, SQL_TRANSIENT_STOPPED_HINT } from "../../shared/sql/i
 import { useDatabaseNotices } from "../../shared/sql/useDatabaseNotices";
 import { saveStatusLabel } from "../../domain/project/labels";
 import type { Sample } from "../../domain/samples/samples";
+import { answerPrepareSwitch } from "../../infrastructure/article-link/article-link";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
 import {
   SQL_ONLY_TRANSACTION_HINT,
@@ -25,6 +27,7 @@ import {
   SQL_SAVE_CANNOT_DETAIL,
   SQL_SAVE_FAILED_DETAIL,
 } from "./messages.logic";
+import { prepareSqlSwitch } from "./prepare-switch.adapter";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
 import { progressLabel } from "./progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
@@ -135,6 +138,12 @@ export function SqlOnlyView({
   const [keysOpen, setKeysOpen] = useState(false);
   const showKeys = () => setKeysOpen(true);
   useShortcuts({ save, help: showKeys });
+  useArticleCommand("save", save);
+  useArticleCommand("run", () => consoleRef.current?.run());
+  useArticleCommand("prepare-switch", (command) => {
+    if (command.type !== "prepare-switch") return;
+    void answerPrepareSwitch(command.requestId, () => prepareSqlSwitch(session));
+  });
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
   const compact = useNarrowWidth();
   useSqlOnlyNotices(noticeKinds, save, { toastAction: embedded });

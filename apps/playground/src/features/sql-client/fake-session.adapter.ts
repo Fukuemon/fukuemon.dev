@@ -13,6 +13,7 @@ export const fakeSqlSession = (overrides: Partial<SqlSession> = {}): SqlSession 
   fileName: "query.sql",
   query: createStore(""),
   running: createStore(false),
+  executed: createStore(false),
   setQuery: noop,
   resets: createStore(0),
   load: done,

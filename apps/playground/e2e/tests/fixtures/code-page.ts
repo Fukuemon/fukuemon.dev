@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import type { Page } from "@playwright/test";
+import type { Frame, Page } from "@playwright/test";
 
 type FakeRuntimeLog = { starts: string[]; shellInput: string[] };
 
@@ -18,5 +18,5 @@ export const fakeCommandOutput = (page: Page, output: string) =>
   }, output);
 
 /** 偽の実行環境が起動したコマンドと、シェルに渡った入力を読む。 */
-export const readFakeRuntime = (page: Page) =>
+export const readFakeRuntime = (page: Page | Frame) =>
   page.evaluate<FakeRuntimeLog>("window.__fakeRuntime");

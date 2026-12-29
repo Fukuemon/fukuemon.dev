@@ -19,6 +19,7 @@ import {
   createNodeSession,
   createNodeSessionOpener,
 } from "./session.adapter";
+import { prepareNodeSwitch } from "./prepare-switch.adapter";
 import { createDraftFiles } from "./save/draft-files.adapter";
 import { createRecordSaver } from "./save/record-saver.adapter";
 import { restartWithWorkdir } from "./launch/relaunch.adapter";
@@ -5994,6 +5995,16 @@ describe("手動の保存", () => {
     await expect(session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
   });
 
+  it("切り替え前の保存は、実行したコードを実行し直さない", async () => {
+    const page = setup();
+    await written(page);
+    const commands = page.latest().handles.slice(2);
+    await expect(page.session.saveForSwitch()).resolves.toBe("saved");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page.saves.map((record) => record.files["index.js"])).toStrictEqual(["c"]);
+    expect(commands.map((handle) => handle.killed)).toStrictEqual([false, false]);
+  });
+
   it("起動の途中は、保存だけをする", async () => {
     const { session, latest } = setup(
       { kind: "empty" },
@@ -6325,6 +6336,31 @@ describe("確認を出さない初期の状態に戻す", () => {
       session.pendingReset.state.getSnapshot(),
       session.sqlQuery.getSnapshot(),
     ]).toStrictEqual(["none", "select 9;"]);
+  });
+
+  it("記事の切り替えは、確定待ちを戻し終えてから保存して ready にする", async () => {
+    const { session, workspace, runtimes } = setup(saved);
+    await settle(session);
+    session.pendingReset.start();
+
+    await expect(prepareNodeSwitch(session)).resolves.toStrictEqual({ result: "ready" });
+
+    expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([1, 2]);
+    expect(session.pendingReset.state.getSnapshot()).toBe("none");
+  });
+
+  it("記事の切り替えの確定で DB の書き換えが分かったら、何も消さずに blocked にする", async () => {
+    const { session, workspace, runtimes, databases } = setup(saved, { database: true });
+    await settle(session);
+    session.pendingReset.start();
+    const written = vi.spyOn(session.databaseWritten, "getSnapshot").mockReturnValue(true);
+
+    await expect(prepareNodeSwitch(session)).resolves.toStrictEqual({ result: "blocked" });
+
+    written.mockRestore();
+    expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([0, 1]);
+    expect(databases.clears.map((clear) => clear.mock.calls.length)).toStrictEqual([0]);
+    expect(session.pendingReset.confirmRequested.getSnapshot()).toBe(true);
   });
 
   it("ページを離れる確定は、保存と DB を消すだけで起動し直さない", async () => {

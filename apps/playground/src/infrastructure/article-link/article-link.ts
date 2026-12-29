@@ -1,5 +1,11 @@
-import { type ArticleMessage, parseArticleMessage } from "@fukuemon/playground-project/messages";
+import {
+  type ArticleMessage,
+  type FrameMessage,
+  MESSAGE_VERSION,
+  parseArticleMessage,
+} from "@fukuemon/playground-project/messages";
 
+import type { SwitchDecision } from "../../domain/project/article-switch.logic";
 import { SITE_ORIGIN } from "../../shared/lib/site-origin";
 
 /** 記事のメッセージを受ける枠の window のうち、受け口が使う部分 */
@@ -27,4 +33,45 @@ export function listenToArticle(
     const message = parseArticleMessage(event.data);
     if (message) onMessage(message);
   });
+}
+
+/** 記事のメッセージを送る枠の window のうち、送る側が使う部分 */
+type ArticleSenderWindow = {
+  readonly parent: { postMessage(message: unknown, targetOrigin: string): void };
+};
+
+/**
+ * 記事のページ（枠の親）へメッセージを送る。
+ *
+ * @param message - 送るメッセージ
+ * @param options - 送る window と、記事の origin
+ * @example
+ * sendToArticle({ type: "expand", version: 1 });
+ */
+export function sendToArticle(
+  message: FrameMessage,
+  { frame = window, origin = SITE_ORIGIN }: { frame?: ArticleSenderWindow; origin?: string } = {},
+): void {
+  frame.parent.postMessage(message, origin);
+}
+
+/**
+ * prepare-switch の判定を待ち、同じ requestId の switch-result を記事へ送る。判定が失敗したときは、記事に確認を出させる。
+ *
+ * @param requestId - 届いた prepare-switch の requestId
+ * @param prepare - 保存して判定する関数
+ * @param send - 記事へ送る関数
+ * @example
+ * void answerPrepareSwitch("1", async () => ({ result: "ready" }));
+ */
+export async function answerPrepareSwitch(
+  requestId: string,
+  prepare: () => Promise<SwitchDecision>,
+  send: (message: FrameMessage) => void = sendToArticle,
+): Promise<void> {
+  const decision = await prepare().catch((error: unknown): SwitchDecision => {
+    console.error("切り替える前の保存に失敗した", error);
+    return { result: "confirm", reason: "保存を確かめられませんでした。" };
+  });
+  send({ type: "switch-result", version: MESSAGE_VERSION, requestId, ...decision });
 }

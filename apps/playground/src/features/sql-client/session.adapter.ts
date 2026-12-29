@@ -44,6 +44,8 @@ export type SqlSession = {
   fileName: string;
   query: Store<string>;
   running: Store<boolean>;
+  /** このページで SQL を 1 回でも DB に送ったか。初期の状態に戻しても false に戻らない。 */
+  executed: Store<boolean>;
   setQuery: (sql: string) => void;
   /** 初期の状態に戻した回数。入力欄は、増えたときに元に戻す履歴を消す。 */
   resets: Store<number>;
@@ -171,6 +173,7 @@ export function createSqlSession(
   const inTransaction = createStore(false);
   let txStartMark: WriteMark | undefined;
   const running = createStore(false);
+  const executed = createStore(false);
   const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
   const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
   const markWritten = () => {
@@ -277,6 +280,7 @@ export function createSqlSession(
     fileName: project.open,
     query,
     running,
+    executed,
     resets,
     setQuery: (sql) => {
       if (pending.state.getSnapshot() !== "none") {
@@ -309,6 +313,7 @@ export function createSqlSession(
         // constraint: 保存しない DB は停止すると初期の状態に戻るので、SQL を送った後に停止したときは書き換えた扱いを足さない
         const reverted = () => writtenMark === undefined && stops !== stopsBeforeRun;
         let response: SqlResponse;
+        executed.set(true);
         try {
           response = await database.run(sql);
         } catch (error) {
