@@ -367,7 +367,7 @@ test.describe("記事の面とヘッダー", () => {
     await page.goto(ARTICLE);
     await page.getByTestId(SERVER).click();
     await expect(playgroundEmbedFrame(page)).toBeVisible();
-    // 768px の画面でヘッダーが 336px になるのは、面が 408px のとき
+    // constraint: 768px の画面でヘッダーが 336px になるのは、面が 408px のとき
     await page.evaluate(() =>
       document.documentElement.style.setProperty("--article-pane-width", "408px"),
     );
