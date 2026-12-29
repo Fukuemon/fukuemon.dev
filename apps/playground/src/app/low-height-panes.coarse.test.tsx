@@ -97,11 +97,21 @@ describe.each([false, true])("幅 1024 の触る端末（埋め込み %s）", (e
           byId("status-bar").getBoundingClientRect().top + 0.5,
         cursorLine: lineSpan.bottom - lineSpan.top >= line.getBoundingClientRect().height - 0.5,
       }).toStrictEqual({
-        separator: "35",
+        separator: "30",
         twoRows: true,
         keysWhole: true,
         keysAboveBar: true,
         cursorLine: true,
+      });
+    });
+  });
+
+  it("高さ 669 は、仕切りを 30% で開き、端末の文字が 2 行以上見える", async () => {
+    await open(669, embedded);
+    await waitFor(() => {
+      expect({ separator: separatorValue(), twoRows: visibleTerminalRows() >= 2 }).toStrictEqual({
+        separator: "30",
+        twoRows: true,
       });
     });
   });
