@@ -256,7 +256,10 @@ function follow(context: Context): void {
   const { state, wide } = context;
   const visible =
     innerHeight - (wide.matches || state.stop === "closed" ? 0 : sheetStops(innerHeight, 0).half);
-  const tops = state.codes.map((code) => code.element.getBoundingClientRect().top);
+  const tops = state.codes.map(
+    (code) =>
+      (code.element.closest(".playground-code") ?? code.element).getBoundingClientRect().top,
+  );
   const reading = state.codes[readingSection(tops, visible)];
   if (!reading) return;
   state.reading = reading;

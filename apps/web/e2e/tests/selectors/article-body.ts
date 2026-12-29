@@ -69,3 +69,7 @@ export const discardCancel = (page: Page): Locator =>
 
 export const discardConfirm = (page: Page): Locator =>
   discardDialog(page).getByRole("button", { name: "捨てて切り替える" });
+
+/** JavaScript が無効なときに本文に出す案内。Playwright の文字の検索は noscript の中を拾わないので、要素で指す。 */
+export const scriptNotice = (page: Page): Locator =>
+  page.locator(".playground-code noscript p").first();

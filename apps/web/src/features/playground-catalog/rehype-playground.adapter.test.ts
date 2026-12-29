@@ -10,7 +10,7 @@ const ORIGIN = "https://play.example";
 const ARTICLE = "/site/articles/series-a/intro.md";
 
 function project(tool: PlaygroundTool): PlaygroundProject {
-  const common = { version: "v", files: { "a.txt": "" }, open: "a.txt" };
+  const common = { version: "v", files: { "a.txt": "本文\n" }, open: "a.txt" };
   return tool === "node" ? { tool, ...common, start: [] } : { tool, ...common };
 }
 
@@ -39,6 +39,9 @@ function run(md: string, tools: Record<string, PlaygroundTool>, opts: Run = {}) 
 
 const fence = (name: string) => `\`\`\`playground\n${name}\n\`\`\``;
 const first = (tree: Root) => tree.children.find((n): n is Element => n.type === "element");
+
+/** 置き換えた後の要素の、実行環境を開くボタンの要素 */
+const embedIn = (tree: Root) => first(tree)?.children[1];
 
 const embed = (tool: PlaygroundTool, title: string, name: string): Element => ({
   type: "element",
@@ -76,7 +79,33 @@ describe("実行環境の埋め込みの置き換え", () => {
     ["sql", "SQL のツール"],
     ["go", "Go のツール"],
   ] as const)("%s のフェンスを、iframe の URL を持つ要素とボタンに置き換える", (tool, title) => {
-    expect(first(run(fence("x"), { x: tool }).tree)).toStrictEqual(embed(tool, title, "x"));
+    expect(embedIn(run(fence("x"), { x: tool }).tree)).toStrictEqual(embed(tool, title, "x"));
+  });
+
+  it("最初に開くファイルの全文を、言語とファイル名を付けたコードブロックにする", () => {
+    expect(first(run(fence("x"), { x: "node" }).tree)?.children[0]).toStrictEqual({
+      type: "element",
+      tagName: "pre",
+      properties: {},
+      children: [
+        {
+          type: "element",
+          tagName: "code",
+          properties: { className: ["language-txt"] },
+          data: { meta: 'title="a.txt"' },
+          children: [{ type: "text", value: "本文\n" }],
+        },
+      ],
+    });
+  });
+
+  it("JavaScript が無効なときの案内を付ける", () => {
+    expect(first(run(fence("x"), { x: "node" }).tree)?.children[2]).toMatchObject({
+      tagName: "noscript",
+      children: [
+        { children: [{ value: "コードを書き換えて動かすには、JavaScript が必要です。" }] },
+      ],
+    });
   });
 
   it("プロジェクトを、記事の Markdown があるディレクトリの playground/<名前>/ から読む", () => {

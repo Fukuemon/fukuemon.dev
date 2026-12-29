@@ -5,6 +5,7 @@ import { stubPlayground } from "../../fixtures/stub-playground";
 import {
   articlePane,
   articleSplit,
+  codeFrame,
   discardCancel,
   discardConfirm,
   discardDialog,
@@ -32,6 +33,20 @@ test.beforeEach(async ({ page }) => {
 
 test.describe("記事の面（幅 390）", () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  test("開く前も開いた後も、最初に開くファイルのコードが本文に出ること", async ({ page }) => {
+    await page.goto(ARTICLE);
+    const code = codeFrame(page, "node:http").first();
+    await check(page, "ならば 本文にコードとファイル名が出る", async () => {
+      await expect(code).toBeVisible();
+      await expect(code).toContainText("index.js");
+    });
+    await page.getByTestId(SERVER).click();
+    await check(page, "ならば 開いた後もコードが残る", async () => {
+      await expect(playgroundEmbedFrame(page)).toBeVisible();
+      await expect(code).toBeAttached();
+    });
+  });
 
   test("開く前は、面も iframe も無く、バーは記事を選んでいること", async ({ page }) => {
     await page.goto(ARTICLE);
