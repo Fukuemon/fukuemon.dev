@@ -58,3 +58,18 @@ export const editorSurface = (page: Page) =>
 /** 端末の面。xterm が作る。 */
 export const terminalSurface = (page: Page) =>
   page.getByTestId("playground-code-terminal").locator(".xterm-scrollable-element");
+
+/** 狭い配置の、ペインを切り替えるタブの並び。 */
+export const paneTabs = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-mobile-tabs");
+
+/** 端末のペイン。 */
+const terminalPane = (page: Page | FrameLocator) => page.getByTestId("playground-code-terminal");
+
+/** 端末の入力を受ける要素。枠の中でも読む。 */
+export const terminalTextarea = (page: Page | FrameLocator) =>
+  terminalPane(page).locator("textarea");
+
+/** 下の縦か横のタブの「ログ」。 */
+export const paneLogTab = (page: Page | FrameLocator) =>
+  paneTabs(page).getByRole("tab", { name: "ログ" });

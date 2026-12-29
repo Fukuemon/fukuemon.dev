@@ -30,6 +30,21 @@ function focusPaneTarget(root: HTMLElement, pane: string) {
   (target ?? panel).focus();
 }
 
+/** 移り先へフォーカスを移す。次のフレームに延ばしたときは、取りやめる関数を返す。 */
+function moveFocus(root: HTMLElement | null, target: Target | undefined) {
+  if (target === undefined || root === null) return undefined;
+  if (target === "tab") {
+    focusTabIfHidden(root);
+    return undefined;
+  }
+  // constraint: 開いたファイルのエディタは、同じ描画の Effect で作り直すので、次のフレームで探す
+  const frame = requestAnimationFrame(() => {
+    if (target === "editor") root.querySelector<HTMLElement>(".cm-content")?.focus();
+    else focusPaneTarget(root, target.pane);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
 /**
  * 狭い配置で、タブを替えたりドロワーを閉じたりした後のフォーカスの移り先を決める。
  * 返した `rootRef` を、タブの帯とドロワーを囲む要素に付ける。
@@ -41,21 +56,7 @@ export function usePaneFocus(givenRef?: RefObject<HTMLDivElement | null>) {
   // 同じ移り先を続けて頼んでも Effect を流すよう、頼むたびに新しいオブジェクトにする
   const [request, setRequest] = useState<{ target: Target }>();
 
-  useEffect(() => {
-    const root = rootRef.current;
-    if (request === undefined || root === null) return undefined;
-    const { target } = request;
-    if (target === "tab") {
-      focusTabIfHidden(root);
-      return undefined;
-    }
-    // constraint: 開いたファイルのエディタは、同じ描画の Effect で作り直すので、次のフレームで探す
-    const frame = requestAnimationFrame(() => {
-      if (target === "editor") root.querySelector<HTMLElement>(".cm-content")?.focus();
-      else focusPaneTarget(root, target.pane);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [request, rootRef]);
+  useEffect(() => moveFocus(rootRef.current, request?.target), [request, rootRef]);
 
   return {
     rootRef,

@@ -5,14 +5,12 @@ import {
   type PaneId,
 } from "@fukuemon/playground-project/messages";
 
+import type { PaneRequest } from "../../shared/lib/pane-request";
 import { SITE_ORIGIN } from "../../shared/lib/site-origin";
 import { createStore } from "../../shared/store/store";
 
 /** 記事から受けた接続の要求。count は `connect` を受けた回数で、同じ値の要求でも増える。 */
 export type ArticleConnection = { controlsPanes: boolean; count: number };
-
-/** 記事から受けた、開くペインの要求。 */
-export type PaneRequest = { pane: PaneId; focus: boolean };
 
 /** 枠が `ready` で知らせる、ペインが使えるかどうかと理由。 */
 export type ArticlePane = Extract<FrameMessage, { type: "ready" }>["panes"][number];
@@ -53,7 +51,7 @@ export function sendToArticle(
  */
 export function createArticleLink(send: (message: FrameMessage) => void = sendToArticle) {
   const connection = createStore<ArticleConnection | undefined>(undefined);
-  const paneRequest = createStore<PaneRequest | undefined>(undefined);
+  const paneRequest = createStore<PaneRequest<PaneId> | undefined>(undefined);
   let readySent = false;
 
   return {

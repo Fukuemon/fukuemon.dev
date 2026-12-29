@@ -1,18 +1,28 @@
 import { type RefObject, useEffect, useEffectEvent } from "react";
 
+import type { PaneRequest } from "../lib/pane-request";
 import { usePaneFocus } from "./usePaneFocus";
-
-/** 開くペインの要求。 */
-type Request<Pane> = { pane: Pane; focus: boolean };
 
 /** 開くペインの要求と接続の Store。 */
 export type PaneRequestSource<Pane> = {
   paneRequest: {
     subscribe: (onChange: () => void) => () => void;
-    getSnapshot: () => Request<Pane> | undefined;
+    getSnapshot: () => PaneRequest<Pane> | undefined;
   };
   connection: { getSnapshot: () => { controlsPanes: boolean } | undefined };
 };
+
+/** 記事がペインを切り替える間だけ要求のペインを開き、フォーカスを頼まれていれば移す。 */
+function applyRequest<Pane>(
+  { paneRequest, connection }: PaneRequestSource<Pane>,
+  open: (pane: Pane) => string | undefined,
+  focusPane: (pane: string) => void,
+) {
+  const request = paneRequest.getSnapshot();
+  if (!request || connection.getSnapshot()?.controlsPanes !== true) return;
+  const target = open(request.pane);
+  if (target !== undefined && request.focus) focusPane(target);
+}
 
 /**
  * 記事がペインを切り替える間に届いた、開くペインの要求を画面に当てる。
@@ -30,15 +40,10 @@ export function usePaneRequest<Pane>(
   rootRef?: RefObject<HTMLDivElement | null>,
 ) {
   const focus = usePaneFocus(rootRef);
-  const apply = useEffectEvent(() => {
-    const request = source.paneRequest.getSnapshot();
-    if (!request || source.connection.getSnapshot()?.controlsPanes !== true) return;
-    const target = open(request.pane);
-    if (target !== undefined && request.focus) focus.focusPane(target);
-  });
-  useEffect(() => {
-    if (!enabled) return undefined;
-    return source.paneRequest.subscribe(() => apply());
-  }, [source, enabled]);
+  const apply = useEffectEvent(() => applyRequest(source, open, focus.focusPane));
+  useEffect(
+    () => (enabled ? source.paneRequest.subscribe(() => apply()) : undefined),
+    [source, enabled],
+  );
   return focus;
 }
