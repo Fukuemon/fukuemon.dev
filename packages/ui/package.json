@@ -13,6 +13,7 @@
     "./glass-surface-class-name": "./src/base/GlassSurface/glass-surface-class-name.ts",
     "./ios-viewport": "./src/platform/ios-viewport.ts",
     "./color-theme": "./src/platform/color-theme.ts",
+    "./pane-icons": "./src/platform/pane-icons.ts",
     "./sign": "./src/sign/sign.ts",
     "./sign.svg": "./src/sign/sign.svg",
     "./code-theme": "./src/tokens/code-theme.ts",

@@ -267,7 +267,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
   - ペインは余白 `--app-space-md`、角 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。
   - 記事の埋め込みは枠で囲まない。
 - サイトへのリンクには選んだ明るさを `theme` パラメータで付ける。
-- 記事のバーと接続した枠のうち `controlsPanes: true` の枠では、幅や高さにかかわらず枠のペイン切り替え用のタブを隠し、エディタの「保存」と帯の「実行」を出さず、選んだペインと枠の「…」メニューを表示する。
+- 記事のバーと接続した枠のうち `controlsPanes: true` の枠では、幅や高さにかかわらず枠のペイン切り替え用のタブを隠し、選んだペインと枠の「…」メニューを表示する。`place-actions` の `inFrame` が真のときは、帯の「実行」とエディタの「保存」（SQL だけの教材は入力欄のタブの帯の「保存」）を表示する。`inFrame` が偽のときと `place-actions` を受ける前は、どちらも表示しない。
+- 埋め込みの枠の `main` 領域の名前は「コードの実行環境」にし、帯の無いエディタのパネルの名前は「エディタのペイン」にする。
 - 記事のバーと接続した枠のうち `controlsPanes: false` の枠では、高さ 500px 以上なら幅にかかわらず上下の配置にし、高さ 500px 未満なら左の縦のタブの狭い配置にする。
   - Node の上下の配置は、上にファイルの一覧とエディタ、下に「プレビュー、ログ、ターミナル」（DB の教材は「SQL、ER 図」が続き、初めは「プレビュー」）を並べる。幅 48rem 未満ではファイルの一覧を閉じて始め、ネットワークの一覧と詳細を上下に並べる。
   - SQL だけの上下の配置は、上に入力欄、下に「結果、テーブル、ER 図」を並べ、件数と時間は結果の上に出す。
@@ -337,47 +338,48 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 36 | 「差分」ボタン | 操作 | `playground-code-diff` |
 | 37 | エディタ | 入力 | `playground-code-editor` |
 | 37-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
-| 38 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
-| 39 | URL の入力欄 | 入力 | `playground-code-url` |
-| 40 | 未実行の案内 | 表示 | `playground-code-not-started` |
-| 41 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
-| 42 | プレビュー | 表示 | `playground-code-preview` |
-| 43 | 起動の進み | 表示 | `playground-code-booting` |
-| 44 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
-| 45 | ER 図 | 表示 | `playground-code-er` |
-| 46 | シェルの説明 | 表示 | `playground-code-shell-description` |
-| 47 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
-| 48 | シェル | 入力 | `playground-code-shell` |
-| 49 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
-| 50 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
-| 51 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
-| 52 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
-| 53 | 結果の表 | 表示 | `playground-code-sql-result` |
-| 53-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
-| 53-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
-| 53-3 | ページ送り | 操作 | `playground-code-sql-pager` |
-| 54 | ターミナル | 入力 | `playground-code-terminal` |
-| 54-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
-| 54-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
-| 54-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
-| 54-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
-| 54-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
-| 54-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
-| 54-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
-| 54-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
-| 54-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
-| 55 | ログの切り替え | 操作 | `playground-code-log-tabs` |
-| 56 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
-| 57 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
-| 58 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
-| 59 | コンソール | 表示 | `playground-code-console` |
-| 60 | ログ | 表示 | `playground-code-log` |
-| 61 | install の前の注意 | 表示 | `playground-code-install-warning` |
-| 62 | ビルドのエラー | 表示 | `playground-code-build-error` |
-| 63 | ステータスバー | 表示 | `playground-code-status-bar` |
-| 63-1 | 保存の状態 | 表示 | `playground-code-save-status` |
-| 63-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
-| 64 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
+| 38 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
+| 39 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
+| 40 | URL の入力欄 | 入力 | `playground-code-url` |
+| 41 | 未実行の案内 | 表示 | `playground-code-not-started` |
+| 42 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
+| 43 | プレビュー | 表示 | `playground-code-preview` |
+| 44 | 起動の進み | 表示 | `playground-code-booting` |
+| 45 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
+| 46 | ER 図 | 表示 | `playground-code-er` |
+| 47 | シェルの説明 | 表示 | `playground-code-shell-description` |
+| 48 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
+| 49 | シェル | 入力 | `playground-code-shell` |
+| 50 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
+| 51 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
+| 52 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
+| 53 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
+| 54 | 結果の表 | 表示 | `playground-code-sql-result` |
+| 54-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
+| 54-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
+| 54-3 | ページ送り | 操作 | `playground-code-sql-pager` |
+| 55 | ターミナル | 入力 | `playground-code-terminal` |
+| 55-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
+| 55-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
+| 55-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
+| 55-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
+| 55-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
+| 55-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
+| 55-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
+| 55-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
+| 55-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
+| 56 | ログの切り替え | 操作 | `playground-code-log-tabs` |
+| 57 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
+| 58 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
+| 59 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
+| 60 | コンソール | 表示 | `playground-code-console` |
+| 61 | ログ | 表示 | `playground-code-log` |
+| 62 | install の前の注意 | 表示 | `playground-code-install-warning` |
+| 63 | ビルドのエラー | 表示 | `playground-code-build-error` |
+| 64 | ステータスバー | 表示 | `playground-code-status-bar` |
+| 64-1 | 保存の状態 | 表示 | `playground-code-save-status` |
+| 64-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
+| 65 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
@@ -405,7 +407,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px とする。  
 PC の配置と上下の配置の帯は下に 1px の罫を引き、幅 48rem 未満の狭い配置の帯はファイルのタブの帯と同じ `surface-pane-subtle` の面にする。  
 未接続または `controlsPanes: false` の Node の枠では教材の名前、「実行」、「…」を並べる。  
-記事のバーがペインを切り替える枠（`controlsPanes: true`）では、ペイン切り替え、保存、実行を記事のバーに任せ、Node の枠にも SQL だけの枠にも教材の名前と「…」メニューボタンの帯を出す。
+記事のバーがペインを切り替える枠（`controlsPanes: true`）では、Node の枠にも SQL だけの枠にも教材の名前と「…」メニューボタンの帯を出す。`place-actions` の `inFrame` が真のときは、帯に「実行」も出す。
 
 #### 表示
 
@@ -573,9 +575,10 @@ Node の画面ではエディタのタブの帯（開いたファイルが無く
 - 幅 374px 以下のとき、文字を隠してアイコンだけを表示する。
 - 幅 48rem 未満の狭い配置のとき、丸い形にし、本文の色の文字と `border` の 1px の枠で表示する。
 - 幅 48rem 未満の狭い配置で保存できなかったとき、ほかの配置と同じエラー色の枠で表示する。
-- Node の枠では、`controlsPanes: true` の接続した枠を除いて表示する。
-- SQL だけの枠では、`controlsPanes: false` の接続した枠にだけ表示する。
-- `controlsPanes: true` の枠では記事のバーが持つ。
+- 保存の状態の文は、見える表示を足さず、ボタンの説明として読み上げる。見える表示は右上の印だけにする。
+- Node の枠のうち、`controlsPanes: true` の接続した枠では、`place-actions` を受けて `inFrame` が真の間だけ表示する。それ以外の Node の枠では表示する。
+- SQL だけの枠では、`controlsPanes: false` の接続した枠と、`controlsPanes: true` で `inFrame` が真の接続した枠に表示する。
+- `controlsPanes: true` で `inFrame` が偽のときと `place-actions` を受ける前は、記事のバーが持つ。
 - 未接続の SQL の枠には置かず、保存の失敗の Toast と「お知らせ」の面に「保存」を置く。
 
 #### 入力
@@ -593,7 +596,7 @@ Node の画面ではエディタのタブの帯（開いたファイルが無く
 - Node の画面で起動し直しと初期の状態に戻す操作の途中に押したとき、終わるのを待ってから保存だけを行う。保存が終わる前にこれらの操作を始めたときも、実行し直さない。
 - SQL だけの画面で初期の状態に戻している間に押したとき、戻せたら何も書かず、戻せなかったら今の SQL を保存する。
 - ファイルの書き込みが 5 秒で終わらないとき、今の中身を保存して失敗とし、実行し直さない。
-- 作業ディレクトリを読めずに手動保存が失敗したときも、状態の行の件数のボタンと「お知らせ」に失敗を出し、訪問者の変更を保存できたと分かると下ろす。
+- 作業ディレクトリを読めずに手動保存が失敗したときも、件数のボタンと「お知らせ」に失敗を出し、訪問者の変更を保存できたと分かると下ろす。
 - 一度も実行していないコードの手動保存が済んだとき、「保存しました」と表示して 1 回読み上げ、保存だけで終える。
 - Node の画面で一度実行したコードの手動保存が済んだとき、「保存しました。実行し直します」と表示して 1 回読み上げ、実行し直す。動いているサーバーは再起動する。
 - SQL だけの画面で手動保存が済んだとき、一度実行した SQL でも「保存しました」と表示して 1 回読み上げ、実行し直さない。
@@ -605,13 +608,14 @@ Node の画面ではエディタのタブの帯（開いたファイルが無く
 #### 概要
 
 ファイルや入力欄の SQL をブラウザに保存できたかを示す。  
-画面の下の状態の行（ステータスバー）の左端に置く。  
+状態の行（ステータスバー）がある配置では左端に置き、状態の行が無い配置では見える表示を置かず「保存」ボタンの読み上げの説明に含める。  
 保存できなかったときは状態の行の保存の状態を隠し、「お知らせ」と Toast の通知で理由を表示して 1 回だけ読み上げる。
 
 #### 表示
 
+- 状態の行（ステータスバー）を表示している配置のときだけ画面に表示し、状態の行が無い配置では「保存」ボタンの説明として読み上げだけを行う。
 - 保存の失敗、保存の上限、保存できないブラウザの通知がある間は表示しない。
-- Node の起動中（install の間）は上限と失敗の通知を出さず、「読み込み中」と表示する。
+- Node の起動中（install の間）は上限と失敗の通知を出さず、状態の行がある配置では「読み込み中」と表示する（状態の行が無い配置では「保存」ボタンの説明にだけ入れる）。
 - 保存できないブラウザの通知は起動中も出す。
 - 保存を待っているとき、「未保存」と表示する。
 - 保存が済んだとき、時と分だけの時刻（例: 14:05）で「保存済み {時刻}」と表示する。
@@ -654,7 +658,8 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 表示
 
-- `runtimes` で `node` または `go` を選んでおり `controlsPanes: true` の接続枠ではないとき、または SQL だけの単独の画面のときに表示する。
+- `runtimes` で `node` または `go` を選ぶときは、`controlsPanes: true` の接続した枠では `place-actions` を受けて `inFrame` が真の間だけ表示する。それ以外の Node の画面と枠では表示する。
+- SQL だけの画面では、単独の画面、または `controlsPanes: true` で `inFrame` が真の接続した枠のときに表示する。
 - 幅 48rem 未満の狭い配置のとき、高さ 32px、13px の文字、16px の三角で表示し、押せる範囲を 44×44px 以上にする。
 - 幅 374px 以下の狭い配置のとき、高さと幅が 32px の丸に 16px の三角だけを表示し、押せる範囲を 44×44px 以上にする。
 
@@ -1012,6 +1017,22 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 - 補完が動いていて候補の一覧が画面に見えていない間（候補を準備している間と、一覧が表示の範囲の外にある間を含む）に Esc キーを押したとき、補完を取り消し、続く 2 秒の間の Tab キーでフォーカスをエディタの外へ移す。
 - 補完の候補の一覧が画面に見えている間に Esc キーを押したとき、一覧を閉じるだけにする。
 - 補完の候補の一覧を閉じた後、検索の帯を開いておらず、選択とスニペットの項目が無い状態で、もう一度 Esc キーに続けて Tab キーを押したとき、フォーカスをエディタの外へ移す。
+
+### 通知の件数のボタン
+
+#### 概要
+
+状態の行が無い配置で、ペインの右下に浮かべて知らせの件数を示すボタンである。
+
+#### 表示
+
+- 状態の行が無い配置（幅 48rem 未満の単独のページ、未接続の枠、および「保存」を帯に持つ記事の枠）で、知らせがあるときだけ、ペインの右下に浮かべて表示する。
+- 下端に操作の行があるとき、その行の上に浮かべて表示する。
+- 知らせがあって浮かべている間だけ、ターミナルと文字の面の下にボタンの高さと位置から決めた余白を足し、知らせが無くなると戻す。
+
+#### 操作
+
+- 押したとき、「お知らせ」の面を開閉する。
 
 ### 「再読み込み」ボタン
 
@@ -1767,7 +1788,7 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 
 #### 概要
 
-画面の下端に、保存と実行の状態、最後の通信、カーソル位置などを並べる帯である。
+画面の下端に、保存の状態、カーソル位置、キーの一覧、通知の件数のボタンを並べる状態の行である。
 
 #### 値のソース
 
@@ -1775,7 +1796,9 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 
 #### 表示
 
-- 記事の枠と単独のページで、保存と実行の状態を表示する。
+- 幅 48rem 以上の単独のページと未接続の枠、および PC の記事の枠のとき、状態の行を表示し、件数のボタンを行の右端に置く。
+- 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残し、件数のボタンを行の中に置く。
+- 幅 48rem 未満の単独のページ、未接続の枠、および「保存」を帯に持つ記事の枠のとき、状態の行を表示しない。
 - 幅が足りないとき、文字が重ならないように時刻や通信の表示を省く。
 
 ### プロジェクトが見つからないことの文

@@ -168,6 +168,7 @@ export function EditorPane({
               failed={save.failed}
               onSave={save.save}
               pending={save.pending}
+              status={save.statusLabel}
             />
           )}
           {differs && <DiffButton onToggle={toggleDiff} pressed={showRemoved} />}

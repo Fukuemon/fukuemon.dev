@@ -2,6 +2,7 @@
 // 記事の下のバーと、実行環境を 1 つだけ置く面。枠と接続するまで、バーは面の開閉だけを持つ (apps/web/DesignDoc.md の「記事と埋め込み枠」)。
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
+import { PANE_ICON_PATHS } from "@fukuemon/ui/pane-icons";
 import PlaygroundEmbedScript from "./PlaygroundEmbedScript.astro";
 import styles from "./ArticlePlayground.module.css";
 ---
@@ -108,7 +109,10 @@ import styles from "./ArticlePlayground.module.css";
         data-focus-ring="inset"
         aria-pressed="true"
       >
-        記事
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.article}></path>
+        </svg>
+        <span>記事</span>
       </button>
       <button
         type="button"
@@ -123,6 +127,9 @@ import styles from "./ArticlePlayground.module.css";
         aria-describedby="article-why-editor"
         aria-pressed="false"
       >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.editor}></path>
+        </svg>
         <span class={styles["full-label"]} data-full-label>コード</span>
         <span class={styles["code-name"]} data-code-name></span>
       </button>
@@ -139,7 +146,10 @@ import styles from "./ArticlePlayground.module.css";
         aria-pressed="false"
         hidden
       >
-        ログ
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.log}></path>
+        </svg>
+        <span>ログ</span>
       </button>
       <button
         type="button"
@@ -154,7 +164,10 @@ import styles from "./ArticlePlayground.module.css";
         aria-pressed="false"
         hidden
       >
-        ターミナル
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.terminal}></path>
+        </svg>
+        <span>ターミナル</span>
       </button>
       <button
         type="button"
@@ -169,7 +182,10 @@ import styles from "./ArticlePlayground.module.css";
         aria-pressed="false"
         hidden
       >
-        プレビュー
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.preview}></path>
+        </svg>
+        <span>プレビュー</span>
       </button>
       <button
         type="button"
@@ -184,7 +200,10 @@ import styles from "./ArticlePlayground.module.css";
         aria-pressed="false"
         hidden
       >
-        SQL
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.sql}></path>
+        </svg>
+        <span>SQL</span>
       </button>
     </div>
     {

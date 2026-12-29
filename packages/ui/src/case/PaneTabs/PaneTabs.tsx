@@ -9,6 +9,8 @@ import styles from "./PaneTabs.module.css";
 export type PaneTabItem = Omit<TabItem, "closable" | "icon"> & {
   /** ラベルの上（`placement` が `top` のときは左）に描く 20px の印。`aria-hidden` にする。 */
   icon: ReactNode;
+  /** `placement` が `none` のときのパネルの読み上げる名前。省くと `label`。 */
+  regionLabel?: string | undefined;
 };
 
 /**
@@ -180,7 +182,7 @@ export function PaneTabs({
         <div className={styles["panels"]} data-focus-ring={hasBar ? undefined : "frame"}>
           {items.map((item) => (
             <div
-              aria-label={hasBar ? undefined : item.label}
+              aria-label={hasBar ? undefined : (item.regionLabel ?? item.label)}
               aria-labelledby={hasBar ? `${baseId}-tab-${item.id}` : undefined}
               className={styles["panel"]}
               data-pane={item.id}

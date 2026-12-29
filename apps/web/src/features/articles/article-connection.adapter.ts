@@ -48,6 +48,9 @@ export type PaneHost = {
   refitKeyboard: () => void;
 };
 
+// constraint: 幅 48rem 未満で高さ 500px 未満の横向きは、枠の帯が低いので、「保存」と「実行」を記事のバーに残す
+const LOW_NARROW = "(max-height: 499.98px) and (max-width: 47.98rem)";
+
 type Elements = {
   root: HTMLElement;
   slot: HTMLElement;
@@ -77,6 +80,10 @@ type Link = {
   wanted: PaneId | undefined;
   focusOnReady: boolean;
   paneSent: boolean;
+  /** 最後に送った置き場の要求の番号。接続し直しても戻さない */
+  actionsRequest: number;
+  /** 枠が「保存」と「実行」を、最後に送った要求のとおりに自分の帯に出したと知らせたか */
+  framePlaced: boolean;
   /** 読み進めによる切り替えの、応答を待っている教材の ID */
   following: string | undefined;
   /** 訪問者が選んだ切り替えのうち、応答か破棄の確認を待っている数。後から選んだ方が前の要求を置き換えても、両方を数える */
@@ -127,8 +134,27 @@ function sendTheme(context: Context): void {
   if (theme !== undefined) send(context, { type: "set-theme", version: 1, theme });
 }
 
-const sendConnect = (context: Context) =>
+/** これより前の要求への応答を無効にする */
+function invalidatePlacement({ link }: Context): void {
+  link.actionsRequest += 1;
+  link.framePlaced = false;
+}
+
+function sendPlaceActions(context: Context): void {
+  if (context.host.isWide()) return;
+  invalidatePlacement(context);
+  const inFrame = !matchMedia(LOW_NARROW).matches;
+  const request = context.link.actionsRequest;
+  send(context, { type: "place-actions", version: 1, inFrame, request });
+  context.host.rerender();
+}
+
+function sendConnect(context: Context): void {
+  invalidatePlacement(context);
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
+  context.host.rerender();
+  sendPlaceActions(context);
+}
 
 function frameState({ link }: Context): FrameState {
   if (!link.frame) return { kind: "uncreated" };
@@ -169,7 +195,13 @@ function renderConnection(context: Context): void {
   const { elements, host, link } = context;
   const open = host.isOpen();
   for (const button of elements.paneButtons) renderPaneButton(context, button, open);
-  const actions = !!link.ready && open && !host.isWide();
+  const inFrame = link.framePlaced && !matchMedia(LOW_NARROW).matches;
+  const actions = !!link.ready && open && !host.isWide() && !inFrame;
+  // constraint: 段を隠すと中のフォーカスは body に移り、保存のキーが枠に届かなくなるので、先にバーへ移す
+  if (!actions && elements.actions.contains(document.activeElement)) {
+    const selected = link.pane ?? "editor";
+    elements.paneButtons.find((button) => paneIdOf(button) === selected)?.focus();
+  }
   elements.actions.hidden = !actions;
   elements.root.toggleAttribute("data-grab-row", !link.ready && link.shown.sql);
   elements.root.toggleAttribute("data-actions", actions);
@@ -213,7 +245,16 @@ function onReport(context: Context, report: FrameReport): void {
 function onMessage(context: Context, message: FrameMessage): void {
   if (message.type === "switch-result") context.switches.settle(message);
   else if (message.type === "expand") context.host.expand();
+  else if (message.type === "actions-placed") onPlaced(context, message);
   else onFrameStatus(context, message);
+}
+
+type Placed = Extract<FrameMessage, { type: "actions-placed" }>;
+
+function onPlaced({ link, host }: Context, { project, request }: Placed): void {
+  if (project !== link.shown.id || request !== link.actionsRequest) return;
+  link.framePlaced = true;
+  host.rerender();
 }
 
 /** 切り替える前の教材の知らせは捨てる */
@@ -237,6 +278,7 @@ function disconnect({ link }: Context): void {
   link.ready = undefined;
   link.report = undefined;
   link.paneSent = false;
+  link.framePlaced = false;
 }
 
 async function onLoad(context: Context): Promise<void> {
@@ -503,6 +545,8 @@ export function createConnection(
       wanted: undefined,
       focusOnReady: false,
       paneSent: false,
+      actionsRequest: 0,
+      framePlaced: false,
       following: undefined,
       choosing: 0,
     },
@@ -511,6 +555,10 @@ export function createConnection(
   watchSaveKey(context);
   watchActions(context);
   document.documentElement.addEventListener(THEME_CHANGE, () => sendTheme(context));
+  matchMedia(LOW_NARROW).addEventListener("change", () => {
+    sendPlaceActions(context);
+    host.rerender();
+  });
   return {
     frame: () => context.link.frame,
     open: (code, opener) =>

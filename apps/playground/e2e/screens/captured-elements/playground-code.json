@@ -165,11 +165,6 @@
       "kind": "入力",
       "testid": "playground-code-editor",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
     }
   ],
   "booting.desktop": [
@@ -313,16 +308,6 @@
       "name": "起動の進み",
       "testid": "playground-code-booting",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "console.desktop": [
@@ -518,16 +503,6 @@
       "name": "コンソール",
       "testid": "playground-code-console",
       "ancestors": ["ログの切り替え"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "embedded.desktop": [
@@ -673,16 +648,6 @@
       "kind": "入力",
       "testid": "playground-code-editor",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "er.desktop": [
@@ -860,16 +825,6 @@
       "name": "ER 図",
       "testid": "playground-code-er",
       "ancestors": ["SQL の切り替え"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "install-failed.desktop": [
@@ -1070,18 +1025,14 @@
       "ancestors": []
     },
     {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
+      "name": "通知の件数のボタン",
+      "kind": "操作",
+      "testid": "playground-code-notice-float",
       "ancestors": []
     },
     {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
-    },
-    {
       "testid": "playground-code-notice-count",
-      "ancestors": ["ステータスバー"]
+      "ancestors": ["通知の件数のボタン"]
     }
   ],
   "network.desktop": [
@@ -1277,16 +1228,6 @@
       "name": "HTTP のやり取りの詳細",
       "testid": "playground-code-http-detail",
       "ancestors": ["ログの切り替え"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "project-not-found.desktop": [
@@ -1543,16 +1484,6 @@
     {
       "testid": "playground-code-log-lines",
       "ancestors": ["ログの切り替え", "ログ"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "reload-notice.desktop": [
@@ -1766,16 +1697,6 @@
       "kind": "入力",
       "testid": "playground-code-editor",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     },
     {
       "name": "読み込み直しの知らせ",
@@ -2059,16 +1980,6 @@
       "kind": "入力",
       "testid": "playground-code-editor",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "save-help.desktop": [
@@ -2279,16 +2190,6 @@
       "kind": "入力",
       "testid": "playground-code-editor",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "sql-only-er.desktop": [
@@ -2459,16 +2360,6 @@
       "name": "ER 図",
       "testid": "playground-code-er",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "sql-only.desktop": [
@@ -2646,16 +2537,6 @@
       "kind": "入力",
       "testid": "playground-code-sql-query",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "sql.desktop": [
@@ -2863,16 +2744,6 @@
       "name": "結果の表",
       "testid": "playground-code-sql-result",
       "ancestors": ["SQL の切り替え"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "terminal-text.mobile": [
@@ -2928,16 +2799,6 @@
       "kind": "操作",
       "testid": "playground-code-terminal-text-close",
       "ancestors": ["ターミナル"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "terminal.desktop": [
@@ -3119,16 +2980,6 @@
     {
       "testid": "playground-code-terminal-leave-hint",
       "ancestors": ["ターミナル"]
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ],
   "waiting-run.desktop": [
@@ -3316,16 +3167,6 @@
       "name": "実行待ちの案内",
       "testid": "playground-code-waiting-run",
       "ancestors": []
-    },
-    {
-      "name": "ステータスバー",
-      "testid": "playground-code-status-bar",
-      "ancestors": []
-    },
-    {
-      "name": "保存の状態",
-      "testid": "playground-code-save-status",
-      "ancestors": ["ステータスバー"]
     }
   ]
 }

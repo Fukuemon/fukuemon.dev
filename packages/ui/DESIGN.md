@@ -8,7 +8,7 @@
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
 - ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/components-and-catalog.md)
 - ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
-- ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](adr/floating-toast-and-anchored-notice.md)
+- ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](adr/floating-toast-and-anchored-notice.md)
 - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
 
 カタログは https://docs.fukuemon.dev/catalog/ で開ける。  
@@ -127,7 +127,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
     - `articles/scroll-box-fade.e2e.ts`。記事 `article-elements/body-and-figure` を開くので、本文を変えるときは、spec が見る語を残す。
     - `settings/site-settings.e2e.ts`
 - `PLAYGROUND-ONLY`: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタだけの面、角丸、高さの条件を、それらの画面とそのコンポーネントの外で使わない。公開するスライドと記事に埋め込んだスライドは対象に含めない。対象は、`surface-ground`、`surface-pane`、`surface-pane-side`、`surface-pane-subtle`、`--app-radius-control-compact` である。高さが 500px 未満の `@media` も対象にする。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。
-  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では選んだペインと状態の行だけを表示する](../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../apps/playground/adr/flush-panes.md)
   - 確認: レビューで、実装済みのコードを動かす画面と未実装の図とスライドのエディタ、およびそのコンポーネントの外で使っていないか、Base の中で compact の分岐の外に書いていないかを見る。
 

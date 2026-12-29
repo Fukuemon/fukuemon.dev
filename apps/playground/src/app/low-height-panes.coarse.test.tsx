@@ -163,19 +163,11 @@ describe("記事がペインを切り替える、幅 390 の低い枠", () => {
     act(async () => {
       articleLink.receive({ type: "show-pane", version: 1, pane, focus: false });
     });
-  /** 表示中の状態の行の上端。 */
-  const statusTop = () => {
-    const [bar] = [...document.querySelectorAll("[data-element=ステータスバー]")]
-      .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.height > 0);
-    if (!bar) throw new Error("状態の行が無い");
-    return bar.top;
-  };
-  const endsAboveStatus = (id: string) =>
-    byId(id).getBoundingClientRect().bottom <= statusTop() + 0.5;
+  const endsAboveBottom = (id: string) =>
+    byId(id).getBoundingClientRect().bottom <= window.innerHeight + 0.5;
 
   it.each([205, 286])(
-    "高さ %d は、エディタの末尾のカーソルの行と、ターミナルの補助のキーの行が状態の行の上に見える",
+    "高さ %d は、エディタの末尾のカーソルの行と、ターミナルの補助のキーの行が枠の中に見える",
     async (height) => {
       await page.viewport(390, height);
       await renderNode({ session: longSession(), embedded: true, projectId: "intro/node" });
@@ -195,26 +187,23 @@ describe("記事がペインを切り替える、幅 390 の低い枠", () => {
         if (!line) throw new Error("カーソルの行が無い");
         const span = visibleSpan(line);
         expect({
-          editorAboveStatus: endsAboveStatus("editor"),
+          editorInside: endsAboveBottom("editor"),
           cursorLine:
             span.bottom - span.top >= line.getBoundingClientRect().height - 0.5 &&
-            span.bottom <= statusTop() + 0.5,
-        }).toStrictEqual({ editorAboveStatus: true, cursorLine: true });
+            span.bottom <= window.innerHeight + 0.5,
+        }).toStrictEqual({ editorInside: true, cursorLine: true });
       });
 
       await show("terminal");
       await screen.findByTestId("playground-code-terminal-keys");
-      await waitFor(() => expect(endsAboveStatus("terminal-keys")).toBe(true));
+      await waitFor(() => expect(endsAboveBottom("terminal-keys")).toBe(true));
     },
   );
 
-  it.each([205, 286])(
-    "高さ %d は、SQL だけの教材の入力欄が状態の行の上に収まる",
-    async (height) => {
-      await page.viewport(390, height);
-      await renderSql({ session: fakeSqlSession(), embedded: true, projectId: "intro/sql" });
-      await connect();
-      await waitFor(() => expect(endsAboveStatus("sql-query")).toBe(true));
-    },
-  );
+  it.each([205, 286])("高さ %d は、SQL だけの教材の入力欄が枠の中に収まる", async (height) => {
+    await page.viewport(390, height);
+    await renderSql({ session: fakeSqlSession(), embedded: true, projectId: "intro/sql" });
+    await connect();
+    await waitFor(() => expect(endsAboveBottom("sql-query")).toBe(true));
+  });
 });

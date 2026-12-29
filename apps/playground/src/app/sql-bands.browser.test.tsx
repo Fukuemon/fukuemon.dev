@@ -57,6 +57,17 @@ describe("SQL だけの単独の画面", () => {
       .toStrictEqual({ left: 0, top: 0, gap: 0 });
   });
 
+  it("低い画面のまま幅を変えても、余白が追従する", async () => {
+    const band = await open(844, 390);
+    const position = () => ({ left: rect(band).left, top: rect(band).top });
+
+    await act(() => page.viewport(390, 390));
+    await expect.poll(position).toStrictEqual({ left: 0, top: 0 });
+
+    await act(() => page.viewport(844, 390));
+    await expect.poll(position).toStrictEqual({ left: 6, top: 6 });
+  });
+
   it("幅 48rem 以上の低い画面では、帯の周りの 6px の余白を変えない", async () => {
     const band = await open(844, 390);
 

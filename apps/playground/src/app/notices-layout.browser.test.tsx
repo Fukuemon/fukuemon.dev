@@ -96,6 +96,32 @@ const openNode = async (width: number, height: number, session = noisyNodeSessio
 
 const countButton = () => byId("notice-count");
 
+/** 幅 48rem 未満は状態の行が無く、件数のボタンが浮かぶ。 */
+const isNarrow = (width: number) => width < 768;
+
+const statusBar = () => screen.queryByTestId("playground-code-status-bar");
+
+/** Toast と浮かべた件数のボタンが、ページ送りの行の上に並ぶ位置に決まるまで待つ。 */
+const expectAbovePager = (toast: Element, pager: Element) =>
+  waitFor(() => {
+    const footer = found(pager.parentElement);
+    expect({
+      pagerOverlap: overlap(toast, pager),
+      footerOverlap: overlap(toast, footer),
+      buttonOverlap: overlap(toast, countButton()),
+      buttonOnFooter: overlap(countButton(), footer),
+      gapAboveButton: Math.round(rect(countButton()).top - rect(toast).bottom),
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+    }).toStrictEqual({
+      pagerOverlap: 0,
+      footerOverlap: 0,
+      buttonOverlap: 0,
+      buttonOnFooter: 0,
+      gapAboveButton: 10,
+      inViewport: true,
+    });
+  });
+
 const panel = () => byId("notice-panel");
 
 const openPanel = () => {
@@ -133,10 +159,10 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
       await screen.findByTestId("playground-code-notice-count");
       const header = found(document.querySelector("main header"));
       expect(header.contains(countButton())).toBe(false);
-      expect(byId("status-bar").contains(countButton())).toBe(true);
+      expect(statusBar()?.contains(countButton()) ?? false).toBe(!isNarrow(w));
       expect(countButton().textContent).toBe("失敗 2 注意 2 お知らせ 1");
       expect(noHorizontalOverflow()).toBe(true);
-      expect(rect(byId("status-bar")).bottom).toBeLessThanOrEqual(window.innerHeight);
+      expect(rect(countButton()).bottom).toBeLessThanOrEqual(window.innerHeight);
       const text = openPanel().textContent ?? "";
       for (const title of [
         "npm install が失敗しました",
@@ -177,7 +203,7 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
     await screen.findAllByRole("tab");
     const positions = () => [
       rect(found(screen.getAllByRole("tabpanel")[0])).top,
-      rect(byId("status-bar")).top,
+      isNarrow(w) ? rect(tabBar()).top : rect(byId("status-bar")).top,
     ];
     const before = positions();
     act(() => versionChanged.set(true));
@@ -199,20 +225,56 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
 
 describe("状態の行の位置", () => {
   it.each([
-    [320, 700, false],
-    [390, 844, false],
-  ])("Node の %d×%d（埋め込み %s）で、下のタブの並びの直上に置く", async (w, h, embedded) => {
-    await page.viewport(w, h);
-    await renderNode({ session: nodeSession(), embedded });
-    await screen.findAllByRole("tab");
-    const bar = rect(byId("status-bar"));
-    const tabs = rect(tabBar());
-    expect(Math.round(tabs.top - bar.bottom)).toBeLessThanOrEqual(1);
+    [320, 700],
+    [390, 844],
+  ])(
+    "Node の %d×%d は状態の行を置かず、下のタブの並びの 12px 上の右端にボタンを浮かべる",
+    async (w, h) => {
+      await page.viewport(w, h);
+      await renderNode({ session: noisyNodeSession() });
+      await screen.findByTestId("playground-code-notice-count");
+      const button = rect(countButton());
+      expect({
+        row: statusBar() !== null,
+        above: Math.round(rect(tabBar()).top - button.bottom),
+        right: Math.round(window.innerWidth - button.right),
+      }).toStrictEqual({ row: false, above: 12, right: 12 });
+    },
+  );
+
+  it("読み込みを待つ間は、「読み込み中」を見えない大きさに切り取り、「保存」の説明にする", async () => {
+    await page.viewport(390, 844);
+    await renderNode({
+      session: nodeSession({
+        startup: createStore<Startup>({ kind: "installing", autoStart: false }),
+      }),
+      embedded: true,
+    });
+    const save = await screen.findByTestId("playground-code-save");
+    const description = found(document.getElementById(save.getAttribute("aria-describedby") ?? ""));
+    const { width, height } = rect(description);
+    const { overflow, clipPath } = getComputedStyle(description);
+
+    expect({
+      text: description.textContent,
+      box: { width, height, overflow, clipPath },
+    }).toStrictEqual({
+      text: "読み込み中",
+      box: { width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
+    });
+  });
+
+  it("状態の行が無い配置では、面を閉じると浮かぶボタンにフォーカスを戻す", async () => {
+    await page.viewport(390, 844);
+    await renderNode({ session: noisyNodeSession() });
+    await screen.findByTestId("playground-code-notice-count");
+    openPanel();
+    fireEvent.click(byId("notice-panel-close"));
+    await waitFor(() => expect(document.activeElement).toBe(countButton()));
   });
 
   it.each([
     [1280, 800, false, 12],
-    [640, 560, true, 0],
     [844, 360, false, 0],
   ])("Node の %d×%d（埋め込み %s）で、画面の下端から %dpx に置く", async (w, h, embedded, gap) => {
     await page.viewport(w, h);
@@ -231,7 +293,8 @@ describe("状態の行の位置", () => {
     await page.viewport(w, h);
     await renderSql({ session: noisySqlSession(), embedded });
     await screen.findByTestId("playground-code-notice-count");
-    const bar = rect(byId("status-bar"));
+    expect(statusBar() !== null).toBe(!isNarrow(w));
+    const bar = rect(isNarrow(w) ? countButton() : byId("status-bar"));
     expect({
       top: bar.top >= 0,
       bottom: Math.round(bar.bottom) <= window.innerHeight,
@@ -269,8 +332,6 @@ describe("SQL の広い配置の状態の行", () => {
 describe("マウスの画面の状態の行", () => {
   it.each([
     [1280, 800, false],
-    [640, 560, true],
-    [390, 844, false],
     [844, 360, false],
   ])("Node の %d×%d（埋め込み %s）で、高さは 26px のまま", async (w, h, embedded) => {
     await page.viewport(w, h);
@@ -865,25 +926,12 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     const pager = await screen.findByTestId("playground-code-sql-pager");
     const scroller = found(byId("sql-result").parentElement);
     scroller.scrollTop = scroller.scrollHeight;
-    await nextFrames();
 
     fireEvent.click(await screen.findByTestId("playground-code-reset"));
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
-    await nextFrames();
 
-    const footer = found(pager.parentElement);
-    expect({
-      pagerOverlap: overlap(toast, pager),
-      footerOverlap: overlap(toast, footer),
-      gapAboveFooter: Math.round(rect(footer).top - rect(toast).bottom),
-      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
-    }).toStrictEqual({
-      pagerOverlap: 0,
-      footerOverlap: 0,
-      gapAboveFooter: 10,
-      inViewport: true,
-    });
+    await expectAbovePager(toast, pager);
   });
 
   it("SQL の結果のタブで Toast を出した後に結果を下まで送っても、ページ送りと重ならず 10px 上に移る", async () => {
@@ -924,23 +972,10 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     fireEvent.click(await screen.findByTestId("playground-code-reset"));
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
-    await nextFrames();
 
     scroller.scrollTop = scroller.scrollHeight;
-    await nextFrames();
 
-    const footer = found(pager.parentElement);
-    expect({
-      pagerOverlap: overlap(toast, pager),
-      footerOverlap: overlap(toast, footer),
-      gapAboveFooter: Math.round(rect(footer).top - rect(toast).bottom),
-      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
-    }).toStrictEqual({
-      pagerOverlap: 0,
-      footerOverlap: 0,
-      gapAboveFooter: 10,
-      inViewport: true,
-    });
+    await expectAbovePager(toast, pager);
   });
 });
 

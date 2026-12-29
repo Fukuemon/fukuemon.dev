@@ -34,6 +34,8 @@
   flex: 1;
   flex-direction: column;
   padding: var(--app-space-sm);
+  /* constraint: 浮かべた「お知らせ」が今の入力の行に重ならないように、下の余白をボタンの高さまで広げる */
+  padding-block-end: var(--float-inset, var(--app-space-sm));
 }
 
 .terminal {
@@ -51,6 +53,7 @@
   min-block-size: 0;
   flex: 1;
   margin: 0;
+  margin-block-end: var(--float-inset, 0px);
   overflow: auto;
   padding: var(--app-space-sm);
   user-select: text;

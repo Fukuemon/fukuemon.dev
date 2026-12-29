@@ -12,15 +12,15 @@ export const frameLog = (frame: FrameLocator) => frame.getByTestId("playground-c
 /** 枠の中のプレビューの URL の欄。サーバーが待ち受ける前から、プレビューのペインに出る。 */
 export const framePreview = (frame: FrameLocator) => frame.getByTestId("playground-code-url");
 
+/** 枠の中の状態の行。 */
+export const frameStatusBar = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-status-bar");
+
 /** 枠の「保存」。 */
 export const frameSave = (frame: FrameLocator) => frame.getByTestId("playground-code-save");
 
 /** 枠の「実行」。 */
 export const frameRun = (frame: FrameLocator) => frame.getByTestId("playground-code-run");
-
-/** 枠の中の保存の状態。 */
-export const frameSaveStatus = (frame: FrameLocator) =>
-  frame.getByTestId("playground-code-save-status");
 
 /** 枠の中の下のタブの並び。 */
 export const framePanelTabs = (frame: FrameLocator) =>

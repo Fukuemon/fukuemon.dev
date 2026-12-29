@@ -10,6 +10,7 @@ import {
 
 import type { Panes, RuntimeSelection } from "../../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
+import { FloatingNoticeButton } from "../../../shared/notices/FloatingNoticeButton";
 import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { useLayoutMode, useNarrowWidth } from "../../../shared/layout/useLayoutMode";
@@ -90,9 +91,12 @@ export function NodeLayout({
   const connection = useStore(articleLink.connection);
   const connected = projectId !== undefined && connection !== undefined;
   const controlled = connected && connection.controlsPanes;
+  const actionsInFrame = controlled && connection.actionsInFrame;
   const stacked = connected && !controlled && mode !== "short";
   const wide = mode === "wide" && !connected;
   const narrowWidth = useNarrowWidth();
+  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
+  const statusRow = !narrowWidth || (connected && !actionsInFrame);
   const filesOpen = chosenFilesOpen ?? (hasDirectory && !(stacked && narrowWidth));
   // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める。記事と接続した枠は、選んでいるペインを変えない
   if (!connected && mode === "wide" && chosenPane !== undefined) setNarrowPane(undefined);
@@ -193,6 +197,7 @@ export function NodeLayout({
           embedded={embedded}
           narrow={!wide && !stacked}
           controlled={controlled}
+          actionsInFrame={actionsInFrame}
           article={
             projectId === undefined
               ? undefined
@@ -222,11 +227,18 @@ export function NodeLayout({
                 ) : (
                   <NarrowPanes
                     controlled={controlled}
+                    actionsInFrame={actionsInFrame}
                     rootRef={rootRef}
                     focusEditor={focusEditor}
                     database={panes.sql}
                     embedded={embedded}
-                    footer={<StatusBar details={false} embedded={embedded} />}
+                    footer={
+                      statusRow ? (
+                        <StatusBar details={false} embedded={embedded} />
+                      ) : (
+                        <FloatingNoticeButton />
+                      )
+                    }
                     mode={mode === "wide" ? "narrow" : mode}
                     onSelectPane={choosePane}
                     pane={narrowPane}

@@ -10,6 +10,7 @@ import { ShortcutsButton } from "../../shared/page-header/ShortcutsButton";
 import { ShortcutsDialog } from "../../shared/page-header/ShortcutsDialog";
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql/tables/ErDiagram";
+import { FloatingNoticeButton } from "../../shared/notices/FloatingNoticeButton";
 import { StatusBarFrame } from "../../shared/notices/StatusBarFrame";
 import { SqlConsole, type SqlConsoleHandle } from "../../shared/sql/SqlConsole";
 import { TableList } from "../../shared/sql/tables/TableList";
@@ -115,6 +116,7 @@ export function SqlOnlyView({
   const connection = useStore(articleLink.connection);
   const connected = projectId !== undefined && connection !== undefined;
   const controlled = connected && connection.controlsPanes;
+  const actionsInFrame = controlled && connection.actionsInFrame;
   const stacked = connected && !controlled && mode !== "short";
   const executed = useStore(session.executed);
   usePaneRequest(
@@ -202,7 +204,19 @@ export function SqlOnlyView({
     void answerPrepareSwitch(command.requestId, () => prepareSqlSwitch(session));
   });
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
-  const compact = useNarrowWidth() && !stacked;
+  const narrowWidth = useNarrowWidth();
+  const compact = narrowWidth && !stacked;
+  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
+  const statusRow = !narrowWidth || (connected && !actionsInFrame);
+  const statusLabel = saveStatusLabel({
+    canSave: session.canSave,
+    installing: false,
+    overLimit: false,
+    saveFailed,
+    pending: queryUnsaved,
+    savedAt,
+    compact,
+  });
   useSqlOnlyNotices(noticeKinds, save, { toastAction: embedded });
   const database = useSyncExternalStore(session.status.subscribe, session.status.getSnapshot);
   const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
@@ -225,18 +239,7 @@ export function SqlOnlyView({
   const saveStatus = (!embedded || connected) &&
     !noticeKinds.includes("save-failed") &&
     !noticeKinds.includes("cannot-save") && (
-      <SaveStatus
-        label={saveStatusLabel({
-          canSave: session.canSave,
-          installing: false,
-          overLimit: false,
-          saveFailed,
-          pending: queryUnsaved,
-          savedAt,
-          compact,
-        })}
-        pending={queryUnsaved}
-      />
+      <SaveStatus label={statusLabel} pending={queryUnsaved} />
     );
 
   const tableList = (
@@ -277,13 +280,23 @@ export function SqlOnlyView({
         reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
       footer={
-        <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
-          {saveStatus}
-        </StatusBarFrame>
+        statusRow ? (
+          <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
+            {saveStatus}
+          </StatusBarFrame>
+        ) : (
+          <FloatingNoticeButton />
+        )
       }
       inputActions={
-        (!embedded || (connected && !controlled)) && (
-          <SaveButton done={done} failed={saveFailed} onSave={save} pending={queryUnsaved} />
+        (!embedded || (connected && (!controlled || actionsInFrame))) && (
+          <SaveButton
+            done={done}
+            failed={saveFailed}
+            onSave={save}
+            pending={queryUnsaved}
+            status={statusLabel}
+          />
         )
       }
       editorStates={editorStates}
@@ -366,6 +379,10 @@ export function SqlOnlyView({
           projectName={projectName}
           reset={reset.visible && reset.menuItem}
           onShowKeys={showKeys}
+          showRun={actionsInFrame}
+          onRun={() => consoleRef.current?.run()}
+          running={running}
+          runButtonRef={runRef}
         />
       ) : embedded ? (
         title

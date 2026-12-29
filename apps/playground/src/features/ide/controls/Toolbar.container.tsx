@@ -35,7 +35,7 @@ import { useToolbar } from "./useToolbar";
  * 「保存」、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
  * 狭い配置の単独のページは、右端に明るさのボタンを置く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出し、戻る矢印を置かない。
- * controlled のときは、「実行」と「保存」を記事のバーに任せ、教材の名前と「…」だけを出す。
+ * controlled のときは、「…」に「保存」を置かない。「実行」は、actionsInFrame でなければ記事のバーに任せる。
  * article を渡すと、記事と接続している間、状態を記事へ知らせる。
  */
 export function Toolbar({
@@ -47,6 +47,7 @@ export function Toolbar({
   onShowKeys,
   shortcutsRef,
   controlled = false,
+  actionsInFrame = false,
   article,
 }: {
   session: NodeSession;
@@ -62,6 +63,8 @@ export function Toolbar({
   shortcutsRef: RefObject<ShortcutActions>;
   /** 記事のバーがペインを切り替えるときは true にする。 */
   controlled?: boolean;
+  /** 記事が「実行」を枠の帯に出すよう求めたときは true にする。 */
+  actionsInFrame?: boolean;
   /** 記事へ知らせる教材の ID、使えるペイン、選んでいるペイン。 */
   article?:
     | { project: string; panes: readonly ArticlePane[]; pane: ArticleState["pane"] }
@@ -188,7 +191,7 @@ export function Toolbar({
           )}
         </div>
         <div className={bandStyles["actions"]}>
-          {!controlled && (
+          {(!controlled || actionsInFrame) && (
             <RunButton
               disabled={busy || !canRun}
               isLoading={running}

@@ -217,12 +217,12 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
 });
 
 /** 幅を切り替えられる matchMedia を置き、狭い画面で始める。返す関数で幅を替える。 */
-const stubNarrowScreen = () => {
+const stubNarrowScreen = ({ short = false } = {}) => {
   let narrow = true;
   const listeners = new Set<(event: Event) => void>();
   vi.stubGlobal("matchMedia", (query: string) => ({
     get matches() {
-      return narrow && query.includes("max-width");
+      return query.includes("max-height") ? short : narrow && query.includes("max-width");
     },
     addEventListener: (_: string, listener: (event: Event) => void) => listeners.add(listener),
     removeEventListener: (_: string, listener: (event: Event) => void) =>
@@ -236,32 +236,34 @@ const stubNarrowScreen = () => {
 };
 
 describe("NodeLayout の保存の状態", () => {
-  it("狭い配置のどのタブでも、状態の行に保存の状態を出す", async () => {
+  it("狭い配置は状態の行を出さず、保存の状態を「保存」の説明にする", async () => {
     stubNarrowScreen();
     await open();
 
-    const names = within(screen.getByTestId("playground-code-mobile-tabs"))
-      .getAllByRole("tab")
-      .map((tab) => tab.textContent);
-    expect(names).toStrictEqual(["エディタ", "プレビュー", "ログ", "ターミナル"]);
+    const save = screen.getByTestId("playground-code-save");
+    const description = document.getElementById(save.getAttribute("aria-describedby") ?? "");
 
-    const shown: Record<string, boolean> = {};
-    for (const name of names) {
-      await act(async () => {
-        fireEvent.click(screen.getByRole("tab", { name }));
-      });
-      const status = screen.getByTestId("playground-code-save-status");
-      shown[name] =
-        screen.getByTestId("playground-code-status-bar").contains(status) &&
-        status.closest("[hidden], [inert]") === null;
-    }
+    expect({
+      row: screen.queryByTestId("playground-code-status-bar") !== null,
+      description: description?.textContent,
+    }).toStrictEqual({ row: false, description: "保存済み" });
+  });
 
-    expect(shown).toStrictEqual({
-      エディタ: true,
-      プレビュー: true,
-      ログ: true,
-      ターミナル: true,
+  it("読み込みを待つ間は、見える表示を足さず、「保存」の説明にだけ「読み込み中」を入れる", async () => {
+    stubNarrowScreen();
+    const session = await open();
+    await act(async () => {
+      void session.run();
     });
+
+    const save = screen.getByTestId("playground-code-save");
+    const description = document.getElementById(save.getAttribute("aria-describedby") ?? "");
+
+    expect({
+      description: description?.textContent,
+      shown: screen.queryAllByText("読み込み中").filter((element) => element !== description)
+        .length,
+    }).toStrictEqual({ description: "読み込み中", shown: 0 });
   });
 
   it("配置を替えても、手動の保存の完了の印を保つ", async () => {
@@ -365,6 +367,43 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
       }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
     },
   );
+
+  it("記事が枠の帯を求めると、ペインを切り替える間も「保存」と「実行」を出し、取り下げると外す", async () => {
+    await mount();
+    await connect(true);
+    const parts = () => ({
+      save: screen.queryByTestId("playground-code-save") !== null,
+      run: screen.queryByTestId("playground-code-run") !== null,
+    });
+    await receive({ type: "place-actions", version: 1, inFrame: true, request: 1 });
+    const placed = parts();
+    await receive({ type: "place-actions", version: 1, inFrame: false, request: 2 });
+    const removed = parts();
+    await connect(false);
+
+    expect({ placed, removed }).toStrictEqual({
+      placed: { save: true, run: true },
+      removed: { save: false, run: false },
+    });
+  });
+
+  it.each([
+    ["PC の記事の枠は、幅が狭く低くても", false, undefined, true],
+    ["帯に置くよう求めない記事の枠は", true, undefined, true],
+    ["帯に出さないよう求めた記事の枠は", true, false, true],
+    ["帯に出すよう求めた記事の枠は", true, true, false],
+  ])("%s、状態の行の有無が「保存」の置き場に合う", async (_, controlsPanes, inFrame, row) => {
+    stubNarrowScreen({ short: true });
+    await mount();
+    await connect(controlsPanes);
+    if (inFrame !== undefined) {
+      await receive({ type: "place-actions", version: 1, inFrame, request: 1 });
+    }
+
+    expect(screen.queryByTestId("playground-code-status-bar") !== null).toBe(row);
+    // constraint: 接続は次のテストに残るので、次の画面が始める配置を戻す
+    await connect(false);
+  });
 
   it("初めは runtimes の先頭が sql でも「プレビュー」を選び、下のタブを順に並べる", async () => {
     await mount();

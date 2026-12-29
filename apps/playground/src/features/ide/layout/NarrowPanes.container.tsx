@@ -40,6 +40,7 @@ export function NarrowPanes({
   onSelectPane,
   footer,
   controlled = false,
+  actionsInFrame = false,
   rootRef,
   focusEditor,
 }: {
@@ -50,8 +51,10 @@ export function NarrowPanes({
   onSelectPane: (pane: NarrowPane) => void;
   /** 選んでいるペインの下に置く状態の行。 */
   footer: ReactNode;
-  /** 記事のバーがペインを切り替えるときは true にする。タブの帯と「保存」を出さない。 */
+  /** 記事のバーがペインを切り替えるときは true にする。タブの帯を出さない。 */
   controlled?: boolean;
+  /** 記事のバーがペインを切り替える間も「保存」を出すときは true にする。 */
+  actionsInFrame?: boolean;
   /** ペインを囲む要素に付ける ref。呼ぶ側が、ペインへフォーカスを移すのに使う。 */
   rootRef: RefObject<HTMLDivElement | null>;
   focusEditor: () => void;
@@ -79,11 +82,13 @@ export function NarrowPanes({
             {
               id: "editor",
               label: "エディタ",
+              // constraint: 帯が無いときのパネルの名前が、中のエディタの区画の「エディタ」と重ならないようにする
+              regionLabel: "エディタのペイン",
               icon: EDITOR_ICON,
               content: (
                 <Pane editorFocusRing fallback={editorFallback}>
                   <EditorPane
-                    saveButton={!controlled}
+                    saveButton={!controlled || actionsInFrame}
                     minBodyHeight={controlled ? "none" : "default"}
                     filesButton={
                       <IconButton

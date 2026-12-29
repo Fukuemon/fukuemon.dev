@@ -292,21 +292,22 @@ describe("forced-colors: active の狭い配置", () => {
   });
 
   it.each([320, 374])(
-    "幅 %dpx でも「実行」は 44×44px 以上を押せて、「…」の押せる範囲に重ならない",
+    "幅 %dpx でも「実行」は「…」を覆わず、どちらも 44px 以上を押せる",
     async (width) => {
       await emulate("active");
       await openEdited(width, 700);
       const run = byId("run");
       const menu = byId("menu");
       const size = touchSize(run);
-      const gap = touchRange(menu).left - touchRange(run).right;
+      const gap = rect(menu).left - touchRange(run).right;
       console.info(`touch ${width}: ${size.width}x${size.height}, gap ${gap}`);
 
       expect({
         width: size.width >= 44,
         height: size.height >= 44,
+        menuWidth: touchSize(menu).width >= 44,
         apart: gap > 0,
-      }).toStrictEqual({ width: true, height: true, apart: true });
+      }).toStrictEqual({ width: true, height: true, menuWidth: true, apart: true });
     },
   );
 });

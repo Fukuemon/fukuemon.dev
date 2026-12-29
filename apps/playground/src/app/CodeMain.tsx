@@ -36,7 +36,10 @@ export function CodeMain({
   return (
     <>
       {hasHeader && <SiteHeader />}
-      <main className={classes.join(" ")}>{children}</main>
+      {/* constraint: 記事の `main` と重なる名前の無い領域にしないように、埋め込みの枠の `main` に名前を付ける */}
+      <main aria-label={embedded ? "コードの実行環境" : undefined} className={classes.join(" ")}>
+        {children}
+      </main>
     </>
   );
 }

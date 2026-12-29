@@ -32,13 +32,13 @@ for (const { name, url, content } of SCREENS) {
     await page.setViewportSize({ width: 390, height: 740 });
     await page.goto(url);
     await expect(content(page)).toBeVisible();
-    const status = page.getByTestId("playground-code-save-status");
-    await expect(status).toHaveText("保存済み");
+    const save = page.getByTestId("playground-code-save");
+    await expect(save).toHaveAccessibleDescription("保存済み");
     const saved = await headerHeights(page);
     await holdStorage(page);
     await content(page).focus();
     await page.keyboard.type("-- a");
-    await expect(status).toHaveText("未保存");
+    await expect(save).toHaveAccessibleDescription("未保存");
 
     expect(await headerHeights(page)).toStrictEqual(saved);
     expect(new Set(saved).size).toBe(1);
@@ -49,14 +49,15 @@ for (const { name, url, content } of SCREENS) {
     await page.setViewportSize({ width: 390, height: 740 });
     await page.goto(url);
     await expect(content(page)).toBeVisible();
-    await expect(page.getByTestId("playground-code-save-status")).toHaveText("保存済み");
+    const save = page.getByTestId("playground-code-save");
+    await expect(save).toHaveAccessibleDescription("保存済み");
     const saved = await headerHeights(page);
     await breakStorage(page, "put");
     await page.reload();
     await content(page).focus();
     await page.keyboard.type("-- a");
     await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByTestId("playground-code-save-status")).toBeHidden();
+    await expect(save).toHaveAccessibleDescription("保存できませんでした");
 
     expect(await headerHeights(page)).toStrictEqual(saved);
   });

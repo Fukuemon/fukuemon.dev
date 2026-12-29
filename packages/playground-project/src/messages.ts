@@ -14,6 +14,8 @@ const REASON_MAX_LENGTH = 200;
 const version = z.literal(MESSAGE_VERSION);
 const requestId = z.string().min(1).max(REQUEST_ID_MAX_LENGTH);
 const reason = z.string().min(1).max(REASON_MAX_LENGTH);
+/** 「保存」と「実行」の置き場の要求の番号。記事が増やし、枠は応答に同じ値を付ける */
+const actionsRequest = z.number().int().nonnegative();
 
 /** 記事のページが枠へ送るメッセージ。知らないキーを持つものは受け付けない */
 export const articleMessageSchema = z.discriminatedUnion("type", [
@@ -28,6 +30,13 @@ export const articleMessageSchema = z.discriminatedUnion("type", [
     version,
     pane: paneIdSchema,
     focus: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal("place-actions"),
+    version,
+    /** 「保存」と「実行」を枠の帯に出すか。false の枠は出さず、記事のバーが持つ */
+    inFrame: z.boolean(),
+    request: actionsRequest,
   }),
   z.strictObject({ type: z.literal("save"), version }),
   z.strictObject({ type: z.literal("run"), version }),
@@ -71,6 +80,13 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     running: z.boolean(),
     canRun: z.boolean(),
     save: z.enum(["saved", "unsaved", "failed", "over-limit", "unavailable"]),
+  }),
+  // constraint: 記事はこれを受けるまでバーの「保存」と「実行」を残すので、place-actions を知らない枠でも操作できる
+  z.strictObject({
+    type: z.literal("actions-placed"),
+    version,
+    project: embedIdSchema,
+    request: actionsRequest,
   }),
   z.strictObject({ type: z.literal("expand"), version }),
   z.discriminatedUnion("result", [
