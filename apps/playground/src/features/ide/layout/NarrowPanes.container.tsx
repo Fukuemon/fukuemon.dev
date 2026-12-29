@@ -1,5 +1,5 @@
 import { FileDrawer, IconButton, type PaneTabItem, PaneTabs } from "@fukuemon/ui";
-import { type ReactNode, type RefObject, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   DATABASE_ICON,
@@ -9,7 +9,7 @@ import {
   PREVIEW_ICON,
   TERMINAL_ICON,
 } from "../../../shared/layout/Icons";
-import { useTyping } from "../../../shared/layout/typing";
+import { typingStore, useTyping } from "../../../shared/layout/typing";
 import type { LayoutMode } from "../../../shared/layout/useLayoutMode";
 import { SelectionContext, useSelection } from "../state/useRuntimeContext";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
@@ -27,6 +27,35 @@ import styles from "./NarrowPanes.module.css";
 const NARROW_PANES = ["editor", "preview", "log", "terminal", "sql"] as const;
 /** 狭い配置で 1 つずつ全幅に出すペインの名前。`sql` のタブは、NarrowPanes の database が true のときだけ出る。 */
 export type NarrowPane = (typeof NARROW_PANES)[number];
+
+/**
+ * ファイルのボタンにフォーカスを移す関数を返す。ボタンのある帯を隠している間は、帯が戻ってから移す。
+ * それまでにほかの要素がフォーカスを受けたら移さない。
+ */
+function useFocusAfterBand(rootRef: RefObject<HTMLDivElement | null>, hidden: boolean) {
+  const waiting = useRef(false);
+  const focusPicker = useCallback(() => {
+    rootRef.current
+      ?.querySelector<HTMLElement>('[data-testid="playground-code-file-picker"]')
+      ?.focus();
+  }, [rootRef]);
+  useEffect(() => {
+    const cancel = () => {
+      waiting.current = false;
+    };
+    document.addEventListener("focusin", cancel);
+    return () => document.removeEventListener("focusin", cancel);
+  }, []);
+  useEffect(() => {
+    if (hidden || !waiting.current) return;
+    waiting.current = false;
+    if (document.hasFocus() && document.activeElement === document.body) focusPicker();
+  }, [hidden, focusPicker]);
+  return useCallback(() => {
+    if (typingStore.getSnapshot().hideFileTabs) waiting.current = true;
+    else focusPicker();
+  }, [focusPicker]);
+}
 
 /**
  * 狭い配置。ファイルの木をドロワーで出し、エディタ、プレビュー、ログ、ターミナル、SQL を下のタブで 1 つずつ全幅に出す。SQL のタブは、SQL のパネルを出すときだけ足す。
@@ -62,7 +91,8 @@ export function NarrowPanes({
 }) {
   const { selection, dispatch } = useSelection();
   const [isDrawerOpen, setDrawerOpen] = useState(false);
-  const { typing } = useTyping();
+  const { typing, hideFileTabs } = useTyping();
+  const focusFilePicker = useFocusAfterBand(rootRef, hideFileTabs);
   const hideTabs = controlled || typing;
   const dispatchInDrawer = (action: SelectionAction) => {
     dispatch(action);
@@ -164,11 +194,7 @@ export function NarrowPanes({
         onClose={() => {
           setDrawerOpen(false);
           // constraint: 開いた時のボタンは、最後のタブが消えると作り直されるので、閉じた後にある方へ移す
-          requestAnimationFrame(() => {
-            rootRef.current
-              ?.querySelector<HTMLElement>('[data-testid="playground-code-file-picker"]')
-              ?.focus();
-          });
+          requestAnimationFrame(focusFilePicker);
         }}
         marks={{
           drawer: { "data-element": "ファイルの一覧のドロワー" },

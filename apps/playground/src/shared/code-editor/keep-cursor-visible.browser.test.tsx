@@ -56,4 +56,26 @@ describe("keepCursorVisible", () => {
     await lower(parent);
     expect(view.scrollDOM.scrollTop).toBe(0);
   });
+
+  it("横に送った位置は変えない", async () => {
+    const { view, parent } = await show();
+    view.dispatch({ changes: { from: 0, insert: "x".repeat(400) } });
+    await nextFrames();
+    view.focus();
+    view.scrollDOM.scrollLeft = 300;
+    await lower(parent);
+    await expect.poll(() => view.scrollDOM.scrollTop).toBeGreaterThan(0);
+    expect(view.scrollDOM.scrollLeft).toBe(300);
+  });
+
+  it("高さ 0 から戻したときは、読んでいた位置を変えない", async () => {
+    const { view, parent } = await show();
+    view.focus();
+    view.scrollDOM.scrollTop = 1000;
+    parent.style.blockSize = "0px";
+    await nextFrames();
+    parent.style.blockSize = "400px";
+    await nextFrames();
+    expect(view.scrollDOM.scrollTop).toBe(1000);
+  });
 });

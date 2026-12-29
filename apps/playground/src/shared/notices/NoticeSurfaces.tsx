@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import {
   NoticePanel,
   type PlacementRect,
@@ -51,17 +52,18 @@ const terminalInputRowTarget: ToastAvoidTarget = {
   },
 };
 
-/** 画面のキーボードで入力している間の、エディタのカーソルの行。左右はエディタの幅にする。 */
+/** 画面のキーボードで入力している間の、エディタの主のカーソルの行。左右はエディタの幅にする。 */
 const typingLineTarget: ToastAvoidTarget = {
   observe: [".cm-content", ".cm-activeLine"],
   getRects: () => {
     if (!typingStore.getSnapshot().typing) return [];
-    const line = document.querySelector<HTMLElement>(".cm-editor.cm-focused .cm-activeLine");
-    const editor = line?.closest<HTMLElement>(".cm-editor");
-    if (!line || !editor) return [];
+    const editor = document.querySelector<HTMLElement>(".cm-editor.cm-focused");
+    const view = editor && EditorView.findFromDOM(editor);
+    if (!editor || !view) return [];
     const { left, right } = editor.getBoundingClientRect();
-    const { top, bottom } = line.getBoundingClientRect();
-    return [{ left, right, top, bottom }];
+    const block = view.lineBlockAt(view.state.selection.main.head);
+    const top = view.documentTop + block.top;
+    return [{ left, right, top, bottom: top + block.height }];
   },
 };
 
