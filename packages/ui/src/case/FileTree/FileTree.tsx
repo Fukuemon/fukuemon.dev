@@ -94,7 +94,7 @@ export type FileTreeProps = {
  * Delete のキーを押すと、その項目で onDelete を呼ぶ（onDelete を渡したとき）。確認のダイアログは呼ぶ側が開く。
  *
  * @param props - ファイルの木と印、選択、操作ごとの関数
- * @returns 題と操作のボタンを持つ ToolPane の要素。state を渡すと、木の代わりにその中身を出す。state を省き items が空のときは「ファイルがありません。」を出す
+ * @returns 題と操作のボタンを持つ ToolPane の要素。state を渡すと、木の代わりにその中身を出す。state を省き items が空のときは「ファイルがありません。」を出す。ただし、最初の項目を足している間と、足した項目が items に入るのを待つ間は、木を描く
  * @example
  * ```tsx
  * <FileTree
@@ -102,7 +102,7 @@ export type FileTreeProps = {
  *   selectedId={selectedId}
  *   onSelect={setSelectedId}
  *   onRename={(id, name) =>
- *     name.includes("/") ? { error: "名前に / は使えません" } : { id: renameFile(id, name) }
+ *     name.endsWith(".bak") ? { error: ".bak で終わる名前は使えません" } : { id: renameFile(id, name) }
  *   }
  * />
  * ```
