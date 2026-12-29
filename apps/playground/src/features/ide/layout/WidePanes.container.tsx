@@ -1,5 +1,5 @@
 import { SplitPane } from "@fukuemon/ui";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { BottomTabs } from "./BottomTabs.container";
 import { ConsolePane, consoleFallback } from "../devtools/ConsolePane.container";
@@ -22,6 +22,17 @@ const FILES_WIDTH = 240;
 /** 記事の枠の、ファイルの一覧の幅（px）。 */
 const EMBEDDED_FILES_WIDTH = 200;
 
+// constraint: 触る端末で高さがこれ以下だと、58% では下のパネルが補助のキーの行で埋まり、ターミナルの文字が 2 行見えない
+const LOW_TOUCH_QUERY = "(pointer: coarse) and (max-height: 41.24rem)";
+
+/** エディタとプレビューの領域の、開いた時の高さ（%）。 */
+const EDITOR_HEIGHT = 58;
+/** 高さの低い触る端末の、開いた時の高さ（%）。 */
+const LOW_TOUCH_EDITOR_HEIGHT = 35;
+
+const initialEditorHeight = () =>
+  globalThis.matchMedia?.(LOW_TOUCH_QUERY).matches ? LOW_TOUCH_EDITOR_HEIGHT : EDITOR_HEIGHT;
+
 /** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、ターミナル、SQL、ER 図）を並べ、仕切りで幅と高さを変える。 */
 export function WidePanes({
   sql,
@@ -38,6 +49,7 @@ export function WidePanes({
   onToggleFiles: () => void;
 }) {
   const filesId = useId();
+  const [editorHeight] = useState(initialEditorHeight);
   return (
     <div className={styles["root"]}>
       <SplitPane
@@ -53,7 +65,7 @@ export function WidePanes({
         unit="px"
         secondary={
           <SplitPane
-            defaultSize={58}
+            defaultSize={editorHeight}
             label="端末の高さ"
             orientation="vertical"
             primary={

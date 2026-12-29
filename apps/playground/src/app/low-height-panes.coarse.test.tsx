@@ -1,0 +1,118 @@
+import { EditorView } from "@codemirror/view";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
+
+import {
+  fakeRuntime,
+  fakeRuntimeFiles,
+  fakeShellTerminal,
+} from "../features/ide/session/fake-session.adapter";
+import { createStore } from "../shared/store/store";
+import { nodeSession, renderNode } from "./notices-harness";
+
+afterEach(cleanup);
+
+const byId = (id: string) => screen.getByTestId(`playground-code-${id}`);
+
+const LONG_SOURCE = Array.from({ length: 60 }, (_, line) => `// line ${line}`).join("\n");
+const OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${line}`).join("\r\n")}\r\n$ `;
+
+/** 長いファイルを開き、端末が出力で埋まるセッション。 */
+const longSession = () => {
+  const files = fakeRuntimeFiles({
+    tree: createStore([{ path: "index.js", kind: "file" as const }]),
+    read: async () => LONG_SOURCE,
+  });
+  return nodeSession({
+    runtime: createStore(
+      Promise.resolve({
+        kind: "running" as const,
+        runtime: fakeRuntime({ files }),
+        log: createStore([]),
+        terminal: fakeShellTerminal({
+          output: { read: () => OUTPUT, subscribe: () => () => {} },
+        }),
+      }),
+    ),
+  });
+};
+
+/** 祖先の切り抜きを反映した、要素の見える上端と下端。 */
+const visibleSpan = (element: Element) => {
+  let { top, bottom } = element.getBoundingClientRect();
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflowY === "visible") continue;
+    const clip = parent.getBoundingClientRect();
+    top = Math.max(top, clip.top);
+    bottom = Math.min(bottom, clip.bottom);
+  }
+  return { top, bottom: Math.min(bottom, window.innerHeight) };
+};
+
+/** 全体が見えている、文字のある端末の行の数。 */
+const visibleTerminalRows = () =>
+  [...document.querySelectorAll(".xterm-rows > div")].filter((row) => {
+    const { height } = row.getBoundingClientRect();
+    const span = visibleSpan(row);
+    return row.textContent.trim() !== "" && height > 0 && span.bottom - span.top >= height - 0.5;
+  }).length;
+
+const separatorValue = () =>
+  screen.getByRole("separator", { name: "端末の高さ" }).getAttribute("aria-valuenow");
+
+const open = async (height: number, embedded: boolean) => {
+  await page.viewport(1024, height);
+  await renderNode({ session: longSession(), embedded });
+  fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+  await screen.findByTestId("playground-code-terminal-keys");
+  await waitFor(() => expect(document.querySelector(".cm-editor")).not.toBeNull());
+  await document.fonts.ready;
+};
+
+describe.each([false, true])("幅 1024 の触る端末（埋め込み %s）", (embedded) => {
+  it("高さ 500 は、端末の文字が 2 行以上と補助のキーと、エディタのカーソルの行が見える", async () => {
+    await open(500, embedded);
+    expect(matchMedia("(pointer: coarse)").matches).toBe(true);
+    const editor = document.querySelector<HTMLElement>(".cm-editor");
+    const view = editor && EditorView.findFromDOM(editor);
+    if (!view) throw new Error("エディタが無い");
+    act(() => {
+      view.focus();
+      view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
+    });
+
+    await waitFor(() => {
+      const keys = byId("terminal-keys");
+      const span = visibleSpan(keys);
+      const line = document.querySelector(".cm-activeLine");
+      if (!line) throw new Error("カーソルの行が無い");
+      const lineSpan = visibleSpan(line);
+      expect({
+        separator: separatorValue(),
+        twoRows: visibleTerminalRows() >= 2,
+        keysWhole: span.bottom - span.top >= keys.getBoundingClientRect().height - 0.5,
+        keysAboveBar:
+          keys.getBoundingClientRect().bottom <=
+          byId("status-bar").getBoundingClientRect().top + 0.5,
+        cursorLine: lineSpan.bottom - lineSpan.top >= line.getBoundingClientRect().height - 0.5,
+      }).toStrictEqual({
+        separator: "35",
+        twoRows: true,
+        keysWhole: true,
+        keysAboveBar: true,
+        cursorLine: true,
+      });
+    });
+  });
+
+  it("高さ 720 は、仕切りを 58% で開き、端末の文字が 2 行以上見える", async () => {
+    await open(720, embedded);
+    await waitFor(() => {
+      expect({ separator: separatorValue(), twoRows: visibleTerminalRows() >= 2 }).toStrictEqual({
+        separator: "58",
+        twoRows: true,
+      });
+    });
+  });
+});

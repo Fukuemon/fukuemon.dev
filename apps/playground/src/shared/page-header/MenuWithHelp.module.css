@@ -25,6 +25,13 @@
   line-height: var(--app-text-body-compact-line-height);
 }
 
+/* constraint: 「…」の右に明るさのボタン（2.75rem）があると、右端を「…」にそろえた説明が画面の左へ出るので、ボタンの分だけ右へずらす。説明より狭い画面では幅を縮める */
+.root:not(:last-child) > .help {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 右隣のボタンの幅と間の分を戻す負の値で、段のトークンに無い */
+  inset-inline-end: calc(-2.75rem - var(--app-space-2xs));
+  max-inline-size: calc(100vw - 1rem);
+}
+
 /* 帯の「…」は、見た目も押せる領域も 44×44px にする。項目は compact のままにする */
 .root > span > button[aria-haspopup="menu"] {
   inline-size: 2.75rem;
