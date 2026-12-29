@@ -114,12 +114,15 @@ export const renderNode = async ({
   embedded = false,
   sql = false,
   onToast,
+  projectId,
 }: {
   session: NodeSession;
   embedded?: boolean;
   /** DB を使うプロジェクトの SQL のペインを足す。 */
   sql?: boolean;
   onToast?: ((api: ToastApi) => void) | undefined;
+  /** 記事の枠の教材の ID。あるときだけ記事と接続する。 */
+  projectId?: string;
 }) =>
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   act(async () =>
@@ -130,6 +133,7 @@ export const renderNode = async ({
           <NodeLayout
             embedded={embedded}
             panes={{ node: true, sql }}
+            projectId={projectId}
             selection={parseRuntimes("?runtimes=node")}
             session={session}
             title={!embedded && srTitle}
