@@ -3,7 +3,7 @@
   flex: 1;
 }
 
-/* constraint: 記事の低い枠では 12rem の下限がペインの高さを超え、補助のキーが下で切れる */
-.controlled {
+/* constraint: 記事の低い枠と入力中の低い画面では 12rem の下限がペインの高さを超え、補助のキーが下で切れる */
+.compact {
   --terminal-frame-min-block-size: 3rem;
 }

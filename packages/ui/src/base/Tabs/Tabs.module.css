@@ -218,3 +218,8 @@
     mask: none !important;
   }
 }
+
+.bar[hidden],
+.list[hidden] {
+  display: none;
+}

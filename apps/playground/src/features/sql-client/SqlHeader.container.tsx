@@ -2,6 +2,7 @@ import type { ActionMenuItem } from "@fukuemon/ui";
 import type { ReactNode, Ref } from "react";
 
 import { SAMPLE_OPTIONS, type Sample } from "../../domain/samples/samples";
+import { useTyping } from "../../shared/layout/typing";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { ListBackLink } from "../../shared/page-header/ListBackLink";
@@ -51,8 +52,9 @@ export function SqlHeader({
   narrow: boolean;
 }) {
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
+  const { typing } = useTyping();
   return (
-    <header className={band.header} data-toast-avoid="top">
+    <header className={band.header} data-toast-avoid="top" hidden={typing}>
       <ListBackLink />
       {title}
       <div className={bandStyles["course"]}>

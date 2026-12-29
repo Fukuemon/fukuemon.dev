@@ -56,3 +56,21 @@ export const frameCodeScroller = (frame: FrameLocator) =>
 /** 狭い SQL の枠の上端に並ぶ「エディタ」「結果」などのタブ */
 export const frameSqlTopTab = (frame: FrameLocator, name: string) =>
   frame.getByRole("tab", { name, exact: true });
+
+/** 枠の中の教材名の帯。 */
+export const frameToolbar = (frame: FrameLocator) => frame.getByTestId("playground-code-toolbar");
+
+/** 枠の中のファイルのタブ。 */
+export const frameFileTabs = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-file-tabs");
+
+/** 枠の中の、縦か横のペインのタブ。 */
+export const framePaneTabs = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-mobile-tabs");
+
+/** 枠の中のエディタの、カーソルの行。 */
+export const frameActiveLine = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-editor").locator(".cm-activeLine");
+
+/** 枠の中の Toast。 */
+export const frameToast = (frame: FrameLocator) => frame.getByTestId("playground-code-toast");

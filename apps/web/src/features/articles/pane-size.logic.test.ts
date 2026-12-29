@@ -1,11 +1,6 @@
+import { keyboardInsets } from "@fukuemon/ui/keyboard";
 import { describe, expect, it } from "vitest";
-import {
-  clampPaneWidth,
-  keyboardHeight,
-  paneWidthRange,
-  releasedStop,
-  sheetStops,
-} from "./pane-size.logic";
+import { clampPaneWidth, paneWidthRange, releasedStop, sheetStops } from "./pane-size.logic";
 
 describe("面の段の高さ", () => {
   it.each([
@@ -14,8 +9,21 @@ describe("面の段の高さ", () => {
     ["高さ 568 は約 65%", 568, 0, { closed: 0, half: 369, full: 554 }],
     ["低い画面は半分を全面の手前に抑える", 360, 0, { closed: 0, half: 330, full: 354 }],
     ["キーボードの分を引く", 800, 300, { closed: 0, half: 330, full: 494 }],
+    ["覆う高さが画面より高くても負にしない", 390, 400, { closed: 0, half: 0, full: 0 }],
   ] as const)("%s", (_, viewport, keyboard, expected) => {
     expect(sheetStops(viewport, keyboard)).toStrictEqual(expected);
+  });
+});
+
+describe("拡大中に回す途中の面の段の高さ", () => {
+  it("innerHeight だけが先に変わっても負にしない", () => {
+    const last = { covered: 400, bottom: 400, top: 0, layoutWidth: 390, rotated: false };
+    const insets = keyboardInsets(
+      { layoutHeight: 390, layoutWidth: 390, height: 222, offsetTop: 0, scale: 2 },
+      last,
+    );
+    expect(insets).toStrictEqual(last);
+    expect(sheetStops(390, insets?.covered ?? 0)).toStrictEqual({ closed: 0, half: 0, full: 0 });
   });
 });
 
@@ -32,18 +40,6 @@ describe("面を離したときの段", () => {
     ["少し速いと進む先の近い段", 600, 500, "full"],
   ] as const)("%s", (_, height, velocity, expected) => {
     expect(releasedStop(stops, height, velocity)).toBe(expected);
-  });
-});
-
-describe("画面のキーボードが覆う高さ", () => {
-  it.each([
-    ["見えている領域が低くなった分", 500, 0, 1, 300],
-    ["上端の位置の分は引く", 500, 100, 1, 200],
-    ["アドレス欄の伸び縮みは数えない", 700, 0, 1, 0],
-    ["ピンチで拡大している間は 0", 400, 0, 2, 0],
-    ["拡大率の端数の誤差は 1 とみなす", 500, 0, 1.01, 300],
-  ] as const)("%s", (_, visible, offsetTop, scale, expected) => {
-    expect(keyboardHeight(800, visible, offsetTop, scale)).toBe(expected);
   });
 });
 

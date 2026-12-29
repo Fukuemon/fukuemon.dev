@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, useLayoutEffect } from "react";
 
 import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../../domain/project/sample-switch";
+import { useTyping } from "../../../shared/layout/typing";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
 import { ListBackLink } from "../../../shared/page-header/ListBackLink";
@@ -96,6 +97,7 @@ export function Toolbar({
     reset,
   } = useToolbar(session, narrow);
 
+  const { typing } = useTyping();
   const installFailed = startup.kind === "install-failed";
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
@@ -164,6 +166,7 @@ export function Toolbar({
         data-element={embedded ? "ツールバー" : undefined}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
         data-toast-avoid="top"
+        hidden={typing}
       >
         {!embedded && <ListBackLink />}
         {title}

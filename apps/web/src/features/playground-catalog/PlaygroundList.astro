@@ -1,5 +1,5 @@
 ---
-import { LinkCard } from "@fukuemon/ui";
+import { LinkRow } from "@fukuemon/ui";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import styles from "./PlaygroundList.module.css";
 
@@ -44,24 +44,25 @@ const samples = [
 ---
 
 <div class={styles["stack"]}>
-  <div class={styles["heading"]}>
-    <h1 class={styles["title"]} data-element="画面見出し" data-testid="playground-list-title">プレイグラウンド</h1>
+  <h1 class={styles["title"]} data-element="画面見出し" data-testid="playground-list-title">プレイグラウンド</h1>
+  <section class={styles["group"]} aria-labelledby="playground-list-code">
+    <h2 class={styles["groupTitle"]} id="playground-list-code" data-element="分類見出し" data-testid="playground-list-code-title">コードを動かす</h2>
     <p class={styles["lead"]} data-element="説明文" data-testid="playground-list-lead">ブラウザの中でコードを書いて動かせます。</p>
     <noscript><p class={styles["noscript"]} data-testid="playground-list-noscript">コードを書き換えて動かすには、JavaScript が必要です。</p></noscript>
-  </div>
-  <ul class={styles["grid"]} data-element="サンプル一覧" data-testid="playground-list-samples">
-    {
-      samples.map((sample) => (
-        <li>
-          <LinkCard
-            href={`${PLAYGROUND_ORIGIN}${sample.path}`}
-            title={sample.name}
-            description={sample.description}
-            technologies={sample.technologies}
-            data-element="サンプルカード" data-kind="操作" data-repeat="playground-list-sample-{id}" data-testid={`playground-list-sample-${sample.id}`}
-          />
-        </li>
-      ))
-    }
-  </ul>
+    <ul class={styles["rows"]} data-element="サンプル一覧" data-testid="playground-list-samples">
+      {
+        samples.map((sample) => (
+          <li>
+            <LinkRow
+              href={`${PLAYGROUND_ORIGIN}${sample.path}`}
+              title={sample.name}
+              description={sample.description}
+              technologies={sample.technologies}
+              data-element="サンプル行" data-kind="操作" data-repeat="playground-list-sample-{id}" data-testid={`playground-list-sample-${sample.id}`}
+            />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
 </div>

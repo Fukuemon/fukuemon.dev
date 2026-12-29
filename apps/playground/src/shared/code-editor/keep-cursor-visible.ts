@@ -1,0 +1,40 @@
+import { type EditorView, ViewPlugin } from "@codemirror/view";
+
+/** カーソルの行と、エディタの上下の端の間に残す余白 */
+const MARGIN = 5;
+
+/** 主のカーソルの行を、エディタの見える範囲の上端からの位置で測り、縦だけを送る。 */
+function scrollCursorLine(view: EditorView): void {
+  view.requestMeasure({
+    read: () => {
+      const { state, scrollDOM, documentTop } = view;
+      const block = view.lineBlockAt(state.selection.main.head);
+      const top = documentTop + block.top - scrollDOM.getBoundingClientRect().top;
+      return { top, bottom: top + block.height, height: scrollDOM.clientHeight };
+    },
+    write: ({ top, bottom, height }) => {
+      if (top < MARGIN) view.scrollDOM.scrollTop += top - MARGIN;
+      else if (bottom > height - MARGIN) view.scrollDOM.scrollTop += bottom - height + MARGIN;
+    },
+  });
+}
+
+/**
+ * エディタの高さが変わったとき、入力欄にフォーカスがあれば、カーソルの行まで縦だけを送る。
+ * 画面のキーボードが出て枠が低くなった直後は、次に入力するまで CodeMirror が送らないためである。
+ */
+export const keepCursorVisible = ViewPlugin.define((view) => {
+  // constraint: jsdom は ResizeObserver を持たない
+  if (typeof ResizeObserver === "undefined") return {};
+  let height: number | undefined;
+  const observer = new ResizeObserver(([entry]) => {
+    const next = entry?.contentRect.height;
+    const previous = height;
+    height = next;
+    // constraint: 高さ 0 は隠したペインで、送る先が無い。0 から戻したときは、読んでいた位置を変えない
+    if (!previous || !next || next === previous || !view.hasFocus) return;
+    scrollCursorLine(view);
+  });
+  observer.observe(view.dom);
+  return { destroy: () => observer.disconnect() };
+});

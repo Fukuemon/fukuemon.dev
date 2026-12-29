@@ -1,0 +1,470 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+import { check, step } from "@fukuemon/e2e/caption";
+import {
+  closeKeyboard,
+  expectLineInView,
+  holdKeyboard,
+  installKeyboardHold,
+  openKeyboard,
+} from "../../../../../playground/e2e/tests/fixtures/keyboard";
+import { editorContent } from "../../../../../playground/e2e/tests/selectors/code-page";
+import { delayFrameMessage, releaseFrameMessages } from "../../fixtures/delay-response";
+import { connectRealPlayground } from "../../fixtures/real-playground";
+import {
+  articlePlaygroundRoot,
+  barPane,
+  mainIncludingHidden,
+  sheetGrab,
+  sheetPane,
+} from "../../selectors/article-body";
+import {
+  frameActiveLine,
+  frameCodeScroller,
+  frameFileTabs,
+  framePaneTabs,
+  frameSave,
+  frameStatusBar,
+  frameToast,
+  frameToolbar,
+  realFrame,
+  realFrameElement,
+} from "../../selectors/real-frame";
+
+const ARTICLE = "/articles/article-elements/playground-node/";
+const SERVER = "article-detail-playground-open-node-server";
+/** 足す行の数。低くした枠に収まらない長さにする */
+const ADDED_LINES = 30;
+
+const boxOf = async (target: Locator) => {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("要素が出ていない");
+  return box;
+};
+
+async function openCode(page: Page, baseURL: string) {
+  await connectRealPlayground(page, baseURL);
+  await page.goto(`https://fukuemon.dev${ARTICLE}`);
+  await page.getByTestId(SERVER).focus();
+  await page.keyboard.press("Enter");
+  await expect(editorContent(realFrame(page))).toBeVisible();
+}
+
+/** コードを押して末尾に行を足し、カーソルを末尾に置く */
+async function typeAtEnd(page: Page) {
+  await editorContent(realFrame(page)).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  for (let line = 0; line < ADDED_LINES; line += 1) await page.keyboard.press("Enter");
+}
+
+/** カーソルの行が、エディタと、キーボードを除いて見えている領域に収まる */
+async function expectCursorVisible(page: Page, keyboard: number, offsetTop = 0) {
+  const frame = realFrame(page);
+  const bottom = offsetTop + (page.viewportSize()?.height ?? 0) - keyboard;
+  await expectLineInView(frameActiveLine(frame), frameCodeScroller(frame), {
+    top: offsetTop,
+    bottom,
+  });
+}
+
+/** 上端がずれても広がったままで、先頭と末尾の行の両方が見えている領域に収まる */
+async function expectVisibleAtOffset(page: Page, keyboard: number, offsetTop: number) {
+  await openKeyboard(page, keyboard, { offsetTop });
+  await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+  await expectCursorVisible(page, keyboard, offsetTop);
+  await page.keyboard.press("ControlOrMeta+Home");
+  await expectCursorVisible(page, keyboard, offsetTop);
+}
+
+/** 本文が操作できないか。本文かその祖先に inert が付いている */
+const mainInert = (page: Page) =>
+  mainIncludingHidden(page).evaluate((element) => element.closest("[inert]") !== null);
+
+/** 広げた面が本文を覆うダイアログになり、axe の違反が無く、キーボードを閉じると戻る */
+async function expectModalWhileTyping(page: Page, keyboard: number) {
+  await typeAtEnd(page);
+  await openKeyboard(page, keyboard);
+  await expect(sheetPane(page)).toHaveAttribute("role", "dialog");
+  await expect(sheetPane(page)).toHaveAttribute("aria-modal", "true");
+  expect(await mainInert(page)).toBe(true);
+  await expect(async () => {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+  }).toPass();
+  await closeKeyboard(page);
+  await expect(sheetPane(page)).toHaveAttribute("role", "complementary");
+  await expect(sheetPane(page)).not.toHaveAttribute("aria-modal");
+  expect(await mainInert(page)).toBe(false);
+}
+
+test.describe("入力中の記事の面（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("面が広がって教材名の帯が隠れ、閉じると半分に戻ること", async ({ page, baseURL }) => {
+    const frame = realFrame(page);
+    await openCode(page, baseURL ?? "");
+    await expect(frameToolbar(frame)).toBeVisible();
+    await step(page, "もし 半分の面でコードを押して行を足し、キーボードが出る", async () => {
+      await typeAtEnd(page);
+      await openKeyboard(page, 400);
+    });
+    await check(page, "ならば 面が広がり、帯と取っ手が隠れ、タブとカーソルの行は残る", async () => {
+      await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+      await expect(frameToolbar(frame)).toBeHidden();
+      await expect(sheetGrab(page)).toBeHidden();
+      await expect(frameFileTabs(frame)).toBeVisible();
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).y).toBeCloseTo(6, 0);
+      }).toPass();
+      await expectCursorVisible(page, 400);
+    });
+    await step(page, "もし 保存する", async () => {
+      await page.keyboard.press("ControlOrMeta+s");
+    });
+    await check(page, "ならば Toast はカーソルの行に重ならない", async () => {
+      await expect(frameSave(frame)).toHaveAccessibleDescription("保存済み");
+      await expect(async () => {
+        const toast = await boxOf(frameToast(frame).first());
+        const line = await boxOf(frameActiveLine(frame));
+        expect(toast.y + toast.height <= line.y || toast.y >= line.y + line.height).toBe(true);
+      }).toPass();
+    });
+    await step(page, "もし キーボードを閉じる", async () => {
+      await closeKeyboard(page);
+    });
+    await check(page, "ならば 面が半分に戻り、帯が出る", async () => {
+      await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
+      await expect(sheetGrab(page)).toBeVisible();
+      await expect(frameToolbar(frame)).toBeVisible();
+    });
+  });
+
+  test("記事と接続できない枠でも面が広がり、教材名の帯は残ること", async ({ page, baseURL }) => {
+    await delayFrameMessage(page, {
+      origin: "https://play.fukuemon.dev",
+      type: "connect",
+      ms: 600_000,
+    });
+    await openCode(page, baseURL ?? "");
+    await editorContent(realFrame(page)).click();
+    await openKeyboard(page, 300);
+    await expect(async () => {
+      expect((await boxOf(sheetPane(page))).y).toBeCloseTo(6, 0);
+    }).toPass();
+    await expect(frameToolbar(realFrame(page))).toBeVisible();
+  });
+
+  for (const offsetTop of [100, 250]) {
+    test(`上端が ${offsetTop}px ずれても広がり、先頭と末尾の行が見えること`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openCode(page, baseURL ?? "");
+      await typeAtEnd(page);
+      await expectVisibleAtOffset(page, 300, offsetTop);
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).y).toBeCloseTo(offsetTop + 6, 0);
+      }).toPass();
+    });
+  }
+
+  test("入力中の面は背後を inert にしたダイアログになり、閉じると戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    await openCode(page, baseURL ?? "");
+    await expectModalWhileTyping(page, 300);
+  });
+
+  test("入力中に「戻る」で面を閉じると、本文が操作でき、開いたボタンに戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    await openCode(page, baseURL ?? "");
+    await typeAtEnd(page);
+    await openKeyboard(page, 300);
+    await expect(sheetPane(page)).toHaveAttribute("role", "dialog");
+    await page.goBack();
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "closed");
+    await expect(page.getByTestId(SERVER)).toBeFocused();
+    expect(await mainInert(page)).toBe(false);
+  });
+
+  test("取っ手で全面を選んでから入力すると、閉じた後に全面に戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    await openCode(page, baseURL ?? "");
+    await sheetGrab(page).click();
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+    await typeAtEnd(page);
+    await openKeyboard(page, 300);
+    await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+    await closeKeyboard(page);
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+    expect(await mainInert(page)).toBe(true);
+  });
+
+  test("入力中に拡大しても広がったままで位置が変わらず、拡大したまま閉じると戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    await openCode(page, baseURL ?? "");
+    await typeAtEnd(page);
+    await openKeyboard(page, 300);
+    await expect(async () => {
+      expect((await boxOf(sheetPane(page))).y).toBeCloseTo(6, 0);
+    }).toPass();
+    const before = await boxOf(sheetPane(page));
+    await openKeyboard(page, 300, { scale: 2, offsetTop: 80 });
+    await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+    await expect(frameToolbar(realFrame(page))).toBeHidden();
+    expect(await boxOf(sheetPane(page))).toStrictEqual(before);
+    await openKeyboard(page, 300);
+    await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+    await openKeyboard(page, 0, { scale: 2 });
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
+    await expect(frameToolbar(realFrame(page))).toBeVisible();
+  });
+
+  test("入力していないときの拡大では、面を広げないこと", async ({ page, baseURL }) => {
+    await openCode(page, baseURL ?? "");
+    await openKeyboard(page, 0, { scale: 2 });
+    await editorContent(realFrame(page)).click();
+    await openKeyboard(page, 300, { scale: 2 });
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-typing");
+    await expect(frameToolbar(realFrame(page))).toBeVisible();
+  });
+
+  test("拡大している間は、コードを押しても面を広げないこと", async ({ page, baseURL }) => {
+    await openCode(page, baseURL ?? "");
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
+    // constraint: 接続の前に押すと、枠は expand を送らない
+    await expect(barPane(page, "terminal")).toBeVisible();
+    await openKeyboard(page, 0, { scale: 2 });
+    const before = await boxOf(sheetPane(page));
+    await page.evaluate(() => {
+      window.addEventListener("message", (event: MessageEvent<{ type?: unknown }>) => {
+        if (event.data?.type === "expand") document.body.dataset["expandReceived"] = "";
+      });
+    });
+    await editorContent(realFrame(page)).click();
+    // constraint: 枠の expand が届く前に測ると、面が広がる不具合があっても通る
+    await expect.poll(() => page.evaluate(() => document.body.dataset["expandReceived"])).toBe("");
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
+    expect((await boxOf(sheetPane(page))).height).toBeCloseTo(before.height, 0);
+    await closeKeyboard(page);
+    await editorContent(realFrame(page)).click();
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+  });
+
+  test("visualViewport の知らせが無くても、window の resize で判定し直すこと", async ({
+    page,
+    baseURL,
+  }) => {
+    await openCode(page, baseURL ?? "");
+    await typeAtEnd(page);
+    await openKeyboard(page, 300);
+    await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+    await page.evaluate(() => {
+      const viewport = window.visualViewport;
+      if (!viewport) throw new Error("visualViewport が無い");
+      Reflect.deleteProperty(viewport, "height");
+      window.dispatchEvent(new Event("resize"));
+    });
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
+  });
+
+  test("接続の前に入力を始めても、接続した後に帯が隠れること", async ({ page, baseURL }) => {
+    await delayFrameMessage(page, {
+      origin: "https://play.fukuemon.dev",
+      type: "connect",
+      ms: "manual",
+    });
+    await openCode(page, baseURL ?? "");
+    await editorContent(realFrame(page)).click();
+    await openKeyboard(page, 300);
+    await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
+    await expect(frameToolbar(realFrame(page))).toBeVisible();
+    await releaseFrameMessages(frameToolbar(realFrame(page)));
+    await expect(frameToolbar(realFrame(page))).toBeHidden();
+  });
+
+  test("入力中に幅の境をまたいで回しても、帯の状態が合うこと", async ({ page, baseURL }) => {
+    const frame = realFrame(page);
+    await openCode(page, baseURL ?? "");
+    await typeAtEnd(page);
+    await openKeyboard(page, 170);
+    await expect(frameToolbar(frame)).toBeHidden();
+    await expect(frameFileTabs(frame)).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 340 });
+    await expect(frameToolbar(frame)).toBeHidden();
+    await expect(frameFileTabs(frame)).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(frameToolbar(frame)).toBeHidden();
+    await expect(frameFileTabs(frame)).toBeVisible();
+    await closeKeyboard(page);
+    await expect(frameToolbar(frame)).toBeVisible();
+  });
+});
+
+test.describe("入力中の、左右に並ぶ低い記事（844×340）", () => {
+  test.use({ viewport: { width: 844, height: 340 } });
+
+  test("面が幅いっぱいに広がり、帯、行、タブが隠れ、閉じると戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    const frame = realFrame(page);
+    await openCode(page, baseURL ?? "");
+    const side = await boxOf(realFrameElement(page));
+    await expect(frameStatusBar(frame)).toBeVisible();
+    await expect(frameFileTabs(frame)).toBeVisible();
+    await typeAtEnd(page);
+    await openKeyboard(page, 170);
+    await check(page, "ならば 面が幅いっぱいになり、帯、行、タブが隠れる", async () => {
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).width).toBeCloseTo(844, 0);
+      }).toPass();
+      await expect(frameToolbar(frame)).toBeHidden();
+      await expect(frameStatusBar(frame)).toBeHidden();
+      await expect(frameFileTabs(frame)).toBeHidden();
+      await expect(framePaneTabs(frame)).toBeHidden();
+      await expectCursorVisible(page, 170);
+    });
+    await closeKeyboard(page);
+    await check(page, "ならば 左右の並びに戻り、隠れたものが出る", async () => {
+      await expect(async () => {
+        expect((await boxOf(realFrameElement(page))).x).toBeCloseTo(side.x, 0);
+      }).toPass();
+      await expect(frameToolbar(frame)).toBeVisible();
+      await expect(frameFileTabs(frame)).toBeVisible();
+      await expect(framePaneTabs(frame)).toBeVisible();
+      await expect(frameStatusBar(frame)).toBeVisible();
+    });
+  });
+
+  for (const offsetTop of [30, 100]) {
+    test(`上端が ${offsetTop}px ずれても広がり、先頭と末尾の行が見えること`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openCode(page, baseURL ?? "");
+      await typeAtEnd(page);
+      await expectVisibleAtOffset(page, 170, offsetTop);
+      await expect(async () => {
+        expect((await boxOf(sheetPane(page))).y).toBeCloseTo(offsetTop, 0);
+      }).toPass();
+    });
+  }
+
+  test("入力中の面は背後を inert にしたダイアログになり、閉じると戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    await openCode(page, baseURL ?? "");
+    await expectModalWhileTyping(page, 170);
+  });
+});
+
+test.describe("入力中の、幅の狭い低い記事（734×330）", () => {
+  test.use({ viewport: { width: 734, height: 330 } });
+
+  test("ファイルのタブと取っ手と状態の行が隠れ、カーソルの行が見えること", async ({
+    page,
+    baseURL,
+  }) => {
+    const frame = realFrame(page);
+    await openCode(page, baseURL ?? "");
+    const shown = async () => {
+      await expect(frameFileTabs(frame)).toBeVisible();
+      await expect(frameStatusBar(frame)).toBeVisible();
+      await expect(sheetGrab(page)).toBeVisible();
+    };
+    await shown();
+    await typeAtEnd(page);
+    await openKeyboard(page, 170);
+    await expect(frameFileTabs(frame)).toBeHidden();
+    await expect(frameStatusBar(frame)).toBeHidden();
+    await expect(sheetGrab(page)).toBeHidden();
+    await expectCursorVisible(page, 170);
+    await closeKeyboard(page);
+    await shown();
+  });
+});
+
+test.describe("入力中の、幅 48rem 以上で高さのある記事（1024×768）", () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test("本文と面が左右に並んだままになること", async ({ page, baseURL }) => {
+    await openCode(page, baseURL ?? "");
+    const side = await boxOf(realFrameElement(page));
+    await editorContent(realFrame(page)).click();
+    await openKeyboard(page, 300);
+    await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
+    expect((await boxOf(realFrameElement(page))).x).toBeCloseTo(side.x, 0);
+    await expect(frameToolbar(realFrame(page))).toBeVisible();
+  });
+});
+
+/** 端末の向き。keyboard は、その向きでキーボードが覆う高さ、top は、面の上端の位置 */
+const PORTRAIT = { width: 390, height: 844, keyboard: 400, top: 6 };
+const LANDSCAPE = { width: 844, height: 390, keyboard: 180, top: 0 };
+
+/** 面が、上端の位置から、キーボードの上端までを占める */
+const expectSheetFits = (page: Page, { height, keyboard, top }: typeof PORTRAIT) =>
+  expect(async () => {
+    const box = await boxOf(sheetPane(page));
+    expect(box.y).toBeCloseTo(top, 0);
+    expect(box.height).toBeCloseTo(height - keyboard - top, 0);
+  }).toPass();
+
+/** 回す途中の `window` の `resize` だけの段階で、覆う高さの差が閉じたときの範囲に入る向き */
+const SMALL_PORTRAIT = { width: 390, height: 664, keyboard: 300, top: 6 };
+const SMALL_LANDSCAPE = { width: 664, height: 390, keyboard: 180, top: 6 };
+
+/** 面の高さの指定値（px） */
+const sheetHeight = (page: Page) =>
+  articlePlaygroundRoot(page).evaluate((element) =>
+    Number.parseFloat(element.style.getPropertyValue("--sheet-height")),
+  );
+
+for (const [from, to] of [
+  [PORTRAIT, LANDSCAPE],
+  [LANDSCAPE, PORTRAIT],
+  [SMALL_PORTRAIT, SMALL_LANDSCAPE],
+  [SMALL_LANDSCAPE, SMALL_PORTRAIT],
+] as const) {
+  test.describe(`入力中に拡大したまま回す記事の面（${from.width}×${from.height} から）`, () => {
+    test.use({ viewport: { width: from.width, height: from.height } });
+
+    test("回した後の高さに合わせ直し、閉じると戻ること", async ({ page, baseURL }) => {
+      await installKeyboardHold(page);
+      await openCode(page, baseURL ?? "");
+      await typeAtEnd(page);
+      await openKeyboard(page, from.keyboard, { offsetTop: 100 });
+      await openKeyboard(page, from.keyboard, { offsetTop: 100, scale: 2 });
+      await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+      await holdKeyboard(page, { width: to.width, height: to.height });
+      await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
+      expect(await sheetHeight(page)).toBeGreaterThanOrEqual(0);
+      await expect(async () => {
+        expect((await boxOf(frameCodeScroller(realFrame(page)))).height).toBeGreaterThan(0);
+      }).toPass();
+      await openKeyboard(page, to.keyboard, { scale: 2 });
+      await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+      await expect(frameToolbar(realFrame(page))).toBeHidden();
+      await expectSheetFits(page, to);
+      // limit: 横向きから縦向きに回すと、枠のエディタが作り直されて一番上を表示するので、この向きはカーソルの行を確かめない
+      if (from.height > from.width) await expectCursorVisible(page, to.keyboard);
+      expect(await mainInert(page)).toBe(true);
+      await openKeyboard(page, 0, { scale: 2 });
+      await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
+      await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
+      expect(await mainInert(page)).toBe(false);
+    });
+  });
+}

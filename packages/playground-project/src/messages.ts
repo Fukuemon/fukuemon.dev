@@ -38,6 +38,14 @@ export const articleMessageSchema = z.discriminatedUnion("type", [
     inFrame: z.boolean(),
     request: actionsRequest,
   }),
+  z.strictObject({
+    type: z.literal("set-typing"),
+    version,
+    /** 画面のキーボードで文字を入力しているか。true の枠は、教材名の帯と状態の行を隠す。 */
+    typing: z.boolean(),
+    /** ファイルのタブも隠すか。枠は画面の高さを読めないので、記事が判定する。 */
+    hideFileTabs: z.boolean(),
+  }),
   z.strictObject({ type: z.literal("save"), version }),
   z.strictObject({ type: z.literal("run"), version }),
   z.strictObject({

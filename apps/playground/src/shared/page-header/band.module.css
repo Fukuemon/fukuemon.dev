@@ -21,6 +21,11 @@
   gap: var(--app-space-2xs);
 }
 
+.narrowHeader[hidden],
+.wideHeader[hidden] {
+  display: none;
+}
+
 .narrowHeader {
   min-block-size: 3.5rem;
   padding-inline: var(--app-space-2xs) var(--app-space-sm);

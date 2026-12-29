@@ -2,11 +2,18 @@
  * 記事の面（スマホは下から引き上がる面、PC は右の列）と下のバーの操作。
  * 面の開閉と大きさ、読んでいる節の判定を持つ。枠の読み込みと接続は article-connection.adapter.ts が持つ。
  */
+import {
+  isPinchZoomed,
+  KEYBOARD_SETTLE_MS,
+  type KeyboardInsets,
+  keyboardInsets,
+  LOW_HEIGHT,
+  placedInsets,
+} from "@fukuemon/ui/keyboard";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 import { createConnection, type Code, type Connection } from "./article-connection.adapter";
 import {
   clampPaneWidth,
-  keyboardHeight,
   paneWidthRange,
   releasedStop,
   sheetStops,
@@ -39,9 +46,20 @@ type Parts = {
 type State = {
   codes: Code[];
   stop: SheetStop;
+  /** 取っ手やバーで訪問者が選んだ段。エディタを押して広がった面は、入力を終えるとこの段に戻す */
+  chosen: SheetStop;
+  /** 入力中で、面を画面いっぱいに広げているか */
+  expanded: boolean;
   opener: HTMLElement | undefined;
   paneWidth: number | undefined;
-  keyboard: number;
+  /** 画面のキーボードで入力している間の値 */
+  insets: KeyboardInsets | undefined;
+  /** 面を置く値。回す途中で insets を保っている間は、面の高さが残るように抑える */
+  placed: KeyboardInsets | undefined;
+  /** insets を最後に測り直したときの、表示領域の高さ */
+  measuredHeight: number;
+  /** 拡大中に、知らせが止んでから閉じたかを判定し直すタイマー */
+  settleTimer: number | undefined;
 };
 
 type Context = {
@@ -131,14 +149,24 @@ function setBackgroundInert(root: HTMLElement, inert: boolean): void {
   }
 }
 
+const coveredHeight = (state: State): number => state.placed?.covered ?? 0;
+
+/** 段の高さ。入力中に広げた面は、上端も見えている領域に合わせる */
+function shownHeight(state: State, stops: Record<SheetStop, number>): number {
+  if (!state.expanded || !state.placed) return stops[state.stop];
+  const { covered, bottom, top } = state.placed;
+  return Math.max(0, stops.full + covered - bottom - top);
+}
+
 function renderSheet(context: Context): void {
   const { parts, state, wide } = context;
   if (wide.matches) return;
-  const stops = sheetStops(innerHeight, state.keyboard);
-  const height = stops[state.stop];
+  const stops = sheetStops(innerHeight, coveredHeight(state));
+  const stop = state.expanded ? "full" : state.stop;
+  const height = shownHeight(state, stops);
   parts.root.style.setProperty("--sheet-height", `${Math.max(height, stops.half)}px`);
   parts.root.style.setProperty("--sheet-offset", `${Math.max(0, stops.half - height)}px`);
-  parts.root.style.setProperty("--sheet-full-ratio", state.stop === "full" ? "1" : "0");
+  parts.root.style.setProperty("--sheet-full-ratio", stop === "full" ? "1" : "0");
   document.documentElement.style.setProperty(
     "--article-room",
     state.stop === "closed" ? "6rem" : `${stops.half}px`,
@@ -171,15 +199,22 @@ function render(context: Context): void {
   parts.grab.setAttribute("aria-expanded", String(full));
   parts.articleButton.setAttribute("aria-pressed", String(!open));
   document.documentElement.toggleAttribute("data-article-pane", open);
-  setBackgroundInert(parts.root, full);
-  // constraint: 全面の面は背後を inert にするので、支援技術にもモーダルのダイアログとして伝える
-  parts.pane.setAttribute("role", full ? "dialog" : "complementary");
-  if (full) parts.pane.setAttribute("aria-modal", "true");
-  else parts.pane.removeAttribute("aria-modal");
   back.sync(open && !wide.matches);
   renderSheet(context);
   renderSplit(context);
   context.connection.render();
+  renderModal(context);
+}
+
+/** 本文を覆う面（全面の段か、入力中に広げた面）の背後を操作できなくし、面をダイアログにする */
+function renderModal({ parts, state, wide }: Context): void {
+  const modal =
+    state.stop !== "closed" && (state.expanded || (state.stop === "full" && !wide.matches));
+  setBackgroundInert(parts.root, modal);
+  // constraint: 背後を inert にするので、支援技術にもモーダルのダイアログとして伝える
+  parts.pane.setAttribute("role", modal ? "dialog" : "complementary");
+  if (modal) parts.pane.setAttribute("aria-modal", "true");
+  else parts.pane.removeAttribute("aria-modal");
 }
 
 function close(context: Context): void {
@@ -187,6 +222,7 @@ function close(context: Context): void {
   if (state.stop === "closed") return;
   const hadFocus = parts.pane.contains(document.activeElement);
   state.stop = "closed";
+  state.chosen = "closed";
   render(context);
   refitKeyboard(context);
   const opener = state.opener;
@@ -202,6 +238,7 @@ function setStop(context: Context, stop: SheetStop): void {
     return;
   }
   context.state.stop = stop;
+  context.state.chosen = stop;
   render(context);
 }
 
@@ -210,6 +247,7 @@ function show(context: Context, opener: HTMLElement): void {
   if (state.stop === "closed") {
     state.opener = opener;
     state.stop = "half";
+    state.chosen = "half";
   }
   delete parts.dock.dataset["small"];
   render(context);
@@ -263,10 +301,10 @@ function watchGrab(context: Context): void {
   let points: Point[] = [];
   let dragged = false;
   const heightAt = (y: number) =>
-    start ? start.height + start.y - y : sheetStops(innerHeight, state.keyboard)[state.stop];
+    start ? start.height + start.y - y : sheetStops(innerHeight, coveredHeight(state))[state.stop];
   parts.grab.addEventListener("pointerdown", (event) => {
     parts.grab.setPointerCapture(event.pointerId);
-    start = { y: event.clientY, height: sheetStops(innerHeight, state.keyboard)[state.stop] };
+    start = { y: event.clientY, height: sheetStops(innerHeight, coveredHeight(state))[state.stop] };
     points = [{ y: event.clientY, time: event.timeStamp }];
     dragged = false;
   });
@@ -274,7 +312,7 @@ function watchGrab(context: Context): void {
     if (!start || (!dragged && Math.abs(event.clientY - start.y) < DRAG_SLOP)) return;
     dragged = true;
     points.push({ y: event.clientY, time: event.timeStamp });
-    const stops = sheetStops(innerHeight, state.keyboard);
+    const stops = sheetStops(innerHeight, coveredHeight(state));
     const height = Math.min(stops.full, Math.max(0, heightAt(event.clientY)));
     parts.root.toggleAttribute("data-dragging", true);
     parts.root.style.setProperty("--sheet-height", `${Math.max(height, stops.half)}px`);
@@ -289,7 +327,11 @@ function watchGrab(context: Context): void {
         from && elapsed > 0 ? ((from.y - event.clientY) / elapsed) * MS_PER_SECOND : 0;
       setStop(
         context,
-        releasedStop(sheetStops(innerHeight, state.keyboard), heightAt(event.clientY), velocity),
+        releasedStop(
+          sheetStops(innerHeight, coveredHeight(state)),
+          heightAt(event.clientY),
+          velocity,
+        ),
       );
     }
     start = undefined;
@@ -336,17 +378,60 @@ function watchSplit(context: Context): void {
   });
 }
 
-/** 画面のキーボードが出たら、面をキーボードの上に寄せ、バーを隠す */
-function fitKeyboard(context: Context, viewport: VisualViewport): void {
+/**
+ * 画面のキーボードが出たら、面をキーボードの上に寄せ、バーを隠す。
+ * 幅 48rem 未満の画面と高さ 500px 未満の画面では、面も画面いっぱいに広げて枠に知らせ、閉じると訪問者が選んだ段に戻す。
+ */
+function fitKeyboard(context: Context, viewport: VisualViewport, mayClose = false): void {
   const { state, parts } = context;
+  clearTimeout(state.settleTimer);
   const typing = state.stop !== "closed" && document.activeElement === context.connection.frame();
-  state.keyboard = typing
-    ? keyboardHeight(innerHeight, viewport.height, viewport.offsetTop, viewport.scale)
-    : 0;
-  if (state.keyboard > 0) parts.root.style.setProperty("--keyboard", `${state.keyboard}px`);
-  else parts.root.style.removeProperty("--keyboard");
-  parts.root.toggleAttribute("data-typing", state.keyboard > 0);
-  renderSheet(context);
+  const previous = state.insets;
+  state.insets = typing
+    ? keyboardInsets(
+        {
+          layoutHeight: innerHeight,
+          layoutWidth: document.documentElement.clientWidth,
+          height: viewport.height,
+          offsetTop: viewport.offsetTop,
+          scale: viewport.scale,
+        },
+        state.insets,
+        mayClose,
+      )
+    : undefined;
+  const { insets } = state;
+  const held = insets === previous && innerHeight !== state.measuredHeight;
+  if (insets !== previous) state.measuredHeight = innerHeight;
+  const placed = insets && held ? placedInsets(insets, innerHeight) : insets;
+  state.placed = placed;
+  if (!mayClose && insets && isPinchZoomed(viewport.scale)) {
+    state.settleTimer = window.setTimeout(
+      () => fitKeyboard(context, viewport, true),
+      KEYBOARD_SETTLE_MS,
+    );
+  }
+  setPixels(parts.root, "--keyboard", placed?.bottom);
+  setPixels(parts.root, "--viewport-top", placed?.top);
+  parts.root.toggleAttribute("data-typing", insets !== undefined);
+  const low = innerHeight < LOW_HEIGHT;
+  const expanded = insets !== undefined && (!context.wide.matches || low);
+  const collapsed = state.expanded && !expanded && state.stop !== "closed";
+  state.expanded = expanded;
+  parts.root.toggleAttribute("data-expanded", expanded);
+  context.connection.setTyping({ typing: expanded, hideFileTabs: expanded && low });
+  if (collapsed && state.stop !== state.chosen) {
+    state.stop = state.chosen;
+    render(context);
+  } else {
+    renderSheet(context);
+  }
+  renderModal(context);
+}
+
+function setPixels(element: HTMLElement, property: string, value: number | undefined): void {
+  if (value) element.style.setProperty(property, `${value}px`);
+  else element.style.removeProperty(property);
 }
 
 function refitKeyboard(context: Context): void {
@@ -412,8 +497,13 @@ export function mountArticlePlayground(): void {
       isOpen: () => context.state.stop !== "closed",
       isWide: () => wide.matches,
       show: (opener) => show(context, opener),
+      // constraint: 枠はエディタを押すと面を広げるよう求める。訪問者が選んだ段ではないので、chosen は変えない
       expand: () => {
-        if (!wide.matches && context.state.stop !== "closed") setStop(context, "full");
+        if (wide.matches || context.state.stop === "closed") return;
+        // constraint: 枠の中の拡大率は常に 1 なので、拡大は記事の側で判定する。拡大中に広げると、キーボードを閉じても段が戻らない
+        if (isPinchZoomed(visualViewport?.scale ?? 1)) return;
+        context.state.stop = "full";
+        render(context);
       },
       rerender: () => render(context),
       refitKeyboard: () => refitKeyboard(context),
@@ -421,9 +511,14 @@ export function mountArticlePlayground(): void {
     state: {
       codes,
       stop: "closed",
+      chosen: "closed",
+      expanded: false,
       opener: undefined,
       paneWidth: undefined,
-      keyboard: 0,
+      insets: undefined,
+      placed: undefined,
+      measuredHeight: 0,
+      settleTimer: undefined,
     },
   };
   root.hidden = false;
@@ -441,6 +536,8 @@ export function mountArticlePlayground(): void {
     context.connection.reconnect();
   });
   addEventListener("resize", () => {
+    // constraint: 端末を回すと、innerHeight が visualViewport の知らせより後に変わることがある
+    refitKeyboard(context);
     renderSheet(context);
     renderSplit(context);
   });

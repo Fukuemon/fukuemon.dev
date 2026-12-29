@@ -1,5 +1,6 @@
 import { EditorFrame, HelpButton } from "@fukuemon/ui";
 
+import { useTyping } from "../../layout/typing";
 import { SqlEditor, type SqlEditorProps } from "./SqlEditor";
 import styles from "./SqlInput.module.css";
 import { SQL_HINT } from "./sql-hint";
@@ -28,10 +29,12 @@ export function SqlInput({
   actions,
 }: SqlInputProps) {
   const file = { id: fileName, label: fileName };
+  const { typing, hideFileTabs } = useTyping();
   return (
     <EditorFrame
       files={[file]}
-      minBodyHeight={dense ? "none" : "default"}
+      minBodyHeight={dense || typing ? "none" : "default"}
+      hideTabs={hideFileTabs}
       onSelect={() => {}}
       actions={
         <div className={styles["actions"]}>
