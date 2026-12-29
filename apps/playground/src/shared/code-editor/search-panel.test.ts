@@ -51,6 +51,18 @@ describe("createSearchPanel", () => {
     expect(document.activeElement).toBe(field("search"));
   });
 
+  it.each(["search", "replace"])(
+    "%s の欄は、自動の大文字、自動修正、スペルの検査を止める",
+    (name) => {
+      const input = open("select 1;").field(name);
+      expect({
+        autocapitalize: input?.getAttribute("autocapitalize"),
+        autocorrect: input?.getAttribute("autocorrect"),
+        spellcheck: input?.getAttribute("spellcheck"),
+      }).toStrictEqual({ autocapitalize: "off", autocorrect: "off", spellcheck: "false" });
+    },
+  );
+
   it("置換の行を、最初は畳んで出す", () => {
     const { field } = open("select 1;");
     expect(field("replace")?.closest<HTMLElement>(".cm-search-row")?.hidden).toBe(true);
