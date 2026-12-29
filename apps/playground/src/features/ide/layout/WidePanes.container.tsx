@@ -22,12 +22,12 @@ const FILES_WIDTH = 240;
 const EMBEDDED_FILES_WIDTH = 200;
 
 // constraint: 触る端末で高さがこれ以下だと、58% では下のパネルが補助のキーの行で埋まり、ターミナルの文字が 2 行見えない
-const LOW_TOUCH_QUERY = "(pointer: coarse) and (max-height: 41.24rem)";
+const LOW_TOUCH_QUERY = "(pointer: coarse) and (max-height: 43rem)";
 
 /** エディタとプレビューの領域の、開いた時の高さ（%）。 */
 const EDITOR_HEIGHT = 58;
 /** 高さの低い触る端末の、開いた時の高さ（%）。 */
-const LOW_TOUCH_EDITOR_HEIGHT = 35;
+const LOW_TOUCH_EDITOR_HEIGHT = 30;
 
 const initialEditorHeight = () =>
   globalThis.matchMedia?.(LOW_TOUCH_QUERY).matches ? LOW_TOUCH_EDITOR_HEIGHT : EDITOR_HEIGHT;
