@@ -108,7 +108,9 @@ export function NameField({
         aria-describedby={error === undefined ? undefined : errorId}
         aria-invalid={error === undefined ? undefined : true}
         aria-label={label}
+        autoCapitalize="off"
         autoComplete="off"
+        autoCorrect="off"
         // constraint: 欄の行には輪を引かないので、欄が自分の輪を持つ。輪は枠に重ねて内側に引き、枠と二重にしない
         className={clsx(styles["input"], error !== undefined && styles["inputInvalid"])}
         data-focus-ring="inset"

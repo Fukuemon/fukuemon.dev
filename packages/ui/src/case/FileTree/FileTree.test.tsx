@@ -673,6 +673,15 @@ describe("FileTree", () => {
     },
   );
 
+  it("名前の欄は、自動の大文字、自動修正、スペルの検査を止める", async () => {
+    render(<Default />);
+    await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
+    const field = screen.getByRole("textbox", { name: "新しいファイルの名前" });
+    expect(field).toHaveAttribute("autocapitalize", "off");
+    expect(field).toHaveAttribute("autocorrect", "off");
+    expect(field).toHaveAttribute("spellcheck", "false");
+  });
+
   it("名前の欄は、フォーカスの輪を自分の枠に重ねて引き、欄の行には輪を引かない", async () => {
     render(<Default />);
     await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
