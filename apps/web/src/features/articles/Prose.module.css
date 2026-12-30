@@ -286,6 +286,18 @@
   color: var(--app-color-primary);
 }
 
+/* constraint: 背景を印刷しないと primary の塗りが消えて白い文字が読めないので、印刷では開閉によらず白いボタンにする */
+@media print {
+  :global(html) .prose :global(.playground-embed-open),
+  :global(html[data-article-pane]) .prose :global(.playground-embed-open) {
+    --stitch-dash: var(--app-color-border-field) 0 3px, transparent 3px 6px;
+
+    background-color: var(--app-color-surface);
+    box-shadow: inset 0 0 0 1px var(--app-color-border-field);
+    color: var(--app-color-primary);
+  }
+}
+
 /* ボタンを押すと、文字の色の墨がにじんで消える。押している間は遷移を切り、離すと広がって薄れる */
 .prose :global(.playground-embed-open)::before {
   content: "";

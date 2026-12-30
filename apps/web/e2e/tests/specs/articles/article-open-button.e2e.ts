@@ -124,6 +124,31 @@ test.describe("記事の「エディタで開く」にポインタを重ねる",
   });
 });
 
+test.describe("記事の「エディタで開く」を印刷する", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("面を開く前も開いている間も、白いボタンになること", async ({ page }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    const server = page.getByTestId(SERVER);
+    const expectPrinted = async () => {
+      await page.emulateMedia({ media: "print" });
+      await expectOutlined(page, server);
+      await expect(server).toHaveCSS(
+        "box-shadow",
+        `${await token(page, "--app-color-border-field")} 0px 0px 0px 1px inset`,
+      );
+      await page.emulateMedia({ media: "screen" });
+    };
+    await check(page, "ならば 開く前のボタンは、印刷では白い", expectPrinted);
+    await step(page, "もし 「エディタで開く」を押す", async () => {
+      await server.click();
+      await expect(playgroundEmbedFrame(page)).toBeVisible();
+    });
+    await check(page, "ならば 開いた後のボタンも、印刷では白い", expectPrinted);
+  });
+});
+
 test.describe("記事のプログラムを読み込めなかった「エディタで開く」", () => {
   test.use({ viewport: { width: 390, height: 664 } });
 
