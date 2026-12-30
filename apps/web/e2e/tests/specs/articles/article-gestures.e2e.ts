@@ -102,12 +102,8 @@ test.describe("下のバーを上下に引く", () => {
     await settledHeight(page);
     const finger = await fingers(page);
     const from = await center(barPane(page, "editor"));
-    const flick = async () => {
-      await finger.start(from);
-      // constraint: 画面の中で届く短い移動を速い払いにするため、指の知らせを 1 回にする
-      await finger.move(from, { x: from.x, y: from.y + 35 }, 1);
-      await finger.end();
-    };
+    // constraint: 画面の中で届く短い移動を速い払いにするため、指の知らせを 1 回にする
+    const flick = () => finger.flick(from, { x: from.x, y: from.y + 35 });
     await flick();
     await expect(at(page)).toHaveAttribute("data-at", "half");
     await settledHeight(page);
@@ -179,6 +175,30 @@ test("画面の端から始めてバーのボタンの中で離しても、ボ�
     await expect(at(page)).toHaveAttribute("data-at", "half");
   });
 });
+
+for (const [name, out] of [
+  ["左の端の外", { x: 1, up: 0 }],
+  ["上", { x: 16, up: 60 }],
+] as const) {
+  test(`マウスをバーの${name}へ出して戻して離しても、ボタンは押されないこと`, async ({ page }) => {
+    await openSheet(page);
+    const box = present(await barPane(page, "article").boundingBox());
+    const y = box.y + box.height / 2;
+    await step(page, `もし 「記事」の上で押し、バーの${name}へ出して戻して離す`, async () => {
+      await page.mouse.move(16, y);
+      await page.mouse.down();
+      await page.mouse.move(out.x, y - out.up);
+      await page.mouse.move(16, y);
+      // constraint: 出た位置からの戻りを、離したときの速い払いにしない
+      await rest(page);
+      await page.mouse.up();
+    });
+    await check(page, "ならば 面は閉じず、段も変わらない", async () => {
+      await expect(at(page)).toHaveAttribute("data-at", "half");
+      await pressed(page, "editor");
+    });
+  });
+}
 
 test.describe("下のバーを左右に払う", () => {
   const swipe = async (page: Page, dx: number, startX?: number) => {
@@ -260,7 +280,7 @@ test.describe("下のバーを左右に払う", () => {
 });
 
 test.describe("動いている途中の面に、下のバーで触れる", () => {
-  /** 半分から全面へゆっくり動かし、動いている途中にする */
+  /** 半分から全面へゆっくり動かし、動いている途中にする。半分の段の高さを返す */
   async function startSliding(page: Page) {
     await openSheet(page);
     await sheetPane(page).evaluate((element) => {
@@ -269,6 +289,7 @@ test.describe("動いている途中の面に、下のバーで触れる", () =>
     const half = await settledHeight(page);
     await sheetGrab(page).press("Enter");
     await expect.poll(() => paneHeight(page)).toBeGreaterThan(half + 20);
+    return half;
   }
 
   /** 引く操作が残らず、面が全面の段の高さにある */
@@ -279,7 +300,7 @@ test.describe("動いている途中の面に、下のバーで触れる", () =>
   }
 
   test("触れた位置で止まり、引くと指に付くこと", async ({ page }) => {
-    await startSliding(page);
+    const half = await startSliding(page);
     const finger = await fingers(page);
     const from = await center(barPane(page, "editor"));
     await finger.start(from);
@@ -294,6 +315,16 @@ test.describe("動いている途中の面に、下のバーで触れる", () =>
     await rest(page);
     await finger.end();
     await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
+    await expect(at(page)).toHaveAttribute("data-at", /^(half|full)$/);
+    await settledHeight(page);
+    const gap = await sheetPane(page).evaluate(
+      (element, stops) =>
+        innerHeight -
+        element.getBoundingClientRect().top -
+        (element.dataset["at"] === "full" ? stops.full : stops.half),
+      { half, full: PORTRAIT.height - 14 },
+    );
+    expect(gap).toBeCloseTo(0, 0);
   });
 
   test("押しただけで離すと、行き先の段まで動き、押したボタンも働くこと", async ({ page }) => {
