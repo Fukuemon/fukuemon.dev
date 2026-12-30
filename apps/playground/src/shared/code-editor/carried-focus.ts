@@ -9,5 +9,8 @@ export function createCarriedFocus(): CarriedFocus {
   return { set: (carried) => (value = carried), get: () => value };
 }
 
-/** エディタを作り直す要素より上で、印を渡す。渡さないときは、印を EditorPane の中だけで持つ。 */
+/** エディタを作り直す要素より上で、ファイルのエディタの印を渡す。渡さないときは、印を EditorPane の中だけで持つ。 */
 export const CarriedFocusContext = createContext<CarriedFocus | undefined>(undefined);
+
+/** SQL の入力欄の印を渡す。ファイルのエディタと同時に作り直すので、印を分ける。渡さないときは、引き継がない。 */
+export const CarriedSqlFocusContext = createContext<CarriedFocus | undefined>(undefined);

@@ -9,9 +9,9 @@ import {
   installKeyboardHold,
   openKeyboard,
 } from "../../../../../playground/e2e/tests/fixtures/keyboard";
-import { editorContent } from "../../../../../playground/e2e/tests/selectors/code-page";
+import { editorContent, sqlContent } from "../../../../../playground/e2e/tests/selectors/code-page";
 import { delayFrameMessage, releaseFrameMessages } from "../../fixtures/delay-response";
-import { connectRealPlayground } from "../../fixtures/real-playground";
+import { connectRealPlayground, firstEmbedAsSql } from "../../fixtures/real-playground";
 import {
   articlePlaygroundRoot,
   barPane,
@@ -23,7 +23,11 @@ import {
   frameActiveLine,
   frameCodeScroller,
   frameFileTabs,
+  framePaneTab,
   framePaneTabs,
+  frameSqlActiveLine,
+  frameSqlScroller,
+  frameSqlTabs,
   frameSave,
   frameStatusBar,
   frameToast,
@@ -559,6 +563,88 @@ for (const [material, article, server] of [
         await page.setViewportSize({ width: to.width, height: to.height });
         await expect(rotatedTabs(page)).toBeVisible();
         await expect(editorContent(frame)).not.toBeFocused();
+      });
+    });
+  }
+}
+
+/** SQL の入力欄のカーソルの行が、入力欄と、キーボードを除いて見えている領域に収まる */
+const expectSqlCursorVisible = (page: Page, keyboard: number) =>
+  expectLineInView(frameSqlActiveLine(realFrame(page)), frameSqlScroller(realFrame(page)), {
+    top: 0,
+    bottom: (page.viewportSize()?.height ?? 0) - keyboard,
+  });
+
+/** SQL だけの教材を開き、入力欄が出るのを待つ */
+async function openSqlOnly(page: Page, baseURL: string) {
+  await connectRealPlayground(page, baseURL, firstEmbedAsSql);
+  await page.goto(`https://fukuemon.dev${ARTICLE}`);
+  await page.getByTestId(SERVER).focus();
+  await page.keyboard.press("Enter");
+  await expect(sqlContent(realFrame(page))).toBeVisible();
+}
+
+/** DB を使う Node の教材を開き、SQL のペインを選ぶ。横向きは枠のタブ、縦向きは記事のバーで選ぶ */
+async function openNodeSql(page: Page, baseURL: string) {
+  await openCode(page, baseURL, {
+    article: "/articles/article-elements/playground-node-db/",
+    server: "article-detail-playground-open-node-pg",
+  });
+  const landscape = page.viewportSize()?.width === LANDSCAPE.width;
+  const tab = landscape ? framePaneTab(realFrame(page), "SQL") : barPane(page, "sql");
+  await tab.click();
+  await expect(sqlContent(realFrame(page))).toBeVisible();
+}
+
+for (const [material, open, landscapeTabs] of [
+  ["SQL だけの教材", openSqlOnly, frameSqlTabs],
+  ["DB を使う Node の教材の SQL のペイン", openNodeSql, framePaneTabs],
+] as const) {
+  for (const [from, to, rotatedTabs] of [
+    [LANDSCAPE, PORTRAIT, (page: Page) => barPane(page, "editor")],
+    [PORTRAIT, LANDSCAPE, (page: Page) => landscapeTabs(realFrame(page))],
+  ] as const) {
+    test.describe(`入力中に回す${material}（${from.width}×${from.height} から）`, () => {
+      test.use({ viewport: { width: from.width, height: from.height } });
+
+      test("打っていた行が見え、フォーカスと元に戻す履歴が残ること", async ({ page, baseURL }) => {
+        const input = sqlContent(realFrame(page));
+        const line = frameSqlActiveLine(realFrame(page));
+        await open(page, baseURL ?? "");
+        await input.click();
+        await page.keyboard.press("ControlOrMeta+End");
+        for (let added = 0; added < ADDED_LINES; added += 1) await page.keyboard.press("Enter");
+        await page.keyboard.type(MARKER);
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+        await watchTyping(page);
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await openKeyboard(page, to.keyboard);
+        await expectSheetFits(page, to);
+        await expectSqlCursorVisible(page, to.keyboard);
+        await expect(input).toBeFocused();
+        await page.keyboard.type("-after");
+        await expect(line).toHaveText(`${MARKER}-after`);
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(line).not.toContainText(MARKER);
+        expect(await page.evaluate(() => document.body.dataset["typingEnded"])).toBeUndefined();
+        expect(await mainInert(page)).toBe(true);
+      });
+
+      test("入力欄にフォーカスが無いときは、回してもフォーカスを移さないこと", async ({
+        page,
+        baseURL,
+      }) => {
+        const input = sqlContent(realFrame(page));
+        await open(page, baseURL ?? "");
+        await input.click();
+        await input.blur();
+        await expect(input).not.toBeFocused();
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await expect(rotatedTabs(page)).toBeVisible();
+        await expect(input).toBeVisible();
+        await expect(input).not.toBeFocused();
       });
     });
   }

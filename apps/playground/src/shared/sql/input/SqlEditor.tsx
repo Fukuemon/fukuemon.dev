@@ -1,10 +1,12 @@
 import { sql } from "@codemirror/lang-sql";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { useEffect, useRef } from "react";
+import { use, useEffect, useLayoutEffect, useRef } from "react";
 
+import { CarriedSqlFocusContext } from "../../code-editor/carried-focus";
 import { type EditorStates, restoreState } from "../../code-editor/editor-states";
 import { codeEditorExtensions } from "../../code-editor/extensions";
+import { scrollCursorLine } from "../../code-editor/keep-cursor-visible";
 import styles from "./SqlEditor.module.css";
 
 const STATE_KEY = "query";
@@ -28,6 +30,7 @@ export type SqlEditorProps = {
 
 /**
  * SQL の入力欄。CodeMirror 6 を描く。value は、外から変わったときだけ入力欄に写す。
+ * 配置が替わって、フォーカスを持つまま作り直すと、次の入力欄にフォーカスを移し、カーソルの行まで縦だけを送る。
  * 戻した回数が増えたときは、元に戻す履歴も消し、戻す前の SQL を元に戻す操作で出さない。
  * ほかのとき（テーブルの名前を押して文を足したとき）は、変更として写し、元に戻す操作で取り消せるようにする。
  */
@@ -53,10 +56,20 @@ export function SqlEditor({
   const pendingFrom = useRef<number | undefined>(pending ? resets : undefined);
   const stateKeyRef = useRef(pending ? PENDING_STATE_KEY : STATE_KEY);
   const extensionsRef = useRef<Extension[]>([]);
+  const carriedRef = useRef(use(CarriedSqlFocusContext));
 
   useEffect(() => {
     handlers.current = { onChange, onRun };
   });
+
+  // constraint: フォーカスは、DOM から外す前にしか読めないので、レイアウトの Effect の後始末で読む
+  useLayoutEffect(() => {
+    const parent = parentRef.current;
+    const carried = carriedRef.current;
+    return () => {
+      if (parent?.contains(document.activeElement)) carried?.set(true);
+    };
+  }, []);
 
   useEffect(() => {
     const extensions = [
@@ -84,6 +97,12 @@ export function SqlEditor({
       ),
     });
     viewRef.current = view;
+    // constraint: 使った印はここで下ろす。残すと、後で作る入力欄がフォーカスを奪う
+    if (carriedRef.current?.get()) {
+      carriedRef.current.set(false);
+      view.focus();
+      scrollCursorLine(view);
+    }
     return () => view.destroy();
   }, []);
 
