@@ -317,15 +317,6 @@ describe("SqlOnlyView の広い配置", () => {
 });
 
 describe("SqlOnlyView のサンプル切り替え確認", () => {
-  const emptyResult = {
-    fields: [],
-    fieldTypes: [],
-    rows: [],
-    affectedRows: 0,
-    totalRows: 0,
-    truncated: false,
-  };
-
   const stubDialog = () => {
     // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
     Object.assign(HTMLDialogElement.prototype, {
@@ -365,14 +356,10 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     let finishQuery: ((value: SqlResponse) => void) | undefined;
     const session = createSession(() => ({
       ...fakeDatabase(),
-      run: async (sql) => {
-        if (sql.includes("pg_current_snapshot")) {
-          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
-        }
-        return new Promise<SqlResponse>((resolve) => {
+      run: async () =>
+        new Promise<SqlResponse>((resolve) => {
           finishQuery = resolve;
-        });
-      },
+        }),
     }));
     await mount(session, postgresqlSample);
 
@@ -399,10 +386,8 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     const session = createSession(() => ({
       ...fakeDatabase(),
+      probe: async () => ["10", "f"],
       run: async (sql) => {
-        if (sql.includes("pg_current_snapshot")) {
-          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
-        }
         if (/^begin\b/i.test(sql.trim())) {
           return { ...response, inTransaction: true };
         }

@@ -16,7 +16,7 @@ export type WatchedDatabase = WorkerSqlDatabase & {
   /**
    * DB を変える SQL を実行したか。取り消されずに確定したときに true に、clear が成功すると false になる。
    * 状態を読めないときと、通信に失敗したときは、変えた扱いにする。SQL のエラーの応答は、トランザクション ID の進みで判定する。
-   * 判定の前に DB が停止したか clear が失敗したときも、変えた扱いにする。判定は、実行の応答より後に終わる。
+   * 保存する DB では、判定の前に DB が停止したか clear が失敗したときも、変えた扱いにする。保存しない DB は、停止しても clear が失敗しても、変えた扱いを足さない。判定は、実行の応答より後に終わる。
    * 保存する DB では、前に開いたときに変えた扱いも含む。
    */
   databaseWritten: Store<boolean>;
@@ -26,6 +26,8 @@ export type WatchedDatabase = WorkerSqlDatabase & {
   unjudged: () => boolean;
   /** 判定が済むか、変えた扱いか、トランザクションが開いていると分かるまで待つ。timeoutMs を超えたら待つのをやめる。 */
   judge: (timeoutMs: number) => Promise<void>;
+  /** 応答を受けた要求の判定が終わるまで待つ。 */
+  checked: () => Promise<void>;
 };
 
 /** run で開いたトランザクションの持ち主。 */
@@ -139,10 +141,11 @@ export function watchDatabaseWrites(
   database.status.subscribe(() => {
     if (database.status.getSnapshot().kind !== "stopped") return;
     // constraint: 停止した DB のトランザクションは残らない。作り直した DB の ID は、前の印と比べられない
+    // constraint: 保存しない DB は停止すると初期の状態に戻るので、判定の前の書き換えを残すのは保存する DB だけにする
     setOwner(undefined);
     connections.clear();
     baseline = undefined;
-    if (sent > judged) markWritten();
+    if (mark && sent > judged) markWritten();
     judged = sent;
     clears += 1;
   });
@@ -159,6 +162,7 @@ export function watchDatabaseWrites(
     inTransaction,
     unjudged,
     judge,
+    checked: () => checks,
     run: async (sql) => {
       prepare();
       const at = clears;
@@ -224,7 +228,7 @@ export function watchDatabaseWrites(
       try {
         await database.clear();
       } catch (error) {
-        if (lost) markWritten();
+        if (mark && lost) markWritten();
         throw error;
       }
       judged = upto;

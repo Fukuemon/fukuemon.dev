@@ -1,7 +1,11 @@
 import { createInProcessDatabase, wireMessage as wire } from "@fukuemon/sql-runtime/testing";
 import { describe, expect, it } from "vitest";
 
-import { createDatabaseWrittenMark } from "../persistence/database-written-mark";
+import {
+  type DatabaseWrittenMark,
+  createDatabaseWrittenMark,
+} from "../persistence/database-written-mark";
+import { createStore } from "../../shared/store/store";
 import { watchDatabaseWrites } from "./database-write-watch.adapter";
 
 const encoder = new TextEncoder();
@@ -29,9 +33,18 @@ const DB_BOOT_TIMEOUT_MS = 20_000;
 /** 応答の後に非同期で進む判定を、終わるまで進める。 */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
-const watch = (initialSql = SCHEMA) => {
+/** 保存する DB の、前に書き換えていない印の偽物。 */
+const savedMark = (): DatabaseWrittenMark => ({
+  prior: createStore(false),
+  beforeRequest: () => undefined,
+  written: () => undefined,
+  unchanged: () => undefined,
+  reset: () => undefined,
+});
+
+const watch = (initialSql = SCHEMA, mark: DatabaseWrittenMark | null = savedMark()) => {
   const fake = createInProcessDatabase({ initialSql, storageName: "node/test" });
-  const database = watchDatabaseWrites(fake.database);
+  const database = watchDatabaseWrites(fake.database, mark ?? undefined);
   const paths = {
     "SQL のペイン": (sql: string) => database.run(sql),
     "Node のコード": (sql: string) => database.exchange("1", query(sql)),
@@ -110,6 +123,25 @@ describe.each(["SQL のペイン", "Node のコード"] as const)(
       await send("begin");
       stop();
       expect(await state()).toStrictEqual({ written: true, open: false });
+    });
+
+    it("保存しない DB は、未確定のトランザクションの途中で停止しても、書き換えた扱いにしない", async () => {
+      const { connect, paths, stop, state } = watch(SCHEMA, null);
+      await connect("1");
+      await paths[path]("begin");
+      await paths[path](INSERT);
+      await settle();
+      stop();
+      expect(await state()).toStrictEqual({ written: false, open: false });
+    });
+
+    it("保存しない DB は、停止の前の書き換えた扱いを、停止の後も残す", async () => {
+      const { connect, paths, stop, written } = watch(SCHEMA, null);
+      await connect("1");
+      await paths[path](INSERT);
+      await settle();
+      stop();
+      expect(await written()).toBe(true);
     });
 
     it("判定が済んだ後の停止は、書き換えた扱いにしない", async () => {
@@ -219,6 +251,19 @@ describe("停止と接続をまたぐ扱い", { timeout: DB_BOOT_TIMEOUT_MS }, (
     },
   );
 
+  it.each([INSERT, "select 1"])(
+    "保存しない DB は、%s の応答の前に停止しても、書き換えた扱いにしない",
+    async (sql) => {
+      const { database, connect, hold, stop, written } = watch(SCHEMA, null);
+      await connect();
+      hold();
+      void database.run(sql);
+      await settle();
+      stop();
+      expect(await written()).toBe(false);
+    },
+  );
+
   it("読み込みに失敗した後の読むだけの実行は、書き換えた扱いにしない", async () => {
     const { database, failNextLoad, written } = watch();
     failNextLoad();
@@ -252,6 +297,17 @@ describe("clear と遅い応答", { timeout: DB_BOOT_TIMEOUT_MS }, () => {
     failNextDelete();
     await expect(database.clear()).rejects.toThrow();
     expect(await written()).toBe(true);
+  });
+
+  it("保存しない DB は、判定の前の clear が失敗しても、書き換えた扱いにしない", async () => {
+    const { database, connect, hold, failNextDelete, written } = watch(SCHEMA, null);
+    await connect();
+    hold();
+    void database.run(INSERT);
+    await settle();
+    failNextDelete();
+    await expect(database.clear()).rejects.toThrow();
+    expect(await written()).toBe(false);
   });
 
   it("判定が済んだ後の clear が失敗しても、書き換えた扱いにしない", async () => {
