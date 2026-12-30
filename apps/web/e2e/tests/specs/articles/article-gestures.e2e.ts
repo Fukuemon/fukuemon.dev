@@ -29,14 +29,29 @@ const SUBPIXEL = 0.5;
 
 test.use({ hasTouch: true, viewport: PORTRAIT });
 
+const stubFrame = (page: Page) =>
+  present(page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev")));
+
 /** 接続したスタブの枠から、状態を知らせる */
 async function stubState(page: Page, { pane = "editor", save = "saved" }) {
-  const frame = present(
-    page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev")),
-  );
+  const frame = stubFrame(page);
   const state = JSON.stringify({ type: "state", pane, save });
   await frame.evaluate(
     `window.stubSend({ ...${state}, project: new URLSearchParams(location.search).get("project"), boot: "idle", running: false, canRun: true })`,
+  );
+}
+
+/** 接続したスタブの枠から、npm install の途中かどうかを知らせる */
+async function stubInstalling(page: Page, installing: boolean) {
+  await stubFrame(page).evaluate(
+    `window.stubSend({ type: "install-state", installing: ${installing}, project: new URLSearchParams(location.search).get("project") })`,
+  );
+}
+
+/** 接続したスタブの枠から、ready を送り直す */
+async function stubReady(page: Page) {
+  await stubFrame(page).evaluate(
+    `window.stubSend({ type: "ready", panes: [{ id: "editor", available: true }], project: new URLSearchParams(location.search).get("project") })`,
   );
 }
 
@@ -585,6 +600,40 @@ test.describe("低い横向き", () => {
     await stubState(page, { save: "failed" });
     await expect(barSave(page)).toHaveAttribute("data-state", "failed");
     await expect(barSave(page)).toHaveAccessibleDescription("保存できませんでした");
+  });
+
+  test("npm install の途中は「保存」の説明が「読み込み中」になり、終わると保存の状態に戻ること", async ({
+    page,
+  }) => {
+    await openSheet(page);
+    await stubInstalling(page, true);
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await expect(barSave(page)).toHaveAttribute("data-state", "saved");
+    await stubState(page, { save: "unsaved" });
+    await expect(barSave(page)).toHaveAttribute("data-state", "unsaved");
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await stubState(page, { save: "unavailable" });
+    await expect(barSave(page)).toHaveAccessibleDescription("保存できません");
+    await stubState(page, { save: "unsaved" });
+    await expect(barSave(page)).toHaveAttribute("data-state", "unsaved");
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await stubInstalling(page, false);
+    await expect(barSave(page)).toHaveAccessibleDescription("未保存");
+  });
+
+  test("枠が接続し直すか読み込み直すと、前の「読み込み中」が残らないこと", async ({ page }) => {
+    await openSheet(page);
+    await stubInstalling(page, true);
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await stubReady(page);
+    await expect(barSave(page)).toHaveAccessibleDescription("保存済み");
+    await stubInstalling(page, true);
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await playgroundEmbedFrame(page).evaluate((frame: HTMLIFrameElement) => {
+      frame.contentWindow?.location.replace(frame.src);
+    });
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+    await expect(barSave(page)).toHaveAccessibleDescription("保存済み");
   });
 
   test("縦向きに戻すと、「保存」と「実行」を枠の帯に戻し、フォーカスは選んだペインのボタンへ移ること", async ({

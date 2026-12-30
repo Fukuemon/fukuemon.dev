@@ -90,7 +90,14 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
 - 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`save`、`run`、`set-theme`、`prepare-switch` である。`connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。`set-typing` は `typing` と `hideFileTabs`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
-- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`actions-placed`、`expand`、`switch-result` である。`state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。`actions-placed` は `project` と `request` を持つ。`switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
+- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed`、`expand`、`switch-result` である。  
+  `state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。  
+  `install-state` は `project` と `installing` を持つ。  
+  `actions-placed` は `project` と `request` を持つ。  
+  `switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
+  - `install-state` は、`installing` が最後に知らせた値から変わったときに送る。
+  - `ready` の直後の値は `false` とみなし、`npm install` の途中のときだけ送り直す。
+  - SQL だけの教材は `install-state` を送らない。
 - 画面を開く前に届いた `connect` は保持する。`save`、`run`、`prepare-switch` は、受ける登録が無い間は捨てる。
 - `expand` は、エディタの `.cm-scroller` を押すか `.cm-content` に入力したときに、`ready` を送った後だけ送る。
 - `prepare-switch` は確定待ちを確定し、実行せずに保存して判定する。確定で DB の確認ダイアログを出したときは `blocked`、戻せなかったときと判定が失敗したときは `confirm` を返す。
