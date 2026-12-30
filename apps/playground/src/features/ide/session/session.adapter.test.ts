@@ -6423,7 +6423,11 @@ describe("確認を出さない初期の状態に戻す", () => {
       saved,
       storage: fakeWorkspace().workspace,
       boot: async ({ files }) => fakeRuntime(files, 0).runtime,
-      createDatabase: () => failingClear(fake),
+      createDatabase: () => {
+        const failing = failingClear(fake);
+        const clear = vi.fn(fake.database.clear).mockImplementationOnce(failing.clear);
+        return { ...failing, clear };
+      },
       bridge: fakeBridge().bridge,
     });
     await session.runtime.getSnapshot();
