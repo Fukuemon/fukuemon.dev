@@ -193,3 +193,13 @@ export const erTableName = (page: Page | FrameLocator, name: string) =>
 
 /** 結果の欄の表。 */
 export const sqlResultTable = (page: Page | FrameLocator) => sqlResult(page).getByRole("table");
+
+/** 広い配置の、name のペインの境。 */
+export const paneSeparator = (page: Page, name: string) => page.getByRole("separator", { name });
+
+/** 狭い配置の、name のタブ。 */
+export const paneTab = (page: Page, name: string) => paneTabs(page).getByRole("tab", { name });
+
+/** 広い配置の、エディタの領域の全体。 */
+export const editorRegion = (page: Page) =>
+  page.getByRole("region", { name: "エディタ", exact: true });
