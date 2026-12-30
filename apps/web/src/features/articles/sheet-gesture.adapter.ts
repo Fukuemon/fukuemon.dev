@@ -87,7 +87,7 @@ export function watchGesture(element: HTMLElement, handlers: GestureHandlers): (
     if (handlers.holds) element.setPointerCapture(event.pointerId);
     handlers.press?.();
   });
-  element.addEventListener("pointermove", (event) => {
+  const follow = (event: PointerEvent) => {
     const current = track;
     if (!current || event.pointerId !== current.pointer) return;
     if (!current.axis && !decide(current, event)) return;
@@ -96,7 +96,7 @@ export function watchGesture(element: HTMLElement, handlers: GestureHandlers): (
     if (current.axis) {
       handlers.move?.(current.axis, event.clientX - start.x, event.clientY - start.y);
     }
-  });
+  };
   const end = (event: PointerEvent) => {
     const current = track;
     if (!current || event.pointerId !== current.pointer) return;
@@ -104,7 +104,8 @@ export function watchGesture(element: HTMLElement, handlers: GestureHandlers): (
     track = undefined;
     handlers.release(current.axis, releaseOf(current, event), event.type === "pointercancel");
   };
-  // constraint: 捕まえていない指は要素の外で離れることがあるので、window で受ける
+  // constraint: 捕まえていない指は要素の外で動き、離れることがあるので、window で受ける
+  addEventListener("pointermove", follow);
   addEventListener("pointerup", end);
   addEventListener("pointercancel", end);
   // constraint: キーボードと読み上げの click は detail が 0 なので、指を動かした後でも止めない
