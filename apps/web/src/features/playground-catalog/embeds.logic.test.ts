@@ -12,6 +12,13 @@ describe("原稿のコードブロック", () => {
   });
 });
 
+describe("脚注の中のコードブロック", () => {
+  it("言語を返す", () => {
+    const md = "本文[^a]\n\n[^a]: 注\n\n    ```cobol\n    x\n    ```\n";
+    expect(listCodeBlocks(md)).toStrictEqual([{ lang: "cobol", line: 5 }]);
+  });
+});
+
 describe("原稿の埋め込みの名前", () => {
   it("playground のフェンスの中身を、書いた順に返す", () => {
     const md = "本文\n\n```playground\nfirst\n```\n\n> ```playground\n> second\n> ```\n";

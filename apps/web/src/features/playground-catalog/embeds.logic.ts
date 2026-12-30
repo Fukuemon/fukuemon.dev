@@ -1,5 +1,6 @@
 import { parseFrontmatter } from "@astrojs/markdown-remark";
 import type { Code, Root, RootContent } from "mdast";
+import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
@@ -27,7 +28,8 @@ const parseCodeBlocks = (markdown: string): Code[] =>
 export function listCodeBlocks(source: string): Readonly<{ lang: string | null; line: number }>[] {
   const { content } = parseArticleMarkdown(source);
   const skipped = source.slice(0, source.length - content.length).split("\n").length - 1;
-  return parseCodeBlocks(content).map((code) => ({
+  // constraint: 脚注の中のフェンスは、GFM で読まないと字下げのコードになり、言語が取れない
+  return codeBlocks(unified().use(remarkParse).use(remarkGfm).parse(content)).map((code) => ({
     lang: code.lang ?? null,
     line: skipped + (code.position?.start.line ?? 1),
   }));
