@@ -9,6 +9,7 @@ import {
   fakeRuntimeFiles,
   fakeShellTerminal,
 } from "../features/ide/session/fake-session.adapter";
+import { createDraftFiles } from "../features/ide/session/save/draft-files.adapter";
 import type { WorkspaceState } from "../features/ide/session/session-state.logic";
 import { createStore } from "../shared/store/store";
 import { nodeSession, renderNode } from "./notices-harness";
@@ -164,6 +165,26 @@ describe("ファイルの一覧", () => {
       { name: "node_modules", muted: true, open: "false" },
       { name: "package-lock.json", muted: true, open: null },
     ]);
+  });
+
+  it("教材のファイルを書き換えると、一覧のそのファイルに変更の印を出す", async () => {
+    await page.viewport(1280, 800);
+    const { files } = createDraftFiles(nodeDefaultProject.files);
+    const workspace = createStore<WorkspaceState>({
+      runtime: fakeRuntime({ files }),
+      files,
+      editorFiles: files,
+      log: createStore([]),
+      terminal: fakeShellTerminal(),
+    });
+    await renderNode({ embedded: true, session: nodeSession({ workspace }) });
+    fireEvent.click(await screen.findByTestId("playground-code-files-toggle"));
+    await item("index.js");
+
+    await act(() => files.write("index.js", "edited"));
+
+    const row = await screen.findByRole("treeitem", { name: "index.js 、変更あり" });
+    expect(within(row).getByText("~").checkVisibility()).toBe(true);
   });
 
   it("開いているファイルと同じ名前のディレクトリは、開いているファイルとして示さない", async () => {

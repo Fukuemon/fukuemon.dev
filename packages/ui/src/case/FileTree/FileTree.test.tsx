@@ -1168,17 +1168,40 @@ describe("FileTree の薄い項目", () => {
     },
   );
 
-  it("薄い項目にも、印を今と同じ形で出す", () => {
-    render(
-      <FileTree
-        fileStates={new Map([["package-lock.json", { unsaved: true }]])}
-        items={items}
-        mutedIds={muted}
-        onSelect={() => undefined}
-      />,
-    );
-    expect(row("package-lock.json 、未保存")).toBeInTheDocument();
-  });
+  it.each([
+    ["add", "+", "新しいファイル"],
+    ["change", "~", "変更あり"],
+  ] as const)(
+    "薄い項目にも、未保存の点と %s の記号を、薄くない項目と同じ見た目で出す",
+    (change, symbol, meaning) => {
+      const state = { unsaved: true, change };
+      render(
+        <FileTree
+          fileStates={
+            new Map([
+              ["index.js", state],
+              ["package-lock.json", state],
+            ])
+          }
+          items={items}
+          mutedIds={muted}
+          onSelect={() => undefined}
+        />,
+      );
+      const marks = (name: string) => {
+        const target = row(`${name} 、未保存 、${meaning}`);
+        const dot = htmlElement(target.querySelector("[class*=unsaved]"));
+        const sign = within(target).getByText(symbol);
+        expect(dot).toBeVisible();
+        expect(sign).toBeVisible();
+        const { width, height } = dot.getBoundingClientRect();
+        const { borderWidth, borderStyle } = getComputedStyle(dot);
+        return { width, height, borderWidth, borderStyle, color: getComputedStyle(sign).color };
+      };
+
+      expect(marks("package-lock.json")).toStrictEqual(marks("index.js"));
+    },
+  );
 });
 
 describe("FileTree の印と開いたファイル", () => {
