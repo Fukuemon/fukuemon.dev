@@ -131,6 +131,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: 項目ごとの `isDanger`。データを失う操作の項目を赤くし、最後に並べる。
   - 開くボタンの「…」、アイコン（`icon`）、文字（`buttonText`）。アイコンのボタンは渡した SVG を「…」の代わりに描き、名前を `label` にする。文字のボタンは、今の値の文字と下向きの矢印を出し、ボタンの名前を見える文字にする。幅が足りないと文字を省略する。
   - 項目ごとの `isChecked`。渡した項目を `menuitemradio` にし、今のものに印を付ける。印の無い項目にも印の幅を空ける。
+  - 項目ごとの `href`。同じタブで移るリンクの項目（`<a>`、`role="menuitem"`）にし、Enter と Space で移る。`onSelect`、`isDisabled`、`isChecked` は一緒に渡さない。
+  - 項目ごとの `group`（`id` と任意の `heading`）。同じ `id` が続く項目を 1 つのまとまりにし、前の項目との間に線を引き、`heading` があるときはまとまりの上に見出しを出して読み上げの名前にもする。
   - 2 段目のメニュー（未実装）。未実装のスライドのエディタの狭い配置の「…」のメニューの、「テーマ」と「テンプレート」に使う。
   - 配置の `end`（既定）と `start`。帯の左に置くボタンは `start` にし、メニューをボタンの左端にそろえる。
   - 密度の `default` と `compact`（ボタンと項目 28px）。触る端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
@@ -750,7 +752,10 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](../../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../../apps/playground/adr/flush-panes.md)
 - 並べる領域と使うコンポーネント: ペインを `ToolPane` の面として、間を空けずに並べ、`SplitPane` で仕切る。
-  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: 単独のページは上に共通のヘッダーを置き、ペインを余白 `--app-space-md`、角丸 `--app-radius-sheet`、影と枠線の枠で囲む（ペインの角は丸めない）。記事の埋め込みは枠で囲まない。ペインを `SplitPane` で並べ、ファイルの一覧の初期の幅は単独で 240px、記事で 200px にする。
+  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: 単独のページで教材を開いた画面は共通のヘッダーを置かず、教材名の帯を `main` の外に置いてページのヘッダーにする。  
+    ペインを余白 `--app-space-md`、角丸 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。  
+    単独のページで教材を開けないときとライセンスの画面は上に共通のヘッダーを置き、記事の埋め込みは枠で囲まない。  
+    ペインを `SplitPane` で並べ、ファイルの一覧の初期の幅は単独で 240px、記事で 200px にする。
   - 縦の狭い配置（幅 48rem 未満で、高さ 500px 以上）: ファイルの木を `FileDrawer` で出し、ほかのペインを `PaneTabs` の下の帯で 1 つずつ出す。
   - 横の狭い配置（高さ 500px 未満）: `PaneTabs` の帯を左の縦の帯にする。ページの題は読み上げだけに残す。
   - 記事に埋め込んだ枠: 地を出さず、ペインの面を枠いっぱいに置いて角を丸めない。
