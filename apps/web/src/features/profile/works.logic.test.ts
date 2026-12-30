@@ -27,8 +27,41 @@ describe("countSentences", () => {
 });
 
 describe("worksSchema と検証用データ", () => {
-  it("本番の公開作品データは初期状態で 0 件である", () => {
-    expect(works).toStrictEqual([]);
+  it("本番の公開作品データは、決めた順の 4 件で、画像は 1 件目だけが持つ", () => {
+    expect(works.map((work) => [work.title, work.image !== undefined])).toStrictEqual([
+      ["fukuemon.dev", true],
+      ["depwalk", false],
+      ["訪問看護施設の業務改善", false],
+      ["agent-harness", false],
+    ]);
+  });
+
+  it("画像、リンク、使った技術の無い作品を通す", () => {
+    expect(
+      workSchema.safeParse({ id: "plain", title: "題", description: "説明です。" }).success,
+    ).toBe(true);
+  });
+
+  it("状態を示す語と、画像の下の説明を持つ作品を通す", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(
+      parseWorks([
+        { ...first, status: "試作中", image: { src: "/a.png", alt: "画面", caption: "見本" } },
+      ]),
+    ).toHaveLength(1);
+  });
+
+  it("状態を示す語が空の作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(workSchema.safeParse({ ...first, status: " " }).success).toBe(false);
+  });
+
+  it("画像の下の説明が空の作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(
+      workSchema.safeParse({ ...first, image: { src: "/a.png", alt: "画面", caption: "" } })
+        .success,
+    ).toBe(false);
   });
 
   it.each([
