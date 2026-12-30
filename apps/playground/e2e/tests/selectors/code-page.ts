@@ -162,3 +162,7 @@ export const shownPane = (page: Page | FrameLocator) =>
 
 /** scope の中の、フォーカスのある要素。 */
 export const focusedIn = (scope: Locator) => scope.locator(":focus");
+
+/** 単独の SQL の画面の「結果」のタブ。 */
+export const sqlResultTab = (page: Page) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "結果" });

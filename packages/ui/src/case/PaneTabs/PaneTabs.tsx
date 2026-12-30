@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 
 import type { ElementMark } from "../../base/element-mark";
 import type { TabItem } from "../../base/Tabs/Tabs";
@@ -64,6 +64,8 @@ export function PaneTabs({
 }: PaneTabsProps) {
   const baseId = useId();
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
+  // constraint: 帯のある面の tabIndex は、呼ぶ側がフォーカスを移すときに付ける。ある間は持ち、帯の有無が替わっても消さない。消すとフォーカスが失われる
+  const [focusedPane, setFocusedPane] = useState<string>();
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
   const isVertical = placement === "start";
 
@@ -178,8 +180,11 @@ export function PaneTabs({
     >
       {bar}
       <div className={styles["body"]}>
-        {/* constraint: パネルは枠の端まで広がるので、パネルの外側の輪は左右が枠の外に出る。輪は枠の内側に引く */}
-        <div className={styles["panels"]} data-focus-ring="frame">
+        {/* constraint: 帯が無い枠はパネルが枠の端まで広がり、パネルの外側の輪の左右が枠の外に出る */}
+        <div
+          className={styles["panels"]}
+          data-focus-ring={hasBar && focusedPane === undefined ? undefined : "frame"}
+        >
           {items.map((item) => (
             <div
               aria-label={hasBar ? undefined : (item.regionLabel ?? item.label)}
@@ -190,7 +195,15 @@ export function PaneTabs({
               id={`${baseId}-panel-${item.id}`}
               key={item.id}
               role={hasBar ? "tabpanel" : "region"}
-              tabIndex={-1}
+              onBlur={({ currentTarget, target }) => {
+                // constraint: 画面が非アクティブになったための blur では activeElement が面のままになる
+                if (target === currentTarget && document.activeElement !== currentTarget)
+                  setFocusedPane(undefined);
+              }}
+              onFocus={({ currentTarget, target }) => {
+                if (target === currentTarget) setFocusedPane(item.id);
+              }}
+              tabIndex={hasBar && focusedPane !== item.id ? undefined : -1}
             >
               {item.content}
             </div>

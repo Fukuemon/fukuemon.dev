@@ -27,6 +27,7 @@ import {
   sampleOption,
   shownPane,
   sqlEditorTab,
+  sqlResultTab,
   sqlSwitchTab,
   searchInput,
   statusWith,
@@ -441,6 +442,22 @@ test.describe("エディタのキーの列（390×664）", () => {
     await closeKeyboard(page);
     await expectPaneFocused(page, page, "result");
   });
+
+  for (const [name, path, openTab] of [
+    ["結果", "?runtimes=sql", sqlResultTab],
+    ["プレビュー", "", panePreviewTab],
+  ] as const) {
+    test(`「${name}」の面の空いた所を押して矢印キーを押しても、面はフォーカスを受けないこと`, async ({
+      page,
+    }) => {
+      await openCode(page, path);
+      await openTab(page).click();
+      const box = await boxOf(shownPane(page));
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height - 12);
+      await page.keyboard.press("ArrowDown");
+      await expect(focused(page)).toHaveCount(0);
+    });
+  }
 
   test("隠れた入力欄は、キーを押しても書き換えないこと", async ({ page }) => {
     await typeSql(page);
