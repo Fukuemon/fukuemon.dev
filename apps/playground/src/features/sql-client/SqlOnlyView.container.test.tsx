@@ -849,28 +849,113 @@ describe("SqlOnlyView の読み込みの失敗", () => {
     return worker;
   }
 
-  it("読み込み中に実行して 2 回続けて失敗したら、一覧を読み直さずに失敗の表示を残し、次の実行で読み直す", async () => {
+  const failure = { type: "init-failed", error: { message: "読み込めません" } };
+  const unreadable = "読めませんでした";
+  const open = async (narrow = false) => {
     workers.length = 0;
     vi.stubGlobal("Worker", FakeWorker);
-    layout.narrow = false;
+    layout.narrow = narrow;
     const session = createSqlSession(project, undefined, undefined, {
       register: () => () => undefined,
     });
     await mount(session);
-    const run = () => act(async () => byTestId("playground-code-run")?.click());
-    const reply = (data: unknown) => act(async () => void answer(workers.at(-1), data));
-    const failure = { type: "init-failed", error: { message: "読み込めません" } };
-
+    return session;
+  };
+  const run = () => act(async () => byTestId("playground-code-run")?.click());
+  const reply = (data: unknown) => act(async () => void answer(workers.at(-1), data));
+  const failTwice = async () => {
     await run();
     await reply(failure);
     await reply(failure);
-    expect(workers).toHaveLength(2);
+  };
+  const openEr = () =>
+    act(async () => {
+      [
+        ...container.querySelectorAll<HTMLButtonElement>(
+          '[data-testid="playground-code-panel-tabs"] [role="tab"]',
+        ),
+      ]
+        .find((element) => element.textContent === "ER 図")
+        ?.click();
+    });
+  const tables = () => byTestId("playground-code-tables")?.textContent;
+  const er = () => byTestId("playground-code-er")?.textContent;
+  const todos = () => byTestId("playground-code-table-name-todos");
+
+  it("読み込み中に実行して 2 回続けて失敗した後は、ER 図を開いても読み込まずに失敗の表示を出す", async () => {
+    const session = await open();
+    await failTwice();
     expect(session.phase.getSnapshot().kind).toBe("failed");
-    expect(byTestId("playground-code-tables")?.textContent).toContain("テーブルを読めませんでした");
+    expect(tables()).toContain(unreadable);
 
+    await openEr();
+    expect(er()).toContain(unreadable);
+    expect(workers).toHaveLength(2);
+  });
+
+  it("狭い配置で 2 回続けて失敗した後に広い配置へ替えても、一覧は読み込まない", async () => {
+    await open(true);
+    await failTwice();
+    resize(false);
+    await act(async () => {});
+
+    expect(tables()).toContain(unreadable);
+    expect(workers).toHaveLength(2);
+  });
+
+  it("失敗の後の次の実行が成功すると、一覧と ER 図を読み直す", async () => {
+    await open();
+    await failTwice();
     await run();
+    await openEr();
     await reply({ type: "ready" });
+
     expect(workers).toHaveLength(3);
-    expect(byTestId("playground-code-table-name-todos")).not.toBeNull();
+    expect(er()).not.toContain(unreadable);
+    expect(er()).toContain("todos");
+    expect(todos()).not.toBeNull();
+  });
+
+  it.each([
+    [
+      "確認を出さない戻し",
+      async (session: SqlSession) => {
+        session.pendingReset.start();
+        await session.pendingReset.commit();
+      },
+    ],
+    ["確認の後の戻し", (session: SqlSession) => session.reset()],
+  ])("失敗の後に%sをすると、一覧を読み直す", async (_, reset) => {
+    const session = await open();
+    await failTwice();
+    await act(() => reset(session));
+    await reply({ type: "ready" });
+
+    expect(workers).toHaveLength(3);
+    expect(todos()).not.toBeNull();
+  });
+
+  it("失敗の後の確認を出さない戻しを取り消すと、読み込まない", async () => {
+    const session = await open();
+    await failTwice();
+    await act(async () => {
+      session.pendingReset.start();
+      session.pendingReset.undo();
+    });
+    await openEr();
+
+    expect(er()).toContain(unreadable);
+    expect(workers).toHaveLength(2);
+  });
+
+  it("実行せずに最初の読み込みだけが失敗した後に ER 図を開くと、読み込み直す", async () => {
+    const session = await open();
+    await reply(failure);
+    await reply(failure);
+    expect(session.executed.getSnapshot()).toBe(false);
+    const before = workers.length;
+
+    await openEr();
+    expect(workers).toHaveLength(before + 1);
   });
 });

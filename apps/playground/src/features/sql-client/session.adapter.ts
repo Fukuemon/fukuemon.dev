@@ -88,7 +88,7 @@ export type SqlSession = {
   shown: Store<{ id: number; response: SqlResponse } | undefined>;
   /** SQL を実行し終えるか、初期の状態に戻し終えるたびに増える数。DB の読み込みに失敗した実行では増やさない。テーブルの一覧は、増えたときに DB から読み直す。 */
   databaseVersion: Store<number>;
-  /** DB のスキーマを読む。実行中かどうかと、DB を変えたかもしれないかの印を変えない。 */
+  /** DB のスキーマを読む。実行中かどうかと、DB を変えたかもしれないかの印を変えない。実行が DB の読み込みの失敗で終わった後は、次の実行か初期の状態に戻すまで、DB を読まずに error を返す。 */
   readSchema: () => Promise<SchemaResponse>;
 };
 
@@ -169,6 +169,8 @@ export function createSqlSession(
   const bumpVersion = () => databaseVersion.set(databaseVersion.getSnapshot() + 1);
   // 消している間は、setQuery の保存を捨て、reset を重ねて呼んでも消す操作を 1 つにする
   let resetting: Promise<void> | undefined;
+  // constraint: DB を読むと読み込みが始まるので、実行が読み込みの失敗で終わった後は一覧と ER 図に読ませない
+  let loadFailedOnRun = false;
   const saveQuery = async (): Promise<ManualSaveResult> => {
     if (!canSave) return "unavailable";
     if (resetting) {
@@ -204,6 +206,10 @@ export function createSqlSession(
       unfinished = undefined;
       await saver.clear();
       if (leaving) return;
+      if (loadFailedOnRun) {
+        loadFailedOnRun = false;
+        bumpVersion();
+      }
       version = project.version;
       hasSaved.set(false);
       savedAt.set(undefined);
@@ -257,6 +263,7 @@ export function createSqlSession(
         return undefined;
       }
       try {
+        loadFailedOnRun = false;
         // constraint: 読み込みが終わっていないときは、ここで読み込みを待ち、失敗したら実行の要求で読み込み直す
         if (database.phase.getSnapshot().kind !== "ready") await database.load().catch(() => {});
         executed.set(true);
@@ -269,7 +276,8 @@ export function createSqlSession(
         running.set(false);
         databaseChanged.set(true);
         // constraint: 読み込みに失敗したときに一覧を読み直すと、次の読み込みを始める
-        if (database.phase.getSnapshot().kind !== "failed") bumpVersion();
+        if (database.phase.getSnapshot().kind === "failed") loadFailedOnRun = true;
+        else bumpVersion();
       }
     },
     canSave,
@@ -287,7 +295,8 @@ export function createSqlSession(
     inTransaction,
     shown,
     databaseVersion,
-    readSchema: () => readSchema(database),
+    readSchema: async () =>
+      loadFailedOnRun ? { error: { message: "DB を読み込めませんでした" } } : readSchema(database),
     reset: () => {
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
       resetting ??= watched
@@ -305,6 +314,7 @@ export function createSqlSession(
           queryUnsaved.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);
+          loadFailedOnRun = false;
           bumpVersion();
         })
         .finally(() => {
