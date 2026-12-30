@@ -665,3 +665,43 @@ for (const [material, open] of [
     });
   }
 }
+
+test.describe("接続できない枠の低い半分の面（320×568）", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+
+  test("最後の行に入力しても、ファイルのタブが動かず、カーソルの行が見えること", async ({
+    page,
+    baseURL,
+  }) => {
+    const frame = realFrame(page);
+    await delayFrameMessage(page, {
+      origin: "https://play.fukuemon.dev",
+      type: "connect",
+      ms: 600_000,
+    });
+    await openCode(page, baseURL ?? "");
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
+    await frame.locator("body").evaluate(() => document.fonts.ready);
+    const tabs = frameFileTabs(frame);
+    let before = await boxOf(tabs);
+    await expect(async () => {
+      const previous = before;
+      before = await boxOf(tabs);
+      expect(before).toEqual(previous);
+    }).toPass({ intervals: [500] });
+
+    // constraint: locator の tap は要素を見える位置へ送るので、座標を直接押す
+    const code = await boxOf(frameCodeScroller(frame));
+    await page.touchscreen.tap(code.x + code.width / 2, code.y + 10);
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type("x");
+    await expect(frameActiveLine(frame)).toContainText("x");
+
+    expect((await boxOf(tabs)).y).toBeCloseTo(before.y, 0);
+    const pane = await boxOf(realFrameElement(page));
+    await expectLineInView(frameActiveLine(frame), frameCodeScroller(frame), {
+      top: pane.y,
+      bottom: pane.y + pane.height,
+    });
+  });
+});
