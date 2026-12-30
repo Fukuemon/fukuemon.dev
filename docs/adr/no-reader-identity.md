@@ -2,15 +2,16 @@
 
 ## 決定
 
-- サイトは匿名の訪問者向けにし、アカウント、認証、Bookmark、Highlight、Annotation を作らない。
+- サイトは匿名の訪問者向けにし、訪問者のアカウント、認証、Bookmark、Highlight、Annotation を作らない（運営者専用の執筆アプリの認証は別に扱う）。
 - 訪問者の状態はブラウザの中にだけ置き、Worker は静的アセットの配信を基本とする。
 - 静的アセットの配信以外の処理を許す Worker は次に限り、いずれも訪問者の状態を持たない。
   - `shell.fukuemon.dev`: イメージの配信と、許したホストへの HTTP の取得を認める。
   - `preview.fukuemon.dev`: Node のプレビューの中継のページとスクリプトを配信する。
+  - `admin.fukuemon.dev`（`dev` 環境は `dev-admin.fukuemon.dev`）: 運営者の認証の検証と、GitHub への記事と下書きの読み書きを行う。
 
 ## 理由（Why）
 
-- 運営者が 1 名なので、サーバーの永続的な状態とその保守を持たない。
+- 運営者が 1 名なので、サーバーのデータベースや永続的な状態とその保守を持たない（記事の下書きは非公開の GitHub リポジトリに置く）。
 - 訪問者には個人のサイト 1 つのためにアカウントを作る動機がなく、Bookmark と履歴はブラウザが既に持っている。
 
 ## 捨てた案とトレードオフ
@@ -32,3 +33,5 @@
 - [shell-pane-with-unkernel](shell-pane-with-unkernel.md)
 - [packages/node-runtime の preview-on-sibling-origin](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
 - [cloudflare-workers-static-assets](cloudflare-workers-static-assets.md)
+- [admin-app-auth-and-permissions](admin-app-auth-and-permissions.md)
+- [drafts-in-private-repo](drafts-in-private-repo.md)
