@@ -625,15 +625,7 @@ test.describe("200% に拡大した縦向き", () => {
     expect(run.x + run.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
   };
 
-  test("幅 180px では、「保存」「実行」が 44px になり、「記事」が全部見えること", async ({
-    page,
-  }) => {
-    await openZoomed(page, 180);
-    await actionWidths(page, TARGET);
-    await inBar(page, "article");
-  });
-
-  for (const width of [195, 221]) {
+  for (const width of [180, 195, 221]) {
     test(`幅 ${width}px では、「保存」「実行」が 44px になり、バーを横に送るとどの項目も全部見えること`, async ({
       page,
     }) => {

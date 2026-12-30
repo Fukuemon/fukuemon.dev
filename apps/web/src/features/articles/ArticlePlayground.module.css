@@ -483,6 +483,12 @@
 
 /* constraint: 幅 222px 未満の低い縦向き(200% に拡大した画面)は、「保存」と「実行」が 60px だと、バーを横に送っても「ターミナル」と「プレビュー」が切れる */
 @media (orientation: portrait) and (max-height: 499.98px) and (max-width: 221.98px) {
+  /* constraint: 幅 180px では、左右の余白と「保存」「実行」との間を詰めないと、バーを横に送っても「ターミナル」と「プレビュー」が切れる */
+  .dock:not([data-small]) {
+    gap: var(--app-space-xs);
+    padding-inline: var(--app-space-sm);
+  }
+
   .actions > .item {
     min-inline-size: 2.75rem;
   }
