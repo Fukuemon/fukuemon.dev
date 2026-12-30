@@ -39,6 +39,11 @@ test.describe("トップの庭", () => {
       await expect(page.getByTestId(/^top-garden-activity-\d+$/)).toHaveText(
         PROFILE_ACTIVITIES.map(({ name, title }) => `${name} ${title}`),
       );
+      for (const [index, { name, title }] of PROFILE_ACTIVITIES.entries()) {
+        await expect(page.getByTestId(/^top-garden-activity-\d+$/).nth(index)).toHaveAccessibleName(
+          `${name} ${title}`,
+        );
+      }
     });
 
     for (const [index, activity] of PROFILE_ACTIVITIES.entries()) {
