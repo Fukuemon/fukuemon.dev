@@ -10,6 +10,9 @@ governs:
   - .github/workflows/deploy-shell.yml
   - .github/workflows/deploy-preview.yml
   - .github/workflows/apply.yml
+  - .github/workflows/article-gate.yml
+  - scripts/article-gate.mts
+  - scripts/check-article-gate.mts
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
 verified_commit: 356ef733
@@ -34,6 +37,26 @@ verified_commit: 356ef733
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
+    - 例外として、記事だけの変更は `main` から切った `article/<contentId>` のブランチから `main` への pull request で直接出せる。
+    - `main` と `develop` への pull request は、`article-gate`（`.github/workflows/article-gate.yml`・`scripts/article-gate.mts`）が次を確認する。
+      - `main` への pull request は、このリポジトリの `develop` か `article/` で始まるブランチから出す。
+        - ほかのブランチと fork のブランチからの pull request は失敗する。
+      - `develop` から `main` への pull request では、`main` にだけある未マージの変更が無いことを確認する。
+        - 未マージの変更があるときは、`sync/` で始まるブランチから `develop` への pull request で、マージコミットを作る形でマージする。
+      - `article/` から `main` への pull request では、次を確認する。
+        - 変更するファイルが、次の場所にある通常のファイルだけであること。
+          - シンボリックリンクはどの場所でも不可とする。
+          - `apps/web/src/content/articles/` の `.md` ファイルと、png・jpg・jpeg・webp・avif・gif の画像（`.mdx` の記事と svg の画像は不可）。
+          - 記事の隣の `playground/<名前>/` の教材のファイル（拡張子の制限なし）。
+          - `materials/articles/` の教材のファイル（拡張子の制限なし）。
+        - 変更した Markdown（`playground/` の下を除く）のコードフェンスの言語が、次の一覧か言語なしであること。
+          - `ts tsx js jsx json sh bash sql go html css yaml toml md diff text mermaid playground`
+        - 全ての記事が埋め込む教材の `playground.json` が存在すること。
+        - 変更した記事（シリーズの `index.md` と `playground/` の下を除く）の `status` が `published` か `archived` であること。
+        - 変更した記事または教材が関わる、`published` な記事の Node の教材のイメージが `https://shell.fukuemon.dev` にあること。
+      - `develop` への pull request が `apps/web/src/content/articles/` または `materials/articles/` を変えるとき、`main` の未マージの変更と重なるファイルがあれば失敗する。
+      - 確認のスクリプトは `main` の `scripts/check-article-gate.mts` を使う。
+        - `main` にスクリプトが入るまでは、`develop` 向けの pull request と、このリポジトリの `develop` から `main` への pull request は確認を飛ばして成功し、`article/` を含むそのほかは失敗する。
     - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
       1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
       2. plan が、配信済みの Worker の custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
