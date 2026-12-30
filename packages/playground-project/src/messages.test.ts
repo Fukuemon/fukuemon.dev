@@ -168,3 +168,13 @@ describe("値の境界", () => {
     expect(accepts(data)).toBe(false);
   });
 });
+
+describe("set-window-height", () => {
+  it.each([
+    ["low を持つ", { type: "set-window-height", version: 1, low: true }, true],
+    ["low が無い", { type: "set-window-height", version: 1 }, false],
+    ["知らないキーを持つ", { type: "set-window-height", version: 1, low: true, height: 1 }, false],
+  ])("%s", (_, data, accepted) => {
+    expect(parseArticleMessage(data) !== undefined).toBe(accepted);
+  });
+});

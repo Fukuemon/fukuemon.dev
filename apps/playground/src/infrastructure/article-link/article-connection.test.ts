@@ -243,3 +243,14 @@ describe("answerPrepareSwitch", () => {
     expect(sent).toMatchObject({ result: "confirm", requestId: "a" });
   });
 });
+
+describe("記事のウィンドウの高さの知らせ", () => {
+  it("set-window-height を受けた値を持つ", () => {
+    const lowWindow = createStore(false);
+    const link = createArticleLink(() => undefined, createStore<Typing>(NOT_TYPING), lowWindow);
+    link.receive({ type: "set-window-height", version: 1, low: true });
+    expect(lowWindow.getSnapshot()).toBe(true);
+    link.receive({ type: "set-window-height", version: 1, low: false });
+    expect(lowWindow.getSnapshot()).toBe(false);
+  });
+});

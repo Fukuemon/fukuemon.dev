@@ -7,6 +7,7 @@ import {
 
 import { type SwitchDecision, switchDecision } from "../../domain/project/article-switch.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
+import { lowArticleWindowStore } from "../../shared/layout/article-window";
 import { NOT_TYPING, type Typing, typingStore } from "../../shared/layout/typing";
 import type { PaneRequest } from "../../shared/lib/pane-request";
 import { SITE_ORIGIN } from "../../shared/lib/site-origin";
@@ -114,6 +115,7 @@ export async function answerPrepareSwitch(
 export function createArticleLink(
   send: (message: FrameMessage) => void = sendToArticle,
   typing: WritableStore<Typing> = typingStore,
+  lowWindow: WritableStore<boolean> = lowArticleWindowStore,
 ) {
   const connection = createStore<ArticleConnection | undefined>(undefined);
   const paneRequest = createStore<PaneRequest<PaneId> | undefined>(undefined);
@@ -125,7 +127,7 @@ export function createArticleLink(
   return {
     connection,
     paneRequest,
-    /** 記事から受けたメッセージのうち、接続、開くペイン、入力中の知らせ、操作を取り込む。操作は、登録が無いときは捨てる。 */
+    /** 記事から受けたメッセージのうち、接続、開くペイン、入力中とウィンドウの高さの知らせ、操作を取り込む。操作は、登録が無いときは捨てる。 */
     receive: (message: ArticleMessage) => {
       switch (message.type) {
         case "connect":
@@ -153,6 +155,9 @@ export function createArticleLink(
         }
         case "set-typing":
           typing.set({ typing: message.typing, hideFileTabs: message.hideFileTabs });
+          return;
+        case "set-window-height":
+          lowWindow.set(message.low);
           return;
         case "show-pane":
           paneRequest.set({ pane: message.pane, focus: message.focus });

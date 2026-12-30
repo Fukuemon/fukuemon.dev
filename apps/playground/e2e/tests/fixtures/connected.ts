@@ -20,6 +20,17 @@ const SQL_PROJECT = {
   open: "query.sql",
 };
 
+/** DB を使う Node の教材を、記事の枠に入れずに開く。 */
+export const openNodeDatabasePage = async (page: Page) => {
+  await page.route(`**/playground-projects/${PROJECT_ID}.json`, (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { ...NODE_PROJECT, database: true },
+    }),
+  );
+  await page.goto(`/code/?project=${PROJECT_ID}&runtimes=node,sql`);
+};
+
 /** 記事の教材の JSON を返すようにし、`project` と `runtimes` を付けた画面のパスを返す。 */
 export const serveProject = async (page: Page, tool: "node" | "node-db" | "sql") => {
   await page.context().route(`**/playground-projects/${PROJECT_ID}.json`, (route) =>

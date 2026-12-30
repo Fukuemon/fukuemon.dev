@@ -89,7 +89,9 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 記事も[枠の送信元を確認する](../web/DesignDoc.md#記事と埋め込み枠)。
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
-- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`save`、`run`、`set-theme`、`prepare-switch` である。`connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。`set-typing` は `typing` と `hideFileTabs`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
+- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`set-window-height`、`save`、`run`、`set-theme`、`prepare-switch` である。  
+  `connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。  
+  `set-typing` は `typing` と `hideFileTabs`、`set-window-height` は `low`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
 - 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed`、`expand`、`switch-result` である。  
   `state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。  
   `install-state` は `project` と `installing` を持つ。  
@@ -111,6 +113,9 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - `show-pane` で指定したペインを出し、要求があればフォーカスを移す。`save` は手動保存、`run` は「実行」と同じ処理を呼ぶ。
 - 記事のページは、接続した枠へ値が変わったときと入力中に `ready` を受けたときに `set-typing`（`typing`、`hideFileTabs`）を送る。枠は `connect` を受けると入力中でない状態に戻す。
 - `MESSAGE_VERSION` は 1 のままとし、`set-typing` を知らない枠は捨てて従来のまま操作できる。入力中に枠が隠す要素は「[React のツリーと状態](#react-のツリーと状態)」にある。
+- 記事のページは、接続の後とウィンドウの高さが 500px の境目を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
+  枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
+  `MESSAGE_VERSION` は 1 のままとし、`set-window-height` を知らない枠はこのメッセージだけを捨てる。
 
 ### ディレクトリ
 
@@ -308,6 +313,10 @@ flowchart TB
   - 記事に埋め込んだ SQL だけの枠では、保存の状態（状態の行がある配置）と入力欄の「保存」は接続した枠にだけ出す。入力欄の「保存」は `controlsPanes: false` の枠と、`controlsPanes: true` で `inFrame` が真の枠に出し、未接続の枠には置かない。
   - 記事と接続し `controlsPanes: false` で高さ 500px 以上の SQL だけの枠は、幅にかかわらず上に入力欄（タブの帯に「保存」）、下に「結果、テーブル、ER 図」を並べる上下の配置とし、件数と時間は結果の上に出す。
   - 記事と接続し `controlsPanes: true` の SQL だけの枠は、帯に教材の名前、`inFrame` が真のときの「実行」、「…」を置く。「…」にはキーの一覧、保存の状態について、保存や変更があるとき末尾に初期の状態に戻すを並べる。結果の面に「SQL の切り替え」（結果、テーブル、ER 図）を出し、実行の行のボタンは出さず、入力欄の「保存」は `inFrame` が真のときだけ出す。
+- ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。  
+  単独の画面では広い配置（幅 48rem 以上かつ高さ 500px 以上）のときだけ横に並べ、ほかは縦に並べる。  
+  記事の枠では、枠の幅が 48rem 以上で、記事のウィンドウの高さ（`shared/layout/article-window.ts`）が 500px 未満でないときに横に並べ、ほかは縦に並べる。  
+  記事の枠では枠の高さを見ず、記事と接続できない枠では枠の幅だけで決め、幅または高さの条件が変わると描き直す。
 - 狭い配置の SQL の「結果」タブでは、高さ 40px（触る端末では 44px）以上の見出しの帯（`shared/sql/SqlConsoleTabs.tsx`）をスクロール領域の外に常設して固定し、通知は置かない。
   - 実行の結果があるときだけ、帯に件数と時間、行を省略したときは省略の文を出す。
   - 320px 幅では 2 行に折り返して 40px を超える。

@@ -7,6 +7,7 @@ import { useLayoutMode, useNarrowWidth } from "../../shared/layout/useLayoutMode
 import { useShortcuts } from "../../shared/lib/useShortcuts";
 import { useManualSave } from "../../shared/notices/useManualSave";
 import { SaveButton } from "../../shared/page-header/SaveButton";
+import { RUN_LABEL } from "../../shared/page-header/RunButton";
 import { SaveStatus } from "../../shared/page-header/SaveStatus";
 import { ShortcutsButton } from "../../shared/page-header/ShortcutsButton";
 import { ShortcutsDialog } from "../../shared/page-header/ShortcutsDialog";
@@ -35,7 +36,7 @@ import {
 } from "./messages.logic";
 import { prepareSqlSwitch } from "./prepare-switch.adapter";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
-import { progressLabel } from "./progress.logic";
+import { progressLabel } from "../../shared/sql/progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
 import { useSqlOnlyNotices } from "./SqlOnlyNotices.container";
 import { SqlPanels } from "./SqlPanels.view";
@@ -250,6 +251,7 @@ export function SqlOnlyView({
   }, [session]);
 
   const narrow = controlled || (!stacked && mode !== "wide");
+  const hasRunRow = embedded && !controlled;
   // constraint: 記事の枠の「保存」と保存の状態は、記事と接続した枠にだけ置く。保存の通知がある間は、状態を通知に任せる
   const saveStatus = (!embedded || connected) &&
     !noticeKinds.includes("save-failed") &&
@@ -378,7 +380,9 @@ export function SqlOnlyView({
           pending={pendingQuery !== undefined}
           running={running}
           handleRef={consoleRef}
-          runButton={embedded && !controlled}
+          runButton={hasRunRow}
+          // constraint: 実行の行が無い画面で押すボタンは、ヘッダ、記事の帯、記事のバーの「実行」である
+          {...(!hasRunRow && { runLabel: RUN_LABEL })}
           runButtonRef={runRef}
           fileName={session.fileName}
           status={session.status}
