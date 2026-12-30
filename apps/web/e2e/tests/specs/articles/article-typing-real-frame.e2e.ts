@@ -27,7 +27,7 @@ import {
   framePaneTabs,
   frameSqlActiveLine,
   frameSqlScroller,
-  frameSqlTabs,
+  frameSqlFileTab,
   frameSave,
   frameStatusBar,
   frameToast,
@@ -506,12 +506,17 @@ test.describe("拡大中にキーボードが閉じたと決めるまでの待�
 const MARKER = "typed-before-rotate";
 
 /** 記事の面が、途中で一度でも入力中でなくなったら印を残す */
-const watchTyping = (page: Page) =>
-  articlePlaygroundRoot(page).evaluate((element) => {
-    new MutationObserver(() => {
-      if (!element.hasAttribute("data-typing")) document.body.dataset["typingEnded"] = "";
-    }).observe(element, { attributeFilter: ["data-typing"] });
+const watchTyping = async (page: Page) => {
+  await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
+  await articlePlaygroundRoot(page).evaluate((element) => {
+    new MutationObserver((records) => {
+      // constraint: 通知は後でまとめて届くので、今の属性だけでは、外れて付け直された印を見逃す。前の値が null の記録は、印が無い状態からの変化である
+      const removed = records.some((record) => record.oldValue === null);
+      if (removed || !element.hasAttribute("data-typing"))
+        document.body.dataset["typingEnded"] = "";
+    }).observe(element, { attributeFilter: ["data-typing"], attributeOldValue: true });
   });
+};
 
 for (const [material, article, server] of [
   ["Node の教材", ARTICLE, SERVER],
@@ -521,10 +526,10 @@ for (const [material, article, server] of [
     "article-detail-playground-open-node-pg",
   ],
 ] as const) {
-  // constraint: 配置が替わり終える前に確かめると、フォーカスを移す不具合があっても通る。回した後の向きだけに出るタブを待つ
-  for (const [from, to, rotatedTabs] of [
-    [LANDSCAPE, PORTRAIT, (page: Page) => barPane(page, "terminal")],
-    [PORTRAIT, LANDSCAPE, (page: Page) => framePaneTabs(realFrame(page))],
+  // constraint: 配置が替わり終える前に確かめると、フォーカスを移す不具合があっても通る。枠の中のファイルのタブが、横から縦では出て、縦から横では消えるのを待つ
+  for (const [from, to, fileTabsAfter] of [
+    [LANDSCAPE, PORTRAIT, true],
+    [PORTRAIT, LANDSCAPE, false],
   ] as const) {
     test.describe(`入力中に回す${material}（${from.width}×${from.height} から）`, () => {
       test.use({ viewport: { width: from.width, height: from.height } });
@@ -558,10 +563,15 @@ for (const [material, article, server] of [
         const frame = realFrame(page);
         await openCode(page, baseURL ?? "", { article, server });
         await typeAtEnd(page);
+        // constraint: 記事の面が入力中でないと、回しても入力欄を作り直さないので、キーボードを出してから入力欄のフォーカスを外す
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
         await editorContent(frame).blur();
         await expect(editorContent(frame)).not.toBeFocused();
+        await expect(frameFileTabs(frame)).toBeVisible({ visible: !fileTabsAfter });
         await page.setViewportSize({ width: to.width, height: to.height });
-        await expect(rotatedTabs(page)).toBeVisible();
+        await openKeyboard(page, to.keyboard);
+        await expect(frameFileTabs(frame)).toBeVisible({ visible: fileTabsAfter });
         await expect(editorContent(frame)).not.toBeFocused();
       });
     });
@@ -596,13 +606,13 @@ async function openNodeSql(page: Page, baseURL: string) {
   await expect(sqlContent(realFrame(page))).toBeVisible();
 }
 
-for (const [material, open, landscapeTabs] of [
-  ["SQL だけの教材", openSqlOnly, frameSqlTabs],
-  ["DB を使う Node の教材の SQL のペイン", openNodeSql, framePaneTabs],
+for (const [material, open] of [
+  ["SQL だけの教材", openSqlOnly],
+  ["DB を使う Node の教材の SQL のペイン", openNodeSql],
 ] as const) {
-  for (const [from, to, rotatedTabs] of [
-    [LANDSCAPE, PORTRAIT, (page: Page) => barPane(page, "editor")],
-    [PORTRAIT, LANDSCAPE, (page: Page) => landscapeTabs(realFrame(page))],
+  for (const [from, to, fileTabsAfter] of [
+    [LANDSCAPE, PORTRAIT, true],
+    [PORTRAIT, LANDSCAPE, false],
   ] as const) {
     test.describe(`入力中に回す${material}（${from.width}×${from.height} から）`, () => {
       test.use({ viewport: { width: from.width, height: from.height } });
@@ -639,10 +649,16 @@ for (const [material, open, landscapeTabs] of [
         const input = sqlContent(realFrame(page));
         await open(page, baseURL ?? "");
         await input.click();
+        // constraint: 記事の面が入力中でないと、回しても入力欄を作り直さないので、キーボードを出してから入力欄のフォーカスを外す
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
         await input.blur();
         await expect(input).not.toBeFocused();
+        const tabs = frameSqlFileTab(realFrame(page));
+        await expect(tabs).toBeVisible({ visible: !fileTabsAfter });
         await page.setViewportSize({ width: to.width, height: to.height });
-        await expect(rotatedTabs(page)).toBeVisible();
+        await openKeyboard(page, to.keyboard);
+        await expect(tabs).toBeVisible({ visible: fileTabsAfter });
         await expect(input).toBeVisible();
         await expect(input).not.toBeFocused();
       });
