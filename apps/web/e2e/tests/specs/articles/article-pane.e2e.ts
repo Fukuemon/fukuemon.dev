@@ -25,6 +25,7 @@ import {
   siteHeaderThemeItem,
   siteHeaderThemeReady,
 } from "../../selectors/site-header";
+import { isRaisedAndStill } from "../../widgets/waits/raised-sheet";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
@@ -361,6 +362,8 @@ test.describe("記事の面の履歴と読んでいた位置（幅 390）", () =
     await stubPlaygroundForm(page);
     await page.goto(ARTICLE);
     await page.getByTestId(SERVER).click();
+    // constraint: 面が動いている間に枠の中を押すと、クリックがリンクから外れることがある
+    await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
     await stubFrameLink(page).click();
     await expect.poll(frameUrls(page)).toContain("/next");
     await stubFrameMemo(page).fill("書きかけ");
