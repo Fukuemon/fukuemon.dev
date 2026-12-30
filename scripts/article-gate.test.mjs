@@ -497,6 +497,25 @@ void describe("article-gate", () => {
     assert.deepEqual(await check("main", "article/post"), []);
   });
 
+  void test("article/ は、記事とその画像を消すだけでも通る", async () => {
+    write(`${SERIES}/figure.png`, PNG);
+    write(ARTICLE, article("published", "![a](figure.png)\n"));
+    write(RENAMED, article("published"));
+    git("add", ".");
+    git("commit", "-m", "image");
+    branch("article/post");
+    git("rm", ARTICLE, `${SERIES}/figure.png`);
+    git("commit", "-m", "delete");
+    assert.deepEqual(await check("main", "article/post"), []);
+  });
+
+  void test("develop 向けは、sync/ のブランチが main の記事の変更を取り込むと通る", async () => {
+    commit(ARTICLE, article("published", "main の修正\n"));
+    branch("sync/main", "develop");
+    git("merge", "--no-ff", "main", "-m", "sync");
+    assert.deepEqual(await check("develop", "sync/main"), []);
+  });
+
   void test("このリポジトリの記事が埋め込む教材は、全てある", () => {
     const repository = fileURLToPath(new URL("../", import.meta.url));
     assert.deepEqual(materialProblems(repository), []);
