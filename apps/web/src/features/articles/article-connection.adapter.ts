@@ -12,6 +12,7 @@ import {
   trackStarted,
   type FrameState,
 } from "./section-switch.logic";
+import { LOW_NARROW } from "./sheet-gesture.logic";
 
 /** 本文の埋め込み 1 つの教材 */
 export type Code = {
@@ -51,8 +52,14 @@ export type PaneHost = {
   refitKeyboard: () => void;
 };
 
-// constraint: 幅 48rem 未満で高さ 500px 未満の横向きは、枠の帯が低いので、「保存」と「実行」を記事のバーに残す
-const LOW_NARROW = "(max-height: 499.98px) and (max-width: 47.98rem)";
+/** 「保存」の読み上げの説明。枠の状態の行の文に合わせる */
+const SAVE_LABELS: Record<FrameReport["save"], string> = {
+  saved: "保存済み",
+  unsaved: "未保存",
+  failed: "保存できませんでした",
+  "over-limit": "保存していません",
+  unavailable: "保存できません",
+};
 
 type Elements = {
   root: HTMLElement;
@@ -61,6 +68,7 @@ type Elements = {
   paneButtons: HTMLButtonElement[];
   actions: HTMLElement;
   save: HTMLButtonElement;
+  saveStatus: HTMLElement;
   run: HTMLButtonElement;
   offer: HTMLButtonElement;
   why: HTMLElement;
@@ -119,6 +127,7 @@ const readElements = (root: HTMLElement): Elements => ({
   paneButtons: [...root.querySelectorAll<HTMLButtonElement>("[data-bar-pane]")],
   actions: find(root, "[data-actions-bar]"),
   save: find(root, "[data-save]"),
+  saveStatus: find(root, "[data-save-status]"),
   run: find(root, "[data-run]"),
   offer: find(root, "[data-offer]"),
   why: find(root, "[data-why]"),
@@ -148,6 +157,7 @@ function invalidatePlacement({ link }: Context): void {
 function sendPlaceActions(context: Context): void {
   if (context.host.isWide()) return;
   invalidatePlacement(context);
+  // constraint: 低い横向きは帯が低いので、「保存」と「実行」を記事のバーに出す。枠は高さを読めないので、記事が知らせる
   const inFrame = !matchMedia(LOW_NARROW).matches;
   const request = context.link.actionsRequest;
   send(context, { type: "place-actions", version: 1, inFrame, request });
@@ -212,14 +222,20 @@ function renderConnection(context: Context): void {
   const { elements, host, link } = context;
   const open = host.isOpen();
   for (const button of elements.paneButtons) renderPaneButton(context, button, open);
-  const inFrame = link.framePlaced && !matchMedia(LOW_NARROW).matches;
+  const low = matchMedia(LOW_NARROW).matches;
+  const inFrame = link.framePlaced && !low;
   const actions = !!link.ready && open && !host.isWide() && !inFrame;
-  // constraint: 段を隠すと中のフォーカスは body に移り、保存のキーが枠に届かなくなるので、先にバーへ移す
-  if (!actions && elements.actions.contains(document.activeElement)) {
-    const selected = link.pane ?? "editor";
+  const selected = link.pane ?? "editor";
+  // constraint: 横向きの 1 列の「保存」は、エディタを見ているときだけ出す
+  const save = !low || selected === "editor";
+  const leaving = actions && save ? undefined : actions ? elements.save : elements.actions;
+  // constraint: 隠すと中のフォーカスは body に移り、保存のキーが枠に届かなくなるので、先にバーへ移す
+  if (leaving?.contains(document.activeElement)) {
     elements.paneButtons.find((button) => paneIdOf(button) === selected)?.focus();
   }
   elements.actions.hidden = !actions;
+  elements.save.hidden = !save;
+  renderSaveState(context);
   elements.root.toggleAttribute("data-grab-row", !link.ready && link.shown.sql);
   elements.root.toggleAttribute("data-actions", actions);
   const canRun = !!link.report?.canRun && !link.report.running;
@@ -228,6 +244,14 @@ function renderConnection(context: Context): void {
   elements.codeName.textContent = link.frame ? link.shown.name : link.reading.name;
   if (!link.ready) hideWhy(context);
   renderOffer(context);
+}
+
+/** 「保存」の印と読み上げの説明を、枠が知らせた保存の状態にする */
+function renderSaveState({ link, elements }: Context): void {
+  const state = link.report?.save;
+  if (state) elements.save.dataset["state"] = state;
+  else delete elements.save.dataset["state"];
+  elements.saveStatus.textContent = state ? SAVE_LABELS[state] : "";
 }
 
 function preferredPane(ready: Ready, wanted: PaneId | undefined): PaneId {

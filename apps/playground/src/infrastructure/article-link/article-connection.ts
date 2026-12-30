@@ -20,6 +20,8 @@ export type ArticleConnection = {
   count: number;
   /** 記事が「保存」と「実行」を枠の帯に出すよう求めたか。 */
   actionsInFrame: boolean;
+  /** 記事が、「保存」と「実行」を自分のバーに出すと知らせたか。知らせを受ける前は false。 */
+  actionsInBar: boolean;
   /** 最後に受けた置き場の要求の番号。 */
   actionsRequest: number;
 };
@@ -131,6 +133,7 @@ export function createArticleLink(
             controlsPanes: message.controlsPanes,
             count: (connection.getSnapshot()?.count ?? 0) + 1,
             actionsInFrame: false,
+            actionsInBar: false,
             actionsRequest: connection.getSnapshot()?.actionsRequest ?? 0,
           });
           return;
@@ -140,6 +143,7 @@ export function createArticleLink(
             connection.set({
               ...current,
               actionsInFrame: message.inFrame,
+              actionsInBar: !message.inFrame,
               actionsRequest: message.request,
             });
           }

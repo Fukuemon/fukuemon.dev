@@ -372,22 +372,22 @@ test.describe("入力中の、左右に並ぶ低い記事（844×340）", () => 
 test.describe("入力中の、幅の狭い低い記事（734×330）", () => {
   test.use({ viewport: { width: 734, height: 330 } });
 
-  test("ファイルのタブと取っ手と状態の行が隠れ、カーソルの行が見えること", async ({
+  test("ファイルのタブと取っ手が隠れ、状態の行は出ず、カーソルの行が見えること", async ({
     page,
     baseURL,
   }) => {
     const frame = realFrame(page);
     await openCode(page, baseURL ?? "");
+    // constraint: 低い横向きは状態の行を出さないので、入力の前から隠れている
     const shown = async () => {
       await expect(frameFileTabs(frame)).toBeVisible();
-      await expect(frameStatusBar(frame)).toBeVisible();
+      await expect(frameStatusBar(frame)).toBeHidden();
       await expect(sheetGrab(page)).toBeVisible();
     };
     await shown();
     await typeAtEnd(page);
     await openKeyboard(page, 170);
     await expect(frameFileTabs(frame)).toBeHidden();
-    await expect(frameStatusBar(frame)).toBeHidden();
     await expect(sheetGrab(page)).toBeHidden();
     await expectCursorVisible(page, 170);
     await closeKeyboard(page);
@@ -463,8 +463,11 @@ for (const [from, to] of [
       expect(await mainInert(page)).toBe(true);
       await openKeyboard(page, 0, { scale: 2 });
       await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
-      await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
-      expect(await mainInert(page)).toBe(false);
+      // constraint: 低い横向きは半分で止まらない。低い横向きで開いた面は、縦向きに回しても全面のままにする
+      const low = (size: typeof PORTRAIT) => size.height < 500 && size.width < 768;
+      const full = low(from) || low(to);
+      await expect(sheetPane(page)).toHaveAttribute("data-at", full ? "full" : "half");
+      expect(await mainInert(page)).toBe(full);
     });
   });
 }
