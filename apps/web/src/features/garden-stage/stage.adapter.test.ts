@@ -65,6 +65,7 @@ function run(
       now: NOV_13_20H,
       override: {},
       introAgain: false,
+      forcedColors: false,
       storage: () => store,
       load: (onError) => void loads.push(onError),
       loadInk: (onError) => void inks.push(onError),
@@ -148,7 +149,7 @@ describe("applyStage", () => {
     });
   });
 
-  it("場面のバンドルの読み込みに失敗すると、2 つの class を外し、記録は残す", () => {
+  it("場面のバンドルの読み込みに失敗すると、付けた class を外し、記録は残す", () => {
     const r = run();
     present(r.loads[0])();
     expect({ classes: [...r.root.classes], seen: r.store.items.get("fd-top-seen") }).toStrictEqual({
@@ -157,7 +158,7 @@ describe("applyStage", () => {
     });
   });
 
-  it("6 秒の後に場面の準備ができていないと、2 つの class を外し、記録は残す", () => {
+  it("6 秒の後に場面の準備ができていないと、付けた class を外し、記録は残す", () => {
     const r = run();
     present(r.timers[0]).fn();
     expect({
@@ -174,6 +175,49 @@ describe("applyStage", () => {
     expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "stage-on"]);
   });
 
+  it("6 秒の時点で組み立ての途中なら class を外さず、100ms ごとに確かめて、組み立ての後に判定する", () => {
+    const r = run({ seen: true });
+    r.root.classList.add("scene-building");
+    present(r.timers[0]).fn();
+    const during = [...r.root.classes].sort();
+    r.root.classList.remove("scene-building");
+    r.root.classList.add("scene-ready");
+    present(r.timers[1]).fn();
+    expect({
+      during,
+      after: [...r.root.classes].sort(),
+      ms: r.timers.map((t) => t.ms),
+    }).toStrictEqual({
+      during: ["scene-building", "stage-on"],
+      after: ["scene-ready", "stage-on"],
+      ms: [6000, 100],
+    });
+  });
+
+  it("組み立てが終わって場面の準備ができていないと、付けた class を外す", () => {
+    const r = run({ seen: true });
+    r.root.classList.add("scene-building");
+    present(r.timers[0]).fn();
+    r.root.classList.remove("scene-building");
+    present(r.timers[1]).fn();
+    expect([...r.root.classes]).toStrictEqual([]);
+  });
+
+  it("6 秒の後に組み立てを終え、墨の絵が届いていないと、ink-failed を付ける", () => {
+    const r = run();
+    r.root.classList.add("scene-building");
+    present(r.timers[0]).fn();
+    r.root.classList.remove("scene-building");
+    r.root.classList.add("scene-ready");
+    present(r.timers[1]).fn();
+    expect([...r.root.classes].sort()).toStrictEqual([
+      "ink-failed",
+      "intro",
+      "scene-ready",
+      "stage-on",
+    ]);
+  });
+
   it("最初の訪問と、イントロをもう一度見るときだけ、墨の絵と署名のファイルを読み込む", () => {
     expect([
       run().inks.length,
@@ -183,7 +227,7 @@ describe("applyStage", () => {
   });
 
   it("墨の絵と署名のファイルが無いときは、最初の訪問でもイントロを出さず、庭だけを出す", () => {
-    expect([...run({ loadInk: null }).root.classes]).toStrictEqual(["stage-on"]);
+    expect([...run({ loadInk: null }).root.classes].sort()).toStrictEqual(["stage-on"]);
   });
 
   it("アニメーションか庭の表示がオフのときと、場面のバンドルが無いときは、墨の絵と署名のファイルを読み込まない", () => {
@@ -211,7 +255,7 @@ describe("applyStage", () => {
     const r = run();
     r.root.classList.remove("intro");
     present(r.inks[0])();
-    expect([...r.root.classes]).toStrictEqual(["stage-on"]);
+    expect([...r.root.classes].sort()).toStrictEqual(["stage-on"]);
   });
 
   it("6 秒の後に場面の準備ができていて墨の絵が届いていないと、ink-failed を付ける", () => {
@@ -258,6 +302,7 @@ describe("applyStage", () => {
         now: NOV_13_20H,
         override: {},
         introAgain: false,
+        forcedColors: false,
         storage: () => {
           throw new DOMException("blocked", "SecurityError");
         },
@@ -267,7 +312,7 @@ describe("applyStage", () => {
       },
       fns,
     );
-    expect([root.dataset["season"], root.dataset["time"], [...root.classes]]).toStrictEqual([
+    expect([root.dataset["season"], root.dataset["time"], [...root.classes].sort()]).toStrictEqual([
       "autumn",
       "night",
       ["stage-on"],
@@ -297,6 +342,14 @@ describe("applyStage", () => {
     const { root } = run({ override: { season: "spring", time: "morning" } });
     expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["spring", "morning"]);
   });
+
+  it("ハイコントラストのときは初めて開いてもイントロを出さず、墨の絵を読み込まない", () => {
+    const r = run({ forcedColors: true });
+    expect({ classes: [...r.root.classes].sort(), inks: r.inks.length }).toStrictEqual({
+      classes: ["stage-on"],
+      inks: 0,
+    });
+  });
 });
 
 describe("readOverride", () => {
@@ -308,7 +361,7 @@ describe("readOverride", () => {
   });
 
   it("決めた値のほかは無視する", () => {
-    expect(readOverride("?season=rainy&time=noon")).toStrictEqual({});
+    expect(readOverride("?season=rainy&time=noon&garden=other")).toStrictEqual({});
   });
 
   it("引数が無いときは、何も選ばない", () => {
@@ -341,8 +394,13 @@ function browser(search = "") {
 }
 
 describe("stageScript", () => {
-  it("本番の文字列は、季節と時間帯の URL の引数を読む処理を持たない", () => {
-    expect(/get\("season"\)|get\("time"\)/.test(stageScript({ dev: false }))).toBe(false);
+  it("本番の文字列は、季節・時間帯の URL 引数を読む処理を持たない", () => {
+    const script = stageScript({
+      dev: false,
+      bundle: "/_astro/scene.js",
+      ink: "/_astro/ink.js",
+    });
+    expect(/get\("season"\)|get\("time"\)|get\("garden"\)/.test(script)).toBe(false);
   });
 
   it("URL の引数 intro があると、2 回目でもイントロを出し、引数を URL から消す", () => {
@@ -558,6 +616,7 @@ describe("inline script に埋め込む形", () => {
         now: NOV_13_20H,
         override: {},
         introAgain: false,
+        forcedColors: false,
         storage: () => memory(),
         load: () => {},
         loadInk: () => {},

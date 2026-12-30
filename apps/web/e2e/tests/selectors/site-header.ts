@@ -9,6 +9,9 @@ export const siteHeaderBar = (page: Page) => page.getByTestId("site-header-bar")
 /** ヘッダーのロゴのリンク。 */
 export const siteHeaderLogo = (page: Page) => page.getByTestId("site-header-logo");
 
+/** ロゴの署名の絵。ビルドのときに作る SVG で、testid を付けられない */
+export const siteHeaderLogoSign = (page: Page) => siteHeaderLogo(page).locator("svg");
+
 /** ヘッダーの「記事」のリンク。リンクの役割と表示名も確認するため名前で拾う。 */
 export const articlesNavLink = (page: Page) =>
   siteHeader(page).getByRole("link", { name: "記事", exact: true });
@@ -30,6 +33,12 @@ export const siteHeaderThemeByName = (page: Page) =>
 
 /** ヘッダーの 2 つのリンクを並べる枠。 */
 export const siteHeaderNavList = (page: Page) => siteHeader(page).getByRole("list");
+
+/** ライトとダークを選ぶメニュー。面と影を読むために役割で拾う。 */
+export const siteHeaderThemeMenu = (page: Page) => siteHeader(page).getByRole("menu");
+
+/** 庭の上で帯が出る前に、明るさのボタンの後ろに敷くガラスの面 */
+export const siteHeaderThemeSurface = (page: Page) => page.getByTestId("site-header-theme-surface");
 
 /** ヘッダーの全ての操作（ロゴ、移動のリンク、ボタン）。 */
 export const siteHeaderOperations = (page: Page) => siteHeader(page).locator("a, button");

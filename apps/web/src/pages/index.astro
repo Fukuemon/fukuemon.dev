@@ -4,6 +4,7 @@ import SiteSettingsPopover from "../features/site-settings/SiteSettingsPopover.a
 import InkGate from "../features/ink-gate/InkGate.astro";
 import GardenStage from "../features/garden-scene/GardenStage.astro";
 import Profile from "../features/profile/Profile.astro";
+import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
 import TopStageScript from "../features/garden-stage/TopStageScript.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import styles from "./index.module.css";
@@ -13,11 +14,19 @@ import gardenBundle from "../features/garden-scene/garden-entry.adapter.ts?worke
 // oxlint-disable-next-line import/default -- 同上
 import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url";
 
-// 場面のバンドルと、墨の絵と署名のファイルは、Vite が worker の形で IIFE の 1 ファイルにまとめ、ハッシュを付けて _astro/ に置く。
+// constraint: 場面のバンドルと墨の絵と署名のファイルは、?worker&url で取り込み、Vite に ES モジュールでまとめさせて _astro/ に置く。庭は、入口と後から読み込むファイルに分かれる
 ---
 
-<SiteLayout title="fukuemon.dev" inkBackground>
-  <TopStageScript slot="head" bundle={gardenBundle} ink={inkBundle} />
+<SiteLayout
+  title="Fukuemon | fukuemon.dev"
+  description="Web Engineer Fukuemon のプロフィール、経歴、ポートフォリオ、記事とプレイグラウンドをまとめたサイトです。"
+  inkBackground
+>
+  <TopStageScript
+    slot="head"
+    bundle={gardenBundle}
+    ink={inkBundle}
+  />
   <Profile />
   <GardenStage>
     <InkGate inkStart={SIGN_LEAD} moveStart={INTRO.move0} />
@@ -25,7 +34,9 @@ import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url
   {/* 庭を出すときは、GardenStage の CSS が歯車を画面の右下に移す */}
   <footer slot="footer" class={styles["footer"]} data-top-footer data-element="トップフッター" data-testid="top-garden-footer">
     <div class={styles["inner"]}>
-      <SiteSettingsButton />
+      <div class:list={[glassSurfaceClassName({ shape: "pill" }), styles["gear"]]} data-testid="top-garden-settings-surface">
+        <SiteSettingsButton />
+      </div>
     </div>
   </footer>
   <SiteSettingsPopover slot="footer" />

@@ -2,12 +2,18 @@
   inline-size: 20rem;
   margin: 0;
   padding: var(--app-space-xl);
+  border: 0;
+  animation: var(--app-motion-animation-fade-in);
+}
+
+/* 庭を出していないトップでは、透過ガラスにしない。GlassSurface の面、角丸、影、ぼかしを打ち消す */
+:global(html:not(.stage-on)) .panel {
   border: 1px solid var(--app-color-border-field);
   border-radius: var(--app-radius-control);
   background-color: var(--app-color-surface-raised);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: 4px 4px 0 var(--app-color-shadow-raised);
-  color: var(--app-color-text);
-  animation: var(--app-motion-animation-fade-in);
 }
 
 /* 面は、歯車の上に、右端を歯車にそろえて出す。位置と大きさの上限は、開くときに script が歯車から決める。popover は top layer に出るので、庭とフッターの重なりの順に依らない。背の低い画面では、面の中を縦に送る */

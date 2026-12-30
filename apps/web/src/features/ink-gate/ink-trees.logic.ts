@@ -1,17 +1,6 @@
 import type { Brush } from "./brush.logic";
 import { sample } from "./curve.logic";
-import {
-  GATE,
-  GATE_Z,
-  OTHER_TREES,
-  STATIONS,
-  TREE_PADS,
-  TRUNK,
-  WALL,
-  project,
-  type Vec2,
-  type Vec3,
-} from "../../domain/layout";
+import { GATE, GATE_Z, WALL, project, type Vec2, type Vec3 } from "../../domain/layout";
 import { rng } from "../../shared/lib/rng";
 import { present } from "../../shared/lib/present.logic";
 
@@ -26,6 +15,47 @@ type InkTree = {
   readonly dir: 1 | -1;
   readonly pine: boolean;
 };
+
+/** 庭の木。根元の [x, z]、大きさ、幹の傾く向き。どれも松である */
+const OTHER_TREES: readonly {
+  readonly at: Vec2;
+  readonly s: number;
+  readonly dir: 1 | -1;
+}[] = [
+  { at: [-9.0, -11.2], s: 1.35, dir: 1 },
+  { at: [6.4, -1.4], s: 1.0, dir: -1 },
+  { at: [5.9, -4.2], s: 1.25, dir: -1 },
+];
+
+/** 庭の 3 つの場所の木。根元の [x, z]、大きさ、幹の傾く向き、葉の種類 */
+const STATION_TREES: readonly {
+  readonly at: Vec2;
+  readonly s: number;
+  readonly dir: 1 | -1;
+  readonly leaf: "pine" | "season";
+}[] = [
+  { at: [-3.3, -3.2], s: 1.3, dir: 1, leaf: "pine" },
+  { at: [-6.4, -7.9], s: 1.4, dir: 1, leaf: "season" },
+  { at: [2.6, -11.3], s: 1.5, dir: -1, leaf: "season" },
+];
+
+/** 木の幹の中心線の点。大きさが 1 で、幹が +x へ傾く（dir が 1）ときの値で、x に dir を掛けて使う */
+export const TRUNK: readonly Vec3[] = [
+  [0, -0.1, 0],
+  [0.12, 0.7, 0],
+  [-0.15, 1.5, 0.1],
+  [0.35, 2.3, 0],
+  [0.9, 2.9, -0.1],
+];
+
+/** 木の枝。[幹の上の位置（0〜1）, 枝の先の x のずれ（dir を掛ける）, z のずれ, 葉の広がり] */
+const TREE_PADS: readonly (readonly [number, number, number, number])[] = [
+  [0.55, 1.2, 0.25, 0.9],
+  [0.68, -0.9, 0.1, 0.75],
+  [0.8, 1.6, -0.2, 1.0],
+  [0.92, 0.2, 0.35, 0.7],
+  [1, 1.25, 0.05, 0.8],
+];
 
 /**
  * 点の列の上の位置 u（0〜1）の点。
@@ -166,15 +196,14 @@ function drawTree(B: Brush, R: () => number, tree: InkTree, start: number): void
 }
 
 /**
- * 立体の庭の木を、最初のカメラで投影した位置に、奥の木から順に、幹、枝、葉の順で描く。
- * 形は、立体の木（garden-scene の scene-parts.adapter.ts の tree）と同じ幹の点と枝の位置から作る。
+ * 庭の木を、最初のカメラで投影した位置に、奥の木から順に、幹、枝、葉の順で描く。
  * @param t0 最初の木を描き始める時刻（ms、試作の時刻の尺度）
  */
 export function addTrees(B: Brush, t0: number): void {
   const R = rng(TREE_SEED);
   const trees: InkTree[] = [
     ...OTHER_TREES.map((t) => ({ ...t, pine: true })),
-    ...STATIONS.map(({ tree: t }) => ({ at: t.at, s: t.s, dir: t.dir, pine: t.leaf === "pine" })),
+    ...STATION_TREES.map((t) => ({ at: t.at, s: t.s, dir: t.dir, pine: t.leaf === "pine" })),
   ].sort((a, b) => a.at[1] - b.at[1]);
   trees.forEach((tree, i) => drawTree(B, R, tree, t0 + i * TREE_GAP));
 }

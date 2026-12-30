@@ -8,7 +8,13 @@ export type Colors = {
 declare global {
   interface Window {
     __classes: string[];
-    __jumped?: { x: number; y: number; opacity: string };
+    __classTimes?: Record<string, number>;
+    __jumped?: {
+      headingTop: number;
+      scrollY: number;
+      opacity: string;
+      canvasPngBase64: string;
+    };
     __skip?: {
       beforeTint?: Colors;
       paper?: string;

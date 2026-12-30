@@ -33,8 +33,8 @@ const TARGETS = ["./packages/ui/src", "./apps/web/src", "./apps/playground/src"]
  */
 const EXCLUDES = [
   "./packages/ui/src/tokens",
-  "./apps/web/src/features/garden-scene/scene-colors.logic.ts",
-  "./apps/web/src/features/garden-scene/scene-colors.logic.test.ts",
+  "./apps/web/src/features/garden-scene/ink/scene-colors.logic.ts",
+  "./apps/web/src/features/garden-scene/ink/scene-colors.logic.test.ts",
 ];
 /** プリミティブトークンの変数の名前の接頭辞 */
 const BASE_PREFIXES = ["--base-", "--app-dark-"];
