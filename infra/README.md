@@ -26,12 +26,14 @@ Cloudflare の基盤を Terraform で作り、変える手順。
 ### 1. state 用とシェルのイメージ用の R2 バケットを作る
 
 初回に 1 回だけ、ローカル環境で実行する。
-シェルのイメージのバケット（`prod` と `dev` の 2 つ）も、ここで作る。
+イメージのバケットも、ここで 4 つ作る。
+`r2_shell_images.tf` はシェルの Worker が使う `prod` と `dev` の 2 つを定義する。
+`r2_runtime_images.tf` は `runtime-images` の名前の `prod` と `dev` の 2 つを定義する。
 シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する見込みである（未確認）。
 state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
 
 構築済みの環境では、手元の bootstrap の state で `pnpm run infra:bootstrap:apply` を実行し直す。
-plan の差分がシェルのイメージの 2 つのバケットの追加だけであることを確認してから適用する。
+plan の差分が、`infra/bootstrap/` にあってまだ作っていないバケットの追加だけであり、変更と削除が 0 件であることを確認してから適用する。
 手元に state が無いときは、apply の前に `terraform -chdir=infra/bootstrap import` で既存の state 用バケットを `cloudflare_r2_bucket.state` に取り込む。
 
 実行は repo root から root script で行う。
@@ -49,9 +51,9 @@ account_id        = "<Cloudflare の account ID>"
 state_bucket_name = "<バケット名>"
 ```
 
-シェルのイメージのバケットの名前は、`vars.tf` の `default` を使う。
-`apps/shell/wrangler.jsonc` の `bucket_name` と一致させる。
-`pnpm run check:worker-name` が一致を確認する。
+イメージの 4 つのバケットの名前は、いずれも `vars.tf` の `default` を使う。
+`shell` の名前の 2 つは、`apps/shell/wrangler.jsonc` の `bucket_name` と一致させる。
+`pnpm run check:worker-name` が `shell` の名前の 2 つの一致を確認する。
 
 ### 2. Worker を作る
 
