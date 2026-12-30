@@ -819,3 +819,58 @@ describe("SqlOnlyView（記事との接続）", () => {
     expect(container.textContent).toContain(`「${name}」を押すと、ここに結果が出ます。`);
   });
 });
+
+describe("SqlOnlyView の読み込みの失敗", () => {
+  type Sent = { type: string; id?: number };
+  const workers: EventTarget[] = [];
+  const answer = (worker: EventTarget | undefined, data: unknown) =>
+    worker?.dispatchEvent(new MessageEvent("message", { data }));
+  /** init の応答はテストが返し、run と probe には届いた直後に答える Web Worker。 */
+  function FakeWorker() {
+    const rows = [["todos", "todos", null, null, false, false, null, null, null, null, "1", null]];
+    const result = {
+      fields: [],
+      fieldTypes: [],
+      rows,
+      affectedRows: 0,
+      totalRows: 1,
+      truncated: false,
+    };
+    const worker = Object.assign(new EventTarget(), {
+      postMessage: ({ type, id }: Sent) => {
+        if (type === "probe") queueMicrotask(() => answer(worker, { type: "probed", id }));
+        if (type !== "run") return;
+        const response = { results: [result], ms: 1 };
+        queueMicrotask(() => answer(worker, { type: "response", id, response }));
+      },
+      terminate: () => undefined,
+    });
+    workers.push(worker);
+    return worker;
+  }
+
+  it("読み込み中に実行して 2 回続けて失敗したら、一覧を読み直さずに失敗の表示を残し、次の実行で読み直す", async () => {
+    workers.length = 0;
+    vi.stubGlobal("Worker", FakeWorker);
+    layout.narrow = false;
+    const session = createSqlSession(project, undefined, undefined, {
+      register: () => () => undefined,
+    });
+    await mount(session);
+    const run = () => act(async () => byTestId("playground-code-run")?.click());
+    const reply = (data: unknown) => act(async () => void answer(workers.at(-1), data));
+    const failure = { type: "init-failed", error: { message: "読み込めません" } };
+
+    await run();
+    await reply(failure);
+    await reply(failure);
+    expect(workers).toHaveLength(2);
+    expect(session.phase.getSnapshot().kind).toBe("failed");
+    expect(byTestId("playground-code-tables")?.textContent).toContain("テーブルを読めませんでした");
+
+    await run();
+    await reply({ type: "ready" });
+    expect(workers).toHaveLength(3);
+    expect(byTestId("playground-code-table-name-todos")).not.toBeNull();
+  });
+});

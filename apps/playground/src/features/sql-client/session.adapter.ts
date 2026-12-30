@@ -257,9 +257,9 @@ export function createSqlSession(
         return undefined;
       }
       try {
-        executed.set(true);
         // constraint: 読み込みが終わっていないときは、ここで読み込みを待ち、失敗したら実行の要求で読み込み直す
         if (database.phase.getSnapshot().kind !== "ready") await database.load().catch(() => {});
+        executed.set(true);
         const response = await watched.run(sql);
         // constraint: 実行が終わった時点で、確認を出すかの値が決まっているようにする
         await watched.checked();
@@ -268,7 +268,8 @@ export function createSqlSession(
       } finally {
         running.set(false);
         databaseChanged.set(true);
-        bumpVersion();
+        // constraint: 読み込みに失敗したときに一覧を読み直すと、次の読み込みを始める
+        if (database.phase.getSnapshot().kind !== "failed") bumpVersion();
       }
     },
     canSave,

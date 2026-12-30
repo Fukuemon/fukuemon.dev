@@ -201,6 +201,20 @@ describe("createSqlSession", () => {
     },
   );
 
+  it("初回の読み込みを待つ間は executed を立てず、待った後に立てる", async () => {
+    let finish: () => void = () => undefined;
+    const session = createSqlSession(project, () => ({
+      ...fakeDatabase(),
+      phase: createStore<LoadPhase>({ kind: "loading" }),
+      load: () => new Promise<void>((resolve) => (finish = resolve)),
+    }));
+    const executing = session.execute("select 1");
+    const waiting = session.executed.getSnapshot();
+    finish();
+    await executing;
+    expect([waiting, session.executed.getSnapshot()]).toStrictEqual([false, true]);
+  });
+
   it("load は、DB の読み込みを始める", async () => {
     const database = fakeDatabase();
     await createSqlSession(project, () => database).load();
