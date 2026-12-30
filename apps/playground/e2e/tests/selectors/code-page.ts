@@ -221,8 +221,7 @@ export const noticeAction = (page: Page | FrameLocator, name: string) =>
 
 export const bannerRegion = (page: Page) => page.getByRole("banner");
 
-export const siteNavigation = (page: Page) =>
-  page.getByRole("navigation", { name: "サイトの中の移動" });
+const siteNavigation = (page: Page) => page.getByRole("navigation", { name: "サイトの中の移動" });
 
 export const bannerHeading = (page: Page) => bannerRegion(page).getByRole("heading", { level: 1 });
 

@@ -1,4 +1,5 @@
-import { ToastProvider } from "@fukuemon/ui"; // @vitest-environment jsdom
+// @vitest-environment jsdom
+import { ToastProvider } from "@fukuemon/ui";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
