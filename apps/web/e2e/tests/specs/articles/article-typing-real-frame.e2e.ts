@@ -21,6 +21,7 @@ import {
 } from "../../selectors/article-body";
 import {
   frameActiveLine,
+  frameBody,
   frameCodeScroller,
   frameFileTabs,
   framePaneTab,
@@ -681,7 +682,7 @@ test.describe("接続できない枠の低い半分の面（320×568）", () => 
     });
     await openCode(page, baseURL ?? "");
     await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
-    await frame.locator("body").evaluate(() => document.fonts.ready);
+    await frameBody(frame).evaluate(() => document.fonts.ready);
     const tabs = frameFileTabs(frame);
     let before = await boxOf(tabs);
     await expect(async () => {

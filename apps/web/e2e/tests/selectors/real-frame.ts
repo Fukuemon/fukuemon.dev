@@ -89,3 +89,6 @@ export const framePaneTab = (frame: FrameLocator, name: string) =>
 /** 枠の中の、SQL の入力欄のファイルのタブ。低い横向きの入力中は隠れる */
 export const frameSqlFileTab = (frame: FrameLocator) =>
   frame.getByRole("tab", { name: "query.sql" });
+
+/** 枠の中のページの body。枠の中の document を読むときに使う。 */
+export const frameBody = (frame: FrameLocator) => frame.locator("body");
