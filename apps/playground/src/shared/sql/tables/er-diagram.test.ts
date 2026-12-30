@@ -157,3 +157,17 @@ describe("renderErDiagram", () => {
     expect(texts(svg, "pele-er-name")).toEqual([" key ", "a  b", "key"]);
   });
 });
+
+describe("renderErDiagram の向き", () => {
+  const size = (svg: string) => {
+    const [, width, height] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg) ?? [];
+    return { width: Number(width), height: Number(height) };
+  };
+
+  it("horizontal のときはテーブルを横に並べ、ほかは縦に並べる", () => {
+    const horizontal = size(renderErDiagram(schema, { horizontal: true }));
+    const vertical = size(renderErDiagram(schema));
+    expect(horizontal.width).toBeGreaterThan(horizontal.height);
+    expect(vertical.height).toBeGreaterThan(vertical.width);
+  });
+});

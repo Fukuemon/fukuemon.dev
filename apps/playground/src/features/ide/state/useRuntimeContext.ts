@@ -1,5 +1,6 @@
 import type { BootFailureReason, NodeRuntime, Store } from "@fukuemon/node-runtime";
-import type { SqlDatabase, SqlResponse } from "@fukuemon/sql-runtime";
+import type { SqlResponse } from "@fukuemon/sql-runtime";
+import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { type ActionDispatch, createContext, use, useSyncExternalStore } from "react";
 
 import type { EditorStates } from "../../../shared/code-editor/editor-states";
@@ -35,7 +36,7 @@ export type RuntimeValue = {
   /** SQL のペインの実行が終わるたびに呼ぶ。resets は、実行を始めたときの初期の状態に戻した回数。 */
   onSqlRun?: ((resets: number, response: SqlResponse) => void) | undefined;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。SQL のペインと Node のコードが共有し、起動し直しても変わらない。 */
-  database?: SqlDatabase;
+  database?: WorkerSqlDatabase;
   /** 保存が通っていない変更があるパス。 */
   unsavedPaths?: NodeSession["unsavedPaths"];
   /** 中身が保存されないファイルのパス。 */
@@ -174,7 +175,7 @@ export function useSqlEditorHistory(): {
 }
 
 /** DB を使うプロジェクトの、ページの PGlite。DB を使わないプロジェクトでは undefined を返す。 */
-export function useDatabase(): SqlDatabase | undefined {
+export function useDatabase(): WorkerSqlDatabase | undefined {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   return value.database;

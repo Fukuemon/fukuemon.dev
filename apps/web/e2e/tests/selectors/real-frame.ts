@@ -74,3 +74,21 @@ export const frameActiveLine = (frame: FrameLocator) =>
 
 /** 枠の中の Toast。 */
 export const frameToast = (frame: FrameLocator) => frame.getByTestId("playground-code-toast");
+
+/** SQL の入力欄のカーソルの行と、送る要素 */
+export const frameSqlActiveLine = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-sql-query").locator(".cm-activeLine");
+
+export const frameSqlScroller = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-sql-query").locator(".cm-scroller");
+
+/** 枠の中の、ペインのタブの `name` のタブ */
+export const framePaneTab = (frame: FrameLocator, name: string) =>
+  framePaneTabs(frame).getByRole("tab", { name });
+
+/** 枠の中の、SQL の入力欄のファイルのタブ。低い横向きの入力中は隠れる */
+export const frameSqlFileTab = (frame: FrameLocator) =>
+  frame.getByRole("tab", { name: "query.sql" });
+
+/** 枠の中のページの body。枠の中の document を読むときに使う。 */
+export const frameBody = (frame: FrameLocator) => frame.locator("body");

@@ -10,7 +10,7 @@ import {
   fakeShellTerminal,
   fakeRuntime,
   fakeRuntimeFiles,
-  fakeSqlDatabase,
+  fakeWorkerSqlDatabase,
 } from "../features/ide/session/fake-session.adapter";
 import { SAVE_CANNOT_DETAIL } from "../features/ide/session/messages.logic";
 import type { NodeSession } from "../features/ide/session/session.adapter";
@@ -1382,7 +1382,7 @@ describe("通知はペインを切り替えても残る", () => {
       session: nodeSession({
         sqlResets,
         sqlQuery: createStore("begin;"),
-        database: fakeSqlDatabase({
+        database: fakeWorkerSqlDatabase({
           run: async () => ({ results: [], ms: 1, inTransaction: true }),
         }),
       }),
@@ -1472,7 +1472,7 @@ describe("幅 320px の下の帯", () => {
   it("DB を使う教材の 5 項目が、横に送らず帯の中に収まる", async () => {
     await page.viewport(320, 700);
     await renderNode({
-      session: nodeSession({ database: fakeSqlDatabase() }),
+      session: nodeSession({ database: fakeWorkerSqlDatabase() }),
       sql: true,
     });
     await screen.findByTestId("playground-code-mobile-tabs");

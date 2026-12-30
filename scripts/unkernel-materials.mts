@@ -20,6 +20,8 @@ import { resolveImagePaths } from "./unkernel-images.mts";
 const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const ARTICLES_DIR = "apps/web/src/content/articles";
 const LOCKS_DIR = "apps/playground/src/domain/locks";
+/** 本物のファイルで持つサンプルの置き場。ここに無いサンプルの lock は LOCKS_DIR にある。 */
+const SAMPLES_DIR = "materials/samples";
 const LOCK_FILE = "package-lock.json";
 const STATUSES = ["draft", "published", "archived"] as const;
 
@@ -112,7 +114,7 @@ function allMaterials({
   const samples = sampleIds.map(
     (id): UnkernelMaterial => ({
       materialId: materialIdOf(id),
-      lockPath: `${LOCKS_DIR}/${id}/${LOCK_FILE}`,
+      lockPath: `${existsSync(join(root, SAMPLES_DIR, id)) ? SAMPLES_DIR : LOCKS_DIR}/${id}/${LOCK_FILE}`,
       status: "published",
     }),
   );

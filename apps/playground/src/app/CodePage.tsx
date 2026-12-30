@@ -3,6 +3,7 @@ import { Suspense, use } from "react";
 
 import { NodeLayout } from "../features/ide/layout/NodeLayout.container";
 import { SqlOnlyView } from "../features/sql-client/SqlOnlyView.container";
+import { EmbeddedFrameContext } from "../shared/layout/embedded-frame";
 import { useLayoutMode, useNarrowWidth } from "../shared/layout/useLayoutMode";
 import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
 import { noticeReturnFocusRef } from "../shared/notices/return-focus";
@@ -90,7 +91,9 @@ export function CodePage({ search, embedded }: { search: string; embedded: boole
           </CodeMain>
         }
       >
-        <CodeTool embedded={embedded} search={search} />
+        <EmbeddedFrameContext value={embedded}>
+          <CodeTool embedded={embedded} search={search} />
+        </EmbeddedFrameContext>
       </Suspense>
       <NoticeSurfaces />
     </ToastProvider>

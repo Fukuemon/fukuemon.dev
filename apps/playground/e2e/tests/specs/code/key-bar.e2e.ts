@@ -2,12 +2,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
-import { openProjectFrame } from "../../fixtures/connected";
+import { openProjectFrame, serveProject } from "../../fixtures/connected";
 import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
 import { breakStorage } from "../../fixtures/storage";
 import {
   editorActiveLine,
   editorContent,
+  editorRegion,
   closeFileButton,
   editorSurface,
   firstFileTab,
@@ -18,9 +19,12 @@ import {
   keyBarButton,
   keyBarKeys,
   levelOneHeadings,
+  logTab,
   newFileButton,
   panePreviewTab,
   paneTabs,
+  paneTab,
+  paneSeparator,
   paneTerminalTab,
   resultCell,
   resultScroller,
@@ -94,14 +98,19 @@ async function tabToBar(page: Page, scope: Page | FrameLocator) {
   await expect(key(scope, "Tab")).toBeFocused();
 }
 
-/** 入力欄から Esc と Tab で列に着き、target まで Tab で移って Enter で押す */
-async function pressByKeyboard(page: Page, scope: Page | FrameLocator, target: Locator) {
-  await tabToBar(page, scope);
+/** 列の中で、target に着くまで Tab で移る */
+async function tabUntil(page: Page, target: Locator) {
   for (let step = 0; step < 25; step += 1) {
     if (await target.evaluate((element) => element === document.activeElement)) break;
     await page.keyboard.press("Tab");
   }
   await expect(target).toBeFocused();
+}
+
+/** 入力欄から Esc と Tab で列に着き、target まで Tab で移って Enter で押す */
+async function pressByKeyboard(page: Page, scope: Page | FrameLocator, target: Locator) {
+  await tabToBar(page, scope);
+  await tabUntil(page, target);
   await page.keyboard.press("Enter");
 }
 
@@ -701,6 +710,128 @@ test.describe("幅 1024px、高さ 768px", () => {
     await expect(page.getByTestId("playground-code-run")).toBeVisible();
     await expect(page.getByTestId("playground-code-save")).toBeVisible();
   });
+});
+
+for (const { name, content, start, separator } of [
+  {
+    name: "コード",
+    content: editorContent,
+    start: (page: Page) => openCode(page).then(() => startTyping(page)),
+    separator: "エディタとプレビューの幅",
+  },
+  {
+    name: "SQL",
+    content: sqlContent,
+    start: typeSql,
+    separator: "エディタと結果の高さ",
+  },
+]) {
+  test.describe(`${name}の単独の画面を 390×664 から 1024×768 に広げる`, () => {
+    test.use({ viewport: { width: 390, height: 664 } });
+
+    const widen = async (page: Page) => {
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await expect(keyBar(page)).toBeHidden();
+    };
+
+    for (const [button, target] of [
+      ["キー", (page: Page) => key(page, ";")],
+      ["「実行」", (page: Page) => keyBar(page).getByTestId("playground-code-key-run")],
+    ] as const) {
+      test(`列の${button}を選んでいれば入力欄に移り、Esc と Tab で次の操作に移ること`, async ({
+        page,
+      }) => {
+        await start(page);
+        await target(page).focus();
+        await expect(target(page)).toBeFocused();
+        await widen(page);
+        await expect(content(page)).toBeFocused();
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Tab");
+        await expect(paneSeparator(page, separator)).toBeFocused();
+      });
+    }
+
+    test("列を選んでいなければ、入力欄のフォーカスが変わらないこと", async ({ page }) => {
+      await start(page);
+      await expect(content(page)).toBeFocused();
+      await widen(page);
+      await expect(content(page)).toBeFocused();
+    });
+  });
+}
+
+/** DB を使う教材の単独の画面でファイルのタブを閉じ、SQL の入力欄を押してキーボードを出す */
+async function openSqlWithoutFile(page: Page) {
+  await fakeRuntimeBackend(page);
+  await page.goto(await serveProject(page, "node-db"));
+  await closeFileButton(page, "index.js").click();
+  await paneTab(page, "SQL").click();
+  await sqlContent(page).click();
+  await openKeyboard(page, KEYBOARD);
+}
+
+/** 幅を広げ、入力欄が両方とも見えず、エディタの領域の全体にフォーカスがあることを確かめる */
+async function widenWithoutInputs(page: Page) {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(keyBar(page)).toBeHidden();
+  await expect(sqlContent(page)).toBeHidden();
+  await expect(editorContent(page)).toBeHidden();
+  await expect(editorRegion(page)).toBeFocused();
+  await expect(logTab(page)).toHaveAttribute("aria-selected", "true");
+}
+
+test.describe("DB を使う教材の単独の画面を 390×664 から 1024×768 に広げる", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  for (const [button, target] of [
+    ["キー", (page: Page) => key(page, ";")],
+    ["「実行」", (page: Page) => keyBar(page).getByTestId("playground-code-key-run")],
+  ] as const) {
+    test(`SQL の入力欄が隠れるときは、列の${button}にあったフォーカスがコードの入力欄に移ること`, async ({
+      page,
+    }) => {
+      await fakeRuntimeBackend(page);
+      await page.goto(await serveProject(page, "node-db"));
+      await paneTab(page, "SQL").click();
+      await sqlContent(page).click();
+      await openKeyboard(page, KEYBOARD);
+      await target(page).focus();
+      await expect(target(page)).toBeFocused();
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await expect(keyBar(page)).toBeHidden();
+      await expect(sqlContent(page)).toBeHidden();
+      await expect(editorContent(page)).toBeFocused();
+      await expect(logTab(page)).toHaveAttribute("aria-selected", "true");
+    });
+
+    test(`入力欄が両方とも見えないときは、キーで移った列の${button}にあったフォーカスがエディタの領域の全体に移り、輪が出ること`, async ({
+      page,
+    }) => {
+      await openSqlWithoutFile(page);
+      await tabToBar(page, page);
+      await tabUntil(page, target(page));
+      await widenWithoutInputs(page);
+      await expect(editorRegion(page)).toHaveCSS("outline-style", "solid");
+      await expect(editorRegion(page)).toHaveCSS("outline-width", "2px");
+      await expect(editorRegion(page)).toHaveCSS("outline-offset", "-2px");
+      await page.keyboard.press("Tab");
+      await expect(editorRegion(page)).not.toBeFocused();
+      await expect(editorRegion(page)).not.toHaveAttribute("tabindex");
+      await expect(editorRegion(page)).not.toHaveAttribute("data-focus-ring");
+    });
+
+    test(`入力欄が両方とも見えないときは、押して操作した後の列の${button}にあったフォーカスがエディタの領域の全体に移り、輪が出ないこと`, async ({
+      page,
+    }) => {
+      await openSqlWithoutFile(page);
+      // constraint: 列は pointerdown を打ち消すので、押してもフォーカスは移らない。キーを使わずに列へ移すには focus() を呼ぶ
+      await target(page).focus();
+      await expect(target(page)).toBeFocused();
+      await widenWithoutInputs(page);
+      await expect(editorRegion(page)).toHaveCSS("outline-style", "none");
+    });
+  }
 });
 
 test.describe("触る端末のキーの列（390×664）", () => {

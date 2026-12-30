@@ -91,6 +91,10 @@
   white-space: nowrap;
 }
 
+.muted {
+  color: var(--app-color-text-secondary);
+}
+
 /* 点は枠線で描く。背景の色は、forced-colors でブラウザが消す */
 .unsaved {
   width: 0;

@@ -20,15 +20,19 @@ const SQL_PROJECT = {
   open: "query.sql",
 };
 
-/**
- * 記事の教材を開いた枠を、記事のサイトの origin の親に入れて開く。
- * `received` は、親が枠から受けたメッセージを返す。
- */
-export const openProjectFrame = async (
-  page: Page,
-  baseURL: string,
-  tool: "node" | "node-db" | "sql",
-) => {
+/** DB を使う Node の教材を、記事の枠に入れずに開く。 */
+export const openNodeDatabasePage = async (page: Page) => {
+  await page.route(`**/playground-projects/${PROJECT_ID}.json`, (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { ...NODE_PROJECT, database: true },
+    }),
+  );
+  await page.goto(`/code/?project=${PROJECT_ID}&runtimes=node,sql`);
+};
+
+/** 記事の教材の JSON を返すようにし、`project` と `runtimes` を付けた画面のパスを返す。 */
+export const serveProject = async (page: Page, tool: "node" | "node-db" | "sql") => {
   await page.context().route(`**/playground-projects/${PROJECT_ID}.json`, (route) =>
     route.fulfill({
       headers: { "Access-Control-Allow-Origin": "*" },
@@ -39,16 +43,26 @@ export const openProjectFrame = async (
       }[tool],
     }),
   );
+  const runtimes = { node: "node", "node-db": "node,sql", sql: "sql" }[tool];
+  return `/code/?project=${PROJECT_ID}&runtimes=${runtimes}`;
+};
+
+/**
+ * 記事の教材を開いた枠を、記事のサイトの origin の親に入れて開く。
+ * `received` は、親が枠から受けたメッセージを返す。
+ */
+export const openProjectFrame = async (
+  page: Page,
+  baseURL: string,
+  tool: "node" | "node-db" | "sql",
+) => {
+  const path = await serveProject(page, tool);
   await page.addInitScript(() => {
     const received: unknown[] = [];
     Object.assign(window, { __received: received });
     window.addEventListener("message", (event) => received.push(event.data));
   });
-  const runtimes = { node: "node", "node-db": "node,sql", sql: "sql" }[tool];
-  const { frame, send } = await openArticleFrame(
-    page,
-    `${baseURL}/code/?project=${PROJECT_ID}&runtimes=${runtimes}`,
-  );
+  const { frame, send } = await openArticleFrame(page, `${baseURL}${path}`);
   return {
     frame,
     send,

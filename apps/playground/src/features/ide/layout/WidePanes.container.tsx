@@ -12,6 +12,7 @@ import { Pane } from "./Pane.container";
 import { PreviewPane } from "../preview/PreviewPane.container";
 import { PreviewPending } from "../preview/PreviewPending.container";
 import { TerminalPane } from "../terminal/TerminalPane.container";
+import { EDITOR_AREA_TEST_ID } from "../../../shared/layout/focus-editor-area";
 import type { BottomTab } from "../state/selection.logic";
 import { SqlPane, sqlFallback } from "../sql/SqlPane.container";
 import styles from "./WidePanes.module.css";
@@ -58,7 +59,7 @@ export function WidePanes({
   const filesId = useId();
   const [editorHeight] = useState(initialEditorHeight);
   const editor = (
-    <Pane editorFocusRing fallback={editorFallback}>
+    <Pane editorFocusRing fallback={editorFallback} testId={EDITOR_AREA_TEST_ID}>
       <EditorPane
         breadcrumbs
         filesButton={

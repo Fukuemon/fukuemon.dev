@@ -128,4 +128,15 @@ describe("記事がペインを切り替えるかが替わるときの、入力�
 
     expect(document.activeElement).toBe(document.body);
   });
+
+  it("記事の側にフォーカスがあるときは、SQL の入力欄にも移さない", async () => {
+    await openSql();
+    await focusInput("sql-query");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+
+    await connect(false);
+    await nextFrames();
+
+    expect(document.activeElement).toBe(document.body);
+  });
 });

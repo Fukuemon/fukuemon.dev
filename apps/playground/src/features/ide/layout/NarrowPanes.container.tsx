@@ -122,7 +122,8 @@ export function NarrowPanes({
                 <Pane editorFocusRing fallback={editorFallback}>
                   <EditorPane
                     saveButton={!controlled || actionsInFrame}
-                    minBodyHeight={hideTabs ? "none" : "default"}
+                    // constraint: 低い面で中身がペインを超えると、入力でブラウザがペインを送り、指で戻せないままファイルのタブが隠れる
+                    minBodyHeight={hideTabs || embedded ? "none" : "default"}
                     filesButton={
                       <IconButton
                         data-element="ファイルを選ぶボタン"

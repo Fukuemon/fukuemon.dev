@@ -25,6 +25,27 @@ export function toTreeNodes(entries: readonly FileEntry[]): TreeNode[] {
   return roots;
 }
 
+/**
+ * 一覧の末尾に薄い文字で置く項目の id。教材のファイルを先に見せるためである。
+ * 一番上の階層の名前だけで決め、項目の種類と作った人は見ない。
+ */
+export const TRAILING_IDS: readonly string[] = ["node_modules", "package-lock.json"];
+
+const isTrailing = (path: string) => TRAILING_IDS.includes(path.split("/", 1)[0] ?? "");
+
+/** 一番上の階層の TRAILING_IDS の項目を、その下の項目と一緒に末尾へ移す。ほかの順は保つ。 */
+export const trailingLast = (entries: readonly FileEntry[]): FileEntry[] => [
+  ...entries.filter((entry) => !isTrailing(entry.path)),
+  ...entries.filter((entry) => isTrailing(entry.path)),
+];
+
+/** 始めに開くディレクトリ。path のファイルまでの、全ての祖先である。 */
+export const ancestorDirectories = (path: string): string[] =>
+  path
+    .split("/")
+    .slice(0, -1)
+    .map((_, index, parts) => parts.slice(0, index + 1).join("/"));
+
 /** 親のディレクトリのパスと名前から、新しい項目のパスを作る。 */
 export const childPath = (parentId: string | undefined, name: string) =>
   parentId === undefined ? name : `${parentId}/${name}`;

@@ -294,6 +294,13 @@
   }
 }
 
+/* constraint: 下のバーを出すページは移動を下のバーに置く。ul だけを消すと中身の無い移動の領域が読み上げに残るので、nav ごと消す */
+@media not all and (min-width: 48rem) {
+  :global(html[data-bottom-bar-page]) .navArea {
+    display: none;
+  }
+}
+
 @media (forced-colors: active) {
   .nav {
     border-color: CanvasText !important;

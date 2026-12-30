@@ -43,6 +43,32 @@ describe("createArticleLink の知らせ", () => {
   });
 });
 
+describe("createArticleLink の npm install の知らせ", () => {
+  const value = {
+    project: "intro/hello",
+    panes: [{ id: "editor", available: true } as const],
+    state,
+  };
+  const installs = (sent: FrameMessage[]) =>
+    sent.flatMap((message) => (message.type === "install-state" ? [message.installing] : []));
+
+  it("途中かどうかが変わったときだけ送り、接続し直すと途中のときだけ送り直す", () => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive(connect);
+    report(value);
+    report({ ...value, installing: true });
+    report({ ...value, installing: true });
+    link.receive(connect);
+    report({ ...value, installing: true });
+    report({ ...value, installing: false });
+    link.receive(connect);
+    report({ ...value, installing: false });
+
+    expect(installs(sent)).toStrictEqual([true, true, false]);
+  });
+});
+
 describe("createArticleLink の枠の帯の知らせ", () => {
   const value = {
     project: "intro/hello",
@@ -215,5 +241,16 @@ describe("answerPrepareSwitch", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const [sent] = await answer("a", async () => Promise.reject(new Error("失敗")));
     expect(sent).toMatchObject({ result: "confirm", requestId: "a" });
+  });
+});
+
+describe("記事のウィンドウの高さの知らせ", () => {
+  it("set-window-height を受けた値を持つ", () => {
+    const lowWindow = createStore(false);
+    const link = createArticleLink(() => undefined, createStore<Typing>(NOT_TYPING), lowWindow);
+    link.receive({ type: "set-window-height", version: 1, low: true });
+    expect(lowWindow.getSnapshot()).toBe(true);
+    link.receive({ type: "set-window-height", version: 1, low: false });
+    expect(lowWindow.getSnapshot()).toBe(false);
   });
 });

@@ -10,6 +10,7 @@ import {
   barRun,
   barSave,
   barSaveStatus,
+  codeOpen,
   frameReceived,
   paneBar,
   playgroundEmbedFrame,
@@ -29,14 +30,29 @@ const SUBPIXEL = 0.5;
 
 test.use({ hasTouch: true, viewport: PORTRAIT });
 
+const stubFrame = (page: Page) =>
+  present(page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev")));
+
 /** 接続したスタブの枠から、状態を知らせる */
 async function stubState(page: Page, { pane = "editor", save = "saved" }) {
-  const frame = present(
-    page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev")),
-  );
+  const frame = stubFrame(page);
   const state = JSON.stringify({ type: "state", pane, save });
   await frame.evaluate(
     `window.stubSend({ ...${state}, project: new URLSearchParams(location.search).get("project"), boot: "idle", running: false, canRun: true })`,
+  );
+}
+
+/** 接続したスタブの枠から、npm install の途中かどうかを知らせる */
+async function stubInstalling(page: Page, installing: boolean) {
+  await stubFrame(page).evaluate(
+    `window.stubSend({ type: "install-state", installing: ${installing}, project: new URLSearchParams(location.search).get("project") })`,
+  );
+}
+
+/** 接続したスタブの枠から、ready を送り直す */
+async function stubReady(page: Page) {
+  await stubFrame(page).evaluate(
+    `window.stubSend({ type: "ready", panes: [{ id: "editor", available: true }], project: new URLSearchParams(location.search).get("project") })`,
   );
 }
 
@@ -109,6 +125,7 @@ test.describe("下のバーを上下に引く", () => {
     await settledHeight(page);
     await flick();
     await expect(at(page)).toHaveAttribute("data-at", "closed");
+    await expect(codeOpen(page)).toBeVisible();
   });
 
   test("引いている途中で指を取られると、引く前の段に戻ること", async ({ page }) => {
@@ -124,11 +141,11 @@ test.describe("下のバーを上下に引く", () => {
     expect(await settledHeight(page)).toBeCloseTo(half, 0);
   });
 
-  test("面を閉じた状態のバーを上に引いても、面は開かないこと", async ({ page }) => {
+  test("「コード」のボタンを上に払っても、面は開かないこと", async ({ page }) => {
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
     const finger = await fingers(page);
-    const from = await center(barPane(page, "editor"));
+    const from = await center(codeOpen(page));
     await finger.drag(from, { x: from.x, y: from.y - 300 });
     await expect(at(page)).toHaveAttribute("data-at", "closed");
     await expect(playgroundEmbedFrame(page)).toHaveCount(0);
@@ -218,7 +235,8 @@ test.describe("下のバーを左右に払う", () => {
     await pressed(page, "editor");
     await swipe(page, 120);
     await expect(at(page)).toHaveAttribute("data-at", "closed");
-    await pressed(page, "article");
+    await expect(paneBar(page)).toBeHidden();
+    await expect(codeOpen(page)).toBeVisible();
   });
 
   test("使えない項目を飛ばして、次の使える項目へ移ること", async ({ page }) => {
@@ -236,25 +254,16 @@ test.describe("下のバーを左右に払う", () => {
     await expect(at(page)).toHaveAttribute("data-at", "closed");
   });
 
-  test("面を閉じた状態では、左右に払っても何も変わらないこと", async ({ page }) => {
+  test("「コード」のボタンを左右に払っても、何も変わらないこと", async ({ page }) => {
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
-    for (const dx of [-120, 120]) {
-      await swipe(page, dx);
+    const finger = await fingers(page);
+    for (const dx of [-120, 30]) {
+      const from = await center(codeOpen(page));
+      await finger.drag(from, { x: from.x + dx, y: from.y });
       await expect(at(page)).toHaveAttribute("data-at", "closed");
-      await pressed(page, "article");
+      await expect(playgroundEmbedFrame(page)).toHaveCount(0);
     }
-    const from = await center(barPane(page, "editor"));
-    await step(page, "もし エディタのボタンの中で 20px 動かして離す", async () => {
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down();
-      await page.mouse.move(from.x - 20, from.y, { steps: 4 });
-      await page.mouse.up();
-    });
-    await check(page, "ならば 押されず、面は閉じたまま", async () => {
-      await expect(at(page)).toHaveAttribute("data-at", "closed");
-      await pressed(page, "article");
-    });
   });
 
   test("バーを横に送れる幅では、画面を切り替えずにバーが動くこと", async ({ page }) => {
@@ -363,19 +372,14 @@ test.describe("動いている途中の面に、下のバーで触れる", () =>
     await expectAtFull(page);
   });
 
-  test("閉じている途中の面は、止めないこと", async ({ page }) => {
+  test("閉じている途中の面があっても、バーは消えて「コード」が出ること", async ({ page }) => {
     await openSheet(page);
     await sheetPane(page).evaluate((element) => {
       element.style.transitionDuration = "2s";
     });
-    const from = await center(barPane(page, "editor"));
-    const finger = await fingers(page);
     await barPane(page, "article").press("Enter");
-    await finger.start(from);
-    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
-    await finger.move(from, { x: from.x, y: from.y - 200 });
-    await rest(page);
-    await finger.end();
+    await expect(paneBar(page)).toBeHidden();
+    await expect(codeOpen(page)).toBeVisible();
     await expect(at(page)).toHaveAttribute("data-at", "closed");
     await expect(sheetPane(page)).toBeHidden();
   });
@@ -488,6 +492,25 @@ const rowBoxes = async (page: Page) => {
 test.describe("低い横向き", () => {
   test.use({ viewport: LOW });
 
+  test("右下に「コード」のボタンが出て、押すと全面で開き、Esc で戻ること", async ({ page }) => {
+    await stubConnectedPlayground(page, { placesActions: true });
+    await page.goto(ARTICLE);
+    await check(page, "ならば 右下にボタンが出る", async () => {
+      const box = present(await codeOpen(page).boundingBox());
+      expect(box.x + box.width).toBeCloseTo(LOW.width - 12, 0);
+      expect(box.y + box.height).toBeLessThanOrEqual(LOW.height);
+      expect(box.y + box.height).toBeGreaterThan(LOW.height - 24);
+    });
+    await codeOpen(page).click();
+    await expect(at(page)).toHaveAttribute("data-at", "full");
+    await expect(paneBar(page)).toBeVisible();
+    await sheetGrab(page).press("Escape");
+    await check(page, "ならば 面が閉じ、「コード」が出る", async () => {
+      await expect(at(page)).toHaveAttribute("data-at", "closed");
+      await expect(codeOpen(page)).toBeFocused();
+    });
+  });
+
   test("エディタを開くと全面で開き、バーと「保存」「実行」が横 1 列に並ぶこと", async ({
     page,
   }) => {
@@ -530,10 +553,11 @@ test.describe("低い横向き", () => {
     await expect.poll(() => settledHeight(page)).toBeCloseTo(PORTRAIT.height - 14, 0);
   });
 
-  test("取っ手を押すと面が閉じること", async ({ page }) => {
+  test("取っ手を押すと面が閉じ、「コード」のボタンが出ること", async ({ page }) => {
     await openSheet(page);
     await sheetGrab(page).press("Enter");
     await expect(at(page)).toHaveAttribute("data-at", "closed");
+    await expect(codeOpen(page)).toBeInViewport({ ratio: 1 });
   });
 
   test("取っ手を横に動かして中で離しても、面は閉じないこと", async ({ page }) => {
@@ -587,6 +611,40 @@ test.describe("低い横向き", () => {
     await expect(barSave(page)).toHaveAccessibleDescription("保存できませんでした");
   });
 
+  test("npm install の途中は「保存」の説明が「読み込み中」になり、終わると保存の状態に戻ること", async ({
+    page,
+  }) => {
+    await openSheet(page);
+    await stubInstalling(page, true);
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await expect(barSave(page)).toHaveAttribute("data-state", "saved");
+    await stubState(page, { save: "unsaved" });
+    await expect(barSave(page)).toHaveAttribute("data-state", "unsaved");
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await stubState(page, { save: "unavailable" });
+    await expect(barSave(page)).toHaveAccessibleDescription("保存できません");
+    await stubState(page, { save: "unsaved" });
+    await expect(barSave(page)).toHaveAttribute("data-state", "unsaved");
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await stubInstalling(page, false);
+    await expect(barSave(page)).toHaveAccessibleDescription("未保存");
+  });
+
+  test("枠が接続し直すか読み込み直すと、前の「読み込み中」が残らないこと", async ({ page }) => {
+    await openSheet(page);
+    await stubInstalling(page, true);
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await stubReady(page);
+    await expect(barSave(page)).toHaveAccessibleDescription("保存済み");
+    await stubInstalling(page, true);
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
+    await playgroundEmbedFrame(page).evaluate((frame: HTMLIFrameElement) => {
+      frame.contentWindow?.location.replace(frame.src);
+    });
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+    await expect(barSave(page)).toHaveAccessibleDescription("保存済み");
+  });
+
   test("縦向きに戻すと、「保存」と「実行」を枠の帯に戻し、フォーカスは選んだペインのボタンへ移ること", async ({
     page,
   }) => {
@@ -599,24 +657,6 @@ test.describe("低い横向き", () => {
     await expect(barPane(page, "editor")).toBeFocused();
   });
 });
-
-for (const viewport of [PORTRAIT, LOW, { width: 195, height: 332 }]) {
-  test(`本文を読み進めて縮んだバーは、縦向きと同じ幅で画面に収まること（${viewport.width}×${viewport.height}）`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await stubConnectedPlayground(page);
-    await page.goto(ARTICLE);
-    await page.mouse.wheel(0, 600);
-    const width = () => paneBar(page).evaluate((element) => element.getBoundingClientRect().width);
-    const wanted = Math.min(276, viewport.width - 24);
-    await expect.poll(width).toBeLessThanOrEqual(wanted + SUBPIXEL);
-    if (viewport.width > 300) await expect.poll(width).toBeCloseTo(276, 0);
-    const bar = present(await paneBar(page).boundingBox());
-    expect(bar.x).toBeGreaterThanOrEqual(0);
-    expect(bar.x + bar.width).toBeLessThanOrEqual(viewport.width);
-  });
-}
 
 test.describe("200% に拡大した縦向き", () => {
   const boxOf = async (locator: Locator) => present(await locator.boundingBox());
@@ -691,4 +731,5 @@ test("幅 768px 以上の低い画面では、バーの並びを変えないこ�
   await page.getByTestId(SERVER).click();
   await expect(paneBar(page)).toBeHidden();
   await expect(barSave(page)).toBeHidden();
+  await expect(codeOpen(page)).toBeHidden();
 });

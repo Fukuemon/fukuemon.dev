@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { layoutBoxes } from "../../fixtures/layout-boxes";
 import { stubPlayground, stubPlaygroundReceiver } from "../../fixtures/stub-playground";
 import { firstCodeBlock, inkVeil, pageBody } from "../../selectors/color-theme";
 import {
@@ -16,6 +17,9 @@ import { embedReceivedMessages, playgroundEmbedFrame } from "../../selectors/art
 import { presetTheme } from "../../widgets/actions/preset-theme";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
+
+// constraint: 幅 48rem 未満の一覧はヘッダーにリンクが無いので、ヘッダーのリンクは記事のページで見る
+const HEADER_PAGE = "/articles/article-elements/body-and-figure/";
 
 /** ライトとダークで値が違うトークンと、スクロールバーとフォームの色を決める指定を読む */
 const colors = (page: Page) =>
@@ -102,7 +106,7 @@ test.describe("ライトとダークの切り替え", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto("/articles");
+      await page.goto(HEADER_PAGE);
       await expect(siteHeader(page)).toHaveCSS("padding-left", edge);
       await expect(articlesNavLink(page)).toHaveCSS("padding-left", articles);
       await expect(playgroundNavLink(page)).toHaveCSS("padding-left", playground);
@@ -115,18 +119,14 @@ test.describe("ライトとダークの切り替え", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto("/articles");
+      await page.goto(HEADER_PAGE);
       const items = page.getByTestId(/^site-header-(logo|nav-.+|theme)$/);
       await expect(items).toHaveCount(4);
-      const boxes: { x: number; y: number; width: number; height: number; right: number }[] = [];
-      for (const item of await items.all()) {
-        const box = await item.boundingBox();
-        if (box !== null) boxes.push({ ...box, right: box.x + box.width });
-      }
+      const boxes = await layoutBoxes(await items.all());
       expect(boxes).toHaveLength(4);
       expect(boxes.filter((b) => b.width < 44 || b.height < 44)).toStrictEqual([]);
       expect(boxes.filter((b) => b.x < 0 || b.right > width)).toStrictEqual([]);
-      expect(new Set(boxes.map((b) => Math.round(b.y + b.height / 2))).size).toBe(1);
+      expect(new Set(boxes.map((b) => b.centerY)).size).toBe(1);
       expect(boxes.every((b, i) => i === 0 || b.x >= (boxes[i - 1]?.right ?? 0))).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
@@ -273,10 +273,12 @@ test.describe("ライトとダークの切り替え", () => {
     await openEmbed(page);
     const sent = (theme: string) => JSON.stringify({ type: "set-theme", version: 1, theme });
     const connect = JSON.stringify({ type: "connect", version: 1, controlsPanes: false });
-    await expect(embedReceivedMessages(page)).toHaveText([sent("light"), connect]);
+    const windowHeight = JSON.stringify({ type: "set-window-height", version: 1, low: false });
+    const opened = [sent("light"), connect, windowHeight];
+    await expect(embedReceivedMessages(page)).toHaveText(opened);
     await openMenu(page);
     await themeItem(page, "dark").click();
-    await expect(embedReceivedMessages(page)).toHaveText([sent("light"), connect, sent("dark")]);
+    await expect(embedReceivedMessages(page)).toHaveText([...opened, sent("dark")]);
   });
 
   test("theme の付いた URL で開いて値を選び直した場合、ほかの引数とハッシュを残して theme を消し、読み込み直しても選んだ値になること", async ({
@@ -359,7 +361,7 @@ test.describe("ライトとダークの切り替え", () => {
       return Promise.all((await items.all()).map((item) => item.boundingBox()));
     };
     await page.route("**/*.js", (route) => route.abort());
-    await page.goto("/articles");
+    await page.goto(HEADER_PAGE);
     await expect(siteHeaderThemeButton(page)).toBeHidden();
     await expect(siteHeaderThemeByName(page)).toHaveCount(0);
     await siteHeaderThemeButton(page).evaluate((el) => el.focus());

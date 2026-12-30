@@ -41,10 +41,10 @@ const headerBottom = async (page: Page) => {
 };
 
 test.describe("サイトのヘッダー", () => {
-  for (const viewport of [
-    { width: 320, height: 640 },
-    { width: 375, height: 812 },
-    { width: 1280, height: 800 },
+  for (const { path, current, ...viewport } of [
+    { width: 320, height: 640, path: SCROLLABLE_ARTICLE, current: "true" },
+    { width: 375, height: 812, path: SCROLLABLE_ARTICLE, current: "true" },
+    { width: 1280, height: 800, path: "/articles", current: "page" },
   ]) {
     test.describe(`幅 ${viewport.width}px`, () => {
       test.use({ viewport });
@@ -52,12 +52,12 @@ test.describe("サイトのヘッダー", () => {
       test(`幅 ${viewport.width}px の場合、畳まれず 16px で全リンク 44px 以上かつ横スクロールが出ないこと`, async ({
         page,
       }) => {
-        await page.goto("/articles");
+        await page.goto(path);
         await expect(siteHeaderLogo(page)).toBeVisible();
         await expect(articlesNavLink(page)).toBeVisible();
         await expect(playgroundNavLink(page)).toBeVisible();
         await expect(page.getByTestId("site-header-menu")).toHaveCount(0);
-        await expect(articlesNavLink(page)).toHaveAttribute("aria-current", "page");
+        await expect(articlesNavLink(page)).toHaveAttribute("aria-current", current);
         await expect(articlesNavLink(page)).toHaveCSS("font-size", "16px");
         await expect(playgroundNavLink(page)).toHaveCSS("font-size", "16px");
 
@@ -384,11 +384,12 @@ test.describe("サイトのヘッダー", () => {
     test("幅 375px で JavaScript が無効な場合、帯と 1px 罫線が常時表示され主要リンクへ遷移できること", async ({
       page,
     }) => {
-      await page.goto("/playground");
+      await page.goto(SCROLLABLE_ARTICLE);
       await expect(siteHeaderBar(page)).toHaveCSS("opacity", "1");
       await expect(siteHeaderBar(page)).toHaveCSS("border-bottom-width", "1px");
       await articlesNavLink(page).click();
       await expect(page).toHaveURL(/\/articles\/?$/);
+      await page.goto(SCROLLABLE_ARTICLE);
       await playgroundNavLink(page).click();
       await expect(page).toHaveURL(/\/playground\/?$/);
     });
