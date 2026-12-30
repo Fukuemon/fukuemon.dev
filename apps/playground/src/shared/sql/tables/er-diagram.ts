@@ -37,10 +37,14 @@ const foreignKeyLines = (schema: DatabaseSchema) => {
  * 型の `character varying(20)` のような空白と、名前の記号は erDiagram の文に書けないため、仮の名前で parse してから、モデルの文字を本物に替える。
  * labels は、線の番号の順に並べた、外部キーの列の名前である。
  */
-function placeholderSource(schema: DatabaseSchema): { source: string; labels: string[] } {
+function placeholderSource(
+  schema: DatabaseSchema,
+  horizontal: boolean,
+): { source: string; labels: string[] } {
   const lines = foreignKeyLines(schema);
   const rows = [
     "erDiagram",
+    ...(horizontal ? ["  direction LR"] : []),
     ...schema.tables.flatMap(entityRows),
     ...lines.map(({ parent, child }, k) => `  t${parent} ||--o{ t${child} : r${k}`),
   ];
@@ -56,12 +60,15 @@ const literal = (text: string) =>
   text.replace(/[^\p{L}\p{N}]/gu, (char) => `&#${char.codePointAt(0)};`);
 
 /**
- * DB のスキーマを、テーブルごとの箱と、外部キーの制約ごとの線の ER 図の SVG にする。線は参照先を 1、参照元を多にし、外部キーの列の名前を添える。参照先が見えるテーブルに無い（別のスキーマにある）外部キーは、線を描かない。
+ * DB のスキーマを、テーブルごとの箱と、外部キーの制約ごとの線の ER 図の SVG にする。horizontal のときはテーブルを横に、ほかは縦に並べる。線は参照先を 1、参照元を多にし、外部キーの列の名前を添える。参照先が見えるテーブルに無い（別のスキーマにある）外部キーは、線を描かない。
  * 色は Pele の CSS 変数で決まり、`@fukuemon/ui/pele.css` がトークンへ対応させる。描けないとき（出力の大きさの上限など）は例外を投げる。
  * Pele の parse が返すモデルの形が仮の名前の文と合わないとき（Pele を上げて形が変わったとき）も、例外を投げる。
  */
-export function renderErDiagram(schema: DatabaseSchema): string {
-  const { source, labels } = placeholderSource(schema);
+export function renderErDiagram(
+  schema: DatabaseSchema,
+  { horizontal = false }: { horizontal?: boolean } = {},
+): string {
+  const { source, labels } = placeholderSource(schema, horizontal);
   const model = parse(source);
   if (model.type !== "er") throw shapeError();
   for (const [i, table] of schema.tables.entries()) {

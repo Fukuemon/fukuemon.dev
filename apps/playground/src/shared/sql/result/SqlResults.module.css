@@ -12,8 +12,34 @@
   --app-scroll-fade-bg: var(--app-color-surface-pane);
 }
 
+.fill {
+  block-size: 100%;
+  flex: 1;
+}
+
 .empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   color: var(--app-color-text-secondary);
   font-size: var(--app-text-compact-size);
   line-height: var(--app-text-compact-line-height);
+}
+
+/* constraint: lh は欄自身の行の高さで決まるので、欄に文と同じ大きさと行の高さを与える。非 dense の欄は、高さが中身で決まるので含めない */
+.dense.fill {
+  container: sql-not-run / size;
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+@container sql-not-run (height < 2lh) {
+  .empty {
+    flex-flow: row wrap;
+    place-content: center;
+    column-gap: var(--app-space-sm);
+  }
 }

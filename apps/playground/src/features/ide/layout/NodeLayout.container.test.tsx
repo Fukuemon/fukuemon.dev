@@ -457,6 +457,13 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
     });
   });
 
+  it("SQL のペインの実行する前の案内は、「SQL を実行」を指す", async () => {
+    await mount();
+    await click(panelTabs(), "SQL");
+
+    expect(panelTabs().textContent).toContain("「SQL を実行」を押すと、ここに結果が出ます。");
+  });
+
   it.each([
     ["ターミナル", "terminal"],
     ["ログ", "log"],

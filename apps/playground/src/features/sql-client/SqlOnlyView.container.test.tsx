@@ -131,6 +131,17 @@ describe("SqlOnlyView の保存", () => {
   });
 });
 
+describe("SqlOnlyView の実行する前の案内", () => {
+  it.each([
+    ["単独の画面は、ヘッダの「実行」", false, "実行"],
+    ["記事と接続しない枠は、実行の行の「SQL を実行」", true, "SQL を実行"],
+  ])("%sを指す", async (_, embedded, name) => {
+    layout.narrow = false;
+    await mount(createSession(), undefined, embedded);
+    expect(container.textContent).toContain(`「${name}」を押すと、ここに結果が出ます。`);
+  });
+});
+
 describe("SqlOnlyView の狭い配置", () => {
   it("下のタブに「エディタ」「結果」「テーブル」「ER 図」を並べ、「SQL の切り替え」を出さない", async () => {
     await mount(createSession());
@@ -813,4 +824,13 @@ describe("SqlOnlyView（記事との接続）", () => {
       });
     },
   );
+
+  it.each([
+    ["記事のバーがペインを切り替える枠は「実行」", true, "実行"],
+    ["記事がペインを切り替えない枠は「SQL を実行」", false, "SQL を実行"],
+  ])("実行する前の案内は、%sを指す", async (_, controlsPanes, name) => {
+    await mountArticle(createSession());
+    await connect(controlsPanes);
+    expect(container.textContent).toContain(`「${name}」を押すと、ここに結果が出ます。`);
+  });
 });

@@ -1,9 +1,11 @@
-import { type SqlDatabase, type SqlResponse, readSchema } from "@fukuemon/sql-runtime";
+import { type SqlResponse, readSchema } from "@fukuemon/sql-runtime";
+import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { Button, EditorFrame } from "@fukuemon/ui";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
 import { SqlConsole } from "../../../shared/sql/SqlConsole";
+import { progressLabel } from "../../../shared/sql/progress.logic";
 import { SqlSwitch } from "../../../shared/sql/SqlSwitch.view";
 import { TableList } from "../../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../../shared/sql/tables/tables";
@@ -64,7 +66,7 @@ function SqlPaneConsole({
   database,
   tables,
 }: {
-  database: SqlDatabase;
+  database: WorkerSqlDatabase;
   tables: "toggle" | "switch";
 }) {
   const [query, setQuery] = useSqlQuery();
@@ -76,6 +78,11 @@ function SqlPaneConsole({
   const switched = selection.switched ?? "result";
   const [openTables, toggleTable] = useOpenTables();
   const switchRef = useRef<HTMLDivElement>(null);
+  const phase = useSyncExternalStore(
+    database.phase.subscribe,
+    database.phase.getSnapshot,
+    database.phase.getSnapshot,
+  );
   const read = useCallback(() => readSchema(database), [database]);
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();
@@ -107,6 +114,7 @@ function SqlPaneConsole({
       onChange={setQuery}
       runVariant="secondary"
       onRun={run}
+      progress={progressLabel(phase, running)}
       running={running}
       status={database.status}
       stoppedHint={SQL_STOPPED_HINT}

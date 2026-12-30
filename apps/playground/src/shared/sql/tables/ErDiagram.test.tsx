@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { lowArticleWindowStore } from "../../layout/article-window";
+import { EmbeddedFrameContext } from "../../layout/embedded-frame";
 import { ErDiagram } from "./ErDiagram";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -19,7 +21,21 @@ const table = (name: string) => ({
 let container: HTMLDivElement;
 let root: Root;
 
+/** 画面の幅が 48rem 未満か、高さが 500px 未満か。change は、購読した関数を呼ぶ。 */
+const screen = { narrow: false, short: false, listeners: new Set<() => void>() };
+
 beforeEach(() => {
+  screen.narrow = false;
+  screen.short = false;
+  screen.listeners.clear();
+  lowArticleWindowStore.set(false);
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query.includes("max-height") ? screen.short : screen.narrow;
+    },
+    addEventListener: (_: string, listener: () => void) => screen.listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => screen.listeners.delete(listener),
+  }));
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -28,6 +44,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.unstubAllGlobals();
 });
 
 const mount = async (owner: object, read: () => Promise<SchemaResponse>, version = 0) => {
@@ -85,5 +102,81 @@ describe("ErDiagram", () => {
     await mount(owner, async () => ({ error: { message: "DB が止まりました" } }), 1);
     expect(names()).toEqual(["users"]);
     expect(container.textContent).not.toContain("読めませんでした");
+  });
+});
+
+describe("ErDiagram の向き", () => {
+  const linked: DatabaseSchema = {
+    tables: [
+      {
+        ...table("todos"),
+        foreignKeys: [
+          {
+            name: "todos_id_fkey",
+            columns: ["id"],
+            references: { table: "users", oid: "users", columns: ["id"] },
+          },
+        ],
+      },
+      table("users"),
+    ],
+  };
+
+  /** SVG が無いときは undefined にする。無いことを縦と数えないためである。 */
+  const direction = () => {
+    const viewBox = container.querySelector("svg")?.getAttribute("viewBox");
+    if (!viewBox) return undefined;
+    const [, , width = 0, height = 0] = viewBox.split(" ").map(Number);
+    if (width > height) return "横";
+    return height > width ? "縦" : undefined;
+  };
+
+  const render = async (embedded: boolean) => {
+    const owner = {};
+    const read = async () => ({ schema: linked });
+    await act(async () => {
+      root.render(
+        <EmbeddedFrameContext value={embedded}>
+          <ErDiagram owner={owner} read={read} version={0} />
+        </EmbeddedFrameContext>,
+      );
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector("svg")).not.toBeNull();
+    });
+  };
+
+  it.each([
+    ["単独の画面の広い配置", false, {}, true],
+    ["単独の画面の狭い幅", false, { narrow: true }, false],
+    ["単独の画面の低い高さ", false, { short: true }, false],
+    ["記事の枠の広い幅", true, {}, true],
+    ["記事の枠の狭い幅", true, { narrow: true }, false],
+    ["記事の枠の、枠だけが低いとき", true, { short: true }, true],
+    ["記事の枠の、記事のウィンドウが低いとき", true, { lowWindow: true }, false],
+    ["単独の画面は、記事のウィンドウの知らせを見ない", false, { lowWindow: true }, true],
+  ])("%s", async (_, embedded, state, expected) => {
+    const {
+      narrow = false,
+      short = false,
+      lowWindow = false,
+    }: Partial<Record<"narrow" | "short" | "lowWindow", boolean>> = state;
+    screen.narrow = narrow;
+    screen.short = short;
+    lowArticleWindowStore.set(lowWindow);
+    await render(embedded);
+    expect(direction()).toBe(expected ? "横" : "縦");
+  });
+
+  it("幅が変わると、描き直す", async () => {
+    await render(false);
+    expect(direction()).toBe("横");
+    await act(async () => {
+      screen.narrow = true;
+      for (const listener of screen.listeners) listener();
+    });
+    await vi.waitFor(() => {
+      expect(direction()).toBe("縦");
+    });
   });
 });

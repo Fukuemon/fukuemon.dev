@@ -19,7 +19,7 @@ import {
   fakeShellTerminal,
   fakeRuntime,
   fakeRuntimeFiles,
-  fakeSqlDatabase,
+  fakeWorkerSqlDatabase,
 } from "../session/fake-session.adapter";
 
 // React の use は、status が fulfilled の Promise を、待たずに読む
@@ -166,7 +166,7 @@ describe("useRuntime", () => {
 });
 
 describe("useDatabase", () => {
-  const database = fakeSqlDatabase();
+  const database = fakeWorkerSqlDatabase();
   function DatabaseProbe() {
     const value = useDatabase();
     return <p>{value === undefined ? "none" : String(value === database)}</p>;
