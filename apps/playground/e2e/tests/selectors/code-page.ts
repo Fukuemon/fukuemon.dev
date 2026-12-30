@@ -271,3 +271,6 @@ export const sqlInputBody = (page: Page | FrameLocator) =>
 
 /** SQL だけの画面の「保存」。 */
 export const saveButton = (page: Page | FrameLocator) => page.getByTestId("playground-code-save");
+
+/** キーの列の「キーボードを閉じる」。 */
+export const keyBarClose = (page: Page) => page.getByRole("button", { name: "キーボードを閉じる" });

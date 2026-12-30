@@ -3,13 +3,14 @@ import { expect, type FrameLocator, type Locator, type Page, test } from "@playw
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openNodeDatabasePage, openProjectFrame } from "../../fixtures/connected";
-import { expectLineInView, openKeyboard } from "../../fixtures/keyboard";
+import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
 import { waitForSql } from "../../fixtures/sql-wait";
 import {
   anyTab,
   editorContent,
   editorHelpButton,
   helpPanel,
+  keyBarClose,
   namedTabList,
   paneTab,
   panelTab,
@@ -82,6 +83,7 @@ async function expectHelpAtRowEnd(scope: Scope) {
     const run = await boxOf(sqlRunButton(scope));
     expect(help.x + help.width).toBeCloseTo(row.x + row.width, 0);
     expect(help.x).toBeGreaterThanOrEqual(run.x + run.width);
+    expect(help.y + help.height / 2).toBeCloseTo(run.y + run.height / 2, 0);
   }).toPass();
 }
 
@@ -93,6 +95,17 @@ async function expectBandless(scope: Scope, height: number) {
     expect((await boxOf(sqlInputBody(scope))).height).toBeCloseTo(height, 0);
   }).toPass();
   await expectHelpAtRowEnd(scope);
+}
+
+/** 要素の中心を押すと、その要素の中に当たる */
+async function expectCenterHit(target: Locator) {
+  await expect(target).toBeVisible();
+  const hit = await target.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    return element.contains(document.elementFromPoint(x, y));
+  });
+  expect(hit).toBe(true);
 }
 
 /** 押して開いた説明が、ボタンの上に出て、全文が切れずに見える */
@@ -134,6 +147,8 @@ for (const [name, width, height, touch, inputHeight] of [
       await openStandalone(page);
       await expectBandless(page, inputHeight);
       await expectHelpOpensAbove(page);
+      const panel = await openHelp(page, sqlHelpButton(page));
+      expect((await boxOf(panel)).width).toBe(288);
     });
   });
 }
@@ -158,7 +173,7 @@ for (const [name, width, height, connect] of [
 test.describe("触る端末の高さ 500px 未満の画面", () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
-  test("入力していないときは 83px で 3 行が見え、入力中は 128px で「?」とカーソルの行が出ること", async ({
+  test("入力していないときは 83px で 3 行が見え、入力中は 128px で「?」を隠してカーソルの行が出ること", async ({
     page,
   }) => {
     await openStandalone(page);
@@ -176,9 +191,131 @@ test.describe("触る端末の高さ 500px 未満の画面", () => {
     await expect(async () => {
       expect((await boxOf(sqlInputBody(page))).height).toBeCloseTo(128, 0);
     }).toPass();
-    await expect(sqlHelpButton(page)).toBeInViewport({ ratio: 1 });
+    await expect(sqlHelpButton(page)).toHaveCount(0);
     await expectLineInView(sqlActiveLine(page), sqlScroller(page), { top: 0, bottom: 220 });
-    await expectHelpOpensAbove(page);
+    await expectCenterHit(keyBarClose(page));
+    await keyBarClose(page).click();
+    await expect(sqlContent(page)).not.toBeFocused();
+    await closeKeyboard(page);
+    await expect(keyBarClose(page)).toBeHidden();
+    await expect(sqlHelpButton(page)).toBeVisible();
+  });
+
+  test("説明を開いたまま入力を始めると、説明が残らないこと", async ({ page }) => {
+    await openStandalone(page);
+    const button = sqlHelpButton(page);
+    await button.click();
+    const panel = await helpPanel(page, button);
+    await expect(panel).toBeVisible();
+    await sqlContent(page).click();
+    await openKeyboard(page, 170);
+    await expect(button).toHaveCount(0);
+    await expect(panel).toHaveCount(0);
+  });
+});
+
+test.describe("触る端末の縦向きの入力中", () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+  test("「?」が出たままであること", async ({ page }) => {
+    await openStandalone(page);
+    await sqlContent(page).click();
+    await openKeyboard(page, 300);
+    await expect(keyBarClose(page)).toBeVisible();
+    await expect(sqlHelpButton(page)).toBeVisible();
+  });
+});
+
+/** DB を使う Node の教材を開き、文字を size にする */
+async function openWithFont(page: Page, size: number, open = openStandalone) {
+  await open(page);
+  await page.evaluate((px) => {
+    document.documentElement.style.fontSize = `${px}px`;
+  }, size);
+}
+
+/** 「?」を押して開いた説明 */
+async function openHelp(page: Page, button: Locator) {
+  await button.click();
+  const panel = await helpPanel(page, button);
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+test.describe("文字を大きくしたときの説明", () => {
+  test.describe("横向き 844×390px、文字 32px", () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+    test("上に開く説明は、上の端が画面の中にあり、ホイールで最後の行まで読めること", async ({
+      page,
+    }) => {
+      await openWithFont(page, 32);
+      // constraint: 「?」が画面の下の端にあると説明が上に収まるので、画面の中ほどへ送る
+      await sqlHelpButton(page).evaluate((button) => button.scrollIntoView({ block: "center" }));
+      const panel = await openHelp(page, sqlHelpButton(page));
+      await expect(async () => {
+        expect((await boxOf(panel)).y).toBeGreaterThanOrEqual(0);
+      }).toPass();
+      expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+        true,
+      );
+      await panel.hover();
+      await page.mouse.wheel(0, 2000);
+      await expect(async () => {
+        const lastVisible = await panel.evaluate((element) => {
+          const range = document.createRange();
+          const text = element.lastChild;
+          if (!text?.textContent) return false;
+          range.setStart(text, text.textContent.length - 1);
+          range.setEnd(text, text.textContent.length);
+          const rect = range.getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          );
+          return element.contains(hit);
+        });
+        expect(lastVisible).toBe(true);
+      }).toPass();
+    });
+
+    test("下に開くエディタの説明は、下の端まで画面の中にあること", async ({ page }) => {
+      await openWithFont(page, 32, async (target) => {
+        await fakeRuntimeBackend(target);
+        await openNodeDatabasePage(target);
+        await expect(editorContent(target)).toBeVisible();
+      });
+      const panel = await openHelp(page, editorHelpButton(page));
+      await expect(async () => {
+        const box = await boxOf(panel);
+        expect(box.y + box.height).toBeLessThanOrEqual(390);
+      }).toPass();
+    });
+  });
+
+  test.describe("幅 320px、文字 24px", () => {
+    test.use({ viewport: { width: 320, height: 640 } });
+
+    test("説明の左の端が画面の中にあること", async ({ page }) => {
+      await openWithFont(page, 24);
+      const panel = await openHelp(page, sqlHelpButton(page));
+      await expect(async () => {
+        expect((await boxOf(panel)).x).toBeGreaterThanOrEqual(0);
+      }).toPass();
+    });
+  });
+
+  test.describe("開いたまま 390×844px から横向きに変える", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("説明の上の端が画面の中にあること", async ({ page }) => {
+      await openWithFont(page, 32);
+      const panel = await openHelp(page, sqlHelpButton(page));
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expect(async () => {
+        expect((await boxOf(panel)).y).toBeGreaterThanOrEqual(0);
+      }).toPass();
+    });
   });
 });
 
@@ -232,8 +369,12 @@ test("SQL のペインは、説明を閉じた状態と開いた状態で、axe 
   await openStandalone(page);
   const violations = async () =>
     (await new AxeBuilder({ page }).analyze()).violations.map((violation) => violation.id);
+  const button = sqlHelpButton(page);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
   expect(await violations()).toStrictEqual([]);
-  await sqlHelpButton(page).click();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(await helpPanel(page, button)).toBeVisible();
   expect(await violations()).toStrictEqual([]);
 });
 
