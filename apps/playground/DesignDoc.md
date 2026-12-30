@@ -88,13 +88,17 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 記事も[枠の送信元を確認する](../web/DesignDoc.md#記事と埋め込み枠)。
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
-- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`set-window-height`、`save`、`run`、`set-theme`、`prepare-switch` である。  
+- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`place-close`、`set-typing`、`set-window-height` である。  
+  ほかに `save`、`run`、`set-theme`、`prepare-switch` を送る。  
   `connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。  
-  `set-typing` は `typing` と `hideFileTabs`、`set-window-height` は `low`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
-- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed`、`expand`、`switch-result` である。  
+  `place-close` は `inFrame`、`set-typing` は `typing` と `hideFileTabs`、`set-window-height` は `low` を持つ。  
+  `set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
+- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed` である。  
+  ほかに `close-placed`、`close-pane`、`expand`、`switch-result` を送る。  
   `state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。  
   `install-state` は `project` と `installing` を持つ。  
   `actions-placed` は `project` と `request` を持つ。  
+  `close-placed` と `close-pane` は `project` を持つ。  
   `switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
   - `install-state` は、`installing` が最後に知らせた値から変わったときに送る。
   - `ready` の直後の値は `false` とみなし、`npm install` の途中のときだけ送り直す。
