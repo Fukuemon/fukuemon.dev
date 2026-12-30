@@ -80,6 +80,30 @@ describe("HelpButton", () => {
     expect(screen.queryByText(text)).toBeNull();
   });
 
+  it("説明の中を送れるときは、Tab キーで説明へ移って矢印キーで送り、もう一度 Tab キーを押すと閉じる", async () => {
+    render(
+      <div>
+        <Closed>
+          {Array.from({ length: 200 }, (_, index) => (
+            <p key={index}>{index} 行目</p>
+          ))}
+        </Closed>
+        <button type="button">エディタ</button>
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    if (!panel) throw new Error("説明が出ていない");
+    expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    await userEvent.tab();
+    expect(panel).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(() => panel.scrollTop).toBeGreaterThan(0);
+    await userEvent.tab();
+    expect(panel).not.toBeInTheDocument();
+  });
+
   it("説明の外を押すと閉じ、説明の中を押しても閉じない", async () => {
     render(
       <div>

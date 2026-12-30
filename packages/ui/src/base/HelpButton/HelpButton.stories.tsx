@@ -32,6 +32,13 @@ export const Open: Story = { name: "開いている", play: openPanel };
 export const Compact: Story = { name: "compact", args: { density: "compact" } };
 export const Above: Story = {
   name: "上に開く",
+  decorators: [
+    (Story) => (
+      <div className={styles["below"]}>
+        <Story />
+      </div>
+    ),
+  ],
   args: { density: "compact", placement: "top" },
   play: openPanel,
 };

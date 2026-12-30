@@ -196,7 +196,7 @@ export function SqlConsole({
       runVariant={runVariant}
       hintId={hintId}
       actions={actions}
-      {...(bare && { help: <SqlHelpButton placement="top" /> })}
+      {...(bare && !hideFileTabs && { help: <SqlHelpButton placement="top" /> })}
     />
   ) : (
     <SqlRunHint id={hintId} />

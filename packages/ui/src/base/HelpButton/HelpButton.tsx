@@ -5,6 +5,7 @@ import type { ElementMark } from "../element-mark";
 import { IconButton } from "../IconButton/IconButton";
 import { usePopoverDismiss } from "../popover/usePopoverDismiss";
 import styles from "./HelpButton.module.css";
+import { usePanelFit } from "./usePanelFit";
 
 /** HelpButton の props。開閉の状態は HelpButton が持ち、呼ぶ側からは開閉できない。 */
 export type HelpButtonProps = {
@@ -24,6 +25,7 @@ export type HelpButtonProps = {
 
 /**
  * 「?」のボタンと、押すと開く説明。説明は、placement を渡さなければ下に開く。初めてのときだけ要る説明を、画面に常に出さずに置く（docs/screens/rules.md の「補足とヘルプ」）。
+ * 説明は、開く向きの画面の余りと幅に収める。高さに入り切らないときは説明の中を縦に送り、その間だけ Tab キーで説明へ移れる。
  * 開いているときに押すか、説明の外を押すか、フォーカスがボタンと説明の外へ出ると閉じる。
  * フォーカスがボタンか説明の中にあるときに Escape キーを押すと、閉じてフォーカスをボタンに戻す。
  * 説明は読み上げの順でボタンの直後に置き、ボタンの `aria-expanded` で開閉を伝える。
@@ -46,6 +48,7 @@ export function HelpButton({
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [isOpen, setOpen] = useState(false);
   const { onTriggerClick, onTriggerPointerDown } = usePopoverDismiss({
     isOpen,
@@ -53,6 +56,7 @@ export function HelpButton({
     rootRef,
     triggerRef: buttonRef,
   });
+  const scrollable = usePanelFit({ isOpen, placement, rootRef, panelRef });
 
   return (
     <div className={styles["root"]} ref={rootRef}>
@@ -90,8 +94,10 @@ export function HelpButton({
           data-testid={testIds?.panel}
           {...marks?.panel}
           id={panelId}
+          ref={panelRef}
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
-          tabIndex={-1}
+          // constraint: 中を送れるときは、キーボードで矢印キーを使って送れるように、Tab の順に入れる
+          tabIndex={scrollable ? 0 : -1}
         >
           {children}
         </div>
