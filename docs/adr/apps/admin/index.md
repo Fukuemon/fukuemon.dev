@@ -1,0 +1,1 @@
+../../../../apps/admin/adr/index.md

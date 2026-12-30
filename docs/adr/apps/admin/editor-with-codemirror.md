@@ -1,0 +1,1 @@
+../../../../apps/admin/adr/editor-with-codemirror.md
