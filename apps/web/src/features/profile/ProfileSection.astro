@@ -1,5 +1,5 @@
 ---
-// 1 つ目のセクション。名前を h1 にし、実名、肩書き、アイコン、活動リンク、好み、外部アカウントリンクを置く
+// 1 つ目のセクション。名前を h1 にし、実名、肩書き、アイコン、活動と好み、外部アカウントリンクを置く
 import { identity, likes, links, roles } from "./profile.logic";
 import { numberActivities } from "./activities.logic";
 import avatar from "./avatar.webp";
@@ -37,30 +37,39 @@ import styles from "./paper.module.css";
       class={styles["avatar"]}
     />
     <div class={styles["profileBody"]}>
-      <ul class={styles["activities"]}>
-        {
-          numberActivities(roles).map(({ text, href, activityIndex }) =>
-            href ? (
-              <li>
-                <a
-                  class={styles["activityLink"]}
-                  data-focus-ring="outer"
-                  href={href}
-                  data-element="活動リンク"
-                  data-kind="操作"
-                  data-repeat="top-garden-activity-{index}"
-                  data-testid={`top-garden-activity-${activityIndex}`}
-                >
-                  <span class={styles["rule"]}>{text}</span>
-                </a>
-              </li>
-            ) : (
-              <li>{text}</li>
-            ),
-          )
-        }
-      </ul>
-      <p class={styles["likes"]}>好み：{likes.join("、")}</p>
+      <dl class={styles["facts"]}>
+        <dt class={styles["factLabel"]}>活動</dt>
+        <dd>
+          <ul class={styles["activities"]}>
+            {
+              numberActivities(roles).map(({ text, title, href, activityIndex }) =>
+                href ? (
+                  <li>
+                    <a
+                      class={styles["activityLink"]}
+                      data-focus-ring="outer"
+                      href={href}
+                      data-element="活動リンク"
+                      data-kind="操作"
+                      data-repeat="top-garden-activity-{index}"
+                      data-testid={`top-garden-activity-${activityIndex}`}
+                    >
+                      <span class={styles["rule"]}>{text}</span>{" "}
+                      <span class={styles["activityTitle"]}>{title}</span>
+                    </a>
+                  </li>
+                ) : (
+                  <li>
+                    {text} <span class={styles["activityTitle"]}>{title}</span>
+                  </li>
+                ),
+              )
+            }
+          </ul>
+        </dd>
+        <dt class={styles["factLabel"]}>好み</dt>
+        <dd>{likes.join("、")}</dd>
+      </dl>
       <div class={styles["socials"]}>
         {
           // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
