@@ -12,7 +12,18 @@
   --app-scroll-fade-bg: var(--app-color-surface-pane);
 }
 
+.fill {
+  block-size: 100%;
+  flex: 1;
+}
+
 .empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   color: var(--app-color-text-secondary);
   font-size: var(--app-text-compact-size);
   line-height: var(--app-text-compact-line-height);

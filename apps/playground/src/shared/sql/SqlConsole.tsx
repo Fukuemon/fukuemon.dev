@@ -40,7 +40,7 @@ export type SqlConsoleProps = {
   status: Store<DatabaseStatus>;
   /** DB が止まっている間、結果の欄に出す復帰の案内。 */
   stoppedHint?: string;
-  /** 実行のボタンの文。 */
+  /** 実行のボタンの文。実行する前の案内にも出すので、ボタンを外に置くときは、そのボタンの名前を渡す。 */
   runLabel?: string;
   /** 実行のボタンの見た目。同じ画面にほかの主のボタンがあるときは secondary にする（PRIMARY-ACTION-ONE）。 */
   runVariant?: "primary" | "secondary";
@@ -198,6 +198,7 @@ export function SqlConsole({
     <SqlResults
       dense={dense || mode === "wide"}
       progress={progress}
+      runLabel={runLabel}
       showSummary={stacked || (!narrowTabs && !(mode === "wide" && renderWideResults))}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
       shown={shown}
