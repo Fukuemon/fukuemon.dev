@@ -155,3 +155,10 @@ export const panePreviewTab = (page: Page) =>
 
 /** テストが親の記事に置く、「記事の欄」の入力欄。 */
 export const articleField = (page: Page) => page.getByLabel("記事の欄");
+
+/** 見えている面の全体。 */
+export const shownPane = (page: Page | FrameLocator) =>
+  page.locator("[data-pane]:not([hidden])").first();
+
+/** scope の中の、フォーカスのある要素。 */
+export const focusedIn = (scope: Locator) => scope.locator(":focus");

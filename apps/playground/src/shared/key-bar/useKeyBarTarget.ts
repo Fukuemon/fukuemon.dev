@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 
+import { focusShownPane } from "../layout/focus-shown-pane";
 import { useTyping } from "../layout/typing";
 import { createStore } from "../store/store";
 import { useStore } from "../store/useStore";
@@ -7,6 +8,9 @@ import { type KeyBarRunSlot, keyBarShownStore } from "./key-bar-store";
 
 /** キーの列を囲む要素の `data-testid`。 */
 export const KEY_BAR_TEST_ID = "playground-code-key-bar";
+
+/** キーの列の「実行」の `data-testid`。 */
+export const KEY_RUN_TEST_ID = "playground-code-key-run";
 
 const INPUTS: { slot: KeyBarRunSlot; selector: string }[] = [
   { slot: "code", selector: '[data-testid="playground-code-editor"] .cm-content' },
@@ -34,6 +38,8 @@ export const isWritable = (input: HTMLElement) => input.isConnected && input.che
 
 /** 書き込む先が見えなくなったので、キーの列を外す。 */
 function dropTarget() {
+  // constraint: ResizeObserver は切り替えの描画の後に呼ぶので、移り先は切り替わった後の面になる
+  if (document.activeElement?.closest(`[data-testid="${KEY_RUN_TEST_ID}"]`)) focusShownPane();
   // constraint: 列のボタンが外れても focusout が出ないので、ここで at を "bar" から戻す。残ると、入力欄に戻ったときにキーボードが無いのに列が出る
   focusStore.set({ at: "other" });
 }

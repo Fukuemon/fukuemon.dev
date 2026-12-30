@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { focusShownPane } from "./focus-shown-pane";
 import type { PaneRequestSource } from "./usePaneRequest";
 
 /** 配置が替わると作り直される入力欄の `data-testid`。エディタと SQL の入力欄。 */
@@ -18,7 +19,7 @@ function focusedInput() {
 function restoreFocus(id: string) {
   const input = document.querySelector<HTMLElement>(`[data-testid="${id}"] .cm-content`);
   if (input?.checkVisibility()) input.focus();
-  else document.querySelector<HTMLElement>("[data-pane]:not([hidden])")?.focus();
+  else focusShownPane();
 }
 
 /** 記事がペインを切り替えるかが替わるたびに、替わる前の入力欄のフォーカスを移し直す。返り値は購読を外す。 */

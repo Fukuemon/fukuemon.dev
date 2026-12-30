@@ -12,6 +12,7 @@ import {
   editorSurface,
   firstFileTab,
   focused,
+  focusedIn,
   focusedInput,
   headingInBand,
   keyBarButton,
@@ -24,6 +25,7 @@ import {
   resultCell,
   resultScroller,
   sampleOption,
+  shownPane,
   sqlEditorTab,
   sqlSwitchTab,
   searchInput,
@@ -84,6 +86,27 @@ async function tabToBar(page: Page, scope: Page | FrameLocator) {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Tab");
   await expect(key(scope, "Tab")).toBeFocused();
+}
+
+/** 入力欄から Esc と Tab で列に着き、target まで Tab で移って Enter で押す */
+async function pressByKeyboard(page: Page, scope: Page | FrameLocator, target: Locator) {
+  await tabToBar(page, scope);
+  for (let step = 0; step < 25; step += 1) {
+    if (await target.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
+  await page.keyboard.press("Enter");
+}
+
+/** 列が消え、name の面の全体にフォーカスがあり、次の Tab がその面の中に移る */
+async function expectPaneFocused(page: Page, scope: Page | FrameLocator, name: string) {
+  const pane = shownPane(scope);
+  await expect(keyBar(scope)).toBeHidden();
+  await expect(pane).toHaveAttribute("data-pane", name);
+  await expect(pane).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(focusedIn(pane)).toHaveCount(1);
 }
 
 /** Shift+Tab を input に着くまで続けて押し、通った要素の data-testid を返す */
@@ -380,6 +403,45 @@ test.describe("エディタのキーの列（390×664）", () => {
     await expect(keyBar(page)).toBeHidden();
   });
 
+  test("コードの欄で「キーボードを閉じる」を Enter で押すと、コードの面の全体にフォーカスが移ること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await pressByKeyboard(page, page, keyBar(page).getByTestId("playground-code-key-dismiss"));
+    await closeKeyboard(page);
+    await expectPaneFocused(page, page, "editor");
+  });
+
+  test("単独の SQL の画面で「キーボードを閉じる」を Enter で押すと、入力の面の全体にフォーカスが移ること", async ({
+    page,
+  }) => {
+    await typeSql(page);
+    await pressByKeyboard(page, page, keyBar(page).getByTestId("playground-code-key-dismiss"));
+    await closeKeyboard(page);
+    await expectPaneFocused(page, page, "input");
+  });
+
+  test("DB を使う教材の SQL の欄で「キーボードを閉じる」を Enter で押すと、SQL の面の全体にフォーカスが移ること", async ({
+    page,
+    baseURL,
+  }) => {
+    const { frame, send } = await typeSqlInArticle(page, baseURL ?? "");
+    await pressByKeyboard(page, frame, keyBar(frame).getByTestId("playground-code-key-dismiss"));
+    await send({ type: "set-typing", version: 1, typing: false, hideFileTabs: false });
+    await expectPaneFocused(page, frame, "sql");
+  });
+
+  test("単独の SQL の画面で列の「実行」を Enter で押すと、「結果」の面の全体にフォーカスが移ること", async ({
+    page,
+  }) => {
+    await typeSql(page);
+    await pressByKeyboard(page, page, keyBar(page).getByTestId("playground-code-key-run"));
+    await waitForResult(resultCell(page, "766"));
+    await closeKeyboard(page);
+    await expectPaneFocused(page, page, "result");
+  });
+
   test("隠れた入力欄は、キーを押しても書き換えないこと", async ({ page }) => {
     await typeSql(page);
     await key(page, ";").evaluate((button: HTMLElement) => {
@@ -637,6 +699,18 @@ test.describe("触る端末のキーの列（390×664）", () => {
     await openKeyboard(page, KEYBOARD);
     await expect(page.getByTestId("playground-code-url")).toBeFocused();
     await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("「キーボードを閉じる」を指で押すと、入力欄からフォーカスが外れ、面には移らないこと", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await key(page, "キーボードを閉じる").tap();
+    await closeKeyboard(page);
+    await expect(keyBar(page)).toBeHidden();
+    await expect(editorContent(page)).not.toBeFocused();
+    await expect(focused(page)).toHaveCount(0);
   });
 
   test("ファイルを切り替えた直後の「取り消す」は、前のファイルの書き換えを戻さないこと", async ({

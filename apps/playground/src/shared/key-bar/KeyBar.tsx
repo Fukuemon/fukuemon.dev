@@ -3,11 +3,12 @@ import { type EditorKey, EditorKeyBar } from "@fukuemon/ui";
 import type { ComponentProps } from "react";
 
 import { applyEditorKey } from "../code-editor/apply-editor-key";
+import { focusShownPane } from "../layout/focus-shown-pane";
 import { RunButton } from "../page-header/RunButton";
 import { SaveButton } from "../page-header/SaveButton";
 import { useStore } from "../store/useStore";
 import { keyBarRunStore } from "./key-bar-store";
-import { isWritable, KEY_BAR_TEST_ID, useKeyBarTarget } from "./useKeyBarTarget";
+import { isWritable, KEY_BAR_TEST_ID, KEY_RUN_TEST_ID, useKeyBarTarget } from "./useKeyBarTarget";
 
 /**
  * コードと SQL の入力欄のキーの列。出す条件は useKeyBarTarget にある。
@@ -40,7 +41,7 @@ export function KeyBar({
           {save && <SaveButton {...save} />}
           {run && (
             <RunButton
-              data-testid="playground-code-key-run"
+              data-testid={KEY_RUN_TEST_ID}
               disabled={run.disabled}
               isLoading={run.loading}
               narrow
@@ -50,7 +51,11 @@ export function KeyBar({
         </>
       }
       onDismiss={() => {
-        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        const active = document.activeElement;
+        if (!(active instanceof HTMLElement)) return;
+        // constraint: 列にフォーカスがあるのは、Tab の移動か読み上げの操作で押したとき。指で押したときは入力欄にあり、外すとキーボードが閉じる
+        if (active.closest(`[data-testid="${KEY_BAR_TEST_ID}"]`)) focusShownPane();
+        else active.blur();
       }}
       onKey={onKey}
       testIds={{ bar: KEY_BAR_TEST_ID, dismiss: "playground-code-key-dismiss" }}

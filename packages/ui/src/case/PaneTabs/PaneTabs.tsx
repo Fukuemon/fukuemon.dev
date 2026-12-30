@@ -178,8 +178,8 @@ export function PaneTabs({
     >
       {bar}
       <div className={styles["body"]}>
-        {/* constraint: 帯が無い枠はパネルが枠の端まで広がり、パネルの外側の輪の左右が枠の外に出る */}
-        <div className={styles["panels"]} data-focus-ring={hasBar ? undefined : "frame"}>
+        {/* constraint: パネルは枠の端まで広がるので、パネルの外側の輪は左右が枠の外に出る。輪は枠の内側に引く */}
+        <div className={styles["panels"]} data-focus-ring="frame">
           {items.map((item) => (
             <div
               aria-label={hasBar ? undefined : (item.regionLabel ?? item.label)}
@@ -190,7 +190,7 @@ export function PaneTabs({
               id={`${baseId}-panel-${item.id}`}
               key={item.id}
               role={hasBar ? "tabpanel" : "region"}
-              tabIndex={hasBar ? undefined : -1}
+              tabIndex={-1}
             >
               {item.content}
             </div>
