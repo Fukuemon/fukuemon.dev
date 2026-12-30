@@ -218,3 +218,55 @@ export const noticeCount = (page: Page | FrameLocator) =>
 /** 開いた通知の欄の、name のボタン。 */
 export const noticeAction = (page: Page | FrameLocator, name: string) =>
   page.getByTestId("playground-code-notice-panel").getByRole("button", { name });
+
+/** SQL の入力欄を置く領域。ペインの題を名前に持つ。 */
+export const sqlRegion = (page: Page | FrameLocator) =>
+  page.getByRole("region", { name: "SQL", exact: true });
+
+/** SQL の入力欄。読み上げの名前は CodeMirror が付ける。 */
+export const sqlTextbox = (page: Page | FrameLocator) =>
+  page.getByRole("textbox", { name: "SQL", exact: true });
+
+/** SQL の入力欄の「?」。 */
+export const sqlHelpButton = (page: Page | FrameLocator) =>
+  page.getByRole("button", { name: "SQL の入力欄の操作のヘルプ" });
+
+/** エディタの「?」。 */
+export const editorHelpButton = (page: Page | FrameLocator) =>
+  page.getByRole("button", { name: "エディタの操作のヘルプ" });
+
+/** 「?」が開いた説明。開いている間だけ、ボタンの aria-controls が指す。 */
+export const helpPanel = async (scope: Page | FrameLocator, button: Locator) =>
+  scope.locator(`[id="${(await button.getAttribute("aria-controls")) ?? ""}"]`);
+
+/** 「SQL を実行」。 */
+export const sqlRunButton = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-run");
+
+/** 「SQL を実行」のある行。行には testid が無い。 */
+export const sqlRunRow = (page: Page | FrameLocator) => sqlRunButton(page).locator("..");
+
+/** name のタブ。場所は問わない。 */
+export const anyTab = (page: Page | FrameLocator, name: string) => page.getByRole("tab", { name });
+
+/** name のタブの一覧。 */
+export const namedTabList = (scope: Locator, name: string) => scope.getByRole("tablist", { name });
+
+/** SQL の入力欄の行。CodeMirror が作る要素には testid を付けられない。 */
+export const sqlLines = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-line");
+
+/** SQL の入力欄の、縦に送る要素。 */
+export const sqlScroller = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-scroller");
+
+/** SQL の入力欄のカーソルの行。 */
+export const sqlActiveLine = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-activeLine");
+
+/** SQL の入力欄の面。 */
+export const sqlInputBody = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query");
+
+/** SQL だけの画面の「保存」。 */
+export const saveButton = (page: Page | FrameLocator) => page.getByTestId("playground-code-save");

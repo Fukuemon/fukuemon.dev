@@ -29,6 +29,7 @@ import {
   frameSqlActiveLine,
   frameSqlScroller,
   frameSqlFileTab,
+  frameSqlInput,
   frameSave,
   frameStatusBar,
   frameToast,
@@ -621,9 +622,17 @@ async function openNodeSql(page: Page, baseURL: string) {
   await expect(sqlContent(realFrame(page))).toBeVisible();
 }
 
-for (const [material, open] of [
-  ["SQL だけの教材", openSqlOnly],
-  ["DB を使う Node の教材の SQL のペイン", openNodeSql],
+/** SQL だけの教材は「query.sql」のタブが、低い横向きの入力中に隠れる */
+const expectSqlOnlyTyping = (page: Page, fileTabsShown: boolean) =>
+  expect(frameSqlFileTab(realFrame(page))).toBeVisible({ visible: fileTabsShown });
+
+/** DB を使う Node の教材の SQL のペインは、低い横向きの入力中の入力欄が 128px で、ほかはタブの段の分だけ低い */
+const expectNodeSqlTyping = (page: Page, fileTabsShown: boolean) =>
+  expect(frameSqlInput(realFrame(page))).toHaveCSS("height", fileTabsShown ? "127px" : "128px");
+
+for (const [material, open, expectTyping] of [
+  ["SQL だけの教材", openSqlOnly, expectSqlOnlyTyping],
+  ["DB を使う Node の教材の SQL のペイン", openNodeSql, expectNodeSqlTyping],
 ] as const) {
   for (const [from, to, fileTabsAfter] of [
     [LANDSCAPE, PORTRAIT, true],
@@ -669,11 +678,10 @@ for (const [material, open] of [
         await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
         await input.blur();
         await expect(input).not.toBeFocused();
-        const tabs = frameSqlFileTab(realFrame(page));
-        await expect(tabs).toBeVisible({ visible: !fileTabsAfter });
+        await expectTyping(page, !fileTabsAfter);
         await page.setViewportSize({ width: to.width, height: to.height });
         await openKeyboard(page, to.keyboard);
-        await expect(tabs).toBeVisible({ visible: fileTabsAfter });
+        await expectTyping(page, fileTabsAfter);
         await expect(input).toBeVisible();
         await expect(input).not.toBeFocused();
       });

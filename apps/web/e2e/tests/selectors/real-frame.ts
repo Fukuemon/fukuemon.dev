@@ -86,7 +86,11 @@ export const frameSqlScroller = (frame: FrameLocator) =>
 export const framePaneTab = (frame: FrameLocator, name: string) =>
   framePaneTabs(frame).getByRole("tab", { name });
 
-/** 枠の中の、SQL の入力欄のファイルのタブ。低い横向きの入力中は隠れる */
+/** 枠の中の SQL の入力欄 */
+export const frameSqlInput = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-sql-query");
+
+/** SQL だけの教材の枠の、入力欄のファイルのタブ。低い横向きの入力中は隠れる */
 export const frameSqlFileTab = (frame: FrameLocator) =>
   frame.getByRole("tab", { name: "query.sql" });
 

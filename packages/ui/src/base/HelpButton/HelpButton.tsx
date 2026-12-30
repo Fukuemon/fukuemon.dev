@@ -14,6 +14,8 @@ export type HelpButtonProps = {
   children: ReactNode;
   /** compact は押せる領域を 28×28px にし、触る端末では見た目を 32px、押せる領域を 44px にする。コードを動かす画面の帯に置くときに使う。 */
   density?: "default" | "compact";
+  /** 説明を開く向き。下に余りが無い場所に置くときは top にする。向きは自動では変わらない。 */
+  placement?: "bottom" | "top";
   /** ボタンと説明の `data-testid`。 */
   testIds?: { button: string; panel: string };
   /** ボタンと説明の構成要素の目印。 */
@@ -21,7 +23,7 @@ export type HelpButtonProps = {
 };
 
 /**
- * 「?」のボタンと、押すと下に開く説明。初めてのときだけ要る説明を、画面に常に出さずに置く（docs/screens/rules.md の「補足とヘルプ」）。
+ * 「?」のボタンと、押すと開く説明。説明は、placement を渡さなければ下に開く。初めてのときだけ要る説明を、画面に常に出さずに置く（docs/screens/rules.md の「補足とヘルプ」）。
  * 開いているときに押すか、説明の外を押すか、フォーカスがボタンと説明の外へ出ると閉じる。
  * フォーカスがボタンか説明の中にあるときに Escape キーを押すと、閉じてフォーカスをボタンに戻す。
  * 説明は読み上げの順でボタンの直後に置き、ボタンの `aria-expanded` で開閉を伝える。
@@ -37,6 +39,7 @@ export function HelpButton({
   label = "ヘルプ",
   children,
   density = "default",
+  placement = "bottom",
   testIds,
   marks,
 }: HelpButtonProps) {
@@ -78,7 +81,11 @@ export function HelpButton({
       />
       {isOpen && (
         <div
-          className={clsx(styles["panel"], density === "compact" && styles["compact"])}
+          className={clsx(
+            styles["panel"],
+            density === "compact" && styles["compact"],
+            placement === "top" && styles["top"],
+          )}
           data-focus-ring={density === "compact" ? "inset" : "outer"}
           data-testid={testIds?.panel}
           {...marks?.panel}

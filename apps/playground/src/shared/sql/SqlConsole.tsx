@@ -12,12 +12,13 @@ import {
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useKeyBarRun } from "../key-bar/key-bar-store";
+import { useTyping } from "../layout/typing";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import { formatResultSummary, formatTruncatedSummary } from "./result/result";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
 import { SqlInput } from "./input/SqlInput";
 import { SqlResults } from "./result/SqlResults";
-import { SqlRunHint, SqlRunRow } from "./input/SqlRunRow";
+import { SqlHelpButton, SqlRunHint, SqlRunRow } from "./input/SqlRunRow";
 import { type SqlConsolePanes, useSqlPanes } from "./useSqlPanes";
 import { type ShownResult, useSqlRun } from "./useSqlRun";
 import styles from "./SqlConsole.module.css";
@@ -44,8 +45,11 @@ export type SqlConsoleProps = {
   runLabel?: string;
   /** 実行のボタンの見た目。同じ画面にほかの主のボタンがあるときは secondary にする（PRIMARY-ACTION-ONE）。 */
   runVariant?: "primary" | "secondary";
-  /** 入力欄のタブに出すファイルの名前。 */
-  fileName: string;
+  /**
+   * 入力欄のタブに出すファイルの名前。渡さないときは、タブの帯を作らず、「?」を実行のボタンの行の右端に置いて上に開く。
+   * 省くのは `dense` で実行のボタンの行を出すときである。
+   */
+  fileName?: string;
   /** 渡すと、結果の欄に、PGlite の読み込みか SQL の実行を待っていることを、この文で出す。 */
   progress?: string | undefined;
   /**
@@ -141,6 +145,8 @@ export function SqlConsole({
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
   const hintId = useId();
   const layout = useLayoutMode();
+  const { hideFileTabs } = useTyping();
+  const bare = fileName === undefined;
   const mode = stacked ? "wide" : controlled && layout === "wide" ? "narrow" : layout;
   const { panes, rootRef, showResult } = useSqlPanes(givenPanes);
   const { shown, run } = useSqlRun({
@@ -190,6 +196,7 @@ export function SqlConsole({
       runVariant={runVariant}
       hintId={hintId}
       actions={actions}
+      {...(bare && { help: <SqlHelpButton placement="top" /> })}
     />
   ) : (
     <SqlRunHint id={hintId} />
@@ -208,7 +215,15 @@ export function SqlConsole({
   if (dense) {
     return (
       <div className={styles["dense"]}>
-        <div className={styles["denseEditor"]}>{editor}</div>
+        <div
+          className={
+            bare && !hideFileTabs
+              ? `${styles["denseEditor"]} ${styles["bare"]}`
+              : styles["denseEditor"]
+          }
+        >
+          {editor}
+        </div>
         <div className={styles["denseBody"]}>
           {runRow}
           {results}

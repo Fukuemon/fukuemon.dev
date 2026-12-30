@@ -7,7 +7,7 @@ import { EditorFrame } from "./EditorFrame";
 import * as stories from "./EditorFrame.stories";
 import { htmlElement } from "../../test/present";
 
-const { Default, Closable, Empty, Error, Pending, Short } = composeStories(stories);
+const { Default, Closable, Empty, Error, Pending, Short, WithoutTabs } = composeStories(stories);
 
 describe("EditorFrame", () => {
   it("bodyTestId を、エンジンを置く領域に付ける", () => {
@@ -22,6 +22,14 @@ describe("EditorFrame", () => {
       </EditorFrame>,
     );
     expect(screen.getByTestId("body")).toHaveTextContent("エンジン");
+  });
+
+  it("withoutTabs のときは、タブの一覧とタブのパネルを作らず、選んだファイルのエンジンだけを出す", () => {
+    render(<WithoutTabs />);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getByRole("region", { name: "server.js のコード" })).toBeInTheDocument();
   });
 
   it.each([

@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./HelpButton.stories";
 
-const { Closed, Compact } = composeStories(stories);
+const { Closed, Compact, Above } = composeStories(stories);
 
 const text = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
@@ -110,6 +110,19 @@ describe("HelpButton", () => {
       .getByRole("button", { name: "エディタの操作のヘルプ" })
       .getBoundingClientRect();
     expect([rect.width, rect.height]).toStrictEqual([28, 28]);
+  });
+
+  it.each([
+    ["渡さないとき", Closed, "下"],
+    ["placement が top のとき", Above, "上"],
+  ])("%sは、説明をボタンの%sに開く", async (_name, Story, side) => {
+    render(<Story />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    const buttonRect = button.getBoundingClientRect();
+    const panelRect = screen.getByText(text).getBoundingClientRect();
+    if (side === "上") expect(panelRect.bottom).toBeLessThanOrEqual(buttonRect.top);
+    else expect(panelRect.top).toBeGreaterThanOrEqual(buttonRect.bottom);
   });
 
   it("testIds を渡すと、ボタンと開いた説明に data-testid を付ける", async () => {

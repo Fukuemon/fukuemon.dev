@@ -31,3 +31,8 @@ export const Open: Story = {
   },
 };
 export const Compact: Story = { name: "compact", args: { density: "compact" } };
+export const Above: Story = {
+  name: "上に開く",
+  args: { density: "compact", placement: "top" },
+  play: Open.play!,
+};

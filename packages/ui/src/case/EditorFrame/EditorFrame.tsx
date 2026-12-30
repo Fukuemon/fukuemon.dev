@@ -28,6 +28,11 @@ export type EditorFrameProps = {
   start?: ReactNode | undefined;
   /** true のときは、ファイルのタブの帯を隠す。エンジンは作り直さない。低い画面で入力している間に使う。 */
   hideTabs?: boolean | undefined;
+  /**
+   * true のときは、ファイルのタブの並びを作らず、選んだファイルのエンジンだけを置く。
+   * タブの一覧、タブのパネル、ファイルの名前は、読み上げの情報にも出ない。start と actions は出さない。
+   */
+  withoutTabs?: boolean | undefined;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName | undefined;
   /** 渡すと、エンジンの代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
@@ -75,6 +80,7 @@ export function EditorFrame({
   keepActions = false,
   start,
   hideTabs = false,
+  withoutTabs = false,
   themeName = "light",
   state,
   minBodyHeight = "default",
@@ -94,6 +100,16 @@ export function EditorFrame({
       ? { kind: "empty", message: emptyMessage }
       : { kind: "ready" });
   const theme = toVsCodeTheme(themeName);
+  const renderBody = (file: EditorFile, shown: boolean) => (
+    // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
+    <div
+      data-testid={bodyTestId}
+      {...bodyMark}
+      className={clsx(styles["body"], minBodyHeight === "none" && styles["bodyShort"])}
+    >
+      {shown && children(theme, file)}
+    </div>
+  );
 
   return (
     <ToolPane footer={status} state={paneState} title={title}>
@@ -106,22 +122,14 @@ export function EditorFrame({
           <p className={styles["empty"]}>{emptyMessage}</p>
         </>
       )}
-      {selected !== undefined && (
+      {selected !== undefined && withoutTabs && renderBody(selected, true)}
+      {selected !== undefined && !withoutTabs && (
         <Tabs
           items={files.map((file) => ({
             id: file.id,
             label: file.label,
             closable: onClose !== undefined,
-            content: (
-              // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
-              <div
-                data-testid={bodyTestId}
-                {...bodyMark}
-                className={clsx(styles["body"], minBodyHeight === "none" && styles["bodyShort"])}
-              >
-                {file.id === selected.id && children(theme, file)}
-              </div>
-            ),
+            content: renderBody(file, file.id === selected.id),
           }))}
           band="subtle"
           density="compact"
