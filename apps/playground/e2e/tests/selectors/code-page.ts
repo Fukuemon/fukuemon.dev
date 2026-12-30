@@ -170,3 +170,22 @@ export const focusedIn = (scope: Locator) => scope.locator(":focus");
 /** 単独の SQL の画面の「結果」のタブ。 */
 export const sqlResultTab = (page: Page) =>
   page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "結果" });
+
+/** ER 図を出す、縦と横に送る領域。 */
+export const erPane = (page: Page | FrameLocator) => page.getByTestId("playground-code-er");
+
+/** ER 図の SVG。Pele が作るので testid を付けられない。 */
+export const erDrawing = (page: Page | FrameLocator) => erPane(page).locator("svg");
+
+/** SQL の結果の欄。 */
+export const sqlResult = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-result");
+
+/** 実行する前の案内の行。 */
+export const sqlNotRunLines = (page: Page | FrameLocator) => sqlResult(page).getByRole("paragraph");
+
+/** 「ER 図」のタブ。出る場所は配置で変わる。 */
+export const erTab = (page: Page | FrameLocator) => page.getByRole("tab", { name: "ER 図" });
+
+/** 結果の欄の表。 */
+export const sqlResultTable = (page: Page | FrameLocator) => sqlResult(page).getByRole("table");
