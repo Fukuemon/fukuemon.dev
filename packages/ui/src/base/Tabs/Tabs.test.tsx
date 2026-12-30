@@ -209,3 +209,84 @@ describe("Tabs", () => {
     expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
   });
 });
+
+describe("Tabs の段の送り", () => {
+  const NAMES = ["ログ", "コンソール", "ネットワーク", "ターミナル", "SQL", "ER 図"];
+  const view = (selectedId: string, { count = "", revealKey = 0, width = 200 } = {}) => (
+    <div style={{ width }}>
+      <div style={{ height: "200vh" }} />
+      <Tabs
+        density="compact"
+        items={NAMES.map((id) => ({
+          id,
+          label: id === "コンソール" ? `${id}${count}` : id,
+          content: null,
+        }))}
+        label="パネル"
+        onSelect={() => {}}
+        revealKey={revealKey}
+        selectedId={selectedId}
+      />
+    </div>
+  );
+  const list = () => screen.getByRole("tablist");
+  const visible = (name: string) => {
+    const outer = list().getBoundingClientRect();
+    const tab = screen.getByRole("tab", { name }).getBoundingClientRect();
+    return tab.left >= outer.left - 0.5 && tab.right <= outer.right + 0.5;
+  };
+
+  it("開いた時に隠れている選んだタブを、ページを送らず、段だけを送って見せる", () => {
+    render(view("ER 図"));
+    expect(visible("ER 図")).toBe(true);
+    expect(list().scrollLeft).toBeGreaterThan(0);
+    expect(window.scrollY).toBe(0);
+  });
+
+  it("全体が見えているタブを選んでも、段を送らない", () => {
+    const { rerender } = render(view("ログ"));
+    rerender(view("コンソール"));
+    expect(list().scrollLeft).toBe(0);
+  });
+
+  it("手で送った後は、文が変わっても戻さず、選ぶタブか revealKey が変わると送り直す", () => {
+    const { rerender } = render(view("ログ"));
+    list().scrollLeft = 1000;
+    rerender(view("ログ", { count: "（1）" }));
+    expect(visible("ログ")).toBe(false);
+
+    rerender(view("ログ", { count: "（1）", revealKey: 1 }));
+    expect(visible("ログ")).toBe(true);
+
+    list().scrollLeft = 1000;
+    rerender(view("ターミナル", { count: "（1）", revealKey: 1 }));
+    expect(visible("ターミナル")).toBe(true);
+  });
+
+  it("手で送っていなければ、前のタブの文が長くなっても、選んだタブを見せ続ける", () => {
+    const { rerender } = render(view("ER 図"));
+    rerender(view("ER 図", { count: "（100）" }));
+    expect(visible("ER 図")).toBe(true);
+  });
+
+  const frames = () =>
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+  it("描き直さずに段の幅を狭い、広い、狭いと変えても、選んだタブを見せ続ける", async () => {
+    render(view("ER 図"));
+    const box = htmlElement(list().closest("[style]"));
+    for (const width of [200, 800, 200]) {
+      box.style.width = `${width}px`;
+      await frames();
+      expect(visible("ER 図")).toBe(true);
+    }
+  });
+
+  it("件数が付いたり消えたりしても、選んだタブを見せ続ける", () => {
+    const { rerender } = render(view("ER 図"));
+    for (const count of ["（100）", "", "（100）"]) {
+      rerender(view("ER 図", { count }));
+      expect(visible("ER 図")).toBe(true);
+    }
+  });
+});

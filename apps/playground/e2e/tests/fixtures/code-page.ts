@@ -17,6 +17,12 @@ export const fakeCommandOutput = (page: Page, output: string) =>
     Object.assign(window, { __fakeCommandOutput: text });
   }, output);
 
+/** 偽の実行環境の `npm` が返す終了コードを差し替える。画面を開く前に呼ぶ。 */
+export const fakeInstallExitCode = (page: Page, exitCode: number) =>
+  page.addInitScript((code) => {
+    Object.assign(window, { __fakeInstallExitCode: code });
+  }, exitCode);
+
 /** 偽の実行環境が起動したコマンドと、シェルに渡った入力を読む。 */
 export const readFakeRuntime = (page: Page | Frame) =>
   page.evaluate<FakeRuntimeLog>("window.__fakeRuntime");

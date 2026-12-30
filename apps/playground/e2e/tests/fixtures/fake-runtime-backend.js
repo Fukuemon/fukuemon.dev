@@ -77,7 +77,10 @@ const createRuntime = ({ files: initial }) => {
       startShell: async () => handle(never()),
       start: async (command, args) => {
         log.starts.push([command, ...args].join(" "));
-        return handle(command === "npm" ? Promise.resolve(0) : never(), window.__fakeCommandOutput);
+        return handle(
+          command === "npm" ? Promise.resolve(window.__fakeInstallExitCode ?? 0) : never(),
+          window.__fakeCommandOutput,
+        );
       },
     },
     ports: Object.assign(createStore([]), { attachPreview: () => () => undefined }),

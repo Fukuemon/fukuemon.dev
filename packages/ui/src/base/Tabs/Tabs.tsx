@@ -1,8 +1,18 @@
 import { clsx } from "clsx";
-import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
 import type { ElementMark } from "../element-mark";
+import { revealInStrip } from "./reveal-in-strip";
 import styles from "./Tabs.module.css";
+import { type PressWatch, watchPress } from "./watch-press";
 
 /** タブの 1 つ。closable のタブには閉じるボタンを付ける。 */
 export type TabItem = {
@@ -47,11 +57,15 @@ export type TabsProps = {
   testId?: string | undefined;
   /** タブの並び（`tablist`）に付ける構成要素の目印。 */
   mark?: ElementMark | undefined;
+  /** 値が変わると、選んだタブが並びの外に隠れているときに見える位置へ送る。選んでいるタブを変えずに、同じタブを示し直すときに変える。 */
+  revealKey?: number | undefined;
 };
 
 /**
  * タブと、選んだタブのパネル。WAI-ARIA APG のタブのキーボードの操作に従う。
  * 左右の矢印のキーで隣のタブへ移って選び、Home と End で端へ移る。Tab のキーはパネルへ移る。
+ * 選んだタブが並びの外に隠れるときは、並びだけを横に送って見える位置にする。利用者が並びを送った後は、選ぶタブか `revealKey` が変わるまで送り直さない。ただし、並びの幅かタブの文が変わって、選んだタブに合わせた位置と利用者が送った位置がどちらも送れる範囲の端に収まったとき（全てのタブが並びに収まったときを含む）は、選んだタブが見える位置へ合わせ直す。並びがいったん隠れて、再び見えたときも合わせ直す。
+ * 並びを押してから `click` が終わるまでは、並びを送らない。押し終わった後に、その時に選んでいるタブへ合わせる。
  * エディタのファイルのタブのために、閉じるボタンを足している。DADS のタブに無い要素である（packages/ui/design/components.md の「Tabs」）。
  * 閉じるボタンはマウスで押すためのもので、タブの隣に置き、読み上げと Tab のキーの順から外す。タブの並びの中にタブ以外の操作を置けないためである。
  * 閉じられるタブは、マウスの中ボタンでも閉じる。
@@ -79,11 +93,70 @@ export function Tabs({
   hideBar = false,
   testId,
   mark,
+  revealKey,
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
+
+  // constraint: 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
+  const hasEnd = end !== undefined && end !== null && end !== false;
+  const hasStart = start !== undefined && start !== null && start !== false;
+  const hasBar = hasStart || hasEnd;
+
+  const listRef = useRef<HTMLDivElement>(null);
+  /** 最後に合わせた選択と、その時の並びの横の位置。 */
+  const settled = useRef<{ key: string; left: number } | null>(null);
+  const press = useRef<PressWatch | null>(null);
+  const revealId = JSON.stringify([selected?.id, revealKey]);
+  const selectedTabId = selected?.id;
+  const follow = useCallback(() => {
+    const list = listRef.current;
+    const tab = tabRefs.current.get(selectedTabId ?? "")?.parentElement;
+    // constraint: 隠れている並びは幅が 0 で、位置も失うので、見えた時に合わせ直す
+    if (!list?.clientWidth || !tab) {
+      settled.current = null;
+      return;
+    }
+    const last = settled.current;
+    if (last?.key === revealId) {
+      // constraint: 送れる範囲が縮むと、ブラウザが位置を範囲の中に収めるので、手で送ったと扱わない
+      const left = Math.min(Math.max(last.left, 0), list.scrollWidth - list.clientWidth);
+      // limit: scrollWidth と clientWidth は整数に丸まるので、差が 1 までは同じ位置とする
+      if (Math.abs(list.scrollLeft - left) > 1) return;
+      last.left = list.scrollLeft;
+    }
+    if (press.current?.isPressing()) return;
+    revealInStrip(list, tab);
+    settled.current = { key: revealId, left: list.scrollLeft };
+  }, [revealId, selectedTabId]);
+
+  // constraint: タブの文が変わると幅が変わるので、描くたびに合わせる
+  useLayoutEffect(follow);
+
+  const followLatest = useRef(follow);
+  useLayoutEffect(() => {
+    followLatest.current = follow;
+  });
+  useEffect(() => {
+    const list = listRef.current;
+    const observer =
+      list && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => followLatest.current())
+        : undefined;
+    if (list) {
+      observer?.observe(list);
+      press.current = watchPress(list, () => followLatest.current());
+    }
+    return () => {
+      observer?.disconnect();
+      press.current?.stop();
+      press.current = null;
+      // constraint: Activity で隠すと横の位置が失われるので、見せ直した時に合わせ直す
+      settled.current = null;
+    };
+  }, [hasBar]);
 
   const moveTo = (index: number) => {
     const item = items[(index + items.length) % items.length];
@@ -108,10 +181,6 @@ export function Tabs({
     action();
   };
 
-  // 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
-  const hasEnd = end !== undefined && end !== null && end !== false;
-  const hasStart = start !== undefined && start !== null && start !== false;
-  const hasBar = hasStart || hasEnd;
   const bordered = clsx(styles["bordered"], isCompact && styles["borderedCompact"]);
   const bandColor = band === "subtle" && styles["bandSubtle"];
   const tabList = (
@@ -121,6 +190,7 @@ export function Tabs({
       data-testid={testId}
       {...mark}
       hidden={hideBar}
+      ref={listRef}
       role="tablist"
     >
       {items.map((item, index) => {

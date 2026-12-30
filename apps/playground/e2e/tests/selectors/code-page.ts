@@ -20,9 +20,9 @@ export const terminalInput = (page: Page) =>
 export const terminalTab = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ターミナル" });
 
-/** 下のパネルの「ログ」のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+/** 下のパネルの「ログ」のタブ。 */
 export const logTab = (page: Page) =>
-  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ログ" }).first();
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ログ" });
 
 /** ログの中で、出力の文字が text の最初の並び。色は並びごとの要素が持つ。 */
 export const logText = (page: Page, text: string) =>
@@ -81,9 +81,9 @@ export const paneLogTab = (page: Page | FrameLocator) =>
 /** ページの本文の地。テストの都合で testid を付けない。 */
 export const mainRegion = (page: Page) => page.locator("main");
 
-/** 下のパネルのタブの並びの、name のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+/** 下のパネルのタブの並びの、name のタブ。 */
 export const panelTab = (page: Page | FrameLocator, name: string) =>
-  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name }).first();
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name });
 
 /** エディタのカーソルの行。 */
 export const editorActiveLine = (page: Page) =>
@@ -203,3 +203,18 @@ export const paneTab = (page: Page, name: string) => paneTabs(page).getByRole("t
 /** 広い配置の、エディタの領域の全体。 */
 export const editorRegion = (page: Page) =>
   page.getByRole("region", { name: "エディタ", exact: true });
+
+/** 下のパネル。 */
+export const panelTabs = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-panel-tabs");
+
+/** 下のパネルのタブの並び。 */
+export const panelTabList = (page: Page | FrameLocator) => panelTabs(page).getByRole("tablist");
+
+/** 通知の件数のボタン。 */
+export const noticeCount = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-notice-count");
+
+/** 開いた通知の欄の、name のボタン。 */
+export const noticeAction = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId("playground-code-notice-panel").getByRole("button", { name });
