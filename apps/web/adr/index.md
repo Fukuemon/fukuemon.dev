@@ -10,7 +10,7 @@
 | [article-urls](article-urls.md)                                           | 記事の URL を /articles/ の下に置き、古いサイトの URL を転送しない                                            |
 | [section-code-from-preceding-embed](section-code-from-preceding-embed.md) | 直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない                                          |
 | [site-header-with-sign-logo](site-header-with-sign-logo.md)               | 全ページに署名ロゴとカプセル形ナビのヘッダーを置き、40px 超スクロールで透過ガラスの帯を出す                   |
-| [mobile-bottom-bar](mobile-bottom-bar.md)                                 | 幅 48rem 未満の一覧、シリーズ、404 に、記事とプレイグラウンドへ移る下のバーを固定表示する                     |
+| [mobile-bottom-bar](mobile-bottom-bar.md)                                 | 幅 48rem 未満の一覧、シリーズ、404 に、記事とプレイグラウンドへ移り「表示」の面を開く下のバーを固定表示する   |
 
 ## トップの庭と背景
 
