@@ -6,6 +6,7 @@
 - [apps/web](apps/web/index.md)
 - [apps/playground](apps/playground/index.md)
 - [apps/docs-site](apps/docs-site/index.md)
+- [apps/admin](apps/admin/index.md)
 - [packages/ui](packages/ui/index.md)
 - [packages/content-model](packages/content-model/index.md)
 - [packages/node-runtime](packages/node-runtime/index.md)

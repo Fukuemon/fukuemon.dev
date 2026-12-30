@@ -63,6 +63,58 @@ flowchart TD
 - 競合の選択画面: 別の端末で先に保存された内容と編集中の内容を並べて見せ、運営者に残す内容を選ばせる。
 - 端末内の一時退避: セッションの有効期限（24 時間）が切れて再ログインが必要になっても、書きかけの本文が消えないようにブラウザ内に保持する。
 
+### 本文の読み込みと保存
+
+本文の読み込みと保存は未実装である。  
+執筆画面の本文の入力には CodeMirror 6 を使い、Markdown の記号を表示したまま編集する。
+
+- ADR: [書く画面の本文の編集に CodeMirror 6 を使い、Markdown の記号を表示し、CSP の style-src に応答ごとの nonce を足す](adr/editor-with-codemirror.md)
+
+本文を文字列のまま扱うため、記事の原本である Markdown を意図せず書き換えない。  
+既存の記事 6 本を開いて何も書かずに Markdown に戻し、末尾の改行をそろえて整形する前の形で比べた結果、差分は 0 本になる。  
+未知のフェンス記法や HTML のコメントなどの記法も、入力した文字列のまま残る。
+
+次の図は、既にある下書きを開いて編集する場合に、ブラウザが執筆画面と下書きの本文を読み込み、CodeMirror 6 で編集した文字列を Worker 経由で保存するまでの流れを示す。  
+Worker は画面のレスポンスごとに CSP の `style-src` へ nonce を付けて返し、ブラウザはその nonce を CodeMirror 6 の `EditorView.cspNonce` に渡して初期化する。  
+応答ごとの nonce を Worker から配る手順は未確認である。  
+続けてブラウザが下書きの Markdown の文字列とファイル SHA を取得して CodeMirror 6 に渡し、保存時は編集後の文字列を変換せず取得時の下書きの SHA とともに Worker へ送る。
+
+```mermaid
+sequenceDiagram
+    participant B as ブラウザ (CodeMirror 6)
+    participant W as Worker
+    participant G as GitHub API (下書き)
+    B->>W: 執筆画面の取得
+    activate W
+    W-->>B: 画面 HTML と応答ごとの CSP nonce
+    deactivate W
+    B->>B: nonce を EditorView.cspNonce に渡して初期化
+    B->>W: 下書きの取得
+    activate W
+    W->>G: 下書きの内容とファイル SHA を取得
+    activate G
+    G-->>W: 200 下書きの Markdown の文字列とファイル SHA
+    deactivate G
+    W-->>B: 200 下書きの Markdown の文字列とファイル SHA
+    deactivate W
+    B->>B: Markdown を文字列のまま表示し編集
+    B->>W: 下書き保存 (Markdown の文字列、取得時の下書きの SHA)
+    activate W
+    W->>G: 下書きを更新 (取得時の下書きの SHA)
+    activate G
+    break 下書きの SHA 不一致で競合
+        G-->>W: 409 Conflict
+        W-->>B: 409 (競合の選択画面へ)
+    end
+    G-->>W: 200 新しい下書きの SHA
+    deactivate G
+    W-->>B: 200 保存完了
+    deactivate W
+```
+
+保存時のリクエスト検証と競合後の処理、公開の流れは [API](#api) と [リクエストの確認](#リクエストの確認) に従う。  
+実機では iPhone で日本語の入力に問題がないことだけを確認しており、iOS とブラウザのバージョン、長文の選択、キーボードの上のボタン、Android は未確認である。
+
 ### API
 
 API は未実装である。  
@@ -157,13 +209,15 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 - CSP は次の値を基本とする。
 
   ```text
-  default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:;
+  default-src 'none'; script-src 'self'; style-src 'self' 'nonce-<応答ごとの値>'; img-src 'self' blob: data:;
   font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none';
   form-action 'none'; frame-ancestors 'none'
   ```
 
   - クリックジャッキングと任意のスクリプト実行を防ぎ、外部の配信元からスクリプトを読み込まない。
-  - `style-src` は、書く画面のライブラリと合わせて [#819](https://github.com/Fukuemon/fukuemon.dev/issues/819) で決める。
+  - `style-src` には CodeMirror 6 が差し込む `<style>` を許可するため応答ごとの nonce を足し、`unsafe-inline` で緩めない。
+    - 応答ごとの nonce を Worker から配る手順は未確認である。
+    - ADR: [書く画面の本文の編集に CodeMirror 6 を使い、Markdown の記号を表示し、CSP の style-src に応答ごとの nonce を足す](adr/editor-with-codemirror.md)
 
 ## Constraints
 
@@ -232,10 +286,12 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 
 ### 未解決の論点
 
-- 書く画面に使うライブラリ（[#819](https://github.com/Fukuemon/fukuemon.dev/issues/819)、[画面](#画面)）
+- 実機での確認項目（iOS とブラウザのバージョン、長文の選択、キーボードの上のボタン、Android）は未確認（[本文の読み込みと保存](#本文の読み込みと保存)）。
+- 応答ごとの nonce を Worker から配る手順は未確認（[レスポンスヘッダと CSP](#レスポンスヘッダと-csp)）。
 - 下書きの自動保存の間隔は未決（[API](#api)）。
 - アプリ専用のブランチの接頭辞の確定と `article-gate` への規則の追加は未決（[リクエストの確認](#リクエストの確認)）。
 - 公開後に下書きを削除するとき、下書きが公開した版と同じかを判定する方法は未決（[API](#api)）。
+- 公開記事を開いて初めて下書きを作るときの保存の仕方は未決（[本文の読み込みと保存](#本文の読み込みと保存)）。
 
 ### 未実装
 

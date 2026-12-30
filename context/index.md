@@ -72,6 +72,7 @@
 ## ADR
 
 - [ADR の索引](../docs/adr/index.md)
+- [apps/admin の ADR の索引](../apps/admin/adr/index.md)
 - [apps/docs-site の ADR の索引](../apps/docs-site/adr/index.md)
 - [apps/playground の ADR の索引](../apps/playground/adr/index.md)
 - [apps/web の ADR の索引](../apps/web/adr/index.md)
