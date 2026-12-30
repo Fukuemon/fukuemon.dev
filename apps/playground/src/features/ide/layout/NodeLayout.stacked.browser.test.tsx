@@ -9,6 +9,7 @@ import { page, userEvent } from "vitest/browser";
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { parseRuntimes } from "../../../domain/runtime/runtimes";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { NoticeSurfaces } from "../../../shared/notices/NoticeSurfaces";
 import { createStore } from "../../../shared/store/store";
 import {
   fakeNodeSession,
@@ -17,12 +18,17 @@ import {
   fakeWorkerSqlDatabase,
 } from "../session/fake-session.adapter";
 import { NodeLayout } from "./NodeLayout.container";
+import type { Startup } from "../session/session-state.logic";
 
 afterEach(cleanup);
 
-const TABS = ["ログ", "ターミナル", "SQL", "ER 図", "プレビュー"];
+const TABS = ["ログ", "コンソール", "ネットワーク", "ターミナル", "SQL", "ER 図", "プレビュー"];
 
-const open = async (width: number, height: number) => {
+const open = async (
+  width: number,
+  height: number,
+  overrides: Parameters<typeof fakeNodeSession>[0] = {},
+) => {
   await page.viewport(width, height);
   const detach = vi.fn();
   const attachPreview = vi.fn(() => detach);
@@ -44,6 +50,7 @@ const open = async (width: number, height: number) => {
       log: createStore([]),
       terminal: fakeShellTerminal(),
     }),
+    ...overrides,
   });
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   await act(async () =>
@@ -58,6 +65,7 @@ const open = async (width: number, height: number) => {
             session={session}
           />
         </main>
+        <NoticeSurfaces />
       </ToastProvider>,
     ),
   );
@@ -128,6 +136,78 @@ describe("NodeLayout の記事の上下の配置の実寸", () => {
     expect(frame()).toBe(before);
     expect(attachPreview).toHaveBeenCalledTimes(attached);
     expect(detach).not.toHaveBeenCalled();
+  });
+
+  const stripOf = () => {
+    const list = bottomTabList();
+    return { list, tabs: within(list).getAllByRole("tab") };
+  };
+  const visibleInStrip = (label: string) => {
+    const strip = rect(bottomTabList());
+    const tab = rect(bottomTab(label));
+    return tab.left >= strip.left - 0.5 && tab.right <= strip.right + 0.5;
+  };
+  const scrolledPositions = () => ({
+    page: [window.scrollX, window.scrollY],
+    document: [document.documentElement.scrollLeft, document.documentElement.scrollTop],
+    main: [document.querySelector("main")?.scrollLeft, document.querySelector("main")?.scrollTop],
+  });
+  const still = { page: [0, 0], document: [0, 0], main: [0, 0] };
+
+  it("幅 420 では、タブを 1 行のまま横に送り、キーで移った隠れたタブを段だけを送って見せる", async () => {
+    await open(420, 700);
+    const { list, tabs } = stripOf();
+
+    expect(new Set(tabs.map((tab) => rect(tab).top)).size).toBe(1);
+    expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(420);
+    expect(visibleInStrip("ER 図")).toBe(false);
+
+    await press(bottomTab("プレビュー"));
+    for (const [key, label] of [
+      ["{End}", "ER 図"],
+      ["{Home}", "プレビュー"],
+      ["{ArrowLeft}", "ER 図"],
+      ["{ArrowRight}", "プレビュー"],
+    ] as const) {
+      await act(async () => userEvent.keyboard(key));
+      expect(document.activeElement).toBe(bottomTab(label));
+      expect(visibleInStrip(label)).toBe(true);
+    }
+    expect(scrolledPositions()).toStrictEqual(still);
+  });
+
+  it("幅 420 で段を右に送った後に「ログを見る」で選んだままの「ログ」を見える位置へ送る", async () => {
+    await open(420, 700, { startup: createStore<Startup>({ kind: "install-failed" }) });
+    await press(bottomTab("ログ"));
+    const { list } = stripOf();
+    list.scrollLeft = list.scrollWidth;
+    expect(visibleInStrip("ログ")).toBe(false);
+
+    await press(screen.getByTestId("playground-code-notice-count"));
+    await press(
+      within(screen.getByTestId("playground-code-notice-panel")).getByRole("button", {
+        name: "ログを見る",
+      }),
+    );
+
+    await vi.waitFor(() => expect(visibleInStrip("ログ")).toBe(true));
+    expect(scrolledPositions()).toStrictEqual(still);
+  });
+
+  it("幅 420 で右端の「ER 図」を選び、配置を替えて段を作り直すと、「ER 図」が見える", async () => {
+    await open(420, 700);
+    await press(bottomTab("ER 図"));
+    await act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: true });
+    });
+    await act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: false });
+    });
+
+    expect(bottomTab("ER 図").getAttribute("aria-selected")).toBe("true");
+    expect(visibleInStrip("ER 図")).toBe(true);
+    expect(scrolledPositions()).toStrictEqual(still);
   });
 
   it("高さ 499px では、下のパネルを置かず、枠のタブの配置にする", async () => {

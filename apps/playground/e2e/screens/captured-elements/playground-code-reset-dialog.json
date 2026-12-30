@@ -87,6 +87,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -358,6 +362,10 @@
       "name": "ファイルの一覧",
       "kind": "操作",
       "testid": "playground-code-files",
+      "ancestors": []
+    },
+    {
+      "testid": "playground-code-editor-area",
       "ancestors": []
     },
     {

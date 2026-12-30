@@ -449,9 +449,11 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
       labels: within(list)
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
+      name: list.getAttribute("aria-label"),
       ...shown(),
     }).toStrictEqual({
-      labels: ["プレビュー", "ログ", "ターミナル", "SQL", "ER 図"],
+      labels: ["プレビュー", "ログ", "コンソール", "ネットワーク", "ターミナル", "SQL", "ER 図"],
+      name: "プレビュー、ログ、コンソール、ネットワーク、ターミナル、SQL、ER 図",
       tab: "プレビュー",
       pane: "preview",
     });
@@ -467,6 +469,7 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
   it.each([
     ["ターミナル", "terminal"],
     ["ログ", "log"],
+    ["コンソール", "log"],
     ["SQL", "sql"],
   ])("下のタブの「%s」は、配置を替えて戻しても残る", async (label, pane) => {
     await mount();
@@ -541,6 +544,17 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
       kept: "テーブル",
       er: { tab: "ER 図", pane: "sql" },
     });
+  });
+
+  it("コンソールを見た後にプレビューへ移り、記事が「ログ」を指定すると、コンソールを選ぶ", async () => {
+    await mount();
+    await click(panelTabs(), "コンソール");
+    await click(panelTabs(), "プレビュー");
+    await connect(true);
+    await receive({ type: "show-pane", version: 1, pane: "log", focus: false });
+    await connect(false);
+
+    expect(shown()).toStrictEqual({ tab: "コンソール", pane: "log" });
   });
 
   it("エディタを選んで上下の配置に替わると、下のタブは直前のままで、選んだ時に state を替える", async () => {

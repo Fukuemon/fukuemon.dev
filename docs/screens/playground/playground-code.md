@@ -24,8 +24,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 - terminal: ターミナル（下のパネルまたは下のタブで、Node のシェルに入力する端末を開いている状態）
 - install-failed: npm install の失敗（自動の npm install が失敗し、再起動を待つ状態）
 - boot-failed: 起動不可（Node の実行環境を起動できず、理由とコードを表示している状態）
-- console: コンソール（下のパネルまたは下のタブの「ログ」内のログの切り替えでコンソールを開いている状態）
-- network: ネットワーク（下のパネルまたは下のタブの「ログ」内のログの切り替えでネットワークを開いている状態）
+- console: コンソール（下のパネルのタブでコンソールを開いている状態。狭い配置では下のタブの「ログ」内のログの切り替えで開いている状態）
+- network: ネットワーク（下のパネルのタブでネットワークを開いている状態。狭い配置では下のタブの「ログ」内のログの切り替えで開いている状態）
 - sql: SQL（Node と併用し、SQL のパネルを開いている状態）
 - er: ER 図（Node と併用し、ER 図のパネルを開いている状態）
 - shell: Alpine のシェル（シェルのパネルを開き、Alpine Linux のシェルが使える状態）
@@ -273,11 +273,13 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
   - 低い面で入力しても、ファイルのタブの帯が教材名の帯の下に隠れない。
   - 単独の画面の狭い配置では、入力中でない間はエディタ本体に 12rem の高さの下限を置き、入力中は外す。
 - 記事のバーと接続した枠のうち `controlsPanes: false` の枠では、高さ 500px 以上なら幅にかかわらず上下の配置にし、高さ 500px 未満なら左の縦のタブの狭い配置にする。
-  - Node の上下の配置は、上にファイルの一覧とエディタ、下に「プレビュー、ログ、ターミナル」（DB の教材は「SQL、ER 図」が続き、初めは「プレビュー」）を並べる。幅 48rem 未満ではファイルの一覧を閉じて始め、ネットワークの一覧と詳細を上下に並べる。
+  - Node の上下の配置は、上にファイルの一覧とエディタ、下に「プレビュー、ログ、コンソール、ネットワーク、ターミナル」（DB の教材は「SQL、ER 図」が続き、初めは「プレビュー」）を並べる。  
+    幅 48rem 未満ではファイルの一覧を閉じて始め、ネットワークの一覧と詳細を上下に並べる。
   - SQL だけの上下の配置は、上に入力欄、下に「結果、テーブル、ER 図」を並べ、件数と時間は結果の上に出す。
   - 上下の配置では、下のタブ、狭い配置のペイン、SQL の切り替えの選択をそろえる。下のパネルのプレビューは `hidden` 属性で隠す。
 - 単独のページと未接続の枠では、幅 768px 以上かつ高さ 500px 以上のときは広い配置、幅 768px 未満または高さ 500px 未満のときは狭い配置にする。
-  - 広い配置の下のパネルのタブは「ログ、ターミナル」（DB を使う教材では「SQL、ER 図」が続く）とする。最初に前に出すタブは `runtimes` の先頭で決める（`sql` は SQL、`shell` は Alpine のシェル、それ以外はログ）。コンソールとネットワークは「ログ」の中の「ログの切り替え」で開く。
+  - 広い配置の下のパネルのタブは「ログ、コンソール、ネットワーク、ターミナル」（DB を使う教材では「SQL、ER 図」が続く）とする。  
+    最初に前に出すタブは `runtimes` の先頭で決める（`sql` は SQL、`shell` は Alpine のシェル、それ以外はログ）。
   - 埋め込みの枠ではページのヘッダをツールバーに替える。SQL だけの画面では未接続の枠と `controlsPanes: false` の枠でツールバーを出さず、`controlsPanes: true` の接続した枠では教材の名前と「…」のツールバーを出す。
 - 幅 48rem 未満の SQL だけの単独の画面では、背景の周囲と帯の間の 6px の余白を持たず、教材名の帯と入力欄のタブの帯をつなぐ。
 - 幅 48rem 以上で高さ 500px 未満の SQL だけの単独の画面では、背景の周囲と帯の間の 6px の余白を持つ。
@@ -357,68 +359,68 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 13 | ファイルを選ぶボタン | 操作 | `playground-code-file-picker` |
 | 14 | ファイルの一覧のドロワー | 表示 | `playground-code-file-drawer` |
 | 14-1 | ドロワーを閉じるボタン | 操作 | `playground-code-file-drawer-close` |
-| 15 | 「プレイグラウンド」リンク | 操作 | `playground-code-header-list` |
-| 16 | 記事のプロジェクトの名前 | 操作 | `playground-code-project-name` |
-| 17 | プロジェクトの名前の全文 | 表示 | `playground-code-project-name-full` |
-| 18 | プロジェクトの名前 | 操作 | `playground-code-sample-menu` |
-| 19 | サンプルのメニューの項目 | 操作 | `playground-code-sample-item-{id}` |
-| 20 | 「初期の状態に戻す」ボタン | 操作 | `playground-code-reset` |
-| 21 | 「取り消す」ボタン | 操作 | `playground-code-undo` |
-| 22 | 「実行」ボタン | 操作 | `playground-code-run` |
-| 23 | 「…」メニューボタン | 操作 | `playground-code-menu` |
-| 24 | ツールバーの「✕」 | 操作 | `playground-code-close-pane` |
-| 25 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
-| 26 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
-| 27 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
-| 28 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
-| 29 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
-| 30 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
-| 31 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
-| 32 | ファイルの一覧の開閉ボタン | 操作 | `playground-code-files-toggle` |
-| 33 | テーブルの一覧 | 表示 | `playground-code-tables` |
-| 33-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
-| 33-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
-| 34 | ファイルの一覧 | 操作 | `playground-code-files` |
-| 35 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
-| 36 | 「保存」ボタン | 操作 | `playground-code-save` |
-| 37 | 「差分」ボタン | 操作 | `playground-code-diff` |
-| 38 | エディタ | 入力 | `playground-code-editor` |
-| 38-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
-| 39 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
-| 40 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
-| 41 | URL の入力欄 | 入力 | `playground-code-url` |
-| 42 | 未実行の案内 | 表示 | `playground-code-not-started` |
-| 43 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
-| 44 | プレビュー | 表示 | `playground-code-preview` |
-| 45 | 起動の進み | 表示 | `playground-code-booting` |
-| 46 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
-| 47 | ER 図 | 表示 | `playground-code-er` |
-| 48 | シェルの説明 | 表示 | `playground-code-shell-description` |
-| 49 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
-| 50 | シェル | 入力 | `playground-code-shell` |
-| 51 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
-| 52 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
-| 53 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
-| 54 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
-| 55 | 結果の表 | 表示 | `playground-code-sql-result` |
-| 55-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
-| 55-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
-| 55-3 | ページ送り | 操作 | `playground-code-sql-pager` |
-| 56 | ターミナル | 入力 | `playground-code-terminal` |
-| 56-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
-| 56-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
-| 56-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
-| 56-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
-| 56-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
-| 56-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
-| 56-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
-| 56-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
-| 56-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
-| 57 | ログの切り替え | 操作 | `playground-code-log-tabs` |
-| 58 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
-| 59 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
-| 60 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
-| 61 | コンソール | 表示 | `playground-code-console` |
+| 15 | ログの切り替え | 操作 | `playground-code-log-tabs` |
+| 16 | 「プレイグラウンド」リンク | 操作 | `playground-code-header-list` |
+| 17 | 記事のプロジェクトの名前 | 操作 | `playground-code-project-name` |
+| 18 | プロジェクトの名前の全文 | 表示 | `playground-code-project-name-full` |
+| 19 | プロジェクトの名前 | 操作 | `playground-code-sample-menu` |
+| 20 | サンプルのメニューの項目 | 操作 | `playground-code-sample-item-{id}` |
+| 21 | 「初期の状態に戻す」ボタン | 操作 | `playground-code-reset` |
+| 22 | 「取り消す」ボタン | 操作 | `playground-code-undo` |
+| 23 | 「実行」ボタン | 操作 | `playground-code-run` |
+| 24 | 「…」メニューボタン | 操作 | `playground-code-menu` |
+| 25 | ツールバーの「✕」 | 操作 | `playground-code-close-pane` |
+| 26 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
+| 27 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
+| 28 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
+| 29 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
+| 30 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
+| 31 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
+| 32 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
+| 33 | ファイルの一覧の開閉ボタン | 操作 | `playground-code-files-toggle` |
+| 34 | テーブルの一覧 | 表示 | `playground-code-tables` |
+| 34-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
+| 34-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
+| 35 | ファイルの一覧 | 操作 | `playground-code-files` |
+| 36 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
+| 37 | 「保存」ボタン | 操作 | `playground-code-save` |
+| 38 | 「差分」ボタン | 操作 | `playground-code-diff` |
+| 39 | エディタ | 入力 | `playground-code-editor` |
+| 39-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
+| 40 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
+| 41 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
+| 42 | URL の入力欄 | 入力 | `playground-code-url` |
+| 43 | 未実行の案内 | 表示 | `playground-code-not-started` |
+| 44 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
+| 45 | プレビュー | 表示 | `playground-code-preview` |
+| 46 | 起動の進み | 表示 | `playground-code-booting` |
+| 47 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
+| 48 | ER 図 | 表示 | `playground-code-er` |
+| 49 | シェルの説明 | 表示 | `playground-code-shell-description` |
+| 50 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
+| 51 | シェル | 入力 | `playground-code-shell` |
+| 52 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
+| 53 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
+| 54 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
+| 55 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
+| 56 | 結果の表 | 表示 | `playground-code-sql-result` |
+| 56-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
+| 56-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
+| 56-3 | ページ送り | 操作 | `playground-code-sql-pager` |
+| 57 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
+| 58 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
+| 59 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
+| 60 | コンソール | 表示 | `playground-code-console` |
+| 61 | ターミナル | 入力 | `playground-code-terminal` |
+| 61-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
+| 61-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
+| 61-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
+| 61-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
+| 61-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
+| 61-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
+| 61-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
+| 61-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
+| 61-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
 | 62 | ログ | 表示 | `playground-code-log` |
 | 63 | install の前の注意 | 表示 | `playground-code-install-warning` |
 | 64 | ビルドのエラー | 表示 | `playground-code-build-error` |
@@ -1232,24 +1234,41 @@ npm install が失敗したときは「npm install が失敗しました」と�
 #### 概要
 
 広い配置および記事の上下の配置で下のパネルを切り替えるタブである。  
-広い配置では「ログ、ターミナル」（DB を使う教材では「SQL、ER 図」が続く）を並べる。  
-記事の上下の配置（`controlsPanes: false` で高さ 500px 以上）では先頭に「プレビュー」を足した「プレビュー、ログ、ターミナル」（DB の教材は「SQL、ER 図」が続く）を並べる。  
+広い配置では「ログ、コンソール、ネットワーク、ターミナル」（DB を使う教材では「SQL、ER 図」が続く）を 1 段に並べる。  
+記事の上下の配置（`controlsPanes: false` で高さ 500px 以上）では先頭に「プレビュー」を足した「プレビュー、ログ、コンソール、ネットワーク、ターミナル」（DB の教材は「SQL、ER 図」が続く）を並べる。  
 上下の配置では初めは「プレビュー」を開き、プレビューは `hidden` 属性で隠す。  
+「ログ」「コンソール」「ネットワーク」の選択は狭い配置の「ログ」の中と共通で、記事が「ログ」を指定すると最後に見ていたものを、「ログを見る」では「ログ」を選ぶ。  
+タブの並びの読み上げの名前は、件数を除いたタブの名前を「、」でつなぐ。  
+段にタブが入りきらず、スクロールバーが場所を取る PC では、バーをタブの下に出し、段の高さが 33px から 48px になる。  
 SQL だけの単独の広い配置では「結果」と「ER 図」を切り替える。
 
 #### 値のソース
 
-選んだ実行環境で使うタブだけを並べる。
+選んだ実行環境で使うタブだけを並べる。  
+コンソールとネットワークのタブには、記録が 1 件以上のとき件数を添える。  
+起動を待つ間と 0 件のときは件数を添えず、ほかのタブを開いている間も記録が届くと件数を出す。
 
 #### 表示
 
 - 広い配置、または記事の上下の配置（`controlsPanes: false` で高さ 500px 以上）のときだけ表示する。
+- 選んだタブが段の外に隠れるとき、動きを付けずに段の横の位置だけを送って見える位置にする。
+- 選んだタブの全体が見えているとき、段の横の位置を動かさない。
+- 利用者が段を横に送った後、選ぶタブが変わるか「ログを見る」か記事の要求があるまで送り直さない。
+- 例外として、段の幅かタブの文が変わって、選んだタブに合わせた位置と利用者が送った位置がどちらも送れる範囲の端に収まったとき（全てのタブが段に収まったときを含む）は、選んだタブが見える位置へ合わせ直す。
+- 段がいったん隠れて、再び見えたときも、選んだタブが見える位置へ合わせ直す。
+- 段を押してから `click` が終わるまでは、段を送らない。
+- 押し終わった後に、その時に選んでいるタブが見える位置へ合わせる。
+- 押し終わったときに、利用者が段を手で送っていれば合わせない。
 
 #### 操作
 
 - 「プレビュー」を押したとき、プレビューのパネルを表示する。
-- 「ログ」を押したとき、ログのパネル（ログ、コンソール、ネットワークを切り替えるログの切り替えを含む）を表示する。
+- 「ログ」を押したとき、ログを表示する。
   - 状態 `ready` を表示する
+- 「コンソール」を押したとき、コンソールを表示する。
+  - 状態 `console` を表示する
+- 「ネットワーク」を押したとき、HTTP のやり取りの一覧と詳細を表示する（幅 48rem 未満の上下の配置では一覧と詳細を上下に並べる）。
+  - 状態 `network` を表示する
 - 「ターミナル」を押したとき、Node の実行環境のシェルに入力できるパネルを表示する。
   - 状態 `terminal` を表示する
 - 「SQL」を押したとき、SQL のパネルを表示する。
@@ -1263,15 +1282,17 @@ SQL だけの単独の広い配置では「結果」と「ER 図」を切り替�
 
 #### 概要
 
-広い配置と上下の配置の下のパネルの「ログ」、および狭い配置の下のタブの「ログ」の中で、ログ、コンソール、ネットワークを切り替えるタブ（`playground-code-log-tabs`）である。
+狭い配置の下のタブの「ログ」の中で、ログ、コンソール、ネットワークを切り替えるタブ（`playground-code-log-tabs`）である。
 
 #### 値のソース
 
-「ログ」「コンソール」「ネットワーク」を並べる。コンソールとネットワークのタブには、記録が 1 件以上のとき件数を添える。
+「ログ」「コンソール」「ネットワーク」を並べる。  
+コンソールとネットワークのタブには、記録が 1 件以上のとき件数を添える。  
+起動を待つ間と 0 件のときは件数を添えず、タブの並びの読み上げの名前は件数を除いた名前を「、」でつなぐ。
 
 #### 表示
 
-- 「ログ」のパネルまたはタブを開いているときだけ表示する。
+- 下のタブの「ログ」を開いているときだけ表示する。
 
 #### 操作
 
@@ -1279,7 +1300,7 @@ SQL だけの単独の広い配置では「結果」と「ER 図」を切り替�
   - 状態 `ready` を表示する
 - 「コンソール」を押したとき、コンソールを表示する。
   - 状態 `console` を表示する
-- 「ネットワーク」を押したとき、HTTP のやり取りの一覧と詳細を表示する（幅 48rem 未満の上下の配置では一覧と詳細を上下に並べる）。
+- 「ネットワーク」を押したとき、HTTP のやり取りの一覧と詳細を表示する（高さ 500px 以上の狭い配置では一覧と詳細を上下に、高さ 500px 未満では左右に並べる）。
   - 状態 `network` を表示する
 
 ### 下のタブ

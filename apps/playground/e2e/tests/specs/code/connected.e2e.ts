@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type FrameLocator, test } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
@@ -109,7 +110,11 @@ test("記事がペインを切り替えない広い枠は、エディタの下�
   await expect(editorContent(frame)).toBeVisible();
   await expect(frame.getByTestId("playground-code-run")).toBeVisible();
 
-  await panelTab(frame, "ログ").click();
+  await panelTab(frame, "コンソール").click();
 
-  await expect(logTabs(frame)).toBeVisible();
+  await expect(panelTab(frame, "コンソール")).toHaveAttribute("aria-selected", "true");
+  await expect(logTabs(frame)).toBeHidden();
+  // constraint: この枠を置くテスト用のページは見出しを持たないので、ページの見出しの規則だけを外す
+  const axe = new AxeBuilder({ page }).include("iframe").disableRules(["page-has-heading-one"]);
+  expect((await axe.analyze()).violations).toStrictEqual([]);
 });

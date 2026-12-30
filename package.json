@@ -110,7 +110,6 @@
         "ignoreDependencies": [
           "@fontsource/zen-old-mincho",
           "@codemirror/lang-go",
-          "@fukuemon/go-runtime",
           "hono"
         ]
       },
