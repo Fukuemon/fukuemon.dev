@@ -4,7 +4,9 @@
 
 - 記事に埋め込んだ実行環境の切り替えバーと引き上がる面は、記事のページに置く。
 - 記事のページは、接続要求（`connect`）、開くペイン（`show-pane`）、保存（`save`）、実行（`run`）、テーマ（`set-theme`）、切り替え前確認（`prepare-switch`）、入力中の状態（`set-typing`）を枠へ送る。幅 48rem 未満では操作の置き場（`place-actions`）も送る。
-- 枠は、各ペインの可否と理由（`ready`）、保存・実行・起動の状態（`state`）、ボタンの配置完了（`actions-placed`）、面を広げる要求（`expand`）、切り替えの判定結果（`switch-result`）を記事のページへ送る。
+- 枠は、各ペインの可否と理由（`ready`）、保存・実行・起動の状態（`state`）、ボタンの配置完了（`actions-placed`）、面を広げる要求（`expand`）、切り替えの判定結果（`switch-result`）を記事のページへ送る。  
+  Node の実行環境の枠は、`npm install` の途中かどうか（`install-state`）も送る。
+- `install-state` のメッセージのバージョンは 1 のままで、この種類を知らない前のバージョンの記事は、このメッセージだけを捨てる。
 - 受ける側は、送り元の origin と window の両方を確認したうえでデータの形を検証し、合わないものを捨てる。
 - 枠が自身のタブを隠して選んだペインだけを枠いっぱいに出すのは、`controlsPanes: true` の接続要求を受けたとき（幅 48rem 未満の記事）と、画面のキーボードで入力している間（`typing`）とする。幅 48rem 以上の記事では `controlsPanes: false` を送り、入力中でない間は枠自身のタブを残して高さ 500px 以上なら上下の配置にする。画面のキーボードで入力している間は `controlsPanes` の値によらずタブを隠し、キーボードを閉じると戻す。
 - 幅 48rem 未満の記事のページは、`connect` の直後と、高さ 500px 未満かつ幅 48rem 未満の条件が変わったときに `place-actions`（`inFrame`）を枠へ送る。`controlsPanes: true` の枠は `inFrame: true` で帯の「実行」とエディタの「保存」を出し、「…」に「保存」を足さず、描いた後に `actions-placed` を返す。
