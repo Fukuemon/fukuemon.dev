@@ -13,7 +13,7 @@
   background-color: var(--app-color-surface-raised);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: 4px 4px 0 var(--app-color-shadow-raised);
+  box-shadow: var(--app-shadow-raised);
 }
 
 /* 面は、歯車の上に、右端を歯車にそろえて出す。位置と大きさの上限は、開くときに script が歯車から決める。popover は top layer に出るので、庭とフッターの重なりの順に依らない。背の低い画面では、面の中を縦に送る */
