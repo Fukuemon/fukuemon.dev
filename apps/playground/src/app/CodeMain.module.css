@@ -37,14 +37,30 @@
 .framed {
   overflow: hidden;
   margin: var(--app-space-md);
-  block-size: calc(100dvh - var(--playground-header-size, 0px) - 2 * var(--app-space-md));
+  block-size: calc(100dvh - 2 * var(--app-space-md));
   border-radius: var(--app-radius-sheet);
   box-shadow:
     0 4px 1rem var(--app-color-glass-shadow),
     0 0 0 1px var(--app-color-border);
 }
 
-/* constraint: PC の配置の単独のページは、上に SiteHeader を置くので、その高さ（SiteHeader.module.css の 4rem）を引く */
+.contents {
+  display: contents;
+}
+
+.frameArea {
+  display: flow-root;
+}
+
+.body {
+  display: flex;
+  min-block-size: 0;
+  min-inline-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* constraint: SiteHeader を置く画面は、その高さ（SiteHeader.module.css の 4rem）を引く */
 .belowHeader {
   --playground-header-size: 4rem;
 }

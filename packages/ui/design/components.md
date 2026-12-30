@@ -131,10 +131,22 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: 項目ごとの `isDanger`。データを失う操作の項目を赤くし、最後に並べる。
   - 開くボタンの「…」、アイコン（`icon`）、文字（`buttonText`）。アイコンのボタンは渡した SVG を「…」の代わりに描き、名前を `label` にする。文字のボタンは、今の値の文字と下向きの矢印を出し、ボタンの名前を見える文字にする。幅が足りないと文字を省略する。
   - 項目ごとの `isChecked`。渡した項目を `menuitemradio` にし、今のものに印を付ける。印の無い項目にも印の幅を空ける。
+  - 項目ごとの `href`。同じタブで移るリンクの項目（`<a>`、`role="menuitem"`）にし、Enter と Space で移る。`onSelect`、`isDisabled`、`isChecked` は一緒に渡さない。
+  - 項目ごとの `group`（`id` と任意の `heading`）。同じ `id` が続く項目を 1 つのまとまりにし、前の項目との間に線を引き、`heading` があるときはまとまりの上に見出しを出して読み上げの名前にもする。
+    - 見出しの余白は上下 `--app-space-2xs`、右 `--app-space-sm` にし、文字は `--app-text-caption-size` と `--app-text-caption-line-height` にする。  
+      見出しの左端は下の項目の文字とそろえ、印の列があるメニューでは印の幅と間隔の分だけ右に寄せる。
+    - `group` を持つメニューだけ、区切り線の上下に `--app-space-2xs` ずつ空ける。
   - 2 段目のメニュー（未実装）。未実装のスライドのエディタの狭い配置の「…」のメニューの、「テーマ」と「テンプレート」に使う。
   - 配置の `end`（既定）と `start`。帯の左に置くボタンは `start` にし、メニューをボタンの左端にそろえる。
   - 密度の `default` と `compact`（ボタンと項目 28px）。触る端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - 高さの上限の `maxBlockSize`。  
+    CSS の値を渡すと、メニューの高さをその値に収め、超える分をメニューの中で縦に送る。  
+    送りはページへ伝えない（`overscroll-behavior: contain`）。
+    - 上限を渡したメニューの項目はフォーカスの輪を内側に引き（`data-focus-ring="inset"`）、渡さないメニューは外側に引く（`outer`）。  
+      メニューが上限に収まるときも内側にする。
+      - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](../adr/inset-focus-ring.md)
+    - `maxBlockSize` は、プレイグラウンドの単独の PC の配置の帯の「…」だけに使う。
 - 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。開いている間にフォーカスのある項目が消えると、メニューを閉じて開くボタンへフォーカスを戻す。
 - 内容の制約: `label` を開くボタンの名前に渡す。
 - キーボード: 開くと最初の項目へフォーカスが移る。上下の矢印のキーで項目を移り、端から反対の端へ回る。Home と End で端の項目へ移る。Esc で閉じて開くボタンへフォーカスを戻し、Tab で閉じる。
@@ -750,7 +762,10 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](../../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../../apps/playground/adr/flush-panes.md)
 - 並べる領域と使うコンポーネント: ペインを `ToolPane` の面として、間を空けずに並べ、`SplitPane` で仕切る。
-  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: 単独のページは上に共通のヘッダーを置き、ペインを余白 `--app-space-md`、角丸 `--app-radius-sheet`、影と枠線の枠で囲む（ペインの角は丸めない）。記事の埋め込みは枠で囲まない。ペインを `SplitPane` で並べ、ファイルの一覧の初期の幅は単独で 240px、記事で 200px にする。
+  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: 単独のページで教材を開いた画面は共通のヘッダーを置かず、教材名の帯を `main` の外に置いてページのヘッダーにする。  
+    ペインを余白 `--app-space-md`、角丸 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。  
+    単独のページで教材を開けないときとライセンスの画面は上に共通のヘッダーを置き、記事の埋め込みは枠で囲まない。  
+    ペインを `SplitPane` で並べ、ファイルの一覧の初期の幅は単独で 240px、記事で 200px にする。
   - 縦の狭い配置（幅 48rem 未満で、高さ 500px 以上）: ファイルの木を `FileDrawer` で出し、ほかのペインを `PaneTabs` の下の帯で 1 つずつ出す。
   - 横の狭い配置（高さ 500px 未満）: `PaneTabs` の帯を左の縦の帯にする。ページの題は読み上げだけに残す。
   - 記事に埋め込んだ枠: 地を出さず、ペインの面を枠いっぱいに置いて角を丸めない。

@@ -78,3 +78,25 @@ export const TextButtonCompact: Story = {
   args: { ...TextButton.args, density: "compact" },
   decorators: startDecorator,
 };
+
+export const LinkAndGroups: Story = {
+  name: "リンクと見出し",
+  args: {
+    label: "画面の操作",
+    items: [
+      { id: "save", label: "保存", onSelect: fn() },
+      { id: "articles", label: "記事", href: "#articles", group: { id: "site" } },
+      ...["自動", "ライト", "ダーク"].map((label, index) => ({
+        id: label,
+        label,
+        isChecked: index === 0,
+        onSelect: fn(),
+        group: { id: "theme", heading: "明るさ" },
+      })),
+      { id: "reset", label: "初期の状態に戻す", onSelect: fn(), isDanger: true },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "画面の操作" }));
+  },
+};

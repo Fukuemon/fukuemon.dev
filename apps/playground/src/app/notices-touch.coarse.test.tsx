@@ -319,7 +319,9 @@ it("触る端末の 320px でも、続く通知が出た Node のヘッダは 48
   await page.viewport(320, 700);
   await renderNode({ session: nodeSession() });
   const height = () =>
-    Math.round(document.querySelector("main header")?.getBoundingClientRect().height ?? 0);
+    Math.round(
+      screen.getByRole("main").querySelector("header")?.getBoundingClientRect().height ?? 0,
+    );
   expect(height()).toBe(48);
   cleanup();
 

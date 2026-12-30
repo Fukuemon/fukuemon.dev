@@ -1,33 +1,10 @@
 {
   "boot-failed.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -167,33 +144,10 @@
   ],
   "booting.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -308,33 +262,10 @@
   ],
   "console.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -644,33 +575,10 @@
   ],
   "er.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -825,33 +733,10 @@
   ],
   "install-failed.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -1031,33 +916,10 @@
   ],
   "network.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -1289,33 +1151,10 @@
   ],
   "ready.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -1478,33 +1317,10 @@
   ],
   "reload-notice.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -1702,33 +1518,10 @@
   ],
   "sample-menu.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -1970,33 +1763,10 @@
   ],
   "save-help.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -2178,33 +1948,10 @@
   ],
   "sql-only-er.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -2348,33 +2095,10 @@
   ],
   "sql-only.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -2525,33 +2249,10 @@
   ],
   "sql.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -2791,33 +2492,10 @@
   ],
   "terminal.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",
@@ -2976,33 +2654,10 @@
   ],
   "waiting-run.desktop": [
     {
-      "name": "サイトヘッダー",
-      "testid": "playground-header",
-      "ancestors": []
-    },
-    {
       "name": "サイトロゴ",
       "kind": "操作",
       "testid": "playground-header-logo",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「記事」",
-      "kind": "操作",
-      "testid": "playground-header-nav-articles",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "ヘッダーナビ「プレイグラウンド」",
-      "kind": "操作",
-      "testid": "playground-header-nav-playground",
-      "ancestors": ["サイトヘッダー"]
-    },
-    {
-      "name": "明るさの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-theme",
-      "ancestors": ["サイトヘッダー"]
+      "ancestors": []
     },
     {
       "name": "「プレイグラウンド」リンク",

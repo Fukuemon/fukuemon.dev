@@ -158,12 +158,16 @@ const openNodeSql = async (page: Page, height: number) => {
 test("2 行が入らない低さの結果の欄では、案内の 2 つの文を 1 行に並べ、送らずに全体が見える", async ({
   page,
 }) => {
-  await openNodeSql(page, 800);
+  await openNodeSql(page, 730);
 
   for (const line of await sqlNotRunLines(page).all()) {
     await expect(line).toBeInViewport({ ratio: 1 });
   }
   const { outer, first, last } = await notRunBoxes(page);
+  const lineHeight = await sqlResult(page).evaluate((result) =>
+    Number.parseFloat(getComputedStyle(result).lineHeight),
+  );
+  expect(outer.height).toBeLessThan(2 * lineHeight);
   expect(first.y).toBeCloseTo(last.y, 0);
   expect(first.x + first.width).toBeLessThan(last.x);
   for (const line of [first, last]) {
