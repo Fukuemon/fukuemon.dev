@@ -8,6 +8,10 @@ export const editorContent = (page: Page | FrameLocator) =>
 export const sqlContent = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-sql-query").locator(".cm-content");
 
+/** SQL の入力欄の、補完の一覧。CodeMirror が作る要素には testid を付けられない。 */
+export const sqlCompletionList = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-tooltip-autocomplete");
+
 /** 端末の入力を受ける要素。xterm が作る。 */
 export const terminalInput = (page: Page) =>
   page.getByTestId("playground-code-terminal").locator("textarea");

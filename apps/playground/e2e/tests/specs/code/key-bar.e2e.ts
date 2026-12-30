@@ -31,6 +31,7 @@ import {
   sqlSwitchTab,
   searchInput,
   statusWith,
+  sqlCompletionList,
   sqlContent,
   terminalTextarea,
   treeItem,
@@ -67,6 +68,8 @@ async function typeSqlInArticle(page: Page, baseURL: string) {
   await sqlContent(frame).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(SQL);
+  // constraint: 補完の一覧が残ると、次の Esc は一覧を閉じるだけになる
+  await expect(sqlCompletionList(frame)).toBeHidden();
   await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
   await expect(keyBar(frame)).toBeVisible();
   return article;
@@ -78,6 +81,8 @@ async function typeSql(page: Page) {
   await sqlContent(page).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(SQL);
+  // constraint: 補完の一覧が残ると、次の Esc は一覧を閉じるだけになる
+  await expect(sqlCompletionList(page)).toBeHidden();
   await openKeyboard(page, KEYBOARD);
   await expect(keyBar(page)).toBeVisible();
 }
