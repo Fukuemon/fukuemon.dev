@@ -1,11 +1,11 @@
 import { clsx } from "clsx";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 
 import type { ElementMark } from "../element-mark";
 import { IconButton } from "../IconButton/IconButton";
 import { usePopoverDismiss } from "../popover/usePopoverDismiss";
 import styles from "./HelpButton.module.css";
-import { usePanelFit } from "./usePanelFit";
+import { watchPanelFit } from "./panel-fit";
 
 /** HelpButton の props。開閉の状態は HelpButton が持ち、呼ぶ側からは開閉できない。 */
 export type HelpButtonProps = {
@@ -56,7 +56,13 @@ export function HelpButton({
     rootRef,
     triggerRef: buttonRef,
   });
-  const scrollable = usePanelFit({ isOpen, placement, rootRef, panelRef });
+  const [scrollable, setScrollable] = useState(false);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const panel = panelRef.current;
+    if (!isOpen || !root || !panel) return;
+    return watchPanelFit(root, panel, placement, setScrollable);
+  }, [isOpen, placement]);
 
   return (
     <div className={styles["root"]} ref={rootRef}>
@@ -97,6 +103,7 @@ export function HelpButton({
           ref={panelRef}
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
           // constraint: 中を送れるときは、キーボードで矢印キーを使って送れるように、Tab の順に入れる
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 縦に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
           tabIndex={scrollable ? 0 : -1}
         >
           {children}
