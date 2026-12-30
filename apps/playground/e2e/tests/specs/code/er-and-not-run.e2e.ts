@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
-import { openProjectFrame } from "../../fixtures/connected";
+import { openNodeDatabasePage, openProjectFrame } from "../../fixtures/connected";
 import { expectErDirection, expectErTable, expectNotRunGuide } from "../../fixtures/sql-result";
 import { swipe } from "../../fixtures/touch";
 import {
@@ -56,7 +56,6 @@ for (const [width, height] of [
 }
 
 test.describe("指で触れる画面", () => {
-  // constraint: hasTouch でないコンテキストは、Linux の CI で指の入力で図が動かない
   test.use({ hasTouch: true });
 
   test("図がペインより大きいときは、縮めずに、指、マウス、キーボードで縦と横に送れる", async ({
@@ -137,4 +136,46 @@ test("Node と一緒に使う SQL のペインの案内は、「SQL を実行」
   await panelTab(frame, "SQL").click();
 
   await expectNotRunGuide(frame, "SQL を実行");
+});
+
+/** 案内の 2 行の位置と、結果の欄の位置を返す。 */
+const notRunBoxes = async (page: Page) => {
+  const outer = await sqlResult(page).boundingBox();
+  const first = await sqlNotRunLines(page).first().boundingBox();
+  const last = await sqlNotRunLines(page).last().boundingBox();
+  if (!outer || !first || !last) throw new Error("案内が出ていない");
+  return { outer, first, last };
+};
+
+const openNodeSql = async (page: Page, height: number) => {
+  await page.setViewportSize({ width: 1280, height });
+  await fakeRuntimeBackend(page);
+  await openNodeDatabasePage(page);
+  await panelTab(page, "SQL").click();
+  await expect(sqlNotRunLines(page)).toHaveCount(2);
+};
+
+test("2 行が入らない低さの結果の欄では、案内の 2 つの文を 1 行に並べ、送らずに全体が見える", async ({
+  page,
+}) => {
+  await openNodeSql(page, 800);
+
+  for (const line of await sqlNotRunLines(page).all()) {
+    await expect(line).toBeInViewport({ ratio: 1 });
+  }
+  const { outer, first, last } = await notRunBoxes(page);
+  expect(first.y).toBeCloseTo(last.y, 0);
+  expect(first.x + first.width).toBeLessThan(last.x);
+  for (const line of [first, last]) {
+    expect(line.y).toBeGreaterThanOrEqual(outer.y - 0.5);
+    expect(line.y + line.height).toBeLessThanOrEqual(outer.y + outer.height + 0.5);
+  }
+  expect((first.x + last.x + last.width) / 2 - (outer.x + outer.width / 2)).toBeCloseTo(0, 0);
+});
+
+test("2 行が入る結果の欄では、案内は 2 行のままである", async ({ page }) => {
+  await openNodeSql(page, 1000);
+
+  const { first, last } = await notRunBoxes(page);
+  expect(last.y).toBeGreaterThanOrEqual(first.y + first.height);
 });

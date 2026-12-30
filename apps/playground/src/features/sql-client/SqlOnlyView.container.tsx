@@ -36,7 +36,7 @@ import {
 } from "./messages.logic";
 import { prepareSqlSwitch } from "./prepare-switch.adapter";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
-import { progressLabel } from "./progress.logic";
+import { progressLabel } from "../../shared/sql/progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
 import { useSqlOnlyNotices } from "./SqlOnlyNotices.container";
 import { SqlPanels } from "./SqlPanels.view";

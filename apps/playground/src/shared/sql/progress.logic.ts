@@ -6,6 +6,8 @@ import type { LoadPhase } from "@fukuemon/sql-runtime/worker";
  */
 export function progressLabel(phase: LoadPhase, running: boolean): string | undefined {
   // constraint: 続けて起きる 2 つの待ちでは文を替えない。替えると、スクリーンリーダーが 2 回読み上げる（packages/ui/design/components.md の Loading）
-  if (phase.kind === "loading" || phase.kind === "seeding") return "DB を読み込んでいます";
+  // constraint: idle での実行は、DB の読み込みから始まる。実行の文を先に出すと、読み込みの文に替わる
+  const loading = phase.kind === "loading" || phase.kind === "seeding";
+  if (loading || (running && phase.kind === "idle")) return "DB を読み込んでいます";
   return running ? "SQL を実行しています" : undefined;
 }
