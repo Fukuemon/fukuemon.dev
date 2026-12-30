@@ -10,7 +10,7 @@ import styles from "./CodeMain.module.css";
  * PC の配置では、ヘッダの帯とペインで画面を埋め、単独のページは余白を取った枠で囲む。狭い配置のツールのページでは、ヘッダを地の上に置く。
  * 案内の画面は、PC の配置では地の上に記事と同じ幅の列を置き、ページを縦に送る。SQL のパネルだけの画面は、PC の配置と幅 48rem 未満では、ペインを並べる画面にする。狭い配置の案内の画面と、幅 48rem 以上の低い画面の SQL のパネルだけの画面には、題と知らせを縁から離す余白を地に取る。
  * 記事に埋め込んだ狭い配置では、地を出さず、ペインの面を枠いっぱいに置く。
- * PC の配置の単独のページは、ペインの枠の上の段に帯の `PageHeader` を `main` の外へ置く。
+ * 帯の `PageHeader` は、どの配置でも同じ置き場へ描く。PC の配置の単独のページでは置き場が `main` の外になり、ほかの配置と埋め込みでは `main` の中になる。
  * siteHeader の画面は、代わりに記事のサイトと同じ並びのヘッダーを上に置く。
  */
 export function CodeMain({
@@ -41,7 +41,7 @@ export function CodeMain({
   return (
     <>
       {hasSiteHeader && <SiteHeader />}
-      {/* constraint: 配置が替わってもペインを作り直さないように、要素の並びは変えず、クラスだけを替える */}
+      {/* constraint: 配置が替わってもペインと帯を作り直さないように、要素の並びは変えず、クラスと役割だけを替える */}
       {/* constraint: 枠の上の余白が body へ抜けてページが縦に伸びないように、flow-root の要素で受ける */}
       <div
         className={
@@ -50,18 +50,26 @@ export function CodeMain({
             : `${styles["contents"]} ${hasSiteHeader ? styles["belowHeader"] : ""}`
         }
       >
-        <div className={framed ? `${styles["panes"]} ${styles["framed"]}` : styles["contents"]}>
-          {/* constraint: ページのヘッダーとして読み上げに伝えるには、帯を `main` の外に置く */}
+        {/* constraint: 記事の `main` と重なる名前の無い領域にしないように、埋め込みの枠の `main` に名前を付ける */}
+        <div
+          aria-label={embedded ? "コードの実行環境" : undefined}
+          className={
+            framed
+              ? `${styles["panes"]} ${styles["framed"]}`
+              : isPc
+                ? styles["contents"]
+                : className
+          }
+          role={isPc ? undefined : "main"}
+        >
+          {/* constraint: ページのヘッダーとして読み上げに伝えるには、PC の配置の帯を `main` の外に置く */}
           <div className={styles["contents"]} ref={setSlot} />
-          {/* constraint: 記事の `main` と重なる名前の無い領域にしないように、埋め込みの枠の `main` に名前を付ける */}
-          <main
-            aria-label={embedded ? "コードの実行環境" : undefined}
-            className={framed ? styles["body"] : className}
+          <div
+            className={framed ? styles["body"] : isPc ? className : styles["contents"]}
+            role={isPc ? "main" : undefined}
           >
-            <HeaderSlotContext value={isPc && !siteHeader ? slot : undefined}>
-              {children}
-            </HeaderSlotContext>
-          </main>
+            <HeaderSlotContext value={{ slot, inMain: !isPc }}>{children}</HeaderSlotContext>
+          </div>
         </div>
       </div>
     </>

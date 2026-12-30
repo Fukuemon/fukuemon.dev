@@ -6,7 +6,11 @@ import { useTyping } from "../../shared/layout/typing";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { PageHeader } from "../../shared/page-header/PageHeader";
-import { RowStart, useSiteMenuItems } from "../../shared/page-header/SiteRow";
+import {
+  RowStart,
+  useSiteMenuItems,
+  useSiteMenuMaxBlockSize,
+} from "../../shared/page-header/SiteRow";
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { ProjectName } from "../../shared/page-header/ProjectName";
 import { RunButton } from "../../shared/page-header/RunButton";
@@ -56,6 +60,7 @@ export function SqlHeader({
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const { typing } = useTyping();
   const siteItems = useSiteMenuItems(false);
+  const menuMaxBlockSize = useSiteMenuMaxBlockSize(false);
   return (
     <>
       {/* constraint: 入力中は帯を隠すので、題を帯の外に置く。帯の中のままだと、h1 が読み上げからも消える */}
@@ -81,6 +86,7 @@ export function SqlHeader({
           <MenuWithHelp
             hasHelp
             helpLines={SQL_SAVE_HELP_LINES}
+            maxBlockSize={menuMaxBlockSize}
             items={[saveMenuItem(onSave), shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
             trailingItems={siteItems}
           />

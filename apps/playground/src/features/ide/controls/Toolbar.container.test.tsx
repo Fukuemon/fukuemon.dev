@@ -202,9 +202,9 @@ describe("Toolbar", () => {
     ]);
     expect(markup).toContain('href="https://fukuemon.dev/playground"');
     expect(markup).toContain('href="https://fukuemon.dev/"');
-    expect(/<nav aria-label="サイトの中の移動"[^>]*>(.*?)<\/nav>/.exec(markup)?.[1]).toContain(
-      "playground-code-header-list",
-    );
+    expect(
+      /<div aria-label="サイトの中の移動"[^>]*role="navigation">(.*?)<\/div>/.exec(markup)?.[1],
+    ).toContain("playground-code-header-list");
   });
 
   it("起動できなかったときは、保存の状態を出さず、メニューを残す", () => {

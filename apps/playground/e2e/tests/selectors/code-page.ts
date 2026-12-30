@@ -79,7 +79,7 @@ export const paneLogTab = (page: Page | FrameLocator) =>
   paneTabs(page).getByRole("tab", { name: "ログ" });
 
 /** ページの本文の地。テストの都合で testid を付けない。 */
-export const mainRegion = (page: Page) => page.locator("main");
+export const mainRegion = (page: Page) => page.getByRole("main");
 
 /** 下のパネルのタブの並びの、name のタブ。 */
 export const panelTab = (page: Page | FrameLocator, name: string) =>

@@ -5,11 +5,16 @@
   gap: var(--app-space-2xs);
 }
 
+.passThrough {
+  display: contents;
+}
+
 .logo {
   display: inline-flex;
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
   align-items: center;
+  padding-inline: var(--app-space-xs);
   border-radius: var(--app-radius-control-compact);
   color: var(--app-color-text);
 }

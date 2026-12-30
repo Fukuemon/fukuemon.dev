@@ -8,7 +8,11 @@ import { useTyping } from "../../../shared/layout/typing";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
 import { PageHeader } from "../../../shared/page-header/PageHeader";
-import { RowStart, useSiteMenuItems } from "../../../shared/page-header/SiteRow";
+import {
+  RowStart,
+  useSiteMenuItems,
+  useSiteMenuMaxBlockSize,
+} from "../../../shared/page-header/SiteRow";
 import { MenuWithHelp } from "../../../shared/page-header/MenuWithHelp";
 import { ProjectName } from "../../../shared/page-header/ProjectName";
 import { RunButton } from "../../../shared/page-header/RunButton";
@@ -102,6 +106,7 @@ export function Toolbar({
 
   const { typing } = useTyping();
   const siteItems = useSiteMenuItems(embedded);
+  const menuMaxBlockSize = useSiteMenuMaxBlockSize(embedded);
   const installFailed = startup.kind === "install-failed";
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
@@ -215,6 +220,7 @@ export function Toolbar({
           <MenuWithHelp
             hasHelp={!saveHidden}
             helpLines={SAVE_HELP_LINES}
+            maxBlockSize={menuMaxBlockSize}
             items={[
               ...(saveHidden || controlled ? [] : [saveMenuItem(save)]),
               {

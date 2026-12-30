@@ -40,6 +40,8 @@ export type ActionMenuProps = {
   items: readonly ActionMenuItem[];
   /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。触る端末（pointer: coarse）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（apps/playground/adr/dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/dense-text-and-targets.md）。 */
   density?: "default" | "compact";
+  /** 渡すと、メニューの高さを CSS の値のこの上限に収め、超える分はメニューの中で送る。送る領域で欠けないように、項目のフォーカスの輪は内側に引く。 */
+  maxBlockSize?: string | undefined;
   /** 開くボタンの `data-testid`。 */
   testId?: string;
   /** 開くボタンの構成要素の目印。 */
@@ -79,12 +81,15 @@ export function ActionMenu({
   align = "end",
   items,
   density = "default",
+  maxBlockSize,
   testId,
   mark,
 }: ActionMenuProps) {
   const hasText = buttonText !== undefined;
   const hasChecks = items.some((item) => item.isChecked !== undefined);
   const isCompact = density === "compact";
+  const isScrollable = maxBlockSize !== undefined;
+  const hasGroups = items.some((item) => item.group !== undefined);
   const menuId = useId();
   const rootRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -146,8 +151,10 @@ export function ActionMenu({
         item.href !== undefined && styles["itemLink"],
         !item.isDisabled && item.isDanger && styles["itemDanger"],
         item.isDanger && index > 0 && styles["separated"],
+        item.isDanger && index > 0 && hasGroups && styles["separatedSpaced"],
       ),
-      "data-focus-ring": "outer",
+      // constraint: 送る領域では外側の輪が左右で欠けるので、内側に引く（packages/ui/adr/inset-focus-ring.md）
+      "data-focus-ring": isScrollable ? "inset" : "outer",
       "data-testid": item.testId,
       ...item.mark,
       onFocus: () => {
@@ -279,10 +286,12 @@ export function ActionMenu({
             styles["menu"],
             align === "start" ? styles["alignStart"] : styles["alignEnd"],
             isCompact && styles["menuCompact"],
+            isScrollable && styles["menuScrollable"],
           )}
           id={menuId}
           onKeyDown={handleMenuKeyDown}
           role="menu"
+          style={{ maxBlockSize }}
           tabIndex={-1}
         >
           {groupRuns(ordered).map((run) => {
@@ -292,11 +301,15 @@ export function ActionMenu({
             return (
               <fieldset
                 aria-label={heading}
-                className={clsx(styles["group"], run.items[0]?.index !== 0 && styles["separated"])}
+                className={clsx(
+                  styles["group"],
+                  run.items[0]?.index !== 0 && [styles["separated"], styles["separatedSpaced"]],
+                )}
                 key={`group-${id}`}
               >
                 {heading !== undefined && (
                   <span aria-hidden="true" className={styles["heading"]}>
+                    {hasChecks && <svg className={styles["icon"]} height="16" width="16" />}
                     {heading}
                   </span>
                 )}

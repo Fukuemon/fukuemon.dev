@@ -204,6 +204,15 @@ test("ライセンスの画面の一覧へのリンクにも、選んだ値を�
     "href",
     /\/playground\?theme=light$/,
   );
+  await expect(logo(page)).toHaveAttribute("href", /\/\?theme=light$/);
+  await expect(page.getByTestId("playground-header-nav-articles")).toHaveAttribute(
+    "href",
+    /\/articles\?theme=light$/,
+  );
+  await expect(page.getByTestId("playground-header-nav-playground")).toHaveAttribute(
+    "href",
+    /\/playground\?theme=light$/,
+  );
 });
 
 test("保存できない端末で選んだ値は、開いている間の画面とリンクに当たる", async ({ page }) => {

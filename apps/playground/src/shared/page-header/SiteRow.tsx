@@ -14,22 +14,43 @@ const sign = signSvg(signSource, styles["sign"]);
 export function RowStart() {
   const isPc = useLayoutMode() === "wide";
   const top = useThemedUrl(`${SITE_ORIGIN}/`);
-  if (!isPc) return <ListBackLink />;
   return (
-    <nav aria-label="サイトの中の移動" className={styles["nav"]}>
-      <a
-        aria-label="Fukuemon"
-        className={styles["logo"]}
-        dangerouslySetInnerHTML={{ __html: sign }}
-        data-element="サイトロゴ"
-        data-focus-ring="inset"
-        data-kind="操作"
-        data-testid="playground-header-logo"
-        href={top}
-      />
+    // constraint: 配置が替わっても矢印のフォーカスを保つように、要素は替えず、役割と名前だけを替える
+    <div
+      aria-label={isPc ? "サイトの中の移動" : undefined}
+      className={styles[isPc ? "nav" : "passThrough"]}
+      role={isPc ? "navigation" : undefined}
+    >
+      {isPc && (
+        <a
+          aria-label="Fukuemon"
+          className={styles["logo"]}
+          dangerouslySetInnerHTML={{ __html: sign }}
+          data-element="サイトロゴ"
+          data-focus-ring="inset"
+          data-kind="操作"
+          data-testid="playground-header-logo"
+          href={top}
+        />
+      )}
       <ListBackLink />
-    </nav>
+    </div>
   );
+}
+
+// constraint: 画面の高さから、枠の上下の余白、帯の高さ（band.module.css の 3.375rem）、メニューの上の余白を引く
+const MENU_MAX_BLOCK_SIZE =
+  "calc(100dvh - 2 * var(--app-space-md) - 3.375rem - var(--app-space-xs))";
+
+/**
+ * PC の配置の単独の画面の「…」の高さの上限を返す。ペインの枠は画面を超える分を切るので、超える項目は「…」の中で送る。
+ *
+ * @param embedded - 記事の埋め込みの枠か
+ * @returns 埋め込みとほかの配置では undefined
+ */
+export function useSiteMenuMaxBlockSize(embedded: boolean): string | undefined {
+  const isPc = useLayoutMode() === "wide";
+  return !embedded && isPc ? MENU_MAX_BLOCK_SIZE : undefined;
 }
 
 /**
