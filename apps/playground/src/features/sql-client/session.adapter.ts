@@ -258,8 +258,8 @@ export function createSqlSession(
       }
       try {
         executed.set(true);
-        // constraint: 読み込みの失敗の後は、ここで読み込み直し、それも失敗したら実行の要求でもう 1 回読み込み直す
-        if (database.phase.getSnapshot().kind === "failed") await database.load().catch(() => {});
+        // constraint: 読み込みが終わっていないときは、ここで読み込みを待ち、失敗したら実行の要求で読み込み直す
+        if (database.phase.getSnapshot().kind !== "ready") await database.load().catch(() => {});
         const response = await watched.run(sql);
         // constraint: 実行が終わった時点で、確認を出すかの値が決まっているようにする
         await watched.checked();

@@ -6,6 +6,7 @@ import {
   createDatabaseWrittenMark,
 } from "../persistence/database-written-mark";
 import { createStore } from "../../shared/store/store";
+import { failingClear } from "./fake-reset-scenarios.adapter";
 import { watchDatabaseWrites } from "./database-write-watch.adapter";
 
 const encoder = new TextEncoder();
@@ -275,6 +276,23 @@ describe("停止と接続をまたぐ扱い", { timeout: DB_BOOT_TIMEOUT_MS }, (
 });
 
 describe("clear と遅い応答", { timeout: DB_BOOT_TIMEOUT_MS }, () => {
+  it.each([
+    ["保存しない DB", null, false],
+    ["保存する DB", savedMark(), true],
+  ])("%s の clear が失敗した後、判定の前の要求の扱いを決める", async (_, mark, written) => {
+    const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
+    const database = watchDatabaseWrites(failingClear(fake), mark ?? undefined);
+    await database.load();
+    fake.hold();
+    void database.run(INSERT);
+    await settle();
+    await expect(database.clear()).rejects.toThrow("消せない");
+    expect({
+      unjudged: database.unjudged(),
+      written: database.databaseWritten.getSnapshot(),
+    }).toStrictEqual({ unjudged: written, written });
+  });
+
   it("clear の前の要求の応答が遅れて届いても、書き換えた扱いにしない", async () => {
     const { database, connect, hold, written } = watch();
     await connect();

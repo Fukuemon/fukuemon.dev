@@ -1,6 +1,6 @@
 import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
 import { type InProcessDatabase, createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
-import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
+import type { LoadPhase, WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
@@ -138,7 +138,10 @@ describe("createSqlSession", () => {
 
   it("実行中に呼んだときは、実行せずに error を返す", async () => {
     const run = vi.fn(never);
-    const session = createSqlSession(project, () => fakeDatabase(run));
+    const session = createSqlSession(project, () => ({
+      ...fakeDatabase(run),
+      phase: createStore<LoadPhase>({ kind: "ready" }),
+    }));
     void session.execute("select 1");
     const second = await session.execute("select 2");
     expect({ second, calls: run.mock.calls.length }).toStrictEqual({
@@ -181,6 +184,22 @@ describe("createSqlSession", () => {
     await session.reset();
     expect(session.databaseChanged.getSnapshot()).toBe(false);
   });
+
+  it(
+    "初回の読み込み中に実行し、その読み込みだけ失敗したら、読み込み直して実行する",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const fake = createInProcessDatabase();
+      fake.failNextLoad();
+      const session = createSqlSession(project, () => fake.database);
+      void session.load();
+      const result = await session.execute("select 1");
+      expect({
+        rows: result && "results" in result ? result.results[0]?.rows : result,
+        written: session.databaseWritten.getSnapshot(),
+      }).toStrictEqual({ rows: [[1]], written: false });
+    },
+  );
 
   it("load は、DB の読み込みを始める", async () => {
     const database = fakeDatabase();

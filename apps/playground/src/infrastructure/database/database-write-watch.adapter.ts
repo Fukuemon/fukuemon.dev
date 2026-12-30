@@ -228,7 +228,12 @@ export function watchDatabaseWrites(
       try {
         await database.clear();
       } catch (error) {
-        if (mark && lost) markWritten();
+        if (mark) {
+          if (lost) markWritten();
+        } else {
+          // constraint: 保存しない DB は、停止と同じく、捨てた要求の書き換えを判定しない。消す間に届いた要求は残す
+          judged = Math.max(judged, upto);
+        }
         throw error;
       }
       judged = upto;
