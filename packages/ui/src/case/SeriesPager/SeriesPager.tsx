@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
 
+import { Link } from "../../base/Link/Link";
 import type { ElementMark } from "../../base/element-mark";
 import styles from "./SeriesPager.module.css";
 
@@ -13,6 +14,8 @@ export type SeriesPagerLink = {
 export type SeriesPagerProps = {
   /** シリーズの名前。`<nav>` の名前を「シリーズ <名前>」にする。 */
   series: string;
+  /** シリーズのページの行き先。渡すと、見える位置表示の中のシリーズの名前をリンクにする。 */
+  seriesHref?: string | undefined;
   /** 今の記事がシリーズの何本目か。1 から数える。 */
   position: number;
   total: number;
@@ -20,16 +23,24 @@ export type SeriesPagerProps = {
   prev?: SeriesPagerLink | undefined;
   /** 次の記事。無ければ次の側を描かない。 */
   next?: SeriesPagerLink | undefined;
-  /** ナビゲーション全体、位置表示、前の記事、次の記事の `data-testid`。 */
-  testIds?: { root?: string; progress?: string; prev?: string; next?: string } | undefined;
-  /** ナビゲーション全体、位置表示、前の記事、次の記事の構成要素の目印。 */
+  /** ナビゲーション全体、位置表示、シリーズのページへのリンク、前の記事、次の記事の `data-testid`。 */
+  testIds?:
+    | { root?: string; progress?: string; seriesLink?: string; prev?: string; next?: string }
+    | undefined;
+  /** ナビゲーション全体、位置表示、シリーズのページへのリンク、前の記事、次の記事の構成要素の目印。 */
   marks?:
-    | { root?: ElementMark; progress?: ElementMark; prev?: ElementMark; next?: ElementMark }
+    | {
+        root?: ElementMark;
+        progress?: ElementMark;
+        seriesLink?: ElementMark;
+        prev?: ElementMark;
+        next?: ElementMark;
+      }
     | undefined;
 };
 
 /**
- * シリーズの中の位置と、前と次の記事へのリンク。hover で、記事の題の下に 2px の罫を行ごとに引く。罫は題の下線に重なるので、下線が太くなる形に見える。
+ * シリーズの中の位置と、前と次の記事へのリンク。seriesHref を渡すと、シリーズの名前をシリーズのページへのリンクにする。hover で、記事の題の下に 2px の罫を行ごとに引く。罫は題の下線に重なるので、下線が太くなる形に見える。
  * 広い画面では前を左、次を右に並べ、前が無くても次は右に置く。
  *
  * @param props - シリーズの名前、今の位置と、前後の記事
@@ -41,6 +52,7 @@ export type SeriesPagerProps = {
  */
 export function SeriesPager({
   series,
+  seriesHref,
   position,
   total,
   prev,
@@ -56,7 +68,15 @@ export function SeriesPager({
       {...marks?.root}
     >
       <p className={styles["progress"]} data-testid={testIds?.progress} {...marks?.progress}>
-        シリーズ「{series}」 <span aria-hidden="true">{`${position} / ${total}`}</span>
+        シリーズ「
+        {seriesHref === undefined ? (
+          series
+        ) : (
+          <Link href={seriesHref} data-testid={testIds?.seriesLink} {...marks?.seriesLink}>
+            {series}
+          </Link>
+        )}
+        」 <span aria-hidden="true">{`${position} / ${total}`}</span>
         <span className={styles["srOnly"]}>{`${total} 本のうち ${position} 本目`}</span>
       </p>
       {(prev || next) && (

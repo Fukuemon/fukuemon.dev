@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ArtBand } from "../base/ArtBand/ArtBand";
 import { Breadcrumb } from "../base/Breadcrumb/Breadcrumb";
-import { Link } from "../base/Link/Link";
 import { Notice } from "../base/Notice/Notice";
 import { Table } from "../base/Table/Table";
 import { SearchBox } from "../case/SearchBox/SearchBox";
@@ -59,10 +58,13 @@ export const List: Story = {
           <ul className={styles["articles"]} data-testid="article-list-results">
             {ARTICLES.map((article) => (
               <li className={styles["articleRow"]} key={article.title}>
-                <Link href="#article" isStandalone>
-                  {article.title}
-                </Link>
-                <span className={styles["date"]}>{article.date}</span>
+                <a className={styles["articleLink"]} href="#article" data-focus-ring="outer">
+                  <span className={styles["articleHead"]}>
+                    <span className={styles["articleTitle"]}>{article.title}</span>
+                    <span className={styles["date"]}>{article.date}</span>
+                  </span>
+                  <span className={styles["date"]}>シリーズ OAuth を手で追う</span>
+                </a>
               </li>
             ))}
           </ul>
@@ -146,6 +148,7 @@ export const Article: Story = {
               position={2}
               prev={{ title: "OAuth の登場人物", href: "#prev" }}
               series="OAuth を手で追う"
+              seriesHref="#series"
               testIds={{
                 root: "article-detail-series",
                 progress: "article-detail-series-progress",

@@ -54,17 +54,20 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, ISO_DATE_LENGTH);
             series={series.title}
             position={series.position}
             total={series.total}
+            seriesHref={series.href}
             prev={series.prev}
             next={series.next}
             testIds={{
               root: "article-detail-series",
               progress: "article-detail-series-progress",
+              seriesLink: "article-detail-series-link",
               prev: "article-detail-series-prev",
               next: "article-detail-series-next",
             }}
             marks={{
               root: { "data-element": "シリーズの案内" },
               progress: { "data-element": "シリーズの位置表示" },
+              seriesLink: { "data-element": "シリーズのページへのリンク", "data-kind": "操作" },
               prev: { "data-element": "「前の記事」リンク", "data-kind": "操作" },
               next: { "data-element": "「次の記事」リンク", "data-kind": "操作" },
             }}

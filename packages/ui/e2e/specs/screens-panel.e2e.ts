@@ -192,7 +192,7 @@ test("キーボードだけで操作した場合、行と画像の番号の選�
   await search(page).focus();
   await tabTo(page, rowTabStop(page), 6);
   await page.keyboard.press("End");
-  await expect(row(page, "シリーズへの導線")).toBeFocused();
+  await expect(row(page, "記事タイトル")).toBeFocused();
   await page.keyboard.press("Home");
   await expect(row(page, "薄墨の背景")).toBeFocused();
   await page.keyboard.press("ArrowDown");
