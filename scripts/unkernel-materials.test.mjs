@@ -54,6 +54,18 @@ void describe("unkernel の教材の一覧", () => {
     assert.deepEqual(findMaterialProblems(source()), []);
   });
 
+  void test("materials/samples にあるサンプルは、そこの lock を指し、無ければ欠落にする", () => {
+    write("materials/samples/sample/package-lock.json");
+    rmSync(join(root, `${LOCKS}/sample`), { recursive: true });
+    assert.equal(
+      listUnkernelMaterials(source())[0].lockPath,
+      "materials/samples/sample/package-lock.json",
+    );
+    assert.deepEqual(findMaterialProblems(source()), []);
+    rmSync(join(root, "materials/samples/sample/package-lock.json"));
+    assert.match(findMaterialProblems(source())[0], /sample の lock が無い: materials\//);
+  });
+
   void test("status が無い記事は draft にし、archived の記事は一覧に含めない", () => {
     assert.deepEqual(
       listUnkernelMaterials(source()).map((material) => material.status),
