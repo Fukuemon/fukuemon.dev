@@ -37,7 +37,11 @@ const url = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="ja" data-ink-background={inkBackground ? "" : undefined}>
+<html
+  lang="ja"
+  data-ink-background={inkBackground ? "" : undefined}
+  data-bottom-bar-page={bottomBar ? "" : undefined}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

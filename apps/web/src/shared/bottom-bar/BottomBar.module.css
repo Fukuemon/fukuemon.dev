@@ -70,13 +70,13 @@
 
 /* constraint: 本文の最後の行とキーボードで移った先が、バーの下に隠れないようにする。記事のバーの面の下の余白と同じ値にする */
 @media not all and (min-width: 48rem) {
-  :global(html:has([data-bottom-bar])) {
+  :global(html[data-bottom-bar-page]) {
     --bottom-bar-room: calc(4.875rem + env(safe-area-inset-bottom));
 
     scroll-padding-block-end: var(--bottom-bar-room);
   }
 
-  :global(body:has([data-bottom-bar])) {
+  :global(html[data-bottom-bar-page] body) {
     padding-block-end: var(--bottom-bar-room);
   }
 }

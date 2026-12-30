@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
   bottomArticlesLink,
@@ -7,7 +7,12 @@ import {
   bottomBarLinks,
   bottomPlaygroundLink,
   lastMainLink,
+  lastMainListItem,
+  notFoundHeading,
+  seriesTitle,
 } from "../../selectors/bottom-bar";
+import { htmlElement } from "../../selectors/garden";
+import { bodyElement } from "../../selectors/ink-background";
 import { siteHeader } from "../../selectors/site-header";
 import { presetTheme } from "../../widgets/actions/preset-theme";
 
@@ -25,11 +30,16 @@ const scrollLastLinkToBottom = (page: Page) =>
     window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 4),
   );
 
-/** 本文の最後のリンクの下端が、バーの上端より上にあるか。 */
-const isAboveBar = async (page: Page) => {
-  const link = await lastMainLink(page).boundingBox();
+/** 対象の全体が、画面の中で、バーの上端より上にあるか。 */
+const isAboveBar = async (page: Page, target: Locator) => {
+  const box = await target.boundingBox();
   const bar = await bottomBar(page).boundingBox();
-  return link !== null && bar !== null && link.y >= 0 && link.y + link.height <= bar.y;
+  return box !== null && bar !== null && box.y >= 0 && box.y + box.height <= bar.y;
+};
+
+const setBottomSafeArea = async (page: Page, bottom: number) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom } });
 };
 
 test.describe("下のバー", () => {
@@ -57,10 +67,15 @@ test.describe("下のバー", () => {
         await page.goto(path);
         await expect(siteHeader(page)).toBeAttached();
         await expect(bottomBar(page)).toHaveCount(0);
+        await expect(htmlElement(page)).not.toHaveAttribute("data-bottom-bar-page");
+        await expect(bodyElement(page)).toHaveCSS("padding-bottom", "0px");
       });
     }
 
-    for (const path of [SERIES, MISSING]) {
+    for (const { path, status, heading } of [
+      { path: SERIES, status: 200, heading: seriesTitle },
+      { path: MISSING, status: 404, heading: notFoundHeading },
+    ]) {
       test(`${path} を開いた場合、どちらにも印を付けずに、記事とプレイグラウンドへ移れること`, async ({
         page,
       }) => {
@@ -68,7 +83,9 @@ test.describe("下のバー", () => {
           [bottomArticlesLink, /\/articles\/?$/],
           [bottomPlaygroundLink, /\/playground\/?$/],
         ] as const) {
-          await page.goto(path);
+          const response = await page.goto(path);
+          expect(response?.status()).toBe(status);
+          await expect(heading(page)).toBeVisible();
           await expect(bottomArticlesLink(page)).not.toHaveAttribute("aria-current");
           await expect(bottomPlaygroundLink(page)).not.toHaveAttribute("aria-current");
           await link(page).click();
@@ -80,8 +97,7 @@ test.describe("下のバー", () => {
     test("端末の下端に安全な領域がある場合、その分だけ上にバーを置くこと", async ({ page }) => {
       await page.goto("/articles");
       const before = await bottomBar(page).boundingBox();
-      const session = await page.context().newCDPSession(page);
-      await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 34 } });
+      await setBottomSafeArea(page, 34);
       await expect
         .poll(async () => (await bottomBar(page).boundingBox())?.y)
         .toBe((before?.y ?? 0) - 34);
@@ -112,10 +128,19 @@ test.describe("下のバー", () => {
     test.use({ viewport: { width: 390, height: 360 } });
 
     for (const path of BAR_PAGES) {
-      test(`${path} を一番下まで送った場合、最後のリンクがバーに隠れないこと`, async ({ page }) => {
+      test(`${path} を一番下まで送った場合、最後の行がバーに隠れないこと`, async ({ page }) => {
         await page.goto(path);
         await scrollToEnd(page);
-        await expect.poll(() => isAboveBar(page)).toBe(true);
+        await expect.poll(() => isAboveBar(page, lastMainListItem(page))).toBe(true);
+      });
+
+      test(`${path} を下端に安全な領域がある端末で一番下まで送った場合、最後の行がバーに隠れないこと`, async ({
+        page,
+      }) => {
+        await page.goto(path);
+        await setBottomSafeArea(page, 34);
+        await scrollToEnd(page);
+        await expect.poll(() => isAboveBar(page, lastMainListItem(page))).toBe(true);
       });
 
       test(`${path} で最後のリンクにフォーカスを移した場合、バーに隠れないこと`, async ({
@@ -124,7 +149,7 @@ test.describe("下のバー", () => {
         await page.goto(path);
         await scrollLastLinkToBottom(page);
         await lastMainLink(page).focus();
-        await expect.poll(() => isAboveBar(page)).toBe(true);
+        await expect.poll(() => isAboveBar(page, lastMainLink(page))).toBe(true);
       });
     }
 
