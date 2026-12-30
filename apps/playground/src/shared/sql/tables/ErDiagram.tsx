@@ -1,7 +1,11 @@
 import type { DatabaseSchema, SchemaResponse } from "@fukuemon/sql-runtime";
 import { Loading } from "@fukuemon/ui";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 
+import { lowArticleWindowStore } from "../../layout/article-window";
+import { EmbeddedFrameContext } from "../../layout/embedded-frame";
+import { useLayoutMode, useNarrowWidth } from "../../layout/useLayoutMode";
+import { useStore } from "../../store/useStore";
 import { useSchema } from "./tables";
 import styles from "./ErDiagram.module.css";
 
@@ -13,14 +17,26 @@ type Drawing =
 /** Pele は ER 図を出すときだけ要るので、ER 図を初めて出したときに読み込む。 */
 const loadRenderer = () => import("./er-diagram").then(({ renderErDiagram }) => renderErDiagram);
 
+/**
+ * ER 図のテーブルを横に並べるか。単独の画面は、広い配置のときだけ横にする。
+ * 記事の枠は、枠の幅が 768px 以上で、記事のウィンドウの高さが 500px 未満と知らされていないときに横にする。
+ */
+function useHorizontal(): boolean {
+  const embedded = use(EmbeddedFrameContext);
+  const mode = useLayoutMode();
+  const narrowWidth = useNarrowWidth();
+  const lowWindow = useStore(lowArticleWindowStore);
+  return embedded ? !narrowWidth && !lowWindow : mode === "wide";
+}
+
 /** 読んだスキーマを ER 図の SVG にする。描いている間は、前に描けた SVG を残す。 */
-function useDrawing(schema: DatabaseSchema | undefined): Drawing | undefined {
+function useDrawing(schema: DatabaseSchema | undefined, horizontal: boolean): Drawing | undefined {
   const [drawing, setDrawing] = useState<Drawing>({ kind: "drawing" });
   useEffect(() => {
     if (!schema) return;
     let current = true;
     void loadRenderer()
-      .then((render): Drawing => ({ kind: "drawn", schema, svg: render(schema) }))
+      .then((render): Drawing => ({ kind: "drawn", schema, svg: render(schema, { horizontal }) }))
       .catch((): Drawing => ({ kind: "failed", schema }))
       .then((next) => {
         if (current) setDrawing(next);
@@ -28,7 +44,7 @@ function useDrawing(schema: DatabaseSchema | undefined): Drawing | undefined {
     return () => {
       current = false;
     };
-  }, [schema]);
+  }, [schema, horizontal]);
   return schema ? drawing : undefined;
 }
 
@@ -51,7 +67,7 @@ export function ErDiagram({
 }) {
   const state = useSchema(read, version, owner);
   const schema = state.kind === "loaded" ? state.schema : undefined;
-  const drawing = useDrawing(schema);
+  const drawing = useDrawing(schema, useHorizontal());
   const empty = schema?.tables.length === 0;
   const svg = drawing?.kind === "drawn" && drawing.schema.tables.length > 0 ? drawing.svg : "";
 

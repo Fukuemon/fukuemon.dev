@@ -158,6 +158,14 @@ function invalidatePlacement({ link }: Context): void {
   link.framePlaced = false;
 }
 
+// constraint: 枠の 500px 未満の配置の境にそろえる（apps/playground の useLayoutMode）
+const LOW_WINDOW = "(max-height: 499.98px)";
+
+function sendWindowHeight(context: Context): void {
+  const low = matchMedia(LOW_WINDOW).matches;
+  send(context, { type: "set-window-height", version: 1, low });
+}
+
 function sendPlaceActions(context: Context): void {
   if (context.host.isWide()) return;
   invalidatePlacement(context);
@@ -185,6 +193,7 @@ function sendConnect(context: Context): void {
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
   context.host.rerender();
   sendPlaceActions(context);
+  sendWindowHeight(context);
 }
 
 function frameState({ link }: Context): FrameState {
@@ -638,6 +647,7 @@ export function createConnection(
   watchSaveKey(context);
   watchActions(context);
   document.documentElement.addEventListener(THEME_CHANGE, () => sendTheme(context));
+  matchMedia(LOW_WINDOW).addEventListener("change", () => sendWindowHeight(context));
   matchMedia(LOW_NARROW).addEventListener("change", () => {
     sendPlaceActions(context);
     host.rerender();

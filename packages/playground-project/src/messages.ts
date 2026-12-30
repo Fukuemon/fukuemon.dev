@@ -46,6 +46,12 @@ export const articleMessageSchema = z.discriminatedUnion("type", [
     /** ファイルのタブも隠すか。枠は画面の高さを読めないので、記事が判定する。 */
     hideFileTabs: z.boolean(),
   }),
+  z.strictObject({
+    type: z.literal("set-window-height"),
+    version,
+    /** 記事のウィンドウの高さが 500px 未満か。枠は自分の高さしか読めないので、記事が判定する。 */
+    low: z.boolean(),
+  }),
   z.strictObject({ type: z.literal("save"), version }),
   z.strictObject({ type: z.literal("run"), version }),
   z.strictObject({
