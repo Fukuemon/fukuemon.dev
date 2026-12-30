@@ -1304,7 +1304,10 @@ test.describe("接続した記事の面の「✕」（幅 1470）", () => {
     await expect
       .poll(() => page.evaluate(() => document.body.dataset["received"]))
       .toContain("close-placed close-pane");
-    await expect(articlePane(page)).toBeVisible();
+    // constraint: 閉じた面は動きの間は見えたままなので、閉じたときにすぐ外れる属性で確かめる
+    expect(
+      await page.evaluate(() => document.documentElement.hasAttribute("data-article-pane")),
+    ).toBe(true);
     await expect(paneDismiss(page)).toBeVisible();
   });
 
