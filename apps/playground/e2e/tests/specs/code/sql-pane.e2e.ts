@@ -312,6 +312,9 @@ test.describe("文字を大きくしたときの説明", () => {
       await openWithFont(page, 32);
       const panel = await openHelp(page, sqlHelpButton(page));
       await page.setViewportSize({ width: 844, height: 390 });
+      // constraint: 「?」が画面の下の端にあると説明が上に収まるので、中ほどへ送ってから、もう一度大きさを変える
+      await sqlHelpButton(page).evaluate((button) => button.scrollIntoView({ block: "center" }));
+      await page.setViewportSize({ width: 844, height: 389 });
       await expect(async () => {
         expect((await boxOf(panel)).y).toBeGreaterThanOrEqual(0);
       }).toPass();
