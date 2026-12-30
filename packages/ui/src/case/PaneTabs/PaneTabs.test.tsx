@@ -187,6 +187,33 @@ describe("PaneTabs", () => {
     }
   });
 
+  it("面にフォーカスがあるまま別の面に切り替えて戻ると、帯のある面はフォーカスを受けられない", async () => {
+    const view = (selectedId: string) => (
+      <PaneTabs
+        items={["editor", "log"].map((id) => ({ id, label: id, icon: null, content: id }))}
+        label="ペイン"
+        onSelect={() => undefined}
+        placement="bottom"
+        selectedId={selectedId}
+      />
+    );
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    const { rerender } = render(view("editor"));
+    const pane = screen.getByRole("tabpanel");
+    pane.tabIndex = -1;
+    pane.focus();
+    expect(pane).toHaveFocus();
+    // constraint: フォーカスの状態が描き直される前に切り替えると、呼ぶ側が付けた tabindex が React の管理に入らない
+    await nextFrame();
+
+    rerender(view("log"));
+    await nextFrame();
+    await nextFrame();
+    rerender(view("editor"));
+
+    expect(pane).not.toHaveAttribute("tabindex");
+  });
+
   it("帯が無いときは、パネルの輪をパネルを囲む要素の内側に引く", () => {
     const { container } = render(
       <div style={{ height: "24rem" }}>

@@ -68,6 +68,8 @@ export function PaneTabs({
   const [focusedPane, setFocusedPane] = useState<string>();
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
   const isVertical = placement === "start";
+  // constraint: フォーカスのある面が隠れるか外れるときは、面の blur が届かないことがある。持ったままにすると、同じ面に戻ったときに帯があってもフォーカスを受ける
+  if (focusedPane !== undefined && focusedPane !== selected?.id) setFocusedPane(undefined);
 
   const moveTo = (index: number) => {
     const item = items[(index + items.length) % items.length];
