@@ -12,6 +12,7 @@ import {
 import type { ElementMark } from "../element-mark";
 import { revealInStrip } from "./reveal-in-strip";
 import styles from "./Tabs.module.css";
+import { type PressWatch, watchPress } from "./watch-press";
 
 /** タブの 1 つ。closable のタブには閉じるボタンを付ける。 */
 export type TabItem = {
@@ -64,6 +65,7 @@ export type TabsProps = {
  * タブと、選んだタブのパネル。WAI-ARIA APG のタブのキーボードの操作に従う。
  * 左右の矢印のキーで隣のタブへ移って選び、Home と End で端へ移る。Tab のキーはパネルへ移る。
  * 選んだタブが並びの外に隠れるときは、並びだけを横に送って見える位置にする。利用者が並びを送った後は、選ぶタブか `revealKey` が変わるまで送り直さない。ただし、並びの幅かタブの文が変わって、選んだタブに合わせた位置と利用者が送った位置がどちらも送れる範囲の端に収まったとき（全てのタブが並びに収まったときを含む）は、選んだタブが見える位置へ合わせ直す。並びがいったん隠れて、再び見えたときも合わせ直す。
+ * 並びを押してから `click` が終わるまでは、並びを送らない。押し終わった後に、その時に選んでいるタブへ合わせる。
  * エディタのファイルのタブのために、閉じるボタンを足している。DADS のタブに無い要素である（packages/ui/design/components.md の「Tabs」）。
  * 閉じるボタンはマウスで押すためのもので、タブの隣に置き、読み上げと Tab のキーの順から外す。タブの並びの中にタブ以外の操作を置けないためである。
  * 閉じられるタブは、マウスの中ボタンでも閉じる。
@@ -106,6 +108,7 @@ export function Tabs({
   const listRef = useRef<HTMLDivElement>(null);
   /** 最後に合わせた選択と、その時の並びの横の位置。 */
   const settled = useRef<{ key: string; left: number } | null>(null);
+  const press = useRef<PressWatch | null>(null);
   const revealId = JSON.stringify([selected?.id, revealKey]);
   const selectedTabId = selected?.id;
   const follow = useCallback(() => {
@@ -122,7 +125,9 @@ export function Tabs({
       const left = Math.min(Math.max(last.left, 0), list.scrollWidth - list.clientWidth);
       // limit: scrollWidth と clientWidth は整数に丸まるので、差が 1 までは同じ位置とする
       if (Math.abs(list.scrollLeft - left) > 1) return;
+      last.left = list.scrollLeft;
     }
+    if (press.current?.isPressing()) return;
     revealInStrip(list, tab);
     settled.current = { key: revealId, left: list.scrollLeft };
   }, [revealId, selectedTabId]);
@@ -140,9 +145,14 @@ export function Tabs({
       list && typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => followLatest.current())
         : undefined;
-    if (list) observer?.observe(list);
+    if (list) {
+      observer?.observe(list);
+      press.current = watchPress(list, () => followLatest.current());
+    }
     return () => {
       observer?.disconnect();
+      press.current?.stop();
+      press.current = null;
       // constraint: Activity で隠すと横の位置が失われるので、見せ直した時に合わせ直す
       settled.current = null;
     };
