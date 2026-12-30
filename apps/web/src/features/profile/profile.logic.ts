@@ -1,3 +1,5 @@
+import type { Role } from "./activities.logic";
+
 /** 打ち消し線で出す部分は `s: true` にする */
 type Line = { text: string; s?: true }[];
 
@@ -41,8 +43,6 @@ export const career: { year: string; title: string; detail: Line[] }[] = [
     ],
   },
 ];
-import type { Role } from "./activities.logic";
-
 /** プロフィールの名前、実名、肩書き */
 export const identity = {
   handle: "Fukuemon",
