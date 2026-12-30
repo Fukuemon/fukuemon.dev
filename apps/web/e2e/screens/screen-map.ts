@@ -51,8 +51,8 @@ export type ScreenConfig = Readonly<{
   markdown: string;
   /** `apps/web/dist/` からの、読むページのパス。順に並びをまとめる。 */
   pages: readonly string[];
-  /** この要素とその配下だけを読む。無い画面は、全ての画面のルート要素とその配下を除いて読む。 */
-  root?: string;
+  /** この並びの要素とその配下だけを読む。無い画面は、全ての画面のルート要素とその配下を除いて読む。 */
+  roots?: readonly string[];
   source: Readonly<{ route: string }> | Readonly<{ components: readonly string[] }>;
 }>;
 
@@ -87,7 +87,7 @@ export type BuildResult =
     }>
   | Readonly<{ ok: false; errors: readonly string[] }>;
 
-const HEADER_ROOT = "サイトヘッダー";
+const LAYOUT_ROOTS = ["サイトヘッダー", "下のバー"];
 const LAYOUT_SCREEN = "site-layout";
 
 const LAYOUT_PAGES = [
@@ -105,7 +105,7 @@ const SCREENS: readonly ScreenConfig[] = [
     screenId: LAYOUT_SCREEN,
     markdown: "docs/screens/site/site-layout.md",
     pages: LAYOUT_PAGES,
-    root: HEADER_ROOT,
+    roots: LAYOUT_ROOTS,
     source: { route: "apps/web/src/layouts/SiteLayout.astro" },
   },
   {
@@ -151,7 +151,7 @@ const SCREENS: readonly ScreenConfig[] = [
     screenId: "site-settings-dialog",
     markdown: "docs/screens/site/site-settings-dialog.md",
     pages: ["index.html"],
-    root: "ダイアログ本体",
+    roots: ["ダイアログ本体"],
     source: { components: ["apps/web/src/features/site-settings/SiteSettingsPopover.astro"] },
   },
 ];
@@ -200,7 +200,7 @@ const buildScreen = (
 ): Readonly<{ entry: ScreenEntry; errors: readonly string[] }> => {
   const { screenId } = screen;
   const errors: string[] = [];
-  const roots = input.screens.flatMap(({ root }) => (root === undefined ? [] : [root]));
+  const allRoots = input.screens.flatMap(({ roots }) => roots ?? []);
   const topLevel = input.topLevel
     .filter((element) => element.screenId === screenId)
     .map((element) => element.name);
@@ -213,7 +213,9 @@ const buildScreen = (
       return [];
     }
     all.push(...elements);
-    const inScope = elements.flatMap((element) => scopeElement(element, screen.root, roots));
+    const inScope = elements.flatMap((element) =>
+      (screen.roots ?? [undefined]).flatMap((root) => scopeElement(element, root, allRoots)),
+    );
     const read = inScope.map(readMarkedElement);
     errors.push(...read.flatMap((result) => result.errors), ...duplicatedErrors(inScope));
     return flattenNesting(
