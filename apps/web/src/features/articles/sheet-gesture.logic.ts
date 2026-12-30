@@ -83,9 +83,6 @@ export function swipeTarget(
   return undefined;
 }
 
-/** 面を閉じた状態のバーでも、左右の払いを受けるか */
-export const SWIPES_CLOSED_BAR = true;
-
 /**
  * 閉じた状態から面を開くときの段を返す。横向きは全面で開き、縦向きに戻しても全面のままにする。
  *

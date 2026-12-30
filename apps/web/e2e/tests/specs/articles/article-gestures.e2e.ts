@@ -216,11 +216,25 @@ test.describe("下のバーを左右に払う", () => {
     await expect(at(page)).toHaveAttribute("data-at", "closed");
   });
 
-  test("面を閉じた状態で左に払うと、エディタを開くこと", async ({ page }) => {
+  test("面を閉じた状態では、左右に払っても何も変わらないこと", async ({ page }) => {
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
-    await swipe(page, -120);
-    await expect(at(page)).toHaveAttribute("data-at", "half");
+    for (const dx of [-120, 120]) {
+      await swipe(page, dx);
+      await expect(at(page)).toHaveAttribute("data-at", "closed");
+      await pressed(page, "article");
+    }
+    const from = await center(barPane(page, "editor"));
+    await step(page, "もし エディタのボタンの中で 20px 動かして離す", async () => {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x - 20, from.y, { steps: 4 });
+      await page.mouse.up();
+    });
+    await check(page, "ならば 押されず、面は閉じたまま", async () => {
+      await expect(at(page)).toHaveAttribute("data-at", "closed");
+      await pressed(page, "article");
+    });
   });
 
   test("バーを横に送れる幅では、画面を切り替えずにバーが動くこと", async ({ page }) => {
@@ -476,6 +490,14 @@ test.describe("低い横向き", () => {
       }
     });
   }
+
+  test("全面で開いた面は、縦向きに戻しても全面のままであること", async ({ page }) => {
+    await openSheet(page);
+    await expect(at(page)).toHaveAttribute("data-at", "full");
+    await page.setViewportSize(PORTRAIT);
+    await expect(at(page)).toHaveAttribute("data-at", "full");
+    await expect.poll(() => settledHeight(page)).toBeCloseTo(PORTRAIT.height - 14, 0);
+  });
 
   test("取っ手を押すと面が閉じること", async ({ page }) => {
     await openSheet(page);

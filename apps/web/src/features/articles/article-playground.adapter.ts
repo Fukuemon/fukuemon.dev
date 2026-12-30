@@ -25,7 +25,6 @@ import {
   LOW_NARROW,
   openedStop,
   shownStop,
-  SWIPES_CLOSED_BAR,
   swipeDirection,
   swipeTarget,
 } from "./sheet-gesture.logic";
@@ -413,7 +412,7 @@ const isSliding = (pane: HTMLElement): boolean =>
       ["translate", "block-size", "height"].includes(animation.transitionProperty),
   );
 
-/** 下のバーを上下に引くと、開いている面の高さが指に追い、左右に払うと隣の画面へ移る */
+/** 下のバーを上下に引くと、開いている面の高さが指に追い、面が開いている間は左右に払うと隣の画面へ移る */
 function watchBar(context: Context): void {
   const { parts, state, wide } = context;
   const drag = sheetDrag(context);
@@ -428,7 +427,7 @@ function watchBar(context: Context): void {
         if (axis === "x") {
           // constraint: 左右の動きは面を引かず、release も面を戻さないので、止めた面はここで戻す
           drag.restore();
-          return (open || SWIPES_CLOSED_BAR) && !scrollsSideways(parts.bar);
+          return open && !scrollsSideways(parts.bar);
         }
         if (!open || wide.matches) return false;
         drag.hold();
