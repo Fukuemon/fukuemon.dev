@@ -118,11 +118,12 @@ async function shiftTabUntil(page: Page, scope: FrameLocator, input: Locator) {
     await expect(focused(scope)).toHaveCount(1);
     if (await input.evaluate((element) => element === document.activeElement)) return passed;
     passed.push(
-      await focused(scope).evaluate((element: HTMLElement) =>
-        element.tabIndex === 0 && element.closest('[data-testid="playground-code-sql-result"]')
+      await focused(scope).evaluate((element: HTMLElement) => {
+        const result = element.closest('[data-testid="playground-code-sql-result"]');
+        return element === result?.querySelector("table")?.parentElement
           ? "result-scroller"
-          : (element.dataset["testid"] ?? element.tagName),
-      ),
+          : (element.dataset["testid"] ?? element.tagName);
+      }),
     );
   }
   return passed;
