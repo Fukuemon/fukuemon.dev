@@ -2,12 +2,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--app-space-lg);
+  /* constraint: シリーズの名前のリンクの押せる範囲は上へはみ出るので、見える位置を変えずに箱を上へ広げて内側に収める。画面仕様書の check:screens は、子の矩形が親の外に出ると失敗する */
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 段の値を打ち消す負の余白で、段のトークンに負の値が無い */
+  margin-block-start: calc(-1 * var(--app-space-xs));
+  padding-block-start: var(--app-space-xs);
 }
 
 .progress {
   color: var(--app-color-text-secondary);
   font-size: var(--app-text-caption-size);
   line-height: var(--app-text-caption-line-height);
+}
+
+/* constraint: TARGET-SIZE の 24px に足りない分を上の余白で広げる。行内の要素の上下の余白は、文字の位置と行の高さを変えない。下の余白は下線の位置を決めるので変えない。フォーカスの輪を広げないため、表示中は足さない */
+.progress a:not(:focus-visible) {
+  padding-block-start: var(--app-space-xs-sm);
 }
 
 .srOnly {

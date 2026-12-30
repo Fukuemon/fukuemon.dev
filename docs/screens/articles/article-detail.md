@@ -84,8 +84,9 @@ viewports: [desktop, mobile]
 | 3-2 | 実行環境を開く操作 | 操作 | `article-detail-playground-open-{name}` |
 | 4 | シリーズの案内 | 表示 | `article-detail-series` |
 | 4-1 | シリーズの位置表示 | 表示 | `article-detail-series-progress` |
-| 4-2 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
-| 4-3 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
+| 4-2 | シリーズのページへのリンク | 操作 | `article-detail-series-link` |
+| 4-3 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
+| 4-4 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
 | 5 | コードの面を閉じるボタン | 操作 | `article-detail-pane-close` |
 | 6 | 面の高さを変えるボタン | 操作 | `article-detail-sheet-height` |
 | 7 | 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch` |
@@ -364,7 +365,7 @@ PC（幅 48rem 以上）で右の列に開いたコードの面を閉じるボ�
 
 #### 概要
 
-記事末尾に配置し、所属シリーズの位置と前後記事への導線をまとめるナビゲーション領域。
+記事末尾に配置し、所属シリーズの位置、シリーズのページと前後記事への導線をまとめるナビゲーション領域。
 
 #### 表示
 
@@ -384,6 +385,22 @@ PC（幅 48rem 以上）で右の列に開いたコードの面を閉じるボ�
 #### 表示
 
 - 記事がシリーズに属するときだけ表示する。
+
+### シリーズのページへのリンク
+
+#### 概要
+
+シリーズの位置表示に含まれるシリーズ名のリンク。  
+静的 HTML のリンクとして出力し、JavaScript が無効な環境でもシリーズの詳細画面へ移動できる。
+
+#### 表示
+
+- 記事がシリーズに属するときだけ表示する。
+
+#### 操作
+
+- 押したとき、対象のシリーズの詳細画面へ移動する。
+  - 遷移: `series-detail`
 
 ### 「前の記事」リンク
 

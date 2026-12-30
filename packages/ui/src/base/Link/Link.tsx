@@ -8,7 +8,7 @@ export type LinkProps = Omit<ComponentPropsWithRef<"a">, "className" | "style"> 
   href: string;
   /** true のときは新しいタブで開き、そのことを名前に足して読み上げる。 */
   isExternal?: boolean;
-  /** true のときは、記事の一覧の題のように文中に置かないリンクの形にし、左右を空けない。 */
+  /** true のときは、シリーズの詳細の記事の題のように文中に置かないリンクの形にし、左右を空けない。 */
   isStandalone?: boolean;
   /** true のときは、押せる領域を 44×44 CSS px 以上に広げる。文中では行の高さが崩れるので、`isStandalone` と一緒に使う。 */
   isLargeTarget?: boolean;

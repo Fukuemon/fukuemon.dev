@@ -1,5 +1,12 @@
 import type { ArticleData, ContentRef, SeriesData } from "@fukuemon/content-model";
-import { type ArticleSource, articleHref, isPublic, orderOf, seriesDir } from "./article-pages";
+import {
+  type ArticleSource,
+  articleHref,
+  isPublic,
+  orderOf,
+  seriesDir,
+  seriesHref,
+} from "./article-pages";
 
 /** 一覧、シリーズのページ、RSS を組むのに要る、記事 1 本の id と frontmatter。記事のページの値に、一覧に出す項目を足す */
 export type ArticleListSource = ArticleSource & {
@@ -29,10 +36,6 @@ export type SeriesPage = {
   articles: ContentRef[];
 };
 
-function seriesHref(name: string): string {
-  return `/series/${name}`;
-}
-
 /** 記事の 1 本から、一覧とフィードに出す参照を作る。series は id の先頭のディレクトリ名で、シリーズに入らない記事では undefined になる。 */
 export function toContentRef(a: ArticleListSource): ContentRef {
   const { contentId, format, title, description, tags, publishedAt } = a.data;
@@ -54,6 +57,11 @@ function byNewest(a: ContentRef, b: ContentRef): number {
   if (byDate !== 0) return byDate;
   // localeCompare は実行する環境のロケールで結果が変わるので、コードポイントで比べる
   return a.href < b.href ? -1 : 1;
+}
+
+/** 一覧の行の 2 行目の文。シリーズに入る記事はシリーズの名前を、入らない記事はタグを出す */
+export function listRowSubline(ref: Pick<ContentRef, "tags">, series?: SeriesLink): string {
+  return series === undefined ? ref.tags.join("、") : `シリーズ ${series.title}`;
 }
 
 function seriesLinks(series: readonly SeriesSource[]): Map<string, SeriesLink> {

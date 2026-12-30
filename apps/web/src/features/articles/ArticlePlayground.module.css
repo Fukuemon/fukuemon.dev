@@ -495,6 +495,15 @@
 }
 
 /* 本文の最後の行が、面とバーの下に隠れないだけの余白を取る */
+/* constraint: 読んでいた位置の復元の後に余白を足すと、復元した位置がずれたまま残るので、スクリプトを待たずに取る */
+@media (scripting: enabled) {
+  :global(body:has([data-article-playground])) {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の高さに応じて変わる余白 */
+    padding-block-end: var(--article-room, 6rem);
+  }
+}
+
+/* constraint: scripting のメディア特性を知らないブラウザは上の指定を捨てるので、スクリプトが動いた後の指定を残す */
 :global(body:has([data-article-playground]:not([hidden]))) {
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の高さに応じて変わる余白 */
   padding-block-end: var(--article-room, 6rem);

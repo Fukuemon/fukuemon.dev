@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { check, step } from "@fukuemon/e2e/caption";
 import { stubPlayground, stubPlaygroundForm } from "../../fixtures/stub-playground";
 import {
+  articlePageBody,
   articlePane,
   articlePlaygroundRoot,
   articleSplit,
@@ -500,6 +501,19 @@ test.describe("記事の面（幅 1280）", () => {
     await check(page, "ならば 面が閉じ、フォーカスが戻る", async () => {
       await expect(articlePane(page)).toBeHidden();
       await expect(page.getByTestId(SERVER)).toBeFocused();
+    });
+  });
+});
+
+test.describe("スクリプトが動く前の記事", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("末尾に、面とバーの分の余白を先に取ること", async ({ page }) => {
+    await page.route("**/*.js", (route) => route.abort());
+    await page.goto(ARTICLE);
+    await check(page, "ならば 面の要素は隠れたまま、末尾に 96px の余白がある", async () => {
+      await expect(articlePlaygroundRoot(page)).toBeHidden();
+      await expect(articlePageBody(page)).toHaveCSS("padding-bottom", "96px");
     });
   });
 });
