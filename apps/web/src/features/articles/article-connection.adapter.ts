@@ -288,11 +288,12 @@ function onReady(context: Context, message: Ready): void {
   // constraint: 枠は ready の後、途中のときだけ install-state を送り直す
   link.installing = false;
   if (link.typing.typing) sendTyping(context);
+  const focus = link.focusOnReady && host.isOpen();
+  link.focusOnReady = false;
   if (!link.paneSent && !host.isWide()) {
     link.paneSent = true;
     link.pane = preferredPane(message, wanted ?? link.pane);
-    send(context, { type: "show-pane", version: 1, pane: link.pane, focus: link.focusOnReady });
-    link.focusOnReady = false;
+    send(context, { type: "show-pane", version: 1, pane: link.pane, focus });
   }
   host.rerender();
 }
@@ -382,6 +383,7 @@ function loadCode(context: Context, code: Code): void {
   const { link } = context;
   link.shown = code;
   link.wanted = undefined;
+  link.focusOnReady = false;
   if (!link.frame) {
     link.frame = createFrame(context, code);
     return;
@@ -443,10 +445,10 @@ function decideSwitch(context: Context, code: Code): ReturnType<typeof requestSw
   });
 }
 
-/** 指定のペインを出す。接続していないときは、`ready` の後に送る */
-function requestPane(context: Context, wanted: PaneId): void {
+/** 指定のペインを出す。接続していないときは、`ready` の後に送る。`focus` は、そのときにペインへフォーカスを移すか */
+function requestPane(context: Context, wanted: PaneId, focus: boolean): void {
   const { link } = context;
-  link.focusOnReady = false;
+  link.focusOnReady = !link.ready && focus;
   if (!link.ready) {
     link.wanted = wanted;
     return;
@@ -461,10 +463,12 @@ type Opening = {
   /** 訪問者が押したボタンが `opener` と違うときのボタン */
   pressed?: HTMLElement;
   wanted?: PaneId | undefined;
+  /** 接続の後に `wanted` のペインへフォーカスを移すか */
+  focusOnReady?: boolean;
 };
 
-function revealCode(context: Context, { opener, wanted }: Opening): void {
-  if (wanted) requestPane(context, wanted);
+function revealCode(context: Context, { opener, wanted, focusOnReady = false }: Opening): void {
+  if (wanted) requestPane(context, wanted, focusOnReady);
   context.host.show(opener);
 }
 
@@ -544,8 +548,8 @@ function pressPane(context: Context, button: HTMLButtonElement): void {
   hideWhy(context);
   if (!link.ready) {
     if (host.isOpen()) return;
-    link.focusOnReady = !link.frame;
-    void openCode(context, { code: link.frame ? link.shown : link.reading, opener: button });
+    const code = link.frame ? link.shown : link.reading;
+    void openCode(context, { code, opener: button, wanted: "editor", focusOnReady: true });
     return;
   }
   link.wanted = undefined;
