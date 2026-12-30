@@ -10,7 +10,7 @@ governs:
   - apps/playground/package.json
   - packages/ui/package.json
   - packages/ui/vite.config.ts
-verified_commit: 29b0001f
+verified_commit: 05e491d5
 ---
 
 # Vite+ の取り決め
@@ -45,7 +45,7 @@ Vite+（`vite-plus`）は、次の 3 つだけに使う。撤退手順（Turbore
 - `vp` は各 package の `devDependencies` の `vite-plus` を使い、global CLI と `voidzero-dev/setup-vp` は不要。
   - global の `vp` が無い環境では、`vp run` は `PATH` にある pnpm を使う。
 - キャッシュは `node_modules/.vite/task-cache` にあり、消すときは `pnpm --filter @fukuemon/web exec vp cache clean` を実行する。
-- CI はタスクキャッシュを run をまたいで持ち越さない。キャッシュ指紋には環境変数も入るため、ルートの `pnpm run build` と `pnpm --filter @fukuemon/web run build` は互いのキャッシュを使わない。
+- CI はタスクキャッシュを run をまたいで持ち越さない。同じ run の中では、ルートの `pnpm run build` と `pnpm --filter @fukuemon/web run build` が `build:site` のキャッシュを共有する。`cache.env` に列挙した環境変数を含む入力が一致したときにキャッシュが当たる。
 
 ## Vitest のバージョン管理と更新時の確認
 
