@@ -47,16 +47,16 @@ void describe("article-gate", () => {
   };
   let origins;
   const respond =
-    (status, lock = LOCK) =>
+    (status, lock = LOCK, answeredId) =>
     async (url) => {
       origins.push(url.origin);
-      const materialId = url.pathname.split("/").at(-1).replace(".json", "");
+      const materialId = answeredId ?? url.pathname.split("/").at(-1).replace(".json", "");
       const nmId = computeNmId(sha256Hex(Buffer.from(lock)), sha256Hex(Buffer.from("image"))).value;
       return new Response(JSON.stringify({ materialId, nmId }), { status });
     };
   const check = async (baseRef, headRef, options = {}) => {
     const { sameRepository = true, request = respond(200) } = options;
-    const merges = sameRepository && (baseRef === "develop" || headRef.startsWith("article/"));
+    const merges = baseRef === "develop" || headRef.startsWith("article/");
     const head = git("rev-parse", "HEAD").toString().trim();
     const current = git("branch", "--show-current").toString().trim();
     if (merges) {
@@ -269,6 +269,10 @@ void describe("article-gate", () => {
       `${articles}/a/b/playground/demo/file.ts`,
       `${SERIES}/playground/Demo_1/file.ts`,
       `${SERIES}/playground/file.ts`,
+      `${articles}/a/b/playground/demo/note.md`,
+      `${SERIES}/playground/Demo_1/note.md`,
+      `${SERIES}/playground/note.md`,
+      `${SERIES}/playground/Demo_1/shot.png`,
     ];
     assert.deepEqual(
       fileProblems(root, [...allowed, ...denied]),
@@ -332,6 +336,61 @@ void describe("article-gate", () => {
     ]);
   });
 
+  void test("変えていない本文は、この pull request が変えるか消した画像の参照だけを確かめる", async () => {
+    const image = `${SERIES}/playground/demo/shot.png`;
+    const figure = `${SERIES}/figure.png`;
+    write(image, PNG);
+    write(figure, PNG);
+    write(`${SERIES}/index.md`, "---\ntitle: series\n---\n\n![a](figure.png)\n");
+    const body = "![a](playground/demo/shot.png)\n![b](figure.png)\n![c](none.png)\n";
+    write(ARTICLE, article("published", body));
+    git("add", ".");
+    git("commit", "-m", "images");
+    branch("article/post");
+    commit(`${SERIES}/playground/demo/unused.png`, SVG);
+    assert.deepEqual(await check("main", "article/post"), []);
+    write(image, SVG);
+    git("add", image);
+    git("rm", figure);
+    git("commit", "-m", "images");
+    assert.deepEqual(await check("main", "article/post"), [
+      `${SERIES}/index.md:5: 画像の参照先が無い: figure.png`,
+      `${ARTICLE}:6: png、jpeg、webp、avif、gif でない画像は使えない: playground/demo/shot.png`,
+      `${ARTICLE}:7: 画像の参照先が無い: figure.png`,
+    ]);
+  });
+
+  void test("既にある教材を新しく参照する記事だけの article/ も、配信元のイメージを確認する", async () => {
+    project("server");
+    git("add", ".");
+    git("commit", "-m", "material");
+    branch("article/post");
+    commit(ARTICLE, article("published", embed("server")));
+    const [problem] = await check("main", "article/post", { request: respond(404) });
+    assert.match(problem, /post\.server: .*HTTP 404/);
+  });
+
+  void test("教材の package-lock.json が無いと失敗する", async () => {
+    branch("article/post");
+    write(`${SERIES}/playground/server/playground.json`, JSON.stringify({ tool: "node" }));
+    git("add", ".");
+    commit(ARTICLE, article("published", embed("server")));
+    assert.deepEqual(await check("main", "article/post"), [
+      `post.server: ${SERIES}/playground/server/package-lock.json が無い`,
+    ]);
+  });
+
+  void test("配信元の起点 JSON の materialId が違うと失敗する", async () => {
+    branch("article/post");
+    project("server");
+    git("add", ".");
+    commit(ARTICLE, article("published", embed("server")));
+    const request = respond(200, LOCK, "post.other");
+    assert.deepEqual(await check("main", "article/post", { request }), [
+      "post.server: https://shell.fukuemon.dev のイメージを使えない: materialId が違う: post.other。先に教材 server のイメージを配置する",
+    ]);
+  });
+
   void test("diff のフェンスは、meta の lang の言語も確かめる", async () => {
     branch("article/post");
     const fence = (meta) => `\`\`\`diff ${meta}\n\`\`\`\n`;
@@ -356,9 +415,14 @@ void describe("article-gate", () => {
   });
 
   void test("main 向けの develop と article/ でないブランチと、fork のブランチは失敗する", async () => {
-    assert.equal((await check("main", "feature/1")).length, 1);
-    assert.equal((await check("main", "develop", { sameRepository: false })).length, 1);
-    assert.equal((await check("main", "article/x", { sameRepository: false })).length, 1);
+    const expected = [
+      "main への pull request は、このリポジトリの develop か article/ のブランチから出す",
+    ];
+    branch("article/x");
+    commit(ARTICLE, article("published", "fork の修正\n"));
+    assert.deepEqual(await check("main", "feature/1"), expected);
+    assert.deepEqual(await check("main", "develop", { sameRepository: false }), expected);
+    assert.deepEqual(await check("main", "article/x", { sameRepository: false }), expected);
   });
 
   void test("教材の package-lock.json と配信元のイメージの ID が合えば通り、違えば失敗する", async () => {

@@ -24,6 +24,7 @@ const MATERIALS_DIR = "materials/articles";
 const SHELL_ORIGIN = "https://shell.fukuemon.dev";
 const PUBLIC_STATUSES: readonly unknown[] = ["published", "archived"];
 const IMAGE_FILE = /\.(png|jpe?g|webp|avif|gif)$/;
+const PLAYGROUND_PATH = /(^|\/)playground\//;
 const TEACHING_FILE = new RegExp(`^${ARTICLES_DIR}/(?:[^/]+/)?playground/([^/]+)/`);
 const URL_WITH_SCHEME_OR_ROOT = /^([a-z][a-z0-9+.-]*:|\/)/i;
 const SVG_DATA_URL = /^data:image\/svg/i;
@@ -80,7 +81,19 @@ function mergedFiles(root: string): string[] {
 function isArticlePath(path: string): boolean {
   if (!path.startsWith(`${ARTICLES_DIR}/`) || !path.endsWith(".md")) return false;
   const inner = path.slice(ARTICLES_DIR.length + 1);
-  return !/^[^/]+\/index\.md$/.test(inner) && !/(^|\/)playground\//.test(inner);
+  return !/^[^/]+\/index\.md$/.test(inner) && !PLAYGROUND_PATH.test(inner);
+}
+
+/** 記事かシリーズの本文か。`playground/` の下は本文にしない。 */
+const isBodyPath = (path: string): boolean =>
+  path.startsWith(`${ARTICLES_DIR}/`) && path.endsWith(".md") && !PLAYGROUND_PATH.test(path);
+
+/** 記事のディレクトリの通常のファイルの、`root` からのパス。 */
+function listArticleDirFiles(root: string): string[] {
+  return readdirSync(join(root, ARTICLES_DIR), { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .sort();
 }
 
 const isArticleContent = (path: string): boolean =>
@@ -93,10 +106,13 @@ function isTeachingFile(path: string): boolean {
   return name !== undefined && isEmbedName(name);
 }
 
-/** `article/` の pull request で変えてよい場所か。原稿は `.md` だけで、svg の画像は許さない。 */
+/**
+ * `article/` の pull request で変えてよい場所か。原稿は `.md` だけで、svg の画像は許さない。
+ * `playground/` の下は、教材の置き場の条件に合うものだけを許す。
+ */
 function isAllowedPath(path: string): boolean {
   if (isTeachingFile(path)) return true;
-  if (!path.startsWith(`${ARTICLES_DIR}/`)) return false;
+  if (!path.startsWith(`${ARTICLES_DIR}/`) || PLAYGROUND_PATH.test(path)) return false;
   return path.endsWith(".md") || IMAGE_FILE.test(path);
 }
 
@@ -124,7 +140,7 @@ function fenceLangs({ lang, meta }: Readonly<{ lang: string | null; meta: string
 function fenceProblems(root: string, changed: readonly string[]): string[] {
   return changed
     .filter((path) => isArticleContent(path) && path.endsWith(".md"))
-    .filter((path) => !/(^|\/)playground\//.test(path) && existsSync(join(root, path)))
+    .filter((path) => !PLAYGROUND_PATH.test(path) && existsSync(join(root, path)))
     .flatMap((path) =>
       listCodeBlocks(readFileSync(join(root, path), "utf8")).flatMap((block) =>
         fenceLangs(block)
@@ -161,8 +177,7 @@ function embedProblems(root: string, changed: readonly string[]): string[] {
 /** 変えた記事とシリーズの本文の HTML。コメントだけのものは除く。 */
 function htmlProblems(root: string, changed: readonly string[]): string[] {
   const problems = changed
-    .filter((path) => path.startsWith(`${ARTICLES_DIR}/`) && path.endsWith(".md"))
-    .filter((path) => !/(^|\/)playground\//.test(path) && existsSync(join(root, path)))
+    .filter((path) => isBodyPath(path) && existsSync(join(root, path)))
     .flatMap((path) =>
       listHtmlNodes(readFileSync(join(root, path), "utf8"))
         .filter(({ value }) => value.replace(HTML_COMMENT, "").trim() !== "")
@@ -204,16 +219,23 @@ function imageFileProblems(root: string, changed: readonly string[]): string[] {
     .map((path) => `${path}: 中身が拡張子の画像の形式でない`);
 }
 
+/** `article` の相対の参照先の、`root` からのパス。相対の参照でないか、読めなければ `undefined`。 */
+function referencedFile(article: string, url: string): string | undefined {
+  if (URL_WITH_SCHEME_OR_ROOT.test(url)) return undefined;
+  try {
+    return join(dirname(article), decodeURIComponent(url.replace(/[?#].*$/, "")));
+  } catch {
+    return undefined;
+  }
+}
+
 /** 記事が相対パスで参照する画像の、使えない理由。使えれば `undefined` を返す。 */
 function referencedImageProblem(root: string, article: string, url: string): string | undefined {
   if (SVG_DATA_URL.test(url)) return "svg の画像は使えない";
   if (URL_WITH_SCHEME_OR_ROOT.test(url)) return undefined;
-  let target: string;
-  try {
-    target = join(root, dirname(article), decodeURIComponent(url.replace(/[?#].*$/, "")));
-  } catch {
-    return `画像の参照先を読めない: ${url}`;
-  }
+  const file = referencedFile(article, url);
+  if (file === undefined) return `画像の参照先を読めない: ${url}`;
+  const target = join(root, file);
   const outside = relative(root, target).startsWith("..");
   if (outside || !statSync(target, { throwIfNoEntry: false })?.isFile()) {
     return `画像の参照先が無い: ${url}`;
@@ -223,13 +245,17 @@ function referencedImageProblem(root: string, article: string, url: string): str
     : `png、jpeg、webp、avif、gif でない画像は使えない: ${url}`;
 }
 
-/** 変えた記事とシリーズの本文の画像のうち、使えないもの。 */
+/**
+ * 記事とシリーズの本文の画像のうち、使えないもの。
+ * 変えていない本文は、この pull request が変えたか消したファイルの参照だけを確かめる。
+ */
 function imageReferenceProblems(root: string, changed: readonly string[]): string[] {
-  return changed
-    .filter((path) => path.startsWith(`${ARTICLES_DIR}/`) && path.endsWith(".md"))
-    .filter((path) => !/(^|\/)playground\//.test(path) && existsSync(join(root, path)))
+  const touched = new Set(changed);
+  return listArticleDirFiles(root)
+    .filter(isBodyPath)
     .flatMap((path) =>
       listImageUrls(readFileSync(join(root, path), "utf8")).flatMap(({ url, line }) => {
+        if (!touched.has(path) && !touched.has(referencedFile(path, url) ?? "")) return [];
         const problem = referencedImageProblem(root, path, url);
         return problem === undefined ? [] : [`${path}:${line}: ${problem}`];
       }),
@@ -249,12 +275,8 @@ export function statusProblems(root: string, changed: readonly string[]): string
 
 /** 全ての記事の埋め込みのうち、教材の `playground.json` が無いもの。教材を消した pull request も止める。 */
 export function materialProblems(root: string): string[] {
-  const articles = join(root, ARTICLES_DIR);
-  return readdirSync(articles, { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
+  return listArticleDirFiles(root)
     .filter(isArticlePath)
-    .sort()
     .flatMap((path) =>
       listEmbedNames(parseArticleMarkdown(readFileSync(join(root, path), "utf8")).content)
         .filter(
