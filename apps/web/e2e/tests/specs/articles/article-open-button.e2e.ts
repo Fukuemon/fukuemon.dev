@@ -47,6 +47,9 @@ const expectOutlined = async (page: Page, button: Locator) => {
   await expect(button).toHaveCSS("background-color", await token(page, "--app-color-surface"));
   await expect(button).toHaveCSS("color", await token(page, "--app-color-primary"));
   await expect(button).not.toHaveCSS("box-shadow", "none");
+  expect(await button.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
+    await token(page, "--app-color-border-field"),
+  );
 };
 
 // constraint: 枠は代わりのページなので、中身は axe の対象にしない
