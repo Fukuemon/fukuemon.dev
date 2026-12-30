@@ -218,3 +218,21 @@ export const noticeCount = (page: Page | FrameLocator) =>
 /** 開いた通知の欄の、name のボタン。 */
 export const noticeAction = (page: Page | FrameLocator, name: string) =>
   page.getByTestId("playground-code-notice-panel").getByRole("button", { name });
+
+export const bannerRegion = (page: Page) => page.getByRole("banner");
+
+export const siteNavigation = (page: Page) =>
+  page.getByRole("navigation", { name: "サイトの中の移動" });
+
+export const bannerHeading = (page: Page) => bannerRegion(page).getByRole("heading", { level: 1 });
+
+export const siteNavigationLinks = (page: Page) => siteNavigation(page).getByRole("link");
+
+/** ロゴの絵。押せる範囲でなく、絵の高さを測るときに使う。 */
+export const siteLogoSign = (page: Page) =>
+  siteNavigation(page).getByRole("link", { name: "Fukuemon" }).locator("svg");
+
+export const siteListLink = (page: Page) =>
+  siteNavigation(page).getByRole("link", { name: "プレイグラウンドの一覧へ" });
+
+export const openMenu = (page: Page) => page.getByRole("menu");

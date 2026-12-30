@@ -135,14 +135,19 @@ test("画面のスクリプトより先に、ライセンスの画面にも値�
   await expect(rootElement(page)).toHaveAttribute("data-theme", "dark");
 });
 
-/** 明るさのボタンのメニューを開いて、値を選ぶ。 */
-const chooseTheme = async (target: Page | FrameLocator, value: "auto" | "light" | "dark") => {
-  await target.getByTestId("playground-code-theme").click();
+/** 「…」か明るさのボタンのメニューを開いて、値を選ぶ。 */
+const chooseTheme = async (
+  target: Page | FrameLocator,
+  value: "auto" | "light" | "dark",
+  opener: "menu" | "theme" = "menu",
+) => {
+  await target.getByTestId(`playground-code-${opener}`).click();
   await target.getByTestId(`playground-code-theme-${value}`).click();
 };
 
-const headerLink = (page: Page, name: "logo" | "nav-articles" | "nav-playground") =>
-  page.getByTestId(`playground-header-${name}`);
+const logo = (page: Page) => page.getByTestId("playground-header-logo");
+
+const listLink = (page: Page) => page.getByTestId("playground-code-header-list");
 
 test("メニューで選んだ値の色になり、自動で端末の設定に戻り、読み込み直しても保つ", async ({
   page,
@@ -179,22 +184,21 @@ test("theme の URL で開いて選び直した値を、読み込み直しても
 
 test("サイトへのリンクは、値を選んだ後だけ theme を付ける", async ({ page }) => {
   await page.goto("/code/");
-  await expect(headerLink(page, "logo")).toHaveAttribute("href", /fukuemon\.dev\/$/);
-  await expect(headerLink(page, "nav-articles")).toHaveAttribute("href", /\/articles$/);
+  const articles = page.getByTestId("playground-code-menu-articles");
+  await expect(logo(page)).toHaveAttribute("href", /fukuemon\.dev\/$/);
+  await page.getByTestId("playground-code-menu").click();
+  await expect(articles).toHaveAttribute("href", /\/articles$/);
+  await page.getByTestId("playground-code-theme-dark").click();
 
-  await chooseTheme(page, "dark");
-
-  await expect(headerLink(page, "logo")).toHaveAttribute("href", /\/\?theme=dark$/);
-  await expect(headerLink(page, "nav-articles")).toHaveAttribute("href", /\/articles\?theme=dark$/);
-  await expect(headerLink(page, "nav-playground")).toHaveAttribute(
-    "href",
-    /\/playground\?theme=dark$/,
-  );
+  await expect(logo(page)).toHaveAttribute("href", /\/\?theme=dark$/);
+  await expect(listLink(page)).toHaveAttribute("href", /\/playground\?theme=dark$/);
+  await page.getByTestId("playground-code-menu").click();
+  await expect(articles).toHaveAttribute("href", /\/articles\?theme=dark$/);
 });
 
 test("ライセンスの画面の一覧へのリンクにも、選んだ値を付ける", async ({ page }) => {
   await page.goto("/licenses/");
-  await chooseTheme(page, "light");
+  await chooseTheme(page, "light", "theme");
 
   await expect(page.getByTestId("playground-licenses-list")).toHaveAttribute(
     "href",
@@ -209,7 +213,7 @@ test("保存できない端末で選んだ値は、開いている間の画面�
   await chooseTheme(page, "dark");
 
   await expect(rootElement(page)).toHaveAttribute("data-theme", "dark");
-  await expect(headerLink(page, "nav-playground")).toHaveAttribute("href", /theme=dark$/);
+  await expect(listLink(page)).toHaveAttribute("href", /theme=dark$/);
 });
 
 test("ハイコントラストの設定では、選んでも色を変えず、値は保存する", async ({ page }) => {
@@ -249,9 +253,9 @@ test("配置が替わってヘッダーが出入りしても、画面の地を�
   await main.evaluate((element) => element.setAttribute("data-kept", "true"));
 
   await page.setViewportSize({ width: 390, height: 740 });
-  await expect(page.getByTestId("playground-header")).toHaveCount(0);
+  await expect(page.getByTestId("playground-header-logo")).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await expect(page.getByTestId("playground-header")).toBeVisible();
+  await expect(page.getByTestId("playground-header-logo")).toBeVisible();
 
   await expect(main).toHaveAttribute("data-kept", "true");
 });
@@ -260,7 +264,7 @@ test("狭い配置では、帯の右端のボタンで選び、戻る矢印に t
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto("/code/");
 
-  await chooseTheme(page, "dark");
+  await chooseTheme(page, "dark", "theme");
 
   await expect(rootElement(page)).toHaveAttribute("data-theme", "dark");
   await expect(page.getByTestId("playground-code-header-list")).toHaveAttribute(

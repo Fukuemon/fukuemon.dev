@@ -83,6 +83,23 @@ const stubWideScreen = () =>
     removeEventListener: () => undefined,
   }));
 
+const stubNarrowScreen = () =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 47.98rem)",
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+
+// constraint: 静的な描画は、配置を常に PC にするので、狭い配置は DOM に描いて読む
+const narrowMarkup = (element: ReactElement) => {
+  stubNarrowScreen();
+  const { container, unmount } = render(<ToastProvider>{element}</ToastProvider>);
+  const markup = container.innerHTML;
+  unmount();
+  stubWideScreen();
+  return markup;
+};
+
 /** 保存の状態と「保存」を、状態の行とエディタのタブの帯と同じ条件で描く。 */
 function SaveControls() {
   const save = useProjectSave();
@@ -108,7 +125,7 @@ describe("Toolbar", () => {
   beforeEach(stubWideScreen);
 
   it("狭い配置では、戻る、名前、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
-    const markup = staticMarkup(
+    const markup = narrowMarkup(
       <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
@@ -165,7 +182,7 @@ describe("Toolbar", () => {
     expect(markup).not.toContain("/licenses/");
   });
 
-  it("埋め込まない広い配置では、名前の前に一覧へ戻るリンクを置く", () => {
+  it("埋め込まない広い配置では、名前の前にロゴと一覧へ戻るリンクを置き、移動の目印にまとめる", () => {
     const markup = staticMarkup(
       <ToolbarWithSave
         onShowLog={() => undefined}
@@ -177,16 +194,21 @@ describe("Toolbar", () => {
       />,
     );
     expect(testIds(markup)).toStrictEqual([
+      "playground-header-logo",
       "playground-code-header-list",
       "playground-code-project-name",
       "playground-code-run",
       "playground-code-menu",
     ]);
     expect(markup).toContain('href="https://fukuemon.dev/playground"');
+    expect(markup).toContain('href="https://fukuemon.dev/"');
+    expect(/<nav aria-label="サイトの中の移動"[^>]*>(.*?)<\/nav>/.exec(markup)?.[1]).toContain(
+      "playground-code-header-list",
+    );
   });
 
   it("起動できなかったときは、保存の状態を出さず、メニューを残す", () => {
-    const markup = staticMarkup(
+    const markup = narrowMarkup(
       <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
@@ -271,7 +293,7 @@ describe("Toolbar", () => {
   });
 
   it("単独のページで起動に失敗したときは、保存に失敗しても保存の状態と知らせを出さない", () => {
-    const markup = staticMarkup(
+    const markup = narrowMarkup(
       <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
@@ -292,7 +314,7 @@ describe("Toolbar", () => {
   });
 
   it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
-    const markup = staticMarkup(
+    const markup = narrowMarkup(
       <ToolbarWithSave
         onShowLog={() => undefined}
         onShowKeys={() => undefined}

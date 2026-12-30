@@ -9,7 +9,7 @@ import * as stories from "./ActionMenu.stories";
 import { tokenColor } from "../../test/token-color";
 import { htmlElement } from "../../test/present";
 
-const { Closed, Compact, Icon, TextButton } = composeStories(stories);
+const { Closed, Compact, Icon, LinkAndGroups, TextButton } = composeStories(stories);
 
 describe("ActionMenu", () => {
   it("icon を渡すと、開くボタンに「…」の代わりに出し、ボタンの名前は label になる", () => {
@@ -35,6 +35,37 @@ describe("ActionMenu", () => {
     await userEvent.keyboard("{End}");
     expect(items[2]).toHaveFocus();
   });
+
+  it("リンクの項目とまとまりの項目も矢印のキーで回り、まとまりは見出しを名前にする", async () => {
+    render(<LinkAndGroups />);
+    await userEvent.click(screen.getByRole("button", { name: "画面の操作" }));
+    const link = screen.getByRole("menuitem", { name: "記事" });
+    expect(link).toHaveAttribute("href", "#articles");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(link).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    const group = screen.getByRole("group", { name: "明るさ" });
+    expect(group).toContainElement(screen.getByRole("menuitemradio", { name: "自動" }));
+    expect(screen.getByRole("menuitemradio", { name: "自動" })).toHaveFocus();
+    expect(getComputedStyle(group).borderTopWidth).toBe("1px");
+    await userEvent.keyboard("{End}");
+    expect(screen.getByRole("menuitem", { name: "初期の状態に戻す" })).toHaveFocus();
+  });
+
+  it.each(["{Enter}", " "])(
+    "リンクの項目は %s で移り、メニューを閉じてボタンへフォーカスを戻す",
+    async (key) => {
+      window.location.hash = "";
+      render(<LinkAndGroups />);
+      const button = screen.getByRole("button", { name: "画面の操作" });
+      await userEvent.click(button);
+      await userEvent.keyboard("{ArrowDown}");
+      await userEvent.keyboard(key);
+      await expect.poll(() => window.location.hash).toBe("#articles");
+      await expect.poll(() => screen.queryByRole("menu")).toBeNull();
+      expect(button).toHaveFocus();
+    },
+  );
 
   it("Esc のキーで閉じ、開くボタンにフォーカスを戻す", async () => {
     render(<Closed />);

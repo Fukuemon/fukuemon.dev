@@ -7,7 +7,8 @@ import { useKeyBarRun } from "../../../shared/key-bar/key-bar-store";
 import { useTyping } from "../../../shared/layout/typing";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
-import { ListBackLink } from "../../../shared/page-header/ListBackLink";
+import { PageHeader } from "../../../shared/page-header/PageHeader";
+import { RowStart, useSiteMenuItems } from "../../../shared/page-header/SiteRow";
 import { MenuWithHelp } from "../../../shared/page-header/MenuWithHelp";
 import { ProjectName } from "../../../shared/page-header/ProjectName";
 import { RunButton } from "../../../shared/page-header/RunButton";
@@ -35,6 +36,7 @@ import { useToolbar } from "./useToolbar";
  * ペインの上に置く帯。一覧へ戻る矢印、教材の名前、「実行」、「…」のメニューを 1 段に並べる。
  * 「保存」はエディタのタブの帯に、保存の状態は状態の行に置く。手動の保存のショートカットと、保存の通知はここで扱う。
  * 「保存」、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
+ * PC の配置の単独のページはページのヘッダーになり、左端にロゴを置き、「…」に「記事」と明るさを足す。
  * 狭い配置の単独のページは、右端に明るさのボタンを置く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出し、戻る矢印を置かない。
  * controlled のときは、「…」に「保存」を置かない。「実行」は、actionsInFrame でなければ記事のバーに任せる。
@@ -99,6 +101,7 @@ export function Toolbar({
   } = useToolbar(session, narrow);
 
   const { typing } = useTyping();
+  const siteItems = useSiteMenuItems(embedded);
   const installFailed = startup.kind === "install-failed";
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
@@ -167,14 +170,14 @@ export function Toolbar({
     <div className={band.root}>
       {/* constraint: 入力中は帯を隠すので、題を帯の外に置く。帯の中のままだと、h1 が読み上げからも消える */}
       {typing && title}
-      <header
+      <PageHeader
         className={band.header}
         data-element={embedded ? "ツールバー" : undefined}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
         data-toast-avoid="top"
         hidden={typing}
       >
-        {!embedded && <ListBackLink />}
+        {!embedded && <RowStart />}
         {!typing && title}
         <div className={bandStyles["course"]}>
           {embedded ? (
@@ -253,11 +256,12 @@ export function Toolbar({
                 mark: { "data-element": "メニューの「ライセンス」", "data-kind": "操作" },
                 testId: "playground-code-menu-licenses",
               },
+              ...siteItems,
             ]}
           />
           {!embedded && narrow && <ThemeButton density="compact" />}
         </div>
-      </header>
+      </PageHeader>
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"
         isConfirming={resetting}

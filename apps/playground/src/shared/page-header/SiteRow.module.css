@@ -1,0 +1,21 @@
+.nav {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--app-space-2xs);
+}
+
+.logo {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  align-items: center;
+  border-radius: var(--app-radius-control-compact);
+  color: var(--app-color-text);
+}
+
+.sign {
+  inline-size: auto;
+  block-size: 1.5rem;
+  fill: currentColor;
+}
