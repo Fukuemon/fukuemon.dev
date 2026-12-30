@@ -139,9 +139,11 @@ test.describe("記事の一覧の行にマウスを載せる", () => {
     await page.goto("/articles");
     const link = page.getByTestId(`article-list-open-${SERIES_ARTICLE_ID}`);
     const title = listRowTitle(link);
+    await expect(title).toHaveCSS("text-decoration-line", "underline");
     await expect(title).not.toHaveCSS("text-decoration-thickness", "2px");
     await link.hover();
     await check(page, "ならば 題名の下線が 2px になる", async () => {
+      await expect(title).toHaveCSS("text-decoration-line", "underline");
       await expect(title).toHaveCSS("text-decoration-thickness", "2px");
     });
   });
