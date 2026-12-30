@@ -122,11 +122,13 @@ describe("ErDiagram の向き", () => {
     ],
   };
 
-  const horizontal = () => {
-    const [, , width, height] = (container.querySelector("svg")?.getAttribute("viewBox") ?? "")
-      .split(" ")
-      .map(Number);
-    return (width ?? 0) > (height ?? 0);
+  /** SVG が無いときは undefined にする。無いことを縦と数えないためである。 */
+  const direction = () => {
+    const viewBox = container.querySelector("svg")?.getAttribute("viewBox");
+    if (!viewBox) return undefined;
+    const [, , width = 0, height = 0] = viewBox.split(" ").map(Number);
+    if (width > height) return "横";
+    return height > width ? "縦" : undefined;
   };
 
   const render = async (embedded: boolean) => {
@@ -163,18 +165,18 @@ describe("ErDiagram の向き", () => {
     screen.short = short;
     lowArticleWindowStore.set(lowWindow);
     await render(embedded);
-    expect(horizontal()).toBe(expected);
+    expect(direction()).toBe(expected ? "横" : "縦");
   });
 
   it("幅が変わると、描き直す", async () => {
     await render(false);
-    expect(horizontal()).toBe(true);
+    expect(direction()).toBe("横");
     await act(async () => {
       screen.narrow = true;
       for (const listener of screen.listeners) listener();
     });
     await vi.waitFor(() => {
-      expect(horizontal()).toBe(false);
+      expect(direction()).toBe("縦");
     });
   });
 });

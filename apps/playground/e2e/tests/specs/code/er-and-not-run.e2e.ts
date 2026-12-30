@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openProjectFrame } from "../../fixtures/connected";
-import { expectErDirection, expectNotRunGuide } from "../../fixtures/sql-result";
+import { expectErDirection, expectErTable, expectNotRunGuide } from "../../fixtures/sql-result";
+import { swipe } from "../../fixtures/touch";
 import {
   erPane,
   erTab,
@@ -54,55 +55,54 @@ for (const [width, height] of [
   });
 }
 
-test("図がペインより大きいときは、縮めずに、指、マウス、キーボードで縦と横に送れる", async ({
-  page,
-  context,
-}) => {
-  await openStandalone(page, 800, 600);
-  await sqlContent(page).fill(
-    "create table a_very_long_table_name (id int primary key);\n" +
-      "create table another_long_table_name (id int primary key, a int references a_very_long_table_name);\n" +
-      "create table yet_another_table_name (id int primary key, b int references another_long_table_name);",
-  );
-  await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(sqlNotRunLines(page)).toHaveCount(0);
-  await openErTab(page);
+test.describe("指で触れる画面", () => {
+  // constraint: hasTouch でないコンテキストは、Linux の CI で指の入力で図が動かない
+  test.use({ hasTouch: true });
 
-  await expectErDirection(page, "横");
-  const size = await overflow(page);
-  expect(size.x).toBeGreaterThan(0);
-  expect(size.y).toBeGreaterThan(0);
-  const scale = await erPane(page).evaluate((pane) => {
-    const svg = pane.querySelector("svg");
-    return svg ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 0;
+  test("図がペインより大きいときは、縮めずに、指、マウス、キーボードで縦と横に送れる", async ({
+    page,
+  }) => {
+    await openStandalone(page, 800, 600);
+    await sqlContent(page).fill(
+      "create table a_very_long_table_name (id int primary key);\n" +
+        "create table another_long_table_name (id int primary key, a int references a_very_long_table_name);\n" +
+        "create table yet_another_table_name (id int primary key, b int references another_long_table_name);",
+    );
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(sqlNotRunLines(page)).toHaveCount(0);
+    await openErTab(page);
+    await expectErTable(page, "yet_another_table_name");
+
+    await expectErDirection(page, "横");
+    const size = await overflow(page);
+    expect(size.x).toBeGreaterThan(0);
+    expect(size.y).toBeGreaterThan(0);
+    const scale = await erPane(page).evaluate((pane) => {
+      const svg = pane.querySelector("svg");
+      return svg ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 0;
+    });
+    expect(scale).toBeCloseTo(1, 2);
+
+    await erPane(page).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => (await offset(page)).x).toBeGreaterThan(0);
+    await expect.poll(async () => (await offset(page)).y).toBeGreaterThan(0);
+
+    const reset = () => erPane(page).evaluate((pane) => pane.scrollTo(0, 0));
+    await reset();
+    await erPane(page).hover();
+    await page.mouse.wheel(200, 200);
+    await expect.poll(async () => (await offset(page)).x).toBeGreaterThan(0);
+    await expect.poll(async () => (await offset(page)).y).toBeGreaterThan(0);
+
+    await reset();
+    await swipe(erPane(page), { x: -100, y: 0 });
+    await expect.poll(async () => (await offset(page)).x).toBeGreaterThan(0);
+    await reset();
+    await swipe(erPane(page), { x: 0, y: -100 });
+    await expect.poll(async () => (await offset(page)).y).toBeGreaterThan(0);
   });
-  expect(scale).toBeCloseTo(1, 2);
-
-  await erPane(page).focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowDown");
-  await expect.poll(async () => (await offset(page)).x).toBeGreaterThan(0);
-  await expect.poll(async () => (await offset(page)).y).toBeGreaterThan(0);
-
-  const reset = () => erPane(page).evaluate((pane) => pane.scrollTo(0, 0));
-  await reset();
-  await erPane(page).hover();
-  await page.mouse.wheel(200, 200);
-  await expect.poll(async () => (await offset(page)).x).toBeGreaterThan(0);
-  await expect.poll(async () => (await offset(page)).y).toBeGreaterThan(0);
-
-  await reset();
-  const box = await erPane(page).boundingBox();
-  const session = await context.newCDPSession(page);
-  await session.send("Input.synthesizeScrollGesture", {
-    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
-    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
-    xDistance: -100,
-    yDistance: -100,
-    gestureSourceType: "touch",
-    preventFling: true,
-  });
-  await expect.poll(async () => (await offset(page)).x + (await offset(page)).y).toBeGreaterThan(0);
 });
 
 test("単独の画面の実行する前の案内は中央に出て、実行すると消え、結果は欄の上端に出る", async ({
@@ -130,6 +130,7 @@ test("390×664px の単独の画面の実行する前の案内は、中央に出
 
 test("Node と一緒に使う SQL のペインの案内は、「SQL を実行」を指す", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
+  await fakeRuntimeBackend(page);
   const { frame, send } = await openProjectFrame(page, baseURL ?? "", "node-db");
   await send({ type: "connect", version: 1, controlsPanes: false });
 

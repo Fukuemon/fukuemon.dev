@@ -1,6 +1,6 @@
 import { expect, type FrameLocator, type Page } from "@playwright/test";
 
-import { erDrawing, sqlNotRunLines, sqlResult } from "../selectors/code-page";
+import { erDrawing, erTableName, sqlNotRunLines, sqlResult } from "../selectors/code-page";
 
 const DATABASE_TIMEOUT_MS = 20_000;
 
@@ -16,6 +16,10 @@ export const expectErDirection = (page: Page | FrameLocator, direction: "横" | 
       { timeout: DATABASE_TIMEOUT_MS },
     )
     .toBe(direction);
+
+/** ER 図に、そのテーブルが出るまで待つ。 */
+export const expectErTable = (page: Page | FrameLocator, name: string) =>
+  expect(erTableName(page, name)).toBeVisible({ timeout: DATABASE_TIMEOUT_MS });
 
 /** 実行する前の 2 行が、結果の欄の中央に、同じ大きさと色で出ることを確かめる。 */
 export const expectNotRunGuide = async (page: Page | FrameLocator, button: string) => {

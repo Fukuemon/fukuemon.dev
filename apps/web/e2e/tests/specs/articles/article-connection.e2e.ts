@@ -889,17 +889,19 @@ test.describe("下のバーの印と字の残り（幅 320）", () => {
   });
 });
 
-test.describe("記事のウィンドウの高さの知らせ", () => {
-  test.use({ viewport: { width: 1280, height: 500 } });
+for (const width of [1280, 390]) {
+  test.describe(`記事のウィンドウの高さの知らせ（幅 ${width}）`, () => {
+    test.use({ viewport: { width, height: 500 } });
 
-  test("接続の後と、500px の境目を越えたときに送ること", async ({ page }) => {
-    await stubConnectedPlayground(page);
-    await page.goto(ARTICLE);
-    await page.getByTestId(SERVER).click();
-    const received = frameReceived(page, "set-window-height");
-    await expect(received).toContainText(['"low":false']);
+    test("接続の後と、500px の境目を越えたときに送ること", async ({ page }) => {
+      await stubConnectedPlayground(page);
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      const received = frameReceived(page, "set-window-height");
+      await expect(received).toContainText(['"low":false']);
 
-    await page.setViewportSize({ width: 1280, height: 499 });
-    await expect(received).toContainText(['"low":false', '"low":true']);
+      await page.setViewportSize({ width, height: 499 });
+      await expect(received).toContainText(['"low":false', '"low":true']);
+    });
   });
-});
+}

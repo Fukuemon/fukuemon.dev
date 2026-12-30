@@ -187,5 +187,9 @@ export const sqlNotRunLines = (page: Page | FrameLocator) => sqlResult(page).get
 /** 「ER 図」のタブ。出る場所は配置で変わる。 */
 export const erTab = (page: Page | FrameLocator) => page.getByRole("tab", { name: "ER 図" });
 
+/** ER 図のテーブルの名前。Pele が作る SVG の文字なので、testid を付けられない。 */
+export const erTableName = (page: Page | FrameLocator, name: string) =>
+  erPane(page).getByText(name).first();
+
 /** 結果の欄の表。 */
 export const sqlResultTable = (page: Page | FrameLocator) => sqlResult(page).getByRole("table");
