@@ -5,13 +5,16 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import {
   listCodeBlocks,
   listEmbedNames,
+  listImageUrls,
   parseArticleMarkdown,
+  PLAYGROUND_LANG,
 } from "../apps/web/src/features/playground-catalog/embeds.logic.ts";
+import { isEmbedName } from "../packages/playground-project/src/index.ts";
 import { manifestProblem } from "./unkernel-manifest.mts";
 import { listUnkernelMaterials, selectServedMaterials } from "./unkernel-materials.mts";
 
@@ -20,6 +23,12 @@ const MATERIALS_DIR = "materials/articles";
 const SHELL_ORIGIN = "https://shell.fukuemon.dev";
 const PUBLIC_STATUSES: readonly unknown[] = ["published", "archived"];
 const IMAGE_FILE = /\.(png|jpe?g|webp|avif|gif)$/;
+const TEACHING_FILE = new RegExp(`^${ARTICLES_DIR}/(?:[^/]+/)?playground/([^/]+)/`);
+const URL_WITH_SCHEME_OR_ROOT = /^([a-z][a-z0-9+.-]*:|\/)/i;
+const SVG_DATA_URL = /^data:image\/svg/i;
+/** コードの meta の 1 項目。Expressive Code と同じく、引用符や `/` や `{}` で囲んだ値は 1 つにまとめて読む */
+const META_OPTION =
+  /(?:^|\s)(?:([^\s="'/{]+)\s*=\s*)?(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\/(?:[^\\/]|\\.)*\/|\{[^}]*\}|(\S+))/g;
 const FENCE_LANGS = new Set(
   "ts tsx js jsx json sh bash sql go html css yaml toml md diff text mermaid playground".split(" "),
 );
@@ -51,11 +60,17 @@ function missingMainChanges(root: string, main: string, head: string): string[] 
   return nullSeparated(git(root, ["diff", "--name-only", "--no-renames", "-z", base, main]));
 }
 
-/** pull request が分岐の後に変えたファイル。削除と、名前を変える前のパスも含む。 */
-function changedFiles(root: string, base: string, head: string): string[] {
-  return nullSeparated(
-    git(root, ["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`]),
-  );
+/** `HEAD` が、`head` を第 2 の親にするマージのコミットか */
+function isMergeOf(root: string, head: string): boolean {
+  const [, , second, ...rest] = git(root, ["rev-list", "--parents", "-n", "1", "HEAD"])
+    .trim()
+    .split(" ");
+  return rest.length === 0 && second === git(root, ["rev-parse", `${head}^{commit}`]).trim();
+}
+
+/** pull request のマージで向き先に入る変更のファイル。削除と、名前を変える前のパスも含む。 */
+function mergedFiles(root: string): string[] {
+  return nullSeparated(git(root, ["diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD"]));
 }
 
 /** 記事の原稿か。シリーズの index と、`playground/` の下は記事にしない。 */
@@ -68,11 +83,18 @@ function isArticlePath(path: string): boolean {
 const isArticleContent = (path: string): boolean =>
   path.startsWith(`${ARTICLES_DIR}/`) || path.startsWith(`${MATERIALS_DIR}/`);
 
+/** `materials/articles/` か、記事のルートの直下かシリーズの下の `playground/<名前>/` の教材か */
+function isTeachingFile(path: string): boolean {
+  if (path.startsWith(`${MATERIALS_DIR}/`)) return true;
+  const name = TEACHING_FILE.exec(path)?.[1];
+  return name !== undefined && isEmbedName(name);
+}
+
 /** `article/` の pull request で変えてよい場所か。原稿は `.md` だけで、svg の画像は許さない。 */
 function isAllowedPath(path: string): boolean {
-  if (path.startsWith(`${MATERIALS_DIR}/`)) return true;
+  if (isTeachingFile(path)) return true;
   if (!path.startsWith(`${ARTICLES_DIR}/`)) return false;
-  return /(^|\/)playground\/[^/]+\//.test(path) || path.endsWith(".md") || IMAGE_FILE.test(path);
+  return path.endsWith(".md") || IMAGE_FILE.test(path);
 }
 
 /** 変えてはいけないファイル。シンボリックリンクは、許した場所の外を指せるので受け付けない。 */
@@ -84,15 +106,116 @@ export function fileProblems(root: string, changed: readonly string[]): string[]
   });
 }
 
+/** フェンスが指定する言語。`diff` は、meta の `lang` の言語で色を付ける。 */
+function fenceLangs({ lang, meta }: Readonly<{ lang: string | null; meta: string | null }>) {
+  if (lang === null) return [];
+  if (lang !== "diff") return [lang];
+  const inner = [...(meta ?? "").matchAll(META_OPTION)]
+    .filter(([, key]) => key?.toLowerCase() === "lang")
+    .map(([, , double, single, bare]) => double ?? single ?? bare ?? "")
+    .filter(Boolean);
+  return [lang, ...inner];
+}
+
 /** 変えた記事のコードのフェンスのうち、言語が一覧に無いもの。言語の無いフェンスは通す。 */
-export function fenceProblems(root: string, changed: readonly string[]): string[] {
+function fenceProblems(root: string, changed: readonly string[]): string[] {
   return changed
     .filter((path) => isArticleContent(path) && path.endsWith(".md"))
     .filter((path) => !/(^|\/)playground\//.test(path) && existsSync(join(root, path)))
     .flatMap((path) =>
-      listCodeBlocks(readFileSync(join(root, path), "utf8"))
-        .filter(({ lang }) => lang !== null && !FENCE_LANGS.has(lang))
-        .map(({ lang, line }) => `${path}:${line}: フェンスの言語 ${lang} は使えない`),
+      listCodeBlocks(readFileSync(join(root, path), "utf8")).flatMap((block) =>
+        fenceLangs(block)
+          .filter((lang) => !FENCE_LANGS.has(lang))
+          .map((lang) => `${path}:${block.line}: フェンスの言語 ${lang} は使えない`),
+      ),
+    );
+}
+
+/**
+ * 変えた記事の `playground` のフェンスのうち、サイトが埋め込みの名前として読まないもの。
+ * サイトは、脚注の中の埋め込みのページを作らない。
+ */
+function embedProblems(root: string, changed: readonly string[]): string[] {
+  return changed
+    .filter((path) => isArticlePath(path) && existsSync(join(root, path)))
+    .flatMap((path) => {
+      const source = readFileSync(join(root, path), "utf8");
+      const unmatched = listEmbedNames(parseArticleMarkdown(source).content);
+      return listCodeBlocks(source)
+        .filter(({ lang }) => lang === PLAYGROUND_LANG)
+        .flatMap(({ value, line }) => {
+          const name = value.trim();
+          const index = unmatched.indexOf(name);
+          if (index === -1) {
+            return [`${path}:${line}: サイトが表示できない場所にある埋め込み: ${name}`];
+          }
+          unmatched.splice(index, 1);
+          return [];
+        });
+    });
+}
+
+/** ファイルの先頭のバイトを latin1 の文字列にしたときの、拡張子ごとの形 */
+const IMAGE_SIGNATURES: Readonly<Record<string, RegExp>> = {
+  png: /^\x89PNG\r\n\x1a\n/,
+  jpg: /^\xff\xd8\xff/,
+  jpeg: /^\xff\xd8\xff/,
+  gif: /^GIF8[79]a/,
+  webp: /^RIFF[^]{4}WEBP/,
+  // constraint: ftyp の box は、大きさ、"ftyp"、major brand、版、compatible brand の順に 4 バイトずつ並ぶ
+  avif: /^[^]{4}ftyp(?:[^]{8}(?:[^]{4})*?)?avi[fs]/,
+};
+
+/** ファイルの先頭のバイトが示す画像の形式が、拡張子の形式と同じか */
+function hasImageSignature(file: string): boolean {
+  const extension = IMAGE_FILE.exec(file)?.[1];
+  if (extension === undefined) return false;
+  const bytes = readFileSync(file);
+  // constraint: avif の brand は先頭の box の中だけを見る。box の大きさは先頭の 4 バイトにある
+  const header = extension === "avif" ? bytes.subarray(0, boxSize(bytes)) : bytes;
+  return IMAGE_SIGNATURES[extension]?.test(header.toString("latin1")) === true;
+}
+
+const boxSize = (bytes: Buffer): number =>
+  bytes.length < Uint32Array.BYTES_PER_ELEMENT ? 0 : bytes.readUInt32BE(0);
+
+/** 変えた画像のうち、中身が拡張子の形式でないもの。教材の置き場は、拡張子も中身も限らない。 */
+function imageFileProblems(root: string, changed: readonly string[]): string[] {
+  return changed
+    .filter((path) => IMAGE_FILE.test(path) && !isTeachingFile(path))
+    .filter((path) => existsSync(join(root, path)) && !hasImageSignature(join(root, path)))
+    .map((path) => `${path}: 中身が拡張子の画像の形式でない`);
+}
+
+/** 記事が相対パスで参照する画像の、使えない理由。使えれば `undefined` を返す。 */
+function referencedImageProblem(root: string, article: string, url: string): string | undefined {
+  if (SVG_DATA_URL.test(url)) return "svg の画像は使えない";
+  if (URL_WITH_SCHEME_OR_ROOT.test(url)) return undefined;
+  let target: string;
+  try {
+    target = join(root, dirname(article), decodeURIComponent(url.replace(/[?#].*$/, "")));
+  } catch {
+    return `画像の参照先を読めない: ${url}`;
+  }
+  const outside = relative(root, target).startsWith("..");
+  if (outside || !statSync(target, { throwIfNoEntry: false })?.isFile()) {
+    return `画像の参照先が無い: ${url}`;
+  }
+  return hasImageSignature(target)
+    ? undefined
+    : `png、jpeg、webp、avif、gif でない画像は使えない: ${url}`;
+}
+
+/** 変えた記事とシリーズの本文の画像のうち、使えないもの。 */
+function imageReferenceProblems(root: string, changed: readonly string[]): string[] {
+  return changed
+    .filter((path) => path.startsWith(`${ARTICLES_DIR}/`) && path.endsWith(".md"))
+    .filter((path) => !/(^|\/)playground\//.test(path) && existsSync(join(root, path)))
+    .flatMap((path) =>
+      listImageUrls(readFileSync(join(root, path), "utf8")).flatMap(({ url, line }) => {
+        const problem = referencedImageProblem(root, path, url);
+        return problem === undefined ? [] : [`${path}:${line}: ${problem}`];
+      }),
     );
 }
 
@@ -148,28 +271,27 @@ async function imageProblems(
   return results.flat();
 }
 
-/** 確認する pull request。`base` と `head` は、`root` で解決できるコミットである。 */
+/** 確認する pull request。`head` と `main` は、`root` で解決できるコミットである。 */
 type PullRequest = Readonly<{
   root: string;
   baseRef: string;
   headRef: string;
   sameRepository: boolean;
-  base: string;
   head: string;
   main: string;
 }>;
 
-async function articleBranchProblems(
-  { root, base, head }: PullRequest,
-  request: typeof fetch,
-): Promise<string[]> {
-  const changed = changedFiles(root, base, head);
+async function articleBranchProblems(root: string, request: typeof fetch): Promise<string[]> {
+  const changed = mergedFiles(root);
   // constraint: 許していないファイルがある間は中身を読まない。リンクは、pull request の外のファイルを指せる
   const forbidden = fileProblems(root, changed);
   if (forbidden.length > 0) return forbidden;
   const missing = materialProblems(root);
   return [
     ...fenceProblems(root, changed),
+    ...embedProblems(root, changed),
+    ...imageFileProblems(root, changed),
+    ...imageReferenceProblems(root, changed),
     ...statusProblems(root, changed),
     ...missing,
     ...(missing.length > 0 ? [] : await imageProblems(root, changed, SHELL_ORIGIN, request)),
@@ -178,16 +300,20 @@ async function articleBranchProblems(
 
 /**
  * pull request の種類に応じた確認の、失敗の理由を返す。通れば空になる。
- * `root` の作業ツリーは、`develop` 向けと `article/` では、pull request をマージした結果にする。
+ * `develop` 向けと `article/` では、`root` の `HEAD` を、pull request をマージしたコミットにする。
  */
 export async function pullRequestProblems(
   pullRequest: PullRequest,
   request: typeof fetch = fetch,
 ): Promise<string[]> {
-  const { root, baseRef, headRef, sameRepository, base, head, main } = pullRequest;
-  switch (classifyPullRequest(baseRef, headRef, sameRepository)) {
+  const { root, baseRef, headRef, sameRepository, head, main } = pullRequest;
+  const kind = classifyPullRequest(baseRef, headRef, sameRepository);
+  if ((kind === "article" || kind === "develop-target") && !isMergeOf(root, head)) {
+    return ["確認するコミットが、pull request のマージのコミットでない"];
+  }
+  switch (kind) {
     case "article":
-      return articleBranchProblems(pullRequest, request);
+      return articleBranchProblems(root, request);
     case "release": {
       const missing = missingMainChanges(root, main, head);
       if (missing.length === 0) return [];
@@ -197,7 +323,7 @@ export async function pullRequestProblems(
     }
     case "develop-target": {
       const missing = new Set(missingMainChanges(root, main, "HEAD"));
-      return changedFiles(root, base, head)
+      return mergedFiles(root)
         .filter((path) => isArticleContent(path) && missing.has(path))
         .map((path) => `${path}: main の変更を取り込んでいない。先に main を取り込む`);
     }

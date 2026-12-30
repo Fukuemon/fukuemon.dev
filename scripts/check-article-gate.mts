@@ -3,7 +3,7 @@
  * `main` と `develop` への pull request の確認を実行する。.github/workflows/article-gate.yml が、`main` のこのファイルを使う。
  *
  * 使い方: node check-article-gate.mts --root <pull request を取り出したディレクトリ> --base-ref <名前> --head-ref <名前>
- *         --base <コミット> --head <コミット> [--same-repository]
+ *         --head <コミット> [--same-repository]
  *
  * 終了コード: 0 は成功、1 は確認の失敗か引数の誤り
  */
@@ -22,20 +22,18 @@ async function main(argv: readonly string[]): Promise<void> {
       root: { type: "string" },
       "base-ref": { type: "string" },
       "head-ref": { type: "string" },
-      base: { type: "string" },
       head: { type: "string" },
       "same-repository": { type: "boolean" },
     },
   });
-  const { root, base, head } = values;
+  const { root, head } = values;
   const baseRef = values["base-ref"];
   const headRef = values["head-ref"];
-  if (!root || !baseRef || !headRef || !base || !head) throw new Error("引数が足りない");
+  if (!root || !baseRef || !headRef || !head) throw new Error("引数が足りない");
   const problems = await pullRequestProblems({
     root,
     baseRef,
     headRef,
-    base,
     head,
     sameRepository: values["same-repository"] === true,
     main: MAIN_REF,

@@ -24,7 +24,6 @@ jobs:
     env:
       BASE_REF: ${{ github.base_ref }}
       HEAD_REF: ${{ github.head_ref }}
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
@@ -70,6 +69,6 @@ jobs:
       - if: steps.script.outputs.exists == 'true'
         working-directory: gate
         run: |
-          args=(--root ../pr --base-ref "$BASE_REF" --head-ref "$HEAD_REF" --base "$BASE_SHA" --head "$HEAD_SHA")
+          args=(--root ../pr --base-ref "$BASE_REF" --head-ref "$HEAD_REF" --head "$HEAD_SHA")
           if [ "$SAME_REPOSITORY" = true ]; then args+=(--same-repository); fi
           node scripts/check-article-gate.mts "${args[@]}"
