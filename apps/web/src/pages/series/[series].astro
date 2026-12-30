@@ -13,7 +13,7 @@ type Props = SeriesPage;
 const { href, title, description, articles } = Astro.props;
 ---
 
-<SiteLayout title={`${title} | fukuemon.dev`} description={description}>
+<SiteLayout title={`${title} | fukuemon.dev`} description={description} bottomBar>
   <div class={styles["page"]}>
     <div class={styles["stack"]}>
       <Breadcrumb

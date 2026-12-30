@@ -43,6 +43,9 @@ viewports: [desktop, mobile]
 | 1-2 | ヘッダーナビ「記事」 | 操作 | `site-header-nav-articles` |
 | 1-3 | ヘッダーナビ「プレイグラウンド」 | 操作 | `site-header-nav-playground` |
 | 1-4 | 明るさの切り替え | 操作 | `site-header-theme` |
+| 2 | 下のバー | 表示 | `bottom-bar` |
+| 2-1 | 下のバー「記事」 | 操作 | `bottom-bar-nav-articles` |
+| 2-2 | 下のバー「プレイグラウンド」 | 操作 | `bottom-bar-nav-playground` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 

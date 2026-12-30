@@ -2,14 +2,14 @@
   "viewport": {
     "name": "mobile",
     "width": 375,
-    "height": 910
+    "height": 988
   },
   "bounds": {
     "薄墨の背景": [
       0,
       0,
       375,
-      910
+      988
     ],
     "画面見出し": [
       16,
