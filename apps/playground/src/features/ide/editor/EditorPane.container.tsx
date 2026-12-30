@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { CarriedFocusContext, createCarriedFocus } from "../../../shared/code-editor/carried-focus";
 import { EditorStatesContext } from "../../../shared/code-editor/editor-states";
 import { useKeyBarShown } from "../../../shared/key-bar/key-bar-store";
 import { useTyping } from "../../../shared/layout/typing";
@@ -93,8 +94,9 @@ export function EditorPane({
   const onInteract = !pending.active && embedded && start ? () => void start() : undefined;
   const editorStates = use(EditorStatesContext);
   const pendingSince = useRef<number>(undefined);
-  // constraint: 確定待ちの始まりと終わりでエディタを作り直すので、フォーカスを次のエディタに引き継ぐ
-  const carriedFocus = useRef(false);
+  // constraint: 確定待ちの始まりと終わり、配置の切り替えでエディタを作り直すので、フォーカスを次のエディタに引き継ぐ
+  const [ownCarriedFocus] = useState(createCarriedFocus);
+  const carriedFocus = use(CarriedFocusContext) ?? ownCarriedFocus;
   const committedPaths = useRef<ReadonlySet<string>>(new Set());
   // constraint: 子の CodeEditor はパッシブな Effect でエディタを作るので、その前のレイアウトの Effect で履歴を移す
   useLayoutEffect(() => {
@@ -121,7 +123,7 @@ export function EditorPane({
   }, [pending.active, pending.commits, editorStates, embedded, realKey]);
   // constraint: 引き継ぎは、同じ描画で作るエディタにだけ使う。子の Effect の後に消す
   useEffect(() => {
-    carriedFocus.current = false;
+    carriedFocus.set(false);
     committedPaths.current = new Set();
   });
   const showRemoved = selection.diffShownAt === resets;
@@ -202,10 +204,10 @@ export function EditorPane({
               (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
             }
             key={`${editorKey}:${file.id}`}
-            focusOnMount={() => carriedFocus.current}
+            focusOnMount={carriedFocus.get}
             editableOnMount={() => committedPaths.current.has(file.id)}
             onRemoveFocused={() => {
-              carriedFocus.current = true;
+              carriedFocus.set(true);
             }}
             onInteract={onInteract}
             path={file.id}

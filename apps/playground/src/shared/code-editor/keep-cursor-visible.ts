@@ -4,7 +4,7 @@ import { type EditorView, ViewPlugin } from "@codemirror/view";
 const MARGIN = 5;
 
 /** 主のカーソルの行を、エディタの見える範囲の上端からの位置で測り、縦だけを送る。 */
-function scrollCursorLine(view: EditorView): void {
+export function scrollCursorLine(view: EditorView): void {
   view.requestMeasure({
     read: () => {
       const { state, scrollDOM, documentTop } = view;

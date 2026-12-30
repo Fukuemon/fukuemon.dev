@@ -8,6 +8,7 @@ import {
   restoreState,
 } from "../../../shared/code-editor/editor-states";
 import { codeEditorExtensions } from "../../../shared/code-editor/extensions";
+import { scrollCursorLine } from "../../../shared/code-editor/keep-cursor-visible";
 import { firstDiffPosition, setShowRemoved } from "../../../shared/code-editor/line-diff-extension";
 import styles from "./CodeEditor.module.css";
 
@@ -46,7 +47,7 @@ type CodeEditorProps = {
   stateKey?: string;
   /** 元のコードから消えた行を並べて出すか。extensions に lineDiffExtension を渡したときだけ効く。 */
   showRemoved?: boolean;
-  /** 作ったときに入力欄へフォーカスを移す。関数は、エディタを作るときに呼ぶ。 */
+  /** 作ったときに入力欄へフォーカスを移し、カーソルの行まで縦だけを送る。関数は、エディタを作るときに呼ぶ。 */
   focusOnMount?: boolean | (() => boolean);
   /** true を返すと、connect が読み終える前から入力を受け付ける。保った状態に、これから読む中身があるときに使う。 */
   editableOnMount?: (() => boolean) | undefined;
@@ -131,7 +132,10 @@ export function CodeEditor({
           : restoreState(saved, stateKey, initialText, editorExtensions),
     });
     viewRef.current = view;
-    if (typeof focusOnMount === "function" ? focusOnMount() : focusOnMount) view.focus();
+    if (typeof focusOnMount === "function" ? focusOnMount() : focusOnMount) {
+      view.focus();
+      scrollCursorLine(view);
+    }
     connection = connect?.({
       read: () => view.state.doc.toString(),
       replace: (text, options = {}) => {

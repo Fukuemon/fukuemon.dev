@@ -43,10 +43,14 @@ const boxOf = async (target: Locator) => {
   return box;
 };
 
-async function openCode(page: Page, baseURL: string) {
+async function openCode(
+  page: Page,
+  baseURL: string,
+  { article, server }: { article: string; server: string } = { article: ARTICLE, server: SERVER },
+) {
   await connectRealPlayground(page, baseURL);
-  await page.goto(`https://fukuemon.dev${ARTICLE}`);
-  await page.getByTestId(SERVER).focus();
+  await page.goto(`https://fukuemon.dev${article}`);
+  await page.getByTestId(server).focus();
   await page.keyboard.press("Enter");
   await expect(editorContent(realFrame(page))).toBeVisible();
 }
@@ -458,8 +462,7 @@ for (const [from, to] of [
       await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
       await expect(frameToolbar(realFrame(page))).toBeHidden();
       await expectSheetFits(page, to);
-      // limit: 横向きから縦向きに回すと、枠のエディタが作り直されて一番上を表示するので、この向きはカーソルの行を確かめない
-      if (from.height > from.width) await expectCursorVisible(page, to.keyboard);
+      await expectCursorVisible(page, to.keyboard);
       expect(await mainInert(page)).toBe(true);
       await openKeyboard(page, 0, { scale: 2 });
       await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
@@ -494,3 +497,69 @@ test.describe("拡大中にキーボードが閉じたと決めるまでの待�
     await expect(root).not.toHaveAttribute("data-typing");
   });
 });
+
+/** 打った目印。入力中の行を見分ける */
+const MARKER = "typed-before-rotate";
+
+/** 記事の面が、途中で一度でも入力中でなくなったら印を残す */
+const watchTyping = (page: Page) =>
+  articlePlaygroundRoot(page).evaluate((element) => {
+    new MutationObserver(() => {
+      if (!element.hasAttribute("data-typing")) document.body.dataset["typingEnded"] = "";
+    }).observe(element, { attributeFilter: ["data-typing"] });
+  });
+
+for (const [material, article, server] of [
+  ["Node の教材", ARTICLE, SERVER],
+  [
+    "DB を使う Node の教材",
+    "/articles/article-elements/playground-node-db/",
+    "article-detail-playground-open-node-pg",
+  ],
+] as const) {
+  // constraint: 配置が替わり終える前に確かめると、フォーカスを移す不具合があっても通る。回した後の向きだけに出るタブを待つ
+  for (const [from, to, rotatedTabs] of [
+    [LANDSCAPE, PORTRAIT, (page: Page) => barPane(page, "terminal")],
+    [PORTRAIT, LANDSCAPE, (page: Page) => framePaneTabs(realFrame(page))],
+  ] as const) {
+    test.describe(`入力中に回す${material}（${from.width}×${from.height} から）`, () => {
+      test.use({ viewport: { width: from.width, height: from.height } });
+
+      test("打っていた行が見え、フォーカスと元に戻す履歴が残ること", async ({ page, baseURL }) => {
+        const frame = realFrame(page);
+        await openCode(page, baseURL ?? "", { article, server });
+        await typeAtEnd(page);
+        await page.keyboard.type(MARKER);
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+        await watchTyping(page);
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await openKeyboard(page, to.keyboard);
+        await expectSheetFits(page, to);
+        await expectCursorVisible(page, to.keyboard);
+        await expect(editorContent(frame)).toBeFocused();
+        await page.keyboard.type("-after");
+        await expect(frameActiveLine(frame)).toHaveText(`${MARKER}-after`);
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(frameActiveLine(frame)).not.toContainText(MARKER);
+        expect(await page.evaluate(() => document.body.dataset["typingEnded"])).toBeUndefined();
+        expect(await mainInert(page)).toBe(true);
+      });
+
+      test("入力欄にフォーカスが無いときは、回してもフォーカスを移さないこと", async ({
+        page,
+        baseURL,
+      }) => {
+        const frame = realFrame(page);
+        await openCode(page, baseURL ?? "", { article, server });
+        await typeAtEnd(page);
+        await editorContent(frame).blur();
+        await expect(editorContent(frame)).not.toBeFocused();
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await expect(rotatedTabs(page)).toBeVisible();
+        await expect(editorContent(frame)).not.toBeFocused();
+      });
+    });
+  }
+}
