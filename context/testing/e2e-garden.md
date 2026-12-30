@@ -19,7 +19,8 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 - 庭の舞台は `top-garden-stage`、庭内の移動帯は `top-garden-stations`、ヘッダーは `site-header`、トップのフッターは `top-garden-footer` である。
 - 3 つの文へ移るボタンは `top-garden-station-0`〜`top-garden-station-2`、イントロの「スキップ」は `top-garden-skip`、読み上げ通知は `top-garden-live` である。
 - 文のセクションは `top-garden-profile`・`top-garden-career`・`top-garden-portfolio`、プロフィール見出しは `top-garden-title` である。
-- 活動のリンクは `top-garden-activity-<index>` である。団体名と URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
+- 活動のリンクは `top-garden-activity-<index>` である。
+  団体名、肩書き、URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
 - 庭を描く canvas は `top-garden-scene` である。舞う物、テーマ変更、幅変更、設定、イントロの E2E が、この canvas の画素を取得する。
 - 薄墨の背景は `ink-background` である。
 - testid の付与先は次のファイルである。
