@@ -98,7 +98,7 @@ export function Tabs({
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
 
-  // 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
+  // constraint: 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
   const hasEnd = end !== undefined && end !== null && end !== false;
   const hasStart = start !== undefined && start !== null && start !== false;
   const hasBar = hasStart || hasEnd;
