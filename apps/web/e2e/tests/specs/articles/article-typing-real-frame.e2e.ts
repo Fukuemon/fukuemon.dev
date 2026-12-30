@@ -626,9 +626,9 @@ async function openNodeSql(page: Page, baseURL: string) {
 const expectSqlOnlyTyping = (page: Page, fileTabsShown: boolean) =>
   expect(frameSqlFileTab(realFrame(page))).toBeVisible({ visible: fileTabsShown });
 
-/** DB を使う Node の教材の SQL のペインは、低い横向きの入力中の入力欄が 128px で、ほかはタブの段の分だけ低い */
+/** DB を使う Node の教材の SQL のペインは、低い横向きの入力中の入力欄が 128px で、縦向きの入力中は高さ 500px 未満の枠でタブの段の分だけ低い 95px になる */
 const expectNodeSqlTyping = (page: Page, fileTabsShown: boolean) =>
-  expect(frameSqlInput(realFrame(page))).toHaveCSS("height", fileTabsShown ? "127px" : "128px");
+  expect(frameSqlInput(realFrame(page))).toHaveCSS("height", fileTabsShown ? "95px" : "128px");
 
 for (const [material, open, expectTyping] of [
   ["SQL だけの教材", openSqlOnly, expectSqlOnlyTyping],
