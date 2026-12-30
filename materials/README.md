@@ -36,13 +36,18 @@
 
 - `apps/playground/src/domain/samples/`: サンプルを読み込む定義ファイルと、`samples.ts` への登録
 - `apps/playground/src/domain/samples/sample-ids.ts`: Node のサンプルの ID の一覧
+- `apps/web/src/features/playground-catalog/PlaygroundList.astro` の `samples`: サイトの一覧のページに出す名前、URL、説明、技術
+  - `samples.ts` の `SAMPLES` と同じ順に追加する
+- `apps/playground/src/domain/samples/samples.test.ts`: `sampleUrl` と `SAMPLE_OPTIONS` の期待値
+  - `samples.ts` の `SAMPLES` と同じ順に追加する
 - ルートの `package.json` の `check:materials`: 依存のインストールとテスト実行のコマンド
 - `materials/tsconfig.json` の `include`: 型検査の対象にする JavaScript ファイルのパターン
 
 ## 検査とサーバーの起動
 
-リポジトリのルートで次を実行すると、すべての検査をまとめて実行できる。
+リポジトリのルートで次を実行すると、依存のインストール、教材の型検査、教材のテストをまとめて実行できる。
 このコマンドは `pnpm run check` と CI にも含まれる。
+訪問者に渡すファイルの中身と保存のキーは、`check:materials` ではなく `apps/playground/src/domain/samples/hono.test.ts` で確認する。
 
 ```sh
 pnpm run check:materials
@@ -55,7 +60,7 @@ pnpm run check:materials
 - `node --test "materials/samples/hono/src/**/*.test.js"`: `node --test` でサンプルのテストを実行する
 
 型検査（`materials/tsconfig.json`）は `allowJs: true`、`checkJs: true`、`strict: false` で JavaScript を検査する。
-`strict: false` のため、オブジェクトのプロパティ名の打ち間違いは検出しない。
+`strict: false` のため、`findBook(1).titel` のような、関数が返すオブジェクトのプロパティ名の打ち間違いは検出しないことがある。
 サンプルのテストは Node.js 組み込みの `node:test` で書き、`node --test` で実行する。
 
 ローカル環境でサンプルのサーバーを起動するときは、サンプルのディレクトリで依存を入れて `npm run dev` を実行する。
