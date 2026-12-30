@@ -269,9 +269,24 @@ describe("Tabs の段の送り", () => {
     expect(visible("ER 図")).toBe(true);
   });
 
-  it("段の幅が狭くなって選んだタブが隠れると、見える位置へ送る", async () => {
-    const { rerender } = render(view("ER 図", { width: 800 }));
-    rerender(view("ER 図"));
-    await expect.poll(() => visible("ER 図")).toBe(true);
+  const frames = () =>
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+  it("描き直さずに段の幅を狭い、広い、狭いと変えても、選んだタブを見せ続ける", async () => {
+    render(view("ER 図"));
+    const box = htmlElement(list().closest("[style]"));
+    for (const width of [200, 800, 200]) {
+      box.style.width = `${width}px`;
+      await frames();
+      expect(visible("ER 図")).toBe(true);
+    }
+  });
+
+  it("件数が付いたり消えたりしても、選んだタブを見せ続ける", () => {
+    const { rerender } = render(view("ER 図"));
+    for (const count of ["（100）", "", "（100）"]) {
+      rerender(view("ER 図", { count }));
+      expect(visible("ER 図")).toBe(true);
+    }
   });
 });
