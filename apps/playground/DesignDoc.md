@@ -271,7 +271,7 @@ flowchart TB
   - 列の中にフォーカスがあるまま広い配置に替わって列を外すときは、替わった後の同じ入力欄へ移し、同じ SQL の入力欄が見えないときは見えているコードの入力欄へフォーカスを移す。
   - 広い配置に替わった後に SQL の入力欄もコードの入力欄も見えないときは、下のパネルのタブを切り替えずにエディタの領域の全体へフォーカスを移す。
   - フォーカスをエディタの領域の全体（`[data-testid="playground-code-editor-area"] section`）へ移す処理は `shared/layout/focus-editor-area.ts` が持つ。
-  - `shared/layout/focus-editor-area.ts` の `focusEditorArea` は移すときに `tabindex="-1"` を付け、フォーカスが外れたら消す。
+  - `shared/layout/focus-editor-area.ts` の `focusEditorArea` は移すときに `tabindex="-1"` と `data-focus-ring="inset"` を付け、フォーカスが外れたら両方を消す。内側の輪は `:focus-visible` のときだけ出る。
   - 配置の切り替えで列の「実行」が入力欄の監視より先に外れても、入力欄が見えなくなっていれば `shared/key-bar/useKeyBarTarget.ts` は列にフォーカスがある状態を保ち、移し先へフォーカスを移す。
 - PC の単独の配置（幅 48rem 以上、高さ 500px 以上）は、上に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさのボタン）を置く。ペインは余白 `--app-space-md`、角 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。記事の埋め込みは枠で囲まない。
 - 上の帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px にし、触る端末だけの値は持たない。
