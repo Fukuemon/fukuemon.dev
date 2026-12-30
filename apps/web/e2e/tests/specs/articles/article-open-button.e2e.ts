@@ -141,6 +141,10 @@ test.describe("記事の「エディタで開く」を印刷する", () => {
       await page.emulateMedia({ media: "screen" });
     };
     await check(page, "ならば 開く前のボタンは、印刷では白い", expectPrinted);
+    await step(page, "もし 開く前のボタンにポインタを重ねる", async () => {
+      await server.hover();
+    });
+    await check(page, "ならば ポインタを重ねたままでも、印刷では白い", expectPrinted);
     await step(page, "もし 「エディタで開く」を押す", async () => {
       await server.click();
       await expect(playgroundEmbedFrame(page)).toBeVisible();

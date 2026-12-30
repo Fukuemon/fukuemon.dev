@@ -271,7 +271,7 @@
   line-height: var(--app-text-label-line-height);
 }
 
-@media (hover: hover) {
+@media screen and (hover: hover) {
   .prose :global(.playground-embed-open):hover {
     background-color: var(--app-color-primary-hover);
   }
