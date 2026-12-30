@@ -9,6 +9,7 @@ import {
   paneDismiss,
   playgroundEmbedFrame,
 } from "../../selectors/article-body";
+import { textContrast } from "../../widgets/actions/text-contrast";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
@@ -47,26 +48,6 @@ const expectOutlined = async (page: Page, button: Locator) => {
   await expect(button).toHaveCSS("color", await token(page, "--app-color-primary"));
   await expect(button).not.toHaveCSS("box-shadow", "none");
 };
-
-/** 塗りと文字のコントラスト比。色の形式に依らないように、canvas に描いた画素から求める */
-const contrast = (button: Locator) =>
-  button.evaluate((el) => {
-    const context = document.createElement("canvas").getContext("2d");
-    if (!context) throw new Error("canvas が使えない");
-    const luminance = (color: string) => {
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
-      const [r = 0, g = 0, b = 0] = [...context.getImageData(0, 0, 1, 1).data]
-        .slice(0, 3)
-        .map((value) => value / 255)
-        .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const style = getComputedStyle(el);
-    const text = luminance(style.color);
-    const fill = luminance(style.backgroundColor);
-    return (Math.max(text, fill) + 0.05) / (Math.min(text, fill) + 0.05);
-  });
 
 // constraint: 枠は代わりのページなので、中身は axe の対象にしない
 const violations = async (page: Page) =>
@@ -171,7 +152,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const server = page.getByTestId(SERVER);
       await check(page, "ならば 緑のボタンの文字が読め、違反が無い", async () => {
         await expectFilled(page, server);
-        expect(await contrast(server)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+        expect(await textContrast(server)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
         expect(await violations(page)).toStrictEqual([]);
       });
       await step(page, "もし 「エディタで開く」を押す", async () => {
