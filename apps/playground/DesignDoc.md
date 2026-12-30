@@ -149,6 +149,7 @@ apps/playground/
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
     infrastructure/
       article-link/    記事との postMessage 通信、接続とペイン要求の状態、操作の登録、切り替えの判定
+      database/        DB の書き換えと未確定のトランザクションの監視
       project/         埋め込みの ID、プロジェクトの JSON の読み込み
       persistence/     訪問者のファイルの保存、保存するレコードの型、IndexedDB から読んだ値の検証
     domain/
@@ -188,7 +189,7 @@ flowchart TB
   node["features/ide"]
   sql["features/sql-client"]
   licenses["features/licenses"]
-  infrastructure["infrastructure/article-link、project、persistence"]
+  infrastructure["infrastructure/article-link、database、project、persistence"]
   domain["domain/database、project、runtime、samples"]
   shared["shared/code-editor、key-bar、layout、lib、notices、page-header、sql、store、theme"]
   runtime["@fukuemon/node-runtime"]
@@ -229,6 +230,7 @@ flowchart TB
   bridge --> runtime
   bridge --> database
   infrastructure --> pp
+  infrastructure --> database
   domain --> pp
   domain --> runtime
 ```
@@ -425,6 +427,9 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
     実行のたびに前と後の 2 回は読まない。  
     進んだトランザクション ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。  
     読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。  
+    DB の読み込みに失敗すると、それまでに読んだ印を捨てる。  
+    読み込み直した後に印を読み直すため、読むだけの SQL は変えた扱いにしない。  
+    読み込みの失敗の前に変えた扱いになっていた DB は、そのままにする。  
     `nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
   - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。  
     `BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるため。
