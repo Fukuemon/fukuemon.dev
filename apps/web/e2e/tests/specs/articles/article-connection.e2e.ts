@@ -26,6 +26,7 @@ import {
   discardDialog,
   embedReceivedMessages,
   frameCode,
+  frameDismiss,
   frameReceived,
   mainIncludingHidden,
   paneBar,
@@ -33,7 +34,9 @@ import {
   sectionSwitch,
   sheetGrab,
   sheetPane,
+  sheetPaneSplit,
 } from "../../selectors/article-body";
+import { siteHeaderBar } from "../../selectors/site-header";
 
 const SWITCH_TIMEOUT_MS = 5000;
 /** 要素の位置の小数の誤差 */
@@ -42,6 +45,8 @@ const ARTICLE = "/articles/article-elements/playground-node/";
 const PLAIN_ARTICLE = "/articles/article-elements/body-and-figure/";
 const SERVER = "article-detail-playground-open-node-server";
 const OAUTH = "article-detail-playground-open-oauth-code-flow";
+
+const serverButton = (page: Page) => page.getByTestId(SERVER);
 
 const frameUrls = (page: Page) => () =>
   page
@@ -408,19 +413,21 @@ test.describe("接続した記事の面（幅 390）", () => {
   });
 
   for (const [how, leave] of [
-    ["「コードの面を閉じる」", (page: Page) => paneDismiss(page).press("Enter")],
-    ["Esc", (page: Page) => paneDismiss(page).press("Escape")],
+    ["「コードの面を閉じる」", (page: Page) => frameDismiss(page).press("Enter")],
+    ["Esc", (page: Page) => page.keyboard.press("Escape")],
     ["ブラウザの「戻る」", async (page: Page) => void (await page.goBack())],
   ] as const) {
     test(`「コード」で開いて幅を広げ、${how}で閉じると、本文の「エディタで開く」に移ること`, async ({
       page,
     }) => {
-      await stubConnectedPlayground(page);
+      await stubConnectedPlayground(page, { placesClose: true });
       await page.goto(ARTICLE);
       await codeOpen(page).press("Enter");
       await expect(barPane(page, "terminal")).toBeVisible();
       await page.setViewportSize({ width: 844, height: 390 });
-      await paneDismiss(page).focus();
+      await expect(frameDismiss(page)).toBeVisible();
+      await expect(paneDismiss(page)).toBeHidden();
+      await sheetPaneSplit(page).focus();
       await step(page, `もし ${how}で閉じる`, async () => {
         await leave(page);
       });
@@ -434,7 +441,7 @@ test.describe("接続した記事の面（幅 390）", () => {
   test("幅を広げた後に教材が替わってから閉じると、替わった先の本文の「エディタで開く」に移ること", async ({
     page,
   }) => {
-    await stubConnectedPlayground(page);
+    await stubConnectedPlayground(page, { placesClose: true });
     await page.goto(ARTICLE);
     await codeOpen(page).press("Enter");
     await expect(barPane(page, "terminal")).toBeVisible();
@@ -446,7 +453,7 @@ test.describe("接続した記事の面（幅 390）", () => {
         await readOauthSection(page);
         expect(frameUrls(page)()).toContain("oauth-code-flow");
       }).toPass();
-      await paneDismiss(page).press("Enter");
+      await frameDismiss(page).press("Enter");
     });
     await check(page, "ならば 切り替わった先の本文のボタンに移る", async () => {
       await expect(page.getByTestId(OAUTH)).toBeFocused();
@@ -456,14 +463,14 @@ test.describe("接続した記事の面（幅 390）", () => {
   test("「エディタで開く」が画面の外にある位置で、幅を広げて閉じると、スクロールせずに移ること", async ({
     page,
   }) => {
-    await stubConnectedPlayground(page);
+    await stubConnectedPlayground(page, { placesClose: true });
     await page.goto(ARTICLE);
     await codeOpen(page).press("Enter");
     await expect(barPane(page, "terminal")).toBeVisible();
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => scrollTo(0, 0));
     await expect(page.getByTestId(SERVER)).not.toBeInViewport();
-    await paneDismiss(page).press("Enter");
+    await frameDismiss(page).press("Enter");
     await check(page, "ならば 本文のボタンに移り、ページは動かない", async () => {
       await expect(page.getByTestId(SERVER)).toBeFocused();
       await expect(page.getByTestId(SERVER)).not.toBeInViewport();
@@ -1149,5 +1156,212 @@ test.describe("接続し直しの間の「コード」（幅 390）", () => {
       await expect(articlePane(page)).toBeVisible();
       await expect(frameReceived(page, "show-pane")).toHaveCount(0);
     });
+  });
+});
+
+/** 記事のヘッダーの帯の、上端と高さ */
+const headerBand = (page: Page) =>
+  siteHeaderBar(page).evaluate((bar) => {
+    const { top, height } = bar.getBoundingClientRect();
+    return { top, height };
+  });
+
+test.describe("接続した記事の面の「✕」（幅 1470）", () => {
+  test.use({ viewport: { width: 1470, height: 803 } });
+
+  test("枠が「✕」を出すと記事の「✕」が消え、枠で押すと閉じて、開いたボタンに戻ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesClose: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).press("Enter");
+    await check(page, "ならば 「✕」は枠の中の 1 つだけ", async () => {
+      await expect(frameDismiss(page)).toBeVisible();
+      await expect(paneDismiss(page)).toBeHidden();
+    });
+    await frameDismiss(page).press("Enter");
+    await check(page, "ならば 面が閉じ、枠は残り、開いたボタンに戻る", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      await expect(page.getByTestId(SERVER)).toBeFocused();
+      await expect(playgroundEmbedFrame(page)).toHaveCount(1);
+    });
+    await page.getByTestId(SERVER).press("Enter");
+    await expect(frameDismiss(page)).toBeVisible();
+    await expect(paneDismiss(page)).toBeHidden();
+  });
+
+  test("「✕」を知らない枠では、記事の「✕」が出たままで、押すと閉じること", async ({ page }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameReceived(page, "place-close")).toHaveCount(1);
+    await expect(paneDismiss(page)).toBeVisible();
+    await paneDismiss(page).click();
+    await expect(articlePane(page)).toBeHidden();
+  });
+
+  test("`ready` が届かない枠には「✕」を求めず、記事の「✕」が出たままで、押すと閉じること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { holdReady: true, placesClose: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    // constraint: set-window-height は接続の要求の最後に届くので、これより前に置き場の要求は送り終わっている
+    await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
+    await expect(frameReceived(page, "place-close")).toHaveCount(0);
+    await expect(frameDismiss(page)).toBeHidden();
+    await expect(paneDismiss(page)).toBeVisible();
+    await paneDismiss(page).click();
+    await expect(articlePane(page)).toBeHidden();
+  });
+
+  for (const placesClose of [true, "manual"] as const) {
+    const when = placesClose === true ? "置いたと知らせた後" : "置いたと知らせる前";
+    test(`枠が「✕」を${when}に教材を替えると、応答の前に枠の「✕」を消させ、次の接続まで記事の「✕」が出ること`, async ({
+      page,
+    }) => {
+      await stubConnectedPlayground(page, { holdReady: true, placesClose });
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        (url) => url.href.includes("oauth-code-flow"),
+        async (route) => {
+          await gate;
+          await route.fallback();
+        },
+      );
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
+      await releaseReady(page, "node-server");
+      await expect(frameDismiss(page)).toBeVisible();
+
+      await step(page, "もし 別の教材に替える", async () => {
+        await page.getByTestId(OAUTH).click();
+      });
+      await check(page, "ならば 前の枠の「✕」が消え、記事の「✕」が出る", async () => {
+        await expect(frameReceived(page, "place-close")).toContainText([
+          '"inFrame":true',
+          '"inFrame":false',
+        ]);
+        await expect(frameDismiss(page)).toBeHidden();
+        await expect(paneDismiss(page)).toBeVisible();
+      });
+
+      release();
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+      await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
+      await expect(frameDismiss(page)).toBeHidden();
+      await expect(paneDismiss(page)).toBeVisible();
+    });
+  }
+
+  test("幅を広い、狭い、広いの順に替えると、広い幅では枠の「✕」だけが出て、狭い幅ではどちらも出ないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesClose: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameDismiss(page)).toBeVisible();
+    await expect(paneDismiss(page)).toBeHidden();
+
+    await page.setViewportSize({ width: 390, height: 803 });
+    await expect(frameReceived(page, "connect")).toHaveCount(2);
+    await expect(frameReceived(page, "set-window-height")).toHaveCount(2);
+    await expect(articlePane(page)).toBeVisible();
+    await expect(frameDismiss(page)).toBeHidden();
+    await expect(paneDismiss(page)).toBeHidden();
+
+    await page.setViewportSize({ width: 1470, height: 803 });
+    await expect(frameDismiss(page)).toBeVisible();
+    await expect(paneDismiss(page)).toBeHidden();
+  });
+
+  test("表示中と違う教材の `close-pane` で面が閉じず、`close-placed` で記事の「✕」が消えないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesClose: "manual" });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameReceived(page, "place-close")).toHaveCount(1);
+    await expect(paneDismiss(page)).toBeVisible();
+
+    // constraint: 受け口は登録の順に呼ばれるので、後から足したここに届いた時点で、記事は処理を終えている
+    await page.evaluate(() => {
+      addEventListener("message", ({ data }: MessageEvent<{ type: string }>) => {
+        document.body.dataset["received"] =
+          `${document.body.dataset["received"] ?? ""} ${data.type}`;
+      });
+    });
+    await page
+      .frames()
+      .find((frame) => frame.url().includes("play.fukuemon.dev"))
+      ?.evaluate(
+        'for (const type of ["close-placed", "close-pane"]) window.stubSend({ type, project: "article-elements/other" })',
+      );
+    await expect
+      .poll(() => page.evaluate(() => document.body.dataset["received"]))
+      .toContain("close-placed close-pane");
+    // constraint: 閉じた面は動きの間は見えたままなので、閉じたときにすぐ外れる属性で確かめる
+    expect(
+      await page.evaluate(() => document.documentElement.hasAttribute("data-article-pane")),
+    ).toBe(true);
+    await expect(paneDismiss(page)).toBeVisible();
+  });
+
+  for (const [from, focused, moved] of [
+    ["記事の「✕」", paneDismiss, playgroundEmbedFrame],
+    ["本文の「エディタで開く」", serverButton, serverButton],
+  ] as const) {
+    test(`${from}にフォーカスがあるまま枠の「✕」に替わると、フォーカスが決まった先にあること`, async ({
+      page,
+    }) => {
+      await stubConnectedPlayground(page, { holdReady: true, placesClose: true });
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
+      await focused(page).focus();
+      await expect(focused(page)).toBeFocused();
+      await step(page, "もし 枠と接続する", async () => {
+        await releaseReady(page, "node-server");
+      });
+      await check(page, "ならば 枠の「✕」に替わり、フォーカスが決まった先にある", async () => {
+        await expect(frameDismiss(page)).toBeVisible();
+        await expect(paneDismiss(page)).toBeHidden();
+        await expect(moved(page)).toBeFocused();
+      });
+    });
+  }
+
+  test("面を開いている間は帯が行の高さになり、閉じると戻ること", async ({ page }) => {
+    await stubConnectedPlayground(page, { placesClose: true });
+    await page.goto(ARTICLE);
+    const closed = await headerBand(page);
+    await page.getByTestId(SERVER).press("Enter");
+    for (const [size, expected] of [
+      [
+        { width: 1470, height: 803 },
+        { top: 12, height: 54 },
+      ],
+      [
+        { width: 1280, height: 500 },
+        { top: 12, height: 48 },
+      ],
+      [
+        { width: 1600, height: 500 },
+        { top: 12, height: 56 },
+      ],
+      [
+        { width: 1600, height: 524 },
+        { top: 12, height: 54 },
+      ],
+    ] as const) {
+      await page.setViewportSize(size);
+      await expect.poll(() => headerBand(page)).toStrictEqual(expected);
+    }
+    await frameDismiss(page).press("Enter");
+    await expect.poll(() => headerBand(page)).toStrictEqual(closed);
   });
 });

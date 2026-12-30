@@ -34,6 +34,8 @@ const SPLIT_STEP = 40;
 /** 百分率と秒の換算 */ const PERCENT = 100;
 /** 横向きで面が止まる段 */
 const LOW_STOPS: readonly SheetStop[] = ["closed", "full"];
+/** 低い枠の行が 48px になる幅の上限。単位は rem */
+const NARROW_FRAME_REM = 48;
 
 type Parts = {
   root: HTMLElement;
@@ -438,6 +440,24 @@ function watchBar(context: Context): void {
   parts.dock.addEventListener("touchstart", () => {}, { passive: true });
 }
 
+/**
+ * 枠の行の高さが変わる条件を `html` に書き、面を開いている間の記事のヘッダーを同じ高さにする。
+ * 枠の大きさから決めるので、接続を待たない。
+ */
+function watchRowHeight(root: HTMLElement): void {
+  const slot = find(root, "[data-frame-slot]");
+  new ResizeObserver(([entry]) => {
+    if (!entry) return;
+    const { width, height } = entry.contentRect;
+    // constraint: 境目は枠の配置と行の高さの条件（apps/playground の useLayoutMode と band.module.css）にそろえる
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const row =
+      height >= LOW_HEIGHT ? undefined : width < NARROW_FRAME_REM * rem ? "low-narrow" : "low";
+    if (row) document.documentElement.dataset["articleRow"] = row;
+    else delete document.documentElement.dataset["articleRow"];
+  }).observe(slot);
+}
+
 function watchSplit(context: Context): void {
   const { parts, state } = context;
   const resize = (width: number) => {
@@ -591,6 +611,7 @@ export function mountArticlePlayground(): void {
       isOpen: () => context.state.stop !== "closed",
       isWide: () => wide.matches,
       show: (opener) => show(context, opener),
+      close: () => close(context),
       // constraint: 枠はエディタを押すと面を広げるよう求める。訪問者が選んだ段ではないので、chosen は変えない
       expand: () => {
         // constraint: 横向きは開いた面がもう全面なので、縦向きで戻す段を変えない
@@ -618,6 +639,7 @@ export function mountArticlePlayground(): void {
   };
   root.hidden = false;
   nameCodeRegions(codes);
+  watchRowHeight(root);
   watchButtons(context);
   watchScroll(context);
   watchGrab(context);
