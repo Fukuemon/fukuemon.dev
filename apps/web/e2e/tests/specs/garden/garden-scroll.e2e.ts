@@ -760,7 +760,8 @@ test.describe("スクロールで進むトップの庭", () => {
   test("アニメーションがオフで経歴を開閉した場合、スクロールしなくても余白を描き直すこと", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    // constraint: 経歴のセクションが画面より高いと、開閉でページの高さが変わり、スクロールの無い開閉にならないので、経歴が収まる高さにする
+    await page.setViewportSize({ width: 1920, height: 1600 });
     await openGarden(page, "off");
     // constraint: Chromium は開閉の後に scrollY を動かして内容の位置を保つので、この調整を止めてスクロールの無い開閉にする(2026-12-25 に Playwright の Chromium で確認)
     await page.addStyleTag({ content: "html { overflow-anchor: none; }" });
