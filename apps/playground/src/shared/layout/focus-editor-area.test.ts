@@ -17,7 +17,7 @@ describe("focusEditorArea", () => {
     ];
     focusEditorArea();
     expect(document.activeElement).toBe(area);
-    expect(attributes()).toStrictEqual(["-1", "editor-area"]);
+    expect(attributes()).toStrictEqual(["-1", "inset"]);
     document.querySelector("button")?.focus();
     expect(attributes()).toStrictEqual([null, null]);
   });
