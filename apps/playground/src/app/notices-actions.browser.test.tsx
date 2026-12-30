@@ -129,9 +129,11 @@ describe("止まった DB のトランザクション", () => {
   });
 });
 
-/** 「ログ」の中の切り替えのタブ。下のパネルと下のタブの「ログ」と、名前が重なるので、中から探す。 */
+/** ログ、コンソール、ネットワークのタブ。狭い配置では「ログ」の中の切り替えにあり、下のタブの「ログ」と名前が重なるので、中から探す。PC の配置では下のパネルの段にある。 */
 const logTab = (name: RegExp) =>
-  within(screen.getByTestId("playground-code-log-tabs")).getByRole("tab", { name });
+  within(screen.queryByTestId("playground-code-log-tabs") ?? byId("panel-tabs")).getByRole("tab", {
+    name,
+  });
 
 /** 下のパネルか、下のタブを選ぶ。 */
 const paneTab = (name: string) => {
@@ -170,17 +172,17 @@ describe("ログを見る", () => {
 });
 
 describe("「ログ」の中の切り替え", () => {
-  it.each([
-    [1280, 800],
-    [390, 844],
-  ])("%d×%d で、ターミナルに移って戻っても、ネットワークを選んだまま", async (w, h) => {
-    await page.viewport(w, h);
-    await renderNode({ session: nodeSession() });
-    await selectInLog(w, /ネットワーク/u);
-    fireEvent.click(paneTab("ターミナル"));
-    fireEvent.click(paneTab("ログ"));
-    expect(logTab(/ネットワーク/u).getAttribute("aria-selected")).toBe("true");
-  });
+  it.each([[390, 844]])(
+    "%d×%d で、ターミナルに移って戻っても、ネットワークを選んだまま",
+    async (w, h) => {
+      await page.viewport(w, h);
+      await renderNode({ session: nodeSession() });
+      await selectInLog(w, /ネットワーク/u);
+      fireEvent.click(paneTab("ターミナル"));
+      fireEvent.click(paneTab("ログ"));
+      expect(logTab(/ネットワーク/u).getAttribute("aria-selected")).toBe("true");
+    },
+  );
 
   it.each([
     [1280, 800],

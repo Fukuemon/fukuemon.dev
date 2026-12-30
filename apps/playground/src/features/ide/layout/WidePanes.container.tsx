@@ -7,7 +7,6 @@ import { FilesToggle } from "../editor/FilesToggle.view";
 import { ErPane, erFallback } from "../sql/ErPane.container";
 import { FilesPane, sidebarFilesFallback } from "../files/FilesPane.container";
 import { terminalFallback } from "../terminal/LogPane.container";
-import { LogGroup } from "./LogGroup.container";
 import { Pane } from "./Pane.container";
 import { PreviewPane } from "../preview/PreviewPane.container";
 import { PreviewPending } from "../preview/PreviewPending.container";
@@ -34,7 +33,7 @@ const initialEditorHeight = () =>
   globalThis.matchMedia?.(LOW_TOUCH_QUERY).matches ? LOW_TOUCH_EDITOR_HEIGHT : EDITOR_HEIGHT;
 
 /**
- * PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、ターミナル、SQL、ER 図。コンソールとネットワークはログの中）を並べ、仕切りで幅と高さを変える。
+ * PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、ターミナル、SQL、ER 図）を並べ、仕切りで幅と高さを変える。
  * stacked は上下の配置で、上にファイルの木とエディタだけを置き、プレビューを下のパネルの先頭のタブにする。
  */
 export function WidePanes({
@@ -45,6 +44,7 @@ export function WidePanes({
   onToggleFiles,
   stacked = false,
   narrowWidth = false,
+  revealKey,
 }: {
   sql: boolean;
   initialBottom: BottomTab;
@@ -55,6 +55,8 @@ export function WidePanes({
   stacked?: boolean;
   /** 枠の幅が 48rem 未満のときは true にする。ネットワークの一覧と詳細を上下に並べる。 */
   narrowWidth?: boolean;
+  /** 値が変わると、下のパネルの選んだタブが段の外に隠れているときに見える位置へ送る。 */
+  revealKey: number;
 }) {
   const filesId = useId();
   const [editorHeight] = useState(initialEditorHeight);
@@ -77,7 +79,8 @@ export function WidePanes({
     <BottomTabs
       initial={stacked ? "preview" : initialBottom}
       {...(stacked && { preview })}
-      log={<LogGroup {...(narrowWidth && { orientation: "vertical" as const })} />}
+      {...(narrowWidth && { orientation: "vertical" as const })}
+      revealKey={revealKey}
       terminal={
         <Pane fallback={terminalFallback}>
           <TerminalPane />

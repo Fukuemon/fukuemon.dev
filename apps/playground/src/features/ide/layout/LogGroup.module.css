@@ -13,6 +13,18 @@
   padding-inline: var(--app-space-xs);
 }
 
+.panels {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panels > * {
+  min-block-size: 0;
+  flex: 1;
+}
+
 .content {
   display: flex;
   min-block-size: 0;

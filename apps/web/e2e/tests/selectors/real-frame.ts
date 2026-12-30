@@ -26,9 +26,9 @@ export const frameRun = (frame: FrameLocator) => frame.getByTestId("playground-c
 export const framePanelTabs = (frame: FrameLocator) =>
   frame.getByTestId("playground-code-panel-tabs");
 
-/** 下のタブの `name` のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+/** 下のタブの `name` のタブ。 */
 export const framePanelTab = (frame: FrameLocator, name: string) =>
-  framePanelTabs(frame).getByRole("tab", { name }).first();
+  framePanelTabs(frame).getByRole("tab", { name });
 
 /** 枠の中の SQL の「実行」。 */
 export const frameSqlRun = (frame: FrameLocator) => frame.getByTestId("playground-code-sql-run");

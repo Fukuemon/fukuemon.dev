@@ -109,7 +109,8 @@ test("記事がペインを切り替えない広い枠は、エディタの下�
   await expect(editorContent(frame)).toBeVisible();
   await expect(frame.getByTestId("playground-code-run")).toBeVisible();
 
-  await panelTab(frame, "ログ").click();
+  await panelTab(frame, "コンソール").click();
 
-  await expect(logTabs(frame)).toBeVisible();
+  await expect(panelTab(frame, "コンソール")).toHaveAttribute("aria-selected", "true");
+  await expect(logTabs(frame)).toBeHidden();
 });

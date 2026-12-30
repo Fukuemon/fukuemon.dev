@@ -99,6 +99,9 @@ export function NodeLayout({
   const [chosenFilesOpen, setFilesOpen] = useState<boolean>();
   const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
   const [chosenPane, setNarrowPane] = useState<NarrowPane>();
+  // constraint: 「ログ」を選んでいるまま段を手で送った後も、「ログを見る」と記事の要求で段を送り直すために数える
+  const [revealRequests, setRevealRequests] = useState(0);
+  const requestReveal = () => setRevealRequests((count) => count + 1);
   const connection = useStore(articleLink.connection);
   const connected = projectId !== undefined && connection !== undefined;
   const controlled = connected && connection.controlsPanes;
@@ -142,6 +145,7 @@ export function NodeLayout({
     (pane) => {
       if (pane === "sql" && !panes.sql) return undefined;
       choosePane(pane);
+      requestReveal();
       return pane;
     },
     projectId !== undefined,
@@ -179,6 +183,7 @@ export function NodeLayout({
     dispatch({ type: "select-bottom", tab: "log" });
     dispatch({ type: "select-log", tab: "log" });
     setNarrowPane("log");
+    requestReveal();
   };
   return (
     <RuntimeContext
@@ -239,6 +244,7 @@ export function NodeLayout({
                           onToggleFiles={() => setFilesOpen(!filesOpen)}
                           initialBottom={initialBottomTab(runtimes, panes)}
                           sql={panes.sql}
+                          revealKey={revealRequests}
                         />
                       ) : (
                         <NarrowPanes

@@ -115,9 +115,12 @@ export const renderNode = async ({
   sql = false,
   onToast,
   projectId,
+  runtimes = "?runtimes=node",
 }: {
   session: NodeSession;
   embedded?: boolean;
+  /** URL の `runtimes` の指定。 */
+  runtimes?: string;
   /** DB を使うプロジェクトの SQL のペインを足す。 */
   sql?: boolean;
   onToast?: ((api: ToastApi) => void) | undefined;
@@ -134,7 +137,7 @@ export const renderNode = async ({
             embedded={embedded}
             panes={{ node: true, sql }}
             projectId={projectId}
-            selection={parseRuntimes("?runtimes=node")}
+            selection={parseRuntimes(runtimes)}
             session={session}
             title={!embedded && srTitle}
           />

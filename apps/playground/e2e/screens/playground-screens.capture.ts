@@ -222,13 +222,14 @@ const holdSaving = async (page: Page) => {
   });
 };
 
-/** 「ログ」の中の、タブの名前のタブを開く。先に下のパネルか下のタブの「ログ」を開く。 */
+/** ログ、コンソール、ネットワークのうち、タブの名前のタブを開く。狭い配置では先に下のタブの「ログ」を開く。 */
 const openLogTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
-  await byId(page, viewport === "mobile" ? "mobile-tabs" : "panel-tabs")
-    .getByRole("tab", { name: "ログ" })
-    .first()
-    .click();
-  await byId(page, "log-tabs").getByRole("tab", { name }).click();
+  if (viewport === "mobile") {
+    await byId(page, "mobile-tabs").getByRole("tab", { name: "ログ" }).click();
+    await byId(page, "log-tabs").getByRole("tab", { name }).click();
+  } else {
+    await byId(page, "panel-tabs").getByRole("tab", { name }).click();
+  }
 };
 
 /** SQL のペインの、タブの名前のタブを開く。狭い配置では先に下のタブの「SQL」を開く。 */
@@ -330,7 +331,6 @@ const TARGETS: Target[] = [
         "ヘッダーナビ「記事」",
         "ヘッダーナビ「プレイグラウンド」",
         "明るさの切り替え",
-        "ログの切り替え",
       ],
       mobile: [
         "「プレイグラウンド」リンク",
@@ -372,7 +372,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "ステータスバー",
         "サイトヘッダー",
@@ -471,7 +470,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "実行待ちの案内",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "ステータスバー",
         "「差分」ボタン",
@@ -522,7 +520,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "起動の進み",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "ステータスバー",
         "サイトヘッダー",
@@ -569,7 +566,6 @@ const TARGETS: Target[] = [
         "エディタ",
         "URL の入力欄",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "ステータスバー",
         "サイトヘッダー",
@@ -618,7 +614,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
-        "ログの切り替え",
         "ログレベルの絞り込み",
         "コンソール",
         "ステータスバー",
@@ -668,7 +663,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
-        "ログの切り替え",
         "HTTP のやり取りの一覧",
         "HTTP のやり取りの詳細",
         "ステータスバー",
@@ -929,7 +923,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "未実行の案内",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "「…」メニューボタン",
         "ファイルの一覧の開閉ボタン",
@@ -975,7 +968,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "ステータスバー",
         "サイトヘッダー",
@@ -1027,7 +1019,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "ステータスバー",
         "サイトヘッダー",
@@ -1122,7 +1113,6 @@ const TARGETS: Target[] = [
         "URL の入力欄",
         "プレビュー",
         "パネルのタブ",
-        "ログの切り替え",
         "ログ",
         "ステータスバー",
         "サイトヘッダー",
