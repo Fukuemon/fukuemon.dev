@@ -2,6 +2,7 @@ import { Compartment, EditorState, type Extension, Transaction } from "@codemirr
 import { EditorView } from "@codemirror/view";
 import { use, useEffect, useLayoutEffect, useRef } from "react";
 
+import { EmbeddedEditorContext } from "../../../shared/code-editor/carried-focus";
 import {
   EditorStatesContext,
   keepState,
@@ -87,6 +88,7 @@ export function CodeEditor({
     focusOnMount,
     editableOnMount,
   });
+  const embeddedRef = useRef(use(EmbeddedEditorContext));
   const removeFocusedRef = useRef(onRemoveFocused);
   useLayoutEffect(() => {
     removeFocusedRef.current = onRemoveFocused;
@@ -94,9 +96,10 @@ export function CodeEditor({
   // constraint: フォーカスは、DOM から外す前にしか読めないので、レイアウトの Effect の後始末で読む
   useLayoutEffect(() => {
     const parent = parentRef.current;
+    const embedded = embeddedRef.current;
     return () => {
-      // constraint: 記事の側にフォーカスがあるときも activeElement はエディタのままなので、呼ばない
-      if (document.hasFocus() && parent?.contains(document.activeElement))
+      // constraint: 枠では記事の側にフォーカスがあるときも activeElement が残るので呼ばない。単独の画面の hasFocus() は、窓が非アクティブなだけで false になるので見ない
+      if ((!embedded || document.hasFocus()) && parent?.contains(document.activeElement))
         removeFocusedRef.current?.();
     };
   }, []);

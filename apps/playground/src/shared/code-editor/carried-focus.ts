@@ -14,3 +14,6 @@ export const CarriedFocusContext = createContext<CarriedFocus | undefined>(undef
 
 /** SQL の入力欄の印を渡す。ファイルのエディタと同時に作り直すので、印を分ける。渡さないときは、引き継がない。 */
 export const CarriedSqlFocusContext = createContext<CarriedFocus | undefined>(undefined);
+
+/** 記事の枠の中かを、入力欄へ渡す。渡さないときは、単独の画面とする。 */
+export const EmbeddedEditorContext = createContext(false);

@@ -1,12 +1,15 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
 import { CodeEditor } from "./CodeEditor.container";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const nextFrames = async () => {
   for (let frame = 0; frame < 4; frame += 1) {
@@ -52,5 +55,20 @@ describe("CodeEditor の作り直し", () => {
     const view = await show(false);
     expect(view.hasFocus).toBe(false);
     expect(view.scrollDOM.scrollTop).toBe(0);
+  });
+});
+
+describe("単独の画面の CodeEditor", () => {
+  it("別の窓を使っている間に外しても、フォーカスを持っていたことを知らせる", () => {
+    const onRemoveFocused = vi.fn();
+    const { container, unmount } = render(
+      <CodeEditor initialText="" label="a.ts" onRemoveFocused={onRemoveFocused} />,
+    );
+    act(() => container.querySelector<HTMLElement>(".cm-content")?.focus());
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+
+    unmount();
+
+    expect(onRemoveFocused).toHaveBeenCalledOnce();
   });
 });

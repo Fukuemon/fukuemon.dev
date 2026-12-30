@@ -13,6 +13,7 @@ import {
   CarriedFocusContext,
   CarriedSqlFocusContext,
   createCarriedFocus,
+  EmbeddedEditorContext,
 } from "../../../shared/code-editor/carried-focus";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
 import { FloatingNoticeButton } from "../../../shared/notices/FloatingNoticeButton";
@@ -224,49 +225,51 @@ export function NodeLayout({
         <ShortcutsDialog isOpen={keysOpen} onClose={() => setKeysOpen(false)} screen="node" />
         <SelectionContext value={{ selection, dispatch: select }}>
           <EditorStatesContext value={editorStates}>
-            <CarriedFocusContext value={carriedFocus}>
-              <CarriedSqlFocusContext value={carriedSqlFocus}>
-                <EditorStatusContext value={editorStatus}>
-                  <ShortcutActionsContext value={shortcutsRef}>
-                    {wide || stacked ? (
-                      <WidePanes
-                        stacked={stacked}
-                        narrowWidth={stacked && narrowWidth}
-                        embedded={embedded}
-                        filesOpen={filesOpen}
-                        onToggleFiles={() => setFilesOpen(!filesOpen)}
-                        initialBottom={initialBottomTab(runtimes, panes)}
-                        sql={panes.sql}
-                      />
-                    ) : (
-                      <NarrowPanes
-                        controlled={controlled}
-                        actionsInFrame={actionsInFrame}
-                        rootRef={rootRef}
-                        focusEditor={focusEditor}
-                        database={panes.sql}
-                        embedded={embedded}
-                        footer={
-                          statusRow ? (
-                            <StatusBar details={false} embedded={embedded} />
-                          ) : (
-                            <FloatingNoticeButton />
-                          )
-                        }
-                        mode={mode === "wide" ? "narrow" : mode}
-                        onSelectPane={choosePane}
-                        pane={narrowPane}
-                      />
+            <EmbeddedEditorContext value={embedded}>
+              <CarriedFocusContext value={carriedFocus}>
+                <CarriedSqlFocusContext value={carriedSqlFocus}>
+                  <EditorStatusContext value={editorStatus}>
+                    <ShortcutActionsContext value={shortcutsRef}>
+                      {wide || stacked ? (
+                        <WidePanes
+                          stacked={stacked}
+                          narrowWidth={stacked && narrowWidth}
+                          embedded={embedded}
+                          filesOpen={filesOpen}
+                          onToggleFiles={() => setFilesOpen(!filesOpen)}
+                          initialBottom={initialBottomTab(runtimes, panes)}
+                          sql={panes.sql}
+                        />
+                      ) : (
+                        <NarrowPanes
+                          controlled={controlled}
+                          actionsInFrame={actionsInFrame}
+                          rootRef={rootRef}
+                          focusEditor={focusEditor}
+                          database={panes.sql}
+                          embedded={embedded}
+                          footer={
+                            statusRow ? (
+                              <StatusBar details={false} embedded={embedded} />
+                            ) : (
+                              <FloatingNoticeButton />
+                            )
+                          }
+                          mode={mode === "wide" ? "narrow" : mode}
+                          onSelectPane={choosePane}
+                          pane={narrowPane}
+                        />
+                      )}
+                    </ShortcutActionsContext>
+                    {(wide || stacked) && (
+                      <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
                     )}
-                  </ShortcutActionsContext>
-                  {(wide || stacked) && (
-                    <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
-                  )}
-                  {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
-                  <NodeKeyBar embedded={embedded} enabled={!embedded || connected} />
-                </EditorStatusContext>
-              </CarriedSqlFocusContext>
-            </CarriedFocusContext>
+                    {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
+                    <NodeKeyBar embedded={embedded} enabled={!embedded || connected} />
+                  </EditorStatusContext>
+                </CarriedSqlFocusContext>
+              </CarriedFocusContext>
+            </EmbeddedEditorContext>
           </EditorStatesContext>
         </SelectionContext>
       </ProjectSaveProvider>

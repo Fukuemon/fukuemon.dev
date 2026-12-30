@@ -2,13 +2,16 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { act, cleanup, render } from "@testing-library/react";
 import { Activity } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CarriedSqlFocusContext, createCarriedFocus } from "../../code-editor/carried-focus";
 import type { EditorStates } from "../../code-editor/editor-states";
 import { SqlEditor } from "./SqlEditor";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const nextFrames = async () => {
   for (let frame = 0; frame < 4; frame += 1) {
@@ -80,5 +83,25 @@ describe("SqlEditor の作り直し", () => {
 
     expect(content()).not.toBeNull();
     expect(document.activeElement).not.toBe(content());
+  });
+
+  it("単独の画面では、別の窓を使っている間に作り直しても、次の入力欄にフォーカスを移す", async () => {
+    const focus = createCarriedFocus();
+    const tree = (key: string) => (
+      <CarriedSqlFocusContext value={focus}>
+        <SqlEditor key={key} onChange={() => {}} onRun={() => {}} value="SELECT 1;" />
+      </CarriedSqlFocusContext>
+    );
+    const { container, rerender } = render(tree("before"));
+    const content = () => container.querySelector<HTMLElement>(".cm-content");
+    const before = content();
+    act(() => before?.focus());
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+
+    rerender(tree("after"));
+    await nextFrames();
+
+    expect(content()).not.toBe(before);
+    expect(document.activeElement).toBe(content());
   });
 });

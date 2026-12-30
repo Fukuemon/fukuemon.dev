@@ -3,7 +3,7 @@ import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { use, useEffect, useLayoutEffect, useRef } from "react";
 
-import { CarriedSqlFocusContext } from "../../code-editor/carried-focus";
+import { CarriedSqlFocusContext, EmbeddedEditorContext } from "../../code-editor/carried-focus";
 import { type EditorStates, restoreState } from "../../code-editor/editor-states";
 import { codeEditorExtensions } from "../../code-editor/extensions";
 import { scrollCursorLine } from "../../code-editor/keep-cursor-visible";
@@ -57,6 +57,7 @@ export function SqlEditor({
   const stateKeyRef = useRef(pending ? PENDING_STATE_KEY : STATE_KEY);
   const extensionsRef = useRef<Extension[]>([]);
   const carriedRef = useRef(use(CarriedSqlFocusContext));
+  const embeddedRef = useRef(use(EmbeddedEditorContext));
 
   useEffect(() => {
     handlers.current = { onChange, onRun };
@@ -66,9 +67,11 @@ export function SqlEditor({
   useLayoutEffect(() => {
     const parent = parentRef.current;
     const carried = carriedRef.current;
+    const embedded = embeddedRef.current;
     return () => {
-      // constraint: 記事の側にフォーカスがあるときも activeElement は入力欄のままなので、引き継がない
-      if (document.hasFocus() && parent?.contains(document.activeElement)) carried?.set(true);
+      // constraint: 枠では記事の側にフォーカスがあるときも activeElement が残るので引き継がない。単独の画面の hasFocus() は、窓が非アクティブなだけで false になるので見ない
+      if ((!embedded || document.hasFocus()) && parent?.contains(document.activeElement))
+        carried?.set(true);
     };
   }, []);
 

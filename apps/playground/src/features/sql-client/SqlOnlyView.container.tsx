@@ -10,7 +10,11 @@ import { SaveButton } from "../../shared/page-header/SaveButton";
 import { SaveStatus } from "../../shared/page-header/SaveStatus";
 import { ShortcutsButton } from "../../shared/page-header/ShortcutsButton";
 import { ShortcutsDialog } from "../../shared/page-header/ShortcutsDialog";
-import { CarriedSqlFocusContext, createCarriedFocus } from "../../shared/code-editor/carried-focus";
+import {
+  CarriedSqlFocusContext,
+  createCarriedFocus,
+  EmbeddedEditorContext,
+} from "../../shared/code-editor/carried-focus";
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql/tables/ErDiagram";
 import { FloatingNoticeButton } from "../../shared/notices/FloatingNoticeButton";
@@ -292,95 +296,97 @@ export function SqlOnlyView({
 
   // constraint: PaneTabs は選んでいないタブも描いたまま隠すので、テーブルの一覧と ER 図は選んだときだけ渡し、出している間だけ DB から読む
   const sqlConsole = (
-    <CarriedSqlFocusContext value={carriedFocus}>
-      <SqlConsole
-        actions={
-          embedded &&
-          !controlled &&
-          reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
-        }
-        footer={
-          statusRow ? (
-            <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
-              {saveStatus}
-            </StatusBarFrame>
-          ) : (
-            <FloatingNoticeButton />
-          )
-        }
-        inputActions={
-          !keyBarShown &&
-          (!embedded || (connected && (!controlled || actionsInFrame))) && (
-            <SaveButton {...saveButton} />
-          )
-        }
-        editorStates={editorStates}
-        embedded={embedded}
-        shown={{ value: shown }}
-        onChange={session.setQuery}
-        onRun={(sql) => {
-          setPanel("result");
-          setItem("result");
-          return session.execute(sql);
-        }}
-        renderWideResults={(parts) =>
-          stacked ? (
-            <SqlSwitch
-              bottom
-              selected={item}
-              onSelect={selectItem}
-              results={parts.results}
-              tables={tableList}
-              er={erDiagram}
-            />
-          ) : (
-            <SqlPanels {...parts} er={erDiagram} onSelect={setPanel} selected={panel} />
-          )
-        }
-        controlled={controlled}
-        stacked={stacked}
-        {...(controlled && {
-          renderNarrowResults: (results) => (
-            <SqlSwitch
-              selected={item}
-              onSelect={selectItem}
-              results={results}
-              tables={tableList}
-              er={erDiagram}
-            />
-          ),
-        })}
-        panes={{
-          // constraint: 記事がペインを切り替える間は、結果の面を 1 つのタブとして扱い、面の中の選択を変えない
-          selected: controlled && !onInput ? "result" : pane,
-          onSelect: controlled ? (id) => setOnInput(id === "input") : setPane,
-          extra: controlled
-            ? []
-            : [
-                {
-                  id: "tables",
-                  label: "テーブル",
-                  icon: TABLE_ICON,
-                  content: pane === "tables" && (
-                    <div className={styles["tablesPane"]}>{tableList}</div>
-                  ),
-                },
-                { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
-              ],
-        }}
-        progress={progressLabel(phase, running)}
-        resets={resets + commits}
-        pending={pendingQuery !== undefined}
-        running={running}
-        handleRef={consoleRef}
-        runButton={embedded && !controlled}
-        runButtonRef={runRef}
-        fileName={session.fileName}
-        status={session.status}
-        stoppedHint={stoppedHint}
-        value={pendingQuery ?? query}
-      />
-    </CarriedSqlFocusContext>
+    <EmbeddedEditorContext value={embedded}>
+      <CarriedSqlFocusContext value={carriedFocus}>
+        <SqlConsole
+          actions={
+            embedded &&
+            !controlled &&
+            reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
+          }
+          footer={
+            statusRow ? (
+              <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
+                {saveStatus}
+              </StatusBarFrame>
+            ) : (
+              <FloatingNoticeButton />
+            )
+          }
+          inputActions={
+            !keyBarShown &&
+            (!embedded || (connected && (!controlled || actionsInFrame))) && (
+              <SaveButton {...saveButton} />
+            )
+          }
+          editorStates={editorStates}
+          embedded={embedded}
+          shown={{ value: shown }}
+          onChange={session.setQuery}
+          onRun={(sql) => {
+            setPanel("result");
+            setItem("result");
+            return session.execute(sql);
+          }}
+          renderWideResults={(parts) =>
+            stacked ? (
+              <SqlSwitch
+                bottom
+                selected={item}
+                onSelect={selectItem}
+                results={parts.results}
+                tables={tableList}
+                er={erDiagram}
+              />
+            ) : (
+              <SqlPanels {...parts} er={erDiagram} onSelect={setPanel} selected={panel} />
+            )
+          }
+          controlled={controlled}
+          stacked={stacked}
+          {...(controlled && {
+            renderNarrowResults: (results) => (
+              <SqlSwitch
+                selected={item}
+                onSelect={selectItem}
+                results={results}
+                tables={tableList}
+                er={erDiagram}
+              />
+            ),
+          })}
+          panes={{
+            // constraint: 記事がペインを切り替える間は、結果の面を 1 つのタブとして扱い、面の中の選択を変えない
+            selected: controlled && !onInput ? "result" : pane,
+            onSelect: controlled ? (id) => setOnInput(id === "input") : setPane,
+            extra: controlled
+              ? []
+              : [
+                  {
+                    id: "tables",
+                    label: "テーブル",
+                    icon: TABLE_ICON,
+                    content: pane === "tables" && (
+                      <div className={styles["tablesPane"]}>{tableList}</div>
+                    ),
+                  },
+                  { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
+                ],
+          }}
+          progress={progressLabel(phase, running)}
+          resets={resets + commits}
+          pending={pendingQuery !== undefined}
+          running={running}
+          handleRef={consoleRef}
+          runButton={embedded && !controlled}
+          runButtonRef={runRef}
+          fileName={session.fileName}
+          status={session.status}
+          stoppedHint={stoppedHint}
+          value={pendingQuery ?? query}
+        />
+      </CarriedSqlFocusContext>
+    </EmbeddedEditorContext>
   );
 
   return (
