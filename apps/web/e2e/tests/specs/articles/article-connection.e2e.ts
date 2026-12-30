@@ -986,3 +986,104 @@ for (const width of [1280, 390]) {
     });
   });
 }
+
+/** 接続を止めたスタブの枠で、応答を返す */
+const releaseReady = async (page: Page, project = "oauth-code-flow") => {
+  const frame = page.frames().find((candidate) => candidate.url().includes(project));
+  await frame?.evaluate("window.stubReady()");
+};
+
+test.describe("接続し直しの間の「コード」（幅 390）", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** 1 つ目の教材でペインを選んで面を閉じ、2 つ目の節へ読み進めて、接続の前で止める */
+  async function switchUnconnected(page: Page, pane: "terminal" | "preview") {
+    await stubConnectedPlayground(page, { holdReady: true, focusEditor: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+    await page.frames().at(-1)?.evaluate("window.stubReady()");
+    await barPane(page, pane).click();
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+  }
+
+  for (const pane of ["terminal", "preview"] as const) {
+    test(`${pane} を選んで閉じ、接続の前に「コード」を押すと、接続の後にエディタへ移ること`, async ({
+      page,
+    }) => {
+      await switchUnconnected(page, pane);
+      await step(page, "もし 接続の前に「コード」を押す", async () => {
+        await codeOpen(page).click();
+        await releaseReady(page);
+      });
+      await check(page, "ならば エディタが出て、フォーカスがある", async () => {
+        await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+        await expect(frameReceived(page, "show-pane")).toContainText([
+          '"pane":"editor","focus":true',
+        ]);
+        await expect(frameCode(page)).toBeFocused();
+      });
+    });
+  }
+
+  test("切り替えの接続の後に「コード」を押すと、エディタへ移ること", async ({ page }) => {
+    await switchUnconnected(page, "terminal");
+    await releaseReady(page);
+    await expect(frameReceived(page, "show-pane")).toHaveCount(1);
+    await codeOpen(page).click();
+    await check(page, "ならば エディタが出て、フォーカスがある", async () => {
+      await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameCode(page)).toBeFocused();
+    });
+  });
+
+  test("接続の前に「コード」を押して面を閉じると、接続の後もフォーカスを移さないこと", async ({
+    page,
+  }) => {
+    await switchUnconnected(page, "terminal");
+    await codeOpen(page).click();
+    await barPane(page, "article").click();
+    await releaseReady(page);
+    await check(page, "ならば 面は閉じたままで、枠にフォーカスが移らない", async () => {
+      await expect(frameReceived(page, "show-pane")).toContainText([
+        '"pane":"editor","focus":false',
+      ]);
+      await expect(articlePane(page)).toBeHidden();
+      await expect(codeOpen(page)).toBeFocused();
+    });
+  });
+
+  test("最初の枠を「コード」で作り、接続の前に面を閉じると、接続の後もフォーカスを移さないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { holdReady: true, focusEditor: true });
+    await page.goto(ARTICLE);
+    await codeOpen(page).click();
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+    await barPane(page, "article").click();
+    await releaseReady(page, "node-server");
+    await check(page, "ならば 面は閉じたままで、枠にフォーカスが移らない", async () => {
+      await expect(frameReceived(page, "show-pane")).toContainText([
+        '"pane":"editor","focus":false',
+      ]);
+      await expect(articlePane(page)).toBeHidden();
+      await expect(codeOpen(page)).toBeFocused();
+    });
+  });
+
+  test("枠と接続できないまま閉じて「コード」を押しても、枠のペインを指定しないこと", async ({
+    page,
+  }) => {
+    await switchUnconnected(page, "terminal");
+    await codeOpen(page).click();
+    await barPane(page, "article").click();
+    await codeOpen(page).click();
+    await check(page, "ならば 面が開き、枠のタブは変えない", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(0);
+    });
+  });
+});
