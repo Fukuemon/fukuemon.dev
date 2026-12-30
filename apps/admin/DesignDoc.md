@@ -136,9 +136,16 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 
 - `X-Robots-Tag: noindex`、`X-Content-Type-Options: nosniff`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
 - `Access-Control-Allow-Origin` は返さず、別 origin からの読み取りを許さない。
-- CSP は `frame-ancestors 'none'`、`default-src 'self'`、`script-src 'self'`、`object-src 'none'`、`base-uri 'none'` を基本とする。
+- CSP は次の値を基本とする。
+
+  ```text
+  default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:;
+  font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none';
+  form-action 'none'; frame-ancestors 'none'
+  ```
+
   - クリックジャッキングと任意のスクリプト実行を防ぎ、外部の配信元からスクリプトを読み込まない。
-  - プレビューやエディタが求める `img-src` や `style-src` の細部は、書く画面の実装時に確定する。
+  - `style-src` は、書く画面のライブラリと合わせて [#819](https://github.com/Fukuemon/fukuemon.dev/issues/819) で決める。
 
 ## Constraints
 
@@ -166,9 +173,7 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 - Cloudflare Workers の無料プランは、1 リクエストあたり CPU 時間 10 ミリ秒、外部リクエスト 50 回、1 日 10 万回の上限がある。
   - Access JWT の検証と GitHub App の署名生成が CPU 時間 10 ミリ秒に収まるかは未確認のため、実装時に確認する。
   - 出典: [Cloudflare Workers Limits](https://developers.cloudflare.com/workers/platform/limits/)
-- 公開リポジトリのルールセットで `main` とアプリ専用のブランチ以外の作成、更新、削除を禁じる設定について、次の項目は未確認のため設定前に試験用のリポジトリで確認する。
-  - GitHub App による `develop` への pull request のマージが更新の禁止で止まるか。
-  - 既存の自動 pull request ワークフロー（`spec-closeout.yml` のブランチや `main` の変更を `develop` へマージする同期）をどう扱うか。
+- 公開リポジトリのブランチの保護は、執筆アプリを本番に置く前に、試験用のリポジトリで、アプリが専用のブランチにだけ書けることを確認してから設定する。
 - 記事の公開をやめるときは削除ではなく frontmatter の `status` を `archived` に変える。
 
 ### 鍵が漏れたときに起きること
@@ -178,7 +183,7 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 - 本番の GitHub App の秘密鍵: 公開リポジトリのアプリ専用のブランチ（必須の検査を通る記事と画像の追加と更新）と、下書きリポジトリ（`fukuemon.dev-drafts`）の読み書き。
 - 開発用の GitHub App の秘密鍵: 試験用の非公開リポジトリの範囲だけ。公開リポジトリには届かない。
 - Cloudflare Access のセッション Cookie: 有効期限（最長 24 時間）のあいだ、執筆アプリの画面から行える下書きの読み書きと記事の公開。
-- Cloudflare の配信用トークン: 執筆アプリの Worker の差し替えにより、Worker 内の GitHub App の秘密鍵が利用される範囲。
+- Cloudflare の配信用トークン: 執筆アプリの Worker と、それが持つ GitHub App の秘密鍵に影響が及ぶ。
 
 ### 鍵とセッションを止める手順
 
@@ -194,7 +199,7 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
    - 秘密鍵に有効期限はなく、最後の 1 つは新しい秘密鍵を作るまで削除できない。
    - 出典: [Managing private keys for GitHub Apps](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps)
 5. 公開リポジトリと下書きリポジトリのブランチ、pull request、コミットを確認し、身に覚えのない変更を戻す。
-6. 身に覚えのない変更でワークフローが実行されていた場合は、`RELEASE_APP_PRIVATE_KEY` と `CLOUDFLARE_API_TOKEN` も作り直す。
+6. 身に覚えのない変更があったときは、公開リポジトリのワークフローが使う鍵も作り直す。
 7. 新しい秘密鍵を `wrangler secret put` で Worker へ登録する。
 8. GitHub App の停止を解除する。
 
