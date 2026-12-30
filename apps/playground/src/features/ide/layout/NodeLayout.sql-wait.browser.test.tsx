@@ -107,7 +107,7 @@ const press = () => userEvent.click(screen.getByTestId("playground-code-sql-run"
 
 describe("Node と一緒に使う SQL のペインの待ちの文", () => {
   it("初めての実行の間は、案内を消して読み込みの文だけを出し、応答の後に結果を出す", async () => {
-    const { database, answer } = heldDatabase();
+    const { database, phase, answer } = heldDatabase();
     const result = await open(1280, database);
     expect(result.textContent).toContain("まだ実行していません");
     const seen = recordWaits(result);
@@ -117,6 +117,8 @@ describe("Node と一緒に使う SQL のペインの待ちの文", () => {
     await waitFor(() => expect(result.textContent).toContain("DB を読み込んでいます"));
     expect(result.textContent).not.toContain("まだ実行していません");
     expect(seen).toStrictEqual(["DB を読み込んでいます"]);
+    await act(async () => phase.set({ kind: "ready" }));
+    expect(within(result).getByRole("status").textContent).toBe("SQL を実行しています");
     await answer();
     await waitFor(() => expect(result.textContent).toContain("実行しました"));
     expect(within(result).queryByRole("status")).toBeNull();
@@ -126,12 +128,32 @@ describe("Node と一緒に使う SQL のペインの待ちの文", () => {
     const { database, phase } = heldDatabase();
     const result = await open(1280, database);
 
-    await act(async () => phase.set({ kind: "seeding" }));
+    for (const kind of ["loading", "seeding"] as const) {
+      await act(async () => phase.set({ kind }));
 
-    expect(within(result).getByRole("status").textContent).toBe("DB を読み込んでいます");
-    expect(result.textContent).not.toContain("まだ実行していません");
+      expect(within(result).getByRole("status").textContent).toBe("DB を読み込んでいます");
+      expect(result.textContent).not.toContain("まだ実行していません");
+    }
     await act(async () => phase.set({ kind: "ready" }));
+    expect(within(result).queryByRole("status")).toBeNull();
     expect(result.textContent).toContain("まだ実行していません");
+  });
+
+  it("DB の読み込みに失敗した後の再実行では、読み込みの文だけを出す", async () => {
+    const { database, phase, answer } = heldDatabase();
+    const result = await open(1280, database);
+    await act(async () =>
+      phase.set({ kind: "failed", error: { message: "PGlite を読み込めませんでした" } }),
+    );
+    const seen = recordWaits(result);
+
+    // constraint: 実際の DB は Worker を作り直すまで failed のままなので、応答を保留した直後は failed で実行中になる
+    await press();
+
+    await within(result).findByRole("status");
+    await act(async () => phase.set({ kind: "loading" }));
+    expect(seen).toStrictEqual(["DB を読み込んでいます"]);
+    await answer();
   });
 
   it.each([1280, 390])(
