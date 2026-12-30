@@ -38,11 +38,12 @@ function picksOf(entries: [string, string][]) {
   return { season: root.dataset["seasonSetting"], time: root.dataset["timeSetting"] };
 }
 
+const isChange = (e: Event): e is HTMLElementEventMap[typeof SETTINGS_CHANGE] =>
+  e.type === SETTINGS_CHANGE;
+
 function target() {
   const events: SettingsChange[] = [];
   const dataset: DOMStringMap = {};
-  const isChange = (e: Event): e is HTMLElementEventMap[typeof SETTINGS_CHANGE] =>
-    e.type === SETTINGS_CHANGE;
   const root = {
     dataset,
     dispatchEvent: (e: Event) => {
@@ -121,11 +122,102 @@ describe("settingsScript", () => {
       document: { documentElement: root },
       localStorage: memory([["fd-garden", "off"]]),
       matchMedia: () => ({ matches: false }),
+      addEventListener: () => {},
     });
     expect({ motion: root.dataset["motion"], garden: root.dataset["garden"] }).toStrictEqual({
       motion: "on",
       garden: "off",
     });
+  });
+});
+
+/** inline script を読み込んだページを作る。`restore` は、戻る操作での復元を知らせる */
+function loadedPage(entries: [string, string][]) {
+  const store = memory(entries);
+  const listeners = new Map<string, (event: { persisted: boolean }) => void>();
+  const events: SettingsChange[] = [];
+  const dataset: DOMStringMap = {};
+  const root = {
+    dataset,
+    dispatchEvent: (e: Event) => {
+      if (isChange(e)) events.push({ ...e.detail });
+      return true;
+    },
+  };
+  runInNewContext(settingsScript(), {
+    document: { documentElement: root },
+    localStorage: store,
+    matchMedia: () => ({ matches: false }),
+    addEventListener: (type: string, listener: (event: { persisted: boolean }) => void) =>
+      void listeners.set(type, listener),
+    CustomEvent,
+  });
+  const restore = (persisted = true) => listeners.get("pageshow")?.({ persisted });
+  return { root, store, events, restore };
+}
+
+describe("settingsScript の戻る操作での復元", () => {
+  it("違う値を保存していた場合、アニメーションだけを当て直し、イベントを送る", () => {
+    const { root, store, events, restore } = loadedPage([
+      ["fd-motion", "on"],
+      ["fd-garden", "on"],
+      ["fd-season", "spring"],
+    ]);
+    store.items.set("fd-motion", "off").set("fd-garden", "off").set("fd-season", "winter");
+    restore();
+    expect({
+      motion: root.dataset["motion"],
+      garden: root.dataset["garden"],
+      season: root.dataset["seasonSetting"],
+      events,
+    }).toStrictEqual({
+      motion: "off",
+      garden: "on",
+      season: "spring",
+      events: [{ name: "motion", on: false }],
+    });
+  });
+
+  it("同じ値の場合、イベントを送らない", () => {
+    const { root, events, restore } = loadedPage([["fd-motion", "off"]]);
+    restore();
+    expect({ motion: root.dataset["motion"], events }).toStrictEqual({ motion: "off", events: [] });
+  });
+
+  it("値が無い場合、ページの値を残す", () => {
+    const { root, store, events, restore } = loadedPage([["fd-motion", "off"]]);
+    store.items.delete("fd-motion");
+    restore();
+    expect({ motion: root.dataset["motion"], events }).toStrictEqual({ motion: "off", events: [] });
+  });
+
+  it("読めない場合、ページの値を残す", () => {
+    const { root, store, events, restore } = loadedPage([["fd-motion", "off"]]);
+    store.getItem = blocked;
+    restore();
+    expect({ motion: root.dataset["motion"], events }).toStrictEqual({ motion: "off", events: [] });
+  });
+
+  it("このページの値を保存できなかった場合は残し、後で保存できたら当て直す", () => {
+    const { root, store, restore } = loadedPage([["fd-motion", "on"]]);
+    const write = store.setItem;
+    store.setItem = blocked;
+    changeSetting(root, () => store, { name: "motion", on: false });
+    restore();
+    const unsaved = root.dataset["motion"];
+
+    store.setItem = write;
+    changeSetting(root, () => store, { name: "motion", on: false });
+    store.items.set("fd-motion", "on");
+    restore();
+    expect([unsaved, root.dataset["motion"]]).toStrictEqual(["off", "on"]);
+  });
+
+  it("キャッシュからの復元でない場合、当て直さない", () => {
+    const { root, store, events, restore } = loadedPage([["fd-motion", "on"]]);
+    store.items.set("fd-motion", "off");
+    restore(false);
+    expect({ motion: root.dataset["motion"], events }).toStrictEqual({ motion: "on", events: [] });
   });
 });
 

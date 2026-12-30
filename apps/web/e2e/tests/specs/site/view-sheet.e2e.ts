@@ -207,6 +207,38 @@ test.describe("下のバーの「表示」", () => {
       await expect(page).toHaveURL(/\/playground\/?$/);
     });
 
+    test("閉じてすぐ「表示」を押した場合、面が開いたままで、「戻る」1 回で面だけが閉じること", async ({
+      page,
+    }) => {
+      await openSheetWithHistory(page);
+      const close = await viewSheetClose(page).elementHandle();
+      const open = await viewButton(page).elementHandle();
+      await viewSheet(page).evaluate(
+        (dialog, buttons) =>
+          new Promise<void>((resolve) => {
+            const press = (el: Element | null) => {
+              if (el instanceof HTMLElement) el.click();
+            };
+            // constraint: 面の聞き手の後に呼ばれるように、ここで足す
+            dialog.addEventListener("close", () => press(buttons.open), {
+              once: true,
+            });
+            addEventListener("popstate", () => resolve(), { once: true });
+            press(buttons.close);
+          }),
+        { close, open },
+      );
+
+      await expect(viewSheet(page)).toBeVisible();
+      expect(await page.evaluate(() => JSON.stringify(history.state ?? {}))).toContain("fdSheet");
+
+      await page.goBack();
+      await expect(viewSheet(page)).toBeHidden();
+      await expect(page).toHaveURL(/\/articles\/?$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/playground\/?$/);
+    });
+
     for (const { name, close } of [
       { name: "「閉じる」", close: (page: Page) => viewSheetClose(page).click() },
       { name: "面の外", close: (page: Page) => page.mouse.click(20, 20) },

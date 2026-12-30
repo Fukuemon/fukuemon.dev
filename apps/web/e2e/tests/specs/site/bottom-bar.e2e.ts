@@ -14,7 +14,7 @@ import {
 } from "../../selectors/bottom-bar";
 import { htmlElement } from "../../selectors/garden";
 import { bodyElement } from "../../selectors/ink-background";
-import { siteHeader } from "../../selectors/site-header";
+import { articlesNavLink, siteHeader, siteHeaderThemeButton } from "../../selectors/site-header";
 import { presetTheme } from "../../widgets/actions/preset-theme";
 
 const ARTICLE = "/articles/article-elements/body-and-figure";
@@ -207,6 +207,8 @@ test.describe("下のバー", () => {
     test("一覧を開いた場合、下のバーが出ず、ヘッダーが出ること", async ({ page }) => {
       await page.goto("/articles");
       await expect(siteHeader(page)).toBeVisible();
+      await expect(articlesNavLink(page)).toBeVisible();
+      await expect(siteHeaderThemeButton(page)).toBeVisible();
       await expect(bottomBar(page)).toBeHidden();
     });
   });

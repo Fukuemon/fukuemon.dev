@@ -83,7 +83,7 @@ const picks = [
 </div>
 
 <script>
-  import { changeSetting, INTRO_PARAM, pickChangeOf } from "../../shared/site-settings/settings";
+  import { changeSetting, INTRO_PARAM, pickChangeOf, SETTINGS_CHANGE } from "../../shared/site-settings/settings";
   import { panelPlacement } from "./panel-placement.logic";
   import { canReplayIntro, isPicked, isSwitchOn, pickNameOf, settingNameOf, switchChangeOf } from "./panel-state.logic";
 
@@ -153,5 +153,6 @@ const picks = [
     if (introAgain.getAttribute("aria-disabled") === "true") return;
     location.assign(`/?${INTRO_PARAM}`);
   });
+  root.addEventListener(SETTINGS_CHANGE, sync);
   sync();
 </script>

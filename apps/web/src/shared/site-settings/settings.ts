@@ -113,15 +113,30 @@ export function applySettings(
   }
 }
 
-/** 全てのページの `head` に置く inline script の中身を作る。描く前に設定を `html` に書く */
+/**
+ * 全てのページの `head` に置く inline script の中身を作る。描く前に設定を `html` に書く。
+ * 戻る操作でブラウザがページを復元したときは、ほかのページで保存したアニメーションの値だけを当て直し、{@link SETTINGS_CHANGE} を送る。
+ * 読めないとき、値が無いとき、このページの値を保存できていないときは、このページの値を残す。
+ */
 export function settingsScript(): string {
-  return `(${applySettings.toString()})(document.documentElement,function(){return localStorage},matchMedia("(prefers-reduced-motion: reduce)").matches)`;
+  return `(${applySettings.toString()})(document.documentElement,function(){return localStorage},matchMedia("(prefers-reduced-motion: reduce)").matches);
+addEventListener("pageshow",function(event){
+if(!event.persisted)return;
+var root=document.documentElement;
+if(root.dataset.motionUnsaved!==undefined)return;
+var saved;
+try{saved=localStorage.getItem("fd-motion")}catch(error){return}
+if((saved!=="on"&&saved!=="off")||saved===root.dataset.motion)return;
+root.dataset.motion=saved;
+root.dispatchEvent(new CustomEvent(${JSON.stringify(SETTINGS_CHANGE)},{detail:{name:"motion",on:saved==="on"}}))
+})`;
 }
 
 /**
  * 設定を `html` に書き、`localStorage` に保存し、`html` の要素に {@link SETTINGS_CHANGE} を送る。
  * 季節と時間帯を `auto` に戻したときは、保存した値を消す。
  * 保存できない端末でも、開いているページには当てる。
+ * 保存に失敗した設定は `html` の `data-<名前>-unsaved` に印を付け、保存できたら消す。
  */
 export function changeSetting(
   root: SettingsRoot & Pick<EventTarget, "dispatchEvent">,
@@ -135,8 +150,10 @@ export function changeSetting(
   try {
     if (value === "auto") storage().removeItem(key);
     else storage().setItem(key, value);
+    delete root.dataset[`${change.name}Unsaved`];
   } catch {
     // 保存できない端末では、開いているページにだけ当てる。
+    root.dataset[`${change.name}Unsaved`] = "";
   }
   root.dispatchEvent(new CustomEvent<SettingsChange>(SETTINGS_CHANGE, { detail: change }));
 }
