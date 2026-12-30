@@ -8,6 +8,7 @@ import {
   stubConnectedPlayground,
   stubPlayground,
 } from "../../fixtures/stub-playground";
+import { present } from "../../fixtures/present";
 import {
   articlePane,
   barPane,
@@ -277,13 +278,20 @@ test.describe("接続した記事の面（幅 390）", () => {
   test("読み進めても、「コード」のボタンの形と位置が変わらないこと", async ({ page }) => {
     await stubPlayground(page);
     await page.goto(ARTICLE);
-    const before = await codeOpen(page).boundingBox();
+    await expect(codeOpen(page)).toBeVisible();
+    const before = present(await codeOpen(page).boundingBox());
     await step(page, "もし 下へ読み進める", async () => {
       await page.mouse.wheel(0, 600);
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40);
     });
     await check(page, "ならば 形と位置が同じ", async () => {
-      expect(await codeOpen(page).boundingBox()).toStrictEqual(before);
+      await expect(codeOpen(page)).toBeVisible();
+      // constraint: 動きはスクロールの後の描画で始まるので、2 フレーム進めてから終わりを待つ
+      await codeOpen(page).evaluate(async (button) => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await Promise.all(button.getAnimations({ subtree: true }).map((a) => a.finished));
+      });
+      expect(present(await codeOpen(page).boundingBox())).toStrictEqual(before);
     });
   });
 
