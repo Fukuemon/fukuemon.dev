@@ -93,6 +93,7 @@ viewports: [desktop, mobile]
 | 8 | バーの「保存」ボタン | 操作 | `article-detail-bar-save` |
 | 9 | バーの「実行」ボタン | 操作 | `article-detail-bar-run` |
 | 10 | バーのペインボタン | 操作 | `article-detail-bar-pane-{pane}` |
+| 11 | 「コード」ボタン | 操作 | `article-detail-code-open` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
