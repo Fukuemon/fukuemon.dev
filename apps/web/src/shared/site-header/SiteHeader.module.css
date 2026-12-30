@@ -224,7 +224,6 @@
     --article-row-height: 3.375rem;
 
     padding-block-start: var(--app-space-md);
-    padding-inline-start: var(--app-space-md);
   }
 
   :global(html[data-article-pane][data-article-row="low"]) .header {
@@ -250,6 +249,7 @@
   }
 
   :global(html[data-article-pane]) .inner {
+    margin-inline-start: var(--app-space-md);
     min-block-size: var(--article-row-height);
     padding-block: 0;
   }
