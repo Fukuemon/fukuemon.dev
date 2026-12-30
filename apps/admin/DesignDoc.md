@@ -23,7 +23,7 @@ status: draft
 
 - 記事と下書きの一覧、執筆画面、競合時の選択画面の構成
 - 認証の検証と GitHub REST API の呼び出しを担う Worker の API
-- リクエストの検証（Access の JWT、`Origin`、許可するファイルと操作、競合の検出）
+- リクエストの検証（Access の JWT、`Sec-Fetch-Site`、`Origin`、`Content-Type`、許可するファイルと操作、競合の検出）
 - レスポンスヘッダと CSP の方針
 - 鍵やセッションが漏れたときの影響範囲と停止手順
 
@@ -77,7 +77,7 @@ API が担う操作は次のとおり。
 - 公開操作（アプリ専用のブランチの作成、公開先の記事 `.md` と SVG を除く画像の追加と更新、`main` 向け pull request の作成）
 - 検査と配信の進み具合の取得（対象のコミットの Checks から読む）
   - 出典: [List check runs for a Git reference](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference)
-- 公開後の下書き削除（公開リポジトリの `main` へマージされたことを確認してから `drafts/<contentId>/` を削除）
+- 公開後の下書き削除（公開リポジトリの `main` へマージされたことを確認した後、下書きが公開した版と同じときだけ `drafts/<contentId>/` を削除し、公開を依頼した後に変わっていたときは残す）
 
 次の図は、下書きの保存で衝突が起きたときに処理を止めて競合の選択画面へ返し、衝突がないときに保存して公開と進み具合の取得へ進む流れを示す。  
 ブラウザが取得時のファイル SHA を付けて保存を送り、Worker が検証後に GitHub API へ書き込む。  
@@ -91,7 +91,7 @@ sequenceDiagram
     participant P as GitHub API (公開)
     B->>W: 下書き保存 (本文、取得時の SHA)
     activate W
-    W->>W: Access JWT と Origin を検証
+    W->>W: Access JWT、Sec-Fetch-Site、Origin、Content-Type を検証
     W->>D: ファイル更新 (取得時の SHA)
     activate D
     break SHA 不一致で競合
@@ -104,7 +104,7 @@ sequenceDiagram
     deactivate W
     B->>W: 公開リクエスト
     activate W
-    W->>W: 認証、Origin、対象パスと拡張子を検証
+    W->>W: 認証、Sec-Fetch-Site、Origin、Content-Type、対象パスと拡張子を検証
     W->>P: 専用ブランチ作成と記事・画像の更新
     activate P
     W->>P: main 向け pull request を作成
@@ -114,7 +114,7 @@ sequenceDiagram
     deactivate W
     B->>W: 検査と配信の進み具合の取得
     activate W
-    W->>W: Access JWT を検証
+    W->>W: Access JWT と Sec-Fetch-Site を検証
     W->>P: 対象のコミットの Checks を取得
     activate P
     P-->>W: 200 Checks の状態
@@ -134,9 +134,15 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 - Cloudflare Access の検証: `Cf-Access-Jwt-Assertion` の署名、`iss`、`aud`、`exp`、`nbf`、運営者のメールアドレスを検証する。
   - 署名検証の公開鍵は Access の公開エンドポイントから取得し、6 週間ごとの鍵のローテーションに追従する。
   - 出典: [Validate JWTs](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
-- `Origin` の検証: 状態を変えるリクエストで、`Origin` ヘッダが自 origin と一致することを確認する。
+- `Sec-Fetch-Site`、`Origin`、`Content-Type` の検証: `play.fukuemon.dev` を含む別 origin からの API リクエストを、読み取りも書き込みも拒否する。
+  - すべての API リクエストで、`Sec-Fetch-Site` が `same-origin` であることを確認する。
+  - 出典: [Sec-Fetch-Site header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site)
+  - 書き込みリクエストでは、`Origin` が自 origin と完全に一致することと、`Content-Type` が `application/json` であることも確認する。
+  - 画像も JSON に入れて送る。
+  - ブラウザは同じ origin への GET に `Origin` を付けないため、読み取りは `Sec-Fetch-Site` で判定し、`Origin` が付いているときだけ一致を確認する。
+  - 出典: [Origin header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Origin)
   - 許可する origin は本番の `https://admin.fukuemon.dev` と `dev` の `https://dev-admin.fukuemon.dev` である。
-  - `play.fukuemon.dev` を含む別 origin からのリクエストを拒否する。
+  - 画面（HTML と静的アセット）の表示は、この確認の対象に含めない。
 - パスと操作の検証: 公開リポジトリへの変更が、記事の `.md` と SVG を除く画像の追加と更新だけであることを確認し、削除、改名、対象外パスへの変更を拒否する。
 - 必須の検査との二重確認: 公開リポジトリの `main` でも、アプリ専用のブランチ（例: `article-app/`）で見分ける規則で `article-gate` が同じ条件を検査する。
   - アプリ専用のブランチの規則は、`article-gate` に後で足す。
@@ -229,10 +235,11 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 - 書く画面に使うライブラリ（[#819](https://github.com/Fukuemon/fukuemon.dev/issues/819)、[画面](#画面)）
 - 下書きの自動保存の間隔は未決（[API](#api)）。
 - アプリ専用のブランチの接頭辞の確定と `article-gate` への規則の追加は未決（[リクエストの確認](#リクエストの確認)）。
+- 公開後に下書きを削除するとき、下書きが公開した版と同じかを判定する方法は未決（[API](#api)）。
 
 ### 未実装
 
 - 記事と下書きの一覧、執筆画面、競合の選択画面、端末内の一時退避（[画面](#画面)）
 - GitHub App による下書きと公開記事の読み書き API（[API](#api)）
-- Access JWT、`Origin`、許可パスと拡張子の検証（[リクエストの確認](#リクエストの確認)）
+- Access JWT、`Sec-Fetch-Site`、`Origin`、`Content-Type`、許可パスと拡張子の検証（[リクエストの確認](#リクエストの確認)）
 - レスポンスヘッダと CSP の設定（[レスポンスヘッダと CSP](#レスポンスヘッダと-csp)）
