@@ -74,6 +74,7 @@ type Elements = {
   why: HTMLElement;
   dialog: HTMLDialogElement;
   discardReason: HTMLElement;
+  grab: HTMLButtonElement;
 };
 
 type Link = {
@@ -133,6 +134,7 @@ const readElements = (root: HTMLElement): Elements => ({
   why: find(root, "[data-why]"),
   dialog: find(root, "[data-discard]"),
   discardReason: find(root, "[data-discard-reason]"),
+  grab: find(root, "[data-grab]"),
 });
 
 const themedSrc = (code: Code) =>
@@ -453,7 +455,9 @@ async function openCode(context: Context, opening: Opening): Promise<void> {
       // constraint: Safari はクリックでボタンにフォーカスを移さず、ダイアログを閉じても戻らないので、移す
       // constraint: 確認を待つ間のスクロールで「コードへ」が消えるか別の教材に替わるので、そのときは本文のボタンに移す
       const kept = link.reading.id === code.id && opening.pressed?.getClientRects().length;
-      ((kept ? opening.pressed : undefined) ?? opener).focus({ preventScroll: true });
+      // constraint: 全面の面の背後の本文は inert でフォーカスを受けないので、面の上端の取っ手に移す
+      const body = opener.closest("[inert]") ? context.elements.grab : opener;
+      ((kept ? opening.pressed : undefined) ?? body).focus({ preventScroll: true });
       return;
     }
     if (leaving === "stay") {

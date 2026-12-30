@@ -511,6 +511,29 @@ test.describe("接続した記事の面（幅 390）", () => {
       await expect(page.getByTestId(OAUTH)).toBeFocused();
       expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+      await expect(barCodeName(page)).toHaveText("node-server");
+    });
+  });
+
+  test("応答を待つ間に全面にしてから確認を取り消すと、面の取っ手に移ること", async ({ page }) => {
+    await page.clock.install();
+    await stubConnectedPlayground(page, { switchAnswer: "silent" });
+    await openConnected(page);
+    await boot(page);
+    await readOauthSection(page);
+    await sectionSwitch(page).click();
+    await step(page, "もし 応答を待つ間に、取っ手を押して全面にする", async () => {
+      // constraint: Safari はクリックでボタンにフォーカスを移さない。移るとダイアログが取っ手に戻すので、移さない click で再現する
+      await sheetGrab(page).dispatchEvent("click");
+      await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+    });
+    await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+    await discardCancel(page).click();
+    await check(page, "ならば 取っ手に移り、面は全面のまま、教材は変わらない", async () => {
+      await expect(sheetGrab(page)).toBeFocused();
+      await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+      await expect(barCodeName(page)).toHaveText("node-server");
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
     });
   });
 
