@@ -414,12 +414,18 @@ test.describe("接続した記事の面（幅 390）", () => {
       await stubConnectedPlayground(page, { switchAnswer });
       await openConnected(page);
       await boot(page);
+      await barPane(page, "terminal").click();
       await page.getByTestId(OAUTH).click();
       if (switchAnswer === "silent") await page.clock.fastForward(SWITCH_TIMEOUT_MS);
       await discardCancel(page).click();
       await check(page, "ならば 面は開いたままで、押したボタンに戻る", async () => {
         await expect(page.getByTestId(OAUTH)).toBeFocused();
         await expect(articlePane(page)).toBeVisible();
+      });
+      await check(page, "ならば 「ターミナル」と教材は変わらない", async () => {
+        await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+        await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+        await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
       });
     });
   }
