@@ -101,7 +101,7 @@ export function EditorFrame({
       : { kind: "ready" });
   const theme = toVsCodeTheme(themeName);
   const renderBody = (file: EditorFile, shown: boolean) => (
-    // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
+    // constraint: スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
     <div
       data-testid={bodyTestId}
       {...bodyMark}

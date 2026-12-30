@@ -4,7 +4,7 @@ import { expect, type FrameLocator, type Locator, type Page, test } from "@playw
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openNodeDatabasePage, openProjectFrame } from "../../fixtures/connected";
 import { expectLineInView, openKeyboard } from "../../fixtures/keyboard";
-import { DATABASE_READY_TIMEOUT_MS } from "../../fixtures/timeouts";
+import { waitForSql } from "../../fixtures/sql-wait";
 import {
   anyTab,
   editorContent,
@@ -45,7 +45,7 @@ async function openStandalone(page: Page) {
   const wide =
     (page.viewportSize()?.width ?? 0) >= 768 && (page.viewportSize()?.height ?? 0) >= 500;
   await (wide ? panelTab(page, "SQL") : paneTab(page, "SQL")).click();
-  await expect(sqlContent(page)).toBeVisible({ timeout: DATABASE_READY_TIMEOUT_MS });
+  await waitForSql(sqlContent(page));
 }
 
 /** DB を使う Node の教材を記事の枠で開き、SQL のペインを出す。connect が undefined のときは接続しない */
@@ -70,7 +70,7 @@ async function openFrame(
     const narrow = (page.viewportSize()?.width ?? 0) < 768;
     await (narrow && !connect ? paneTab(frame, "SQL") : panelTab(frame, "SQL")).click();
   }
-  await expect(sqlContent(frame)).toBeVisible({ timeout: DATABASE_READY_TIMEOUT_MS });
+  await waitForSql(sqlContent(frame));
   return article;
 }
 
@@ -224,7 +224,7 @@ test("結果が無いとき、実行中、結果があるときで、実行の�
   await sqlRunButton(page).click();
   await expect(sqlRunButton(page)).toHaveAttribute("aria-busy", "true");
   expect(await place()).toStrictEqual(before);
-  await expect(sqlResultTable(page)).toBeVisible({ timeout: DATABASE_READY_TIMEOUT_MS });
+  await waitForSql(sqlResultTable(page));
   expect(await place()).toStrictEqual(before);
 });
 
@@ -271,7 +271,7 @@ test("SQL だけの教材は、「query.sql」の段に「保存」と「?」が
   page,
 }) => {
   await openCode(page, "?runtimes=sql");
-  await expect(sqlContent(page)).toBeVisible({ timeout: DATABASE_READY_TIMEOUT_MS });
+  await waitForSql(sqlContent(page));
   await expect(anyTab(page, "query.sql")).toBeVisible();
   const tab = await boxOf(anyTab(page, "query.sql"));
   for (const control of [saveButton(page), sqlHelpButton(page)]) {
