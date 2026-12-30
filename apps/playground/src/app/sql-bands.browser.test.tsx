@@ -27,7 +27,7 @@ const open = async (width: number, height: number) => {
     render(<CodePage embedded={false} search="?runtimes=sql" />);
   });
   await screen.findByTestId("playground-code-sql-query");
-  return found(document.querySelector("main header"));
+  return found(screen.getByRole("main").querySelector("header"));
 };
 
 describe("SQL だけの単独の画面", () => {

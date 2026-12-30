@@ -50,6 +50,8 @@ const openGarden = async (
   await presetSettings(page, { motion: "off", ...settings });
   await page.clock.setFixedTime(AUTUMN_NOON);
   await page.goto("/");
+  // constraint: 明るさのボタンは押せるようになるまで隠れるので、待たずに撮ると画像に写らない
+  await page.getByTestId("site-header-theme").waitFor();
 };
 
 /** 歯車から表示の設定を開き、開くときのフェードを終えるまで待つ。 */
@@ -223,12 +225,16 @@ const TARGETS: Target[] = [
       await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     },
     absent: () => [
+      ...unbuiltNames("top-garden"),
       "薄墨の背景",
       "「スキップ」ボタン",
       LIVE_REGION,
       "経歴セクション",
       "経歴項目",
       "ポートフォリオセクション",
+      "巻末セクション",
+      "巻末「記事一覧」リンク",
+      "巻末「プレイグラウンド一覧」リンク",
     ],
   },
   {
@@ -264,6 +270,10 @@ const TARGETS: Target[] = [
       "プロフィール見出し",
       "経歴セクション",
       "ポートフォリオセクション",
+      "作品の項目",
+      "巻末セクション",
+      "巻末「記事一覧」リンク",
+      "巻末「プレイグラウンド一覧」リンク",
     ],
   },
   {
@@ -274,7 +284,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await openGarden(page, { garden: "off" });
     },
-    absent: () => [...GARDEN_ONLY, LIVE_REGION],
+    absent: () => [...unbuiltNames("top-garden"), ...GARDEN_ONLY, LIVE_REGION],
   },
   {
     screenId: "site-settings-dialog",
@@ -322,10 +332,13 @@ for (const target of TARGETS) {
             await page.evaluate(() => document.documentElement.scrollHeight),
           )
         : viewport.height;
-      if (target.settle) {
-        await page.setViewportSize({ width: viewport.width, height });
-        await target.settle(page);
+      // constraint: 画面の高さを変えた直後は、薄墨の背景（100lvh）の高さが古いことがあるので、追い付いてから測る
+      await page.setViewportSize({ width: viewport.width, height });
+      const inkBackground = page.getByTestId("ink-background");
+      if (await inkBackground.isVisible()) {
+        await expect.poll(async () => (await inkBackground.boundingBox())?.height).toBe(height);
       }
+      await target.settle?.(page);
       await captureScreenSnapshot(page, {
         screenId: target.screenId,
         stateId: target.stateId,

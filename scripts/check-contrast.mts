@@ -48,7 +48,7 @@ const GLASS_SOLID = "surface-glass-solid";
 
 /**
  * 文字と、その下の面の組。4.5:1 以上が要る。
- * - トップの庭の霞の上の字と、霞の上のボタンの字（今いる場所のボタンは地と字を反転する）
+ * - トップの庭の「スキップ」のボタンの字（面は時間帯の庭の面の色）
  * - 主の操作のボタンは、主の色の面に反転の文字を載せる
  * - 透過ガラスの面は、不透明フォールバック色（surface-glass-solid）の上で全ての操作文字と状態文字を確認する
  * - コンソールの warn と error の行は、時刻、出力元、Error のスタックの行を副の文字で載せる
@@ -69,10 +69,7 @@ const TEXT_PAIRS: readonly Pair[] = [
     ["current-page", bg],
   ]),
   ["primary", "primary-surface"],
-  ...["day", "night"].flatMap((t): Pair[] => [
-    [`garden-ink-${t}`, `garden-mist-${t}`],
-    [`garden-mist-${t}`, `garden-ink-${t}`],
-  ]),
+  ...["day", "night"].map((t): Pair => [`garden-ink-${t}`, `garden-mist-${t}`]),
   ["text-inverse", "primary"],
   ["text-inverse", "primary-hover"],
   ["text-inverse", "danger"],
@@ -137,7 +134,7 @@ const TEXT_PAIRS: readonly Pair[] = [
 
 /**
  * 文字でないもの（入力欄と押せるものの枠、フォーカスの表示）と、その下の面の組。3:1 以上が要る。
- * - トップの庭の霞の上のボタンの枠と、フォーカスの輪（輪は字の色で引く）
+ * - トップの庭の「スキップ」のボタンの枠（面は時間帯の庭の面の色）
  * - フォーカスの表示は、墨の輪が、輪の乗る面（選んだ行、コードの面、コンソールの warn と error の行を含む）に対して 3:1 以上を保つ
  */
 const NON_TEXT_PAIRS: readonly Pair[] = [

@@ -160,7 +160,7 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
         }),
       });
       await screen.findByTestId("playground-code-notice-count");
-      const header = found(document.querySelector("main header"));
+      const header = found(document.querySelector("header"));
       expect(header.contains(countButton())).toBe(false);
       expect(statusBar()?.contains(countButton()) ?? false).toBe(!isNarrow(w));
       expect(countButton().textContent).toBe("失敗 2 注意 2 お知らせ 1");
@@ -324,7 +324,7 @@ describe("SQL の広い配置の状態の行", () => {
       const root = found(document.scrollingElement);
       expect({
         gap: Math.round(window.innerHeight - rect(byId("status-bar")).bottom),
-        pageBottom: Math.round(rect(found(document.querySelector("main"))).bottom),
+        pageBottom: Math.round(rect(screen.getByRole("main")).bottom),
         // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
         notScrollable: root.scrollHeight - window.innerHeight <= 1,
       }).toStrictEqual({ gap, pageBottom: window.innerHeight - gap, notScrollable: true });
@@ -509,7 +509,7 @@ describe("Node のヘッダは通知が出ても高さが変わらない", () =>
         embedded,
       });
       await screen.findByTestId("playground-code-toast");
-      const header = found(document.querySelector("main header"));
+      const header = found(document.querySelector("header"));
       expect({
         height: Math.round(rect(header).height),
         overflow: !noHorizontalOverflow(),

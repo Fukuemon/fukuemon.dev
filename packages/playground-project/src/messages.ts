@@ -39,6 +39,12 @@ export const articleMessageSchema = z.discriminatedUnion("type", [
     request: actionsRequest,
   }),
   z.strictObject({
+    type: z.literal("place-close"),
+    version,
+    /** 面を閉じる「✕」を枠の帯に出すか。false の枠は出さない */
+    inFrame: z.boolean(),
+  }),
+  z.strictObject({
     type: z.literal("set-typing"),
     version,
     /** 画面のキーボードで文字を入力しているか。true の枠は、教材名の帯と状態の行を隠す。 */
@@ -110,6 +116,9 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     project: embedIdSchema,
     request: actionsRequest,
   }),
+  // constraint: 記事はこれを受けるまで自分の「✕」を残すので、place-close を知らない枠でも閉じられる
+  z.strictObject({ type: z.literal("close-placed"), version, project: embedIdSchema }),
+  z.strictObject({ type: z.literal("close-pane"), version, project: embedIdSchema }),
   z.strictObject({ type: z.literal("expand"), version }),
   z.discriminatedUnion("result", [
     z.strictObject({ ...switchResult, result: z.literal("ready") }),

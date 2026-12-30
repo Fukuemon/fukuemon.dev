@@ -19,11 +19,15 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 - 庭の舞台は `top-garden-stage`、庭内の移動帯は `top-garden-stations`、ヘッダーは `site-header`、トップのフッターは `top-garden-footer` である。
 - 3 つの文へ移るボタンは `top-garden-station-0`〜`top-garden-station-2`、イントロの「スキップ」は `top-garden-skip`、読み上げ通知は `top-garden-live` である。
 - 文のセクションは `top-garden-profile`・`top-garden-career`・`top-garden-portfolio`、プロフィール見出しは `top-garden-title` である。
-- 活動のリンクは `top-garden-activity-<index>` である。団体名と URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
-- 庭を描く canvas は `top-garden-scene`（舞う物・テーマ変更・幅変更の E2E が画素取得に使う）、薄墨の背景は `ink-background` である。
+- 活動のリンクは `top-garden-activity-<index>` である。
+  団体名、肩書き、URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
+- 庭を描く canvas は `top-garden-scene` である。舞う物、テーマ変更、幅変更、設定、イントロの E2E が、この canvas の画素を取得する。
+- 薄墨の背景は `ink-background` である。
 - testid の付与先は次のファイルである。
   - `apps/web/src/features/profile/`（`ProfileSection.astro`、`CareerSection.astro`、`PortfolioSection.astro`、`activities.logic.ts`）
-  - `apps/web/src/features/garden-scene/`（`GardenStage.astro`、`GardenNav.astro`、`GardenSkip.astro`）
+  - `apps/web/src/features/profile/ColophonSection.astro`
+  - `apps/web/src/features/garden-scene/`（`GardenStage.astro`、`overlay/GardenNav.astro`、`overlay/GardenSkip.astro`）
+  - `apps/web/src/features/site-settings/SiteSettingsButton.container.tsx`
   - `apps/web/src/shared/ink-background/InkBackground.astro`
   - `apps/web/src/shared/site-header/SiteHeader.astro`
   - `apps/web/src/pages/index.astro`
@@ -43,8 +47,22 @@ pnpm run test:garden
 - 庭は WebGL で描くため、GPU 差を排して再現できるよう project `garden` は Chromium に SwiftShader を使わせる。
   - SwiftShader は 1 フレームの描画が遅いため、`fullyParallel: false`・`workers: 1` で 1 つずつ実行する（2 worker 並列では遅延してタイムアウトする）。
   - カメラ移動の待ちがデフォルトの 5 秒を超えるため、`expect.timeout` は 45 秒に設定する。
-  - 描画に時間が掛かる spec は `test.slow()` で上限を 3 倍にする。対象は `garden-appearance`・`garden-falling`・`garden-intro`・`garden-settings`・`garden-stations` と `garden-background` の庭表示ケースである。
+  - 描画に時間が掛かる spec は `test.slow()` で上限を 3 倍にする。
+    `garden-background` は庭表示ケースに付ける。
+    spec 全体で付ける対象は次のとおり。
+    - `garden-appearance`
+    - `garden-build`
+    - `garden-falling`
+    - `garden-glass`
+    - `garden-glass-unsupported`
+    - `garden-intro`
+    - `garden-koi`
+    - `garden-logo`
+    - `garden-scroll`
+    - `garden-settings`
+    - `garden-stations`
 - `page.clock` を使うと `requestAnimationFrame` が 16ms タイマーに替わり画面へのフレーム反映を待たない。本物の `requestAnimationFrame` を待つときは `apps/web/e2e/tests/widgets/waits/presented-frames.ts` の `waitForPresentedFrames` を使う。
+- 鯉、波紋、砂の輪の描画は、`apps/web/e2e/tests/widgets/actions/probe-draws.ts` で描画の呼び出しの前後の画素を比べて確認する。
 - カメラ移動の動きを確認しない庭の spec は、アニメーションをオフにした設定で開いてから移る（オフ時は 1 フレームで移動が完了する）。
 
 ## 基準スナップショットと再生成

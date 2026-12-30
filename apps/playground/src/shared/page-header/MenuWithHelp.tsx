@@ -14,11 +14,14 @@ export function MenuWithHelp({
   hasHelp,
   helpLines,
   trailingItems = [],
+  maxBlockSize,
 }: {
   items: ActionMenuItem[];
   hasHelp: boolean;
   helpLines: readonly string[];
   trailingItems?: ActionMenuItem[];
+  /** 「…」の高さの上限。`ActionMenu` に渡す。 */
+  maxBlockSize?: string | undefined;
 }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const [isHelpOpen, setHelpOpen] = useState(false);
@@ -82,6 +85,7 @@ export function MenuWithHelp({
         density="compact"
         items={[...items, ...(hasHelp ? [help] : []), ...trailingItems]}
         label="メニュー"
+        maxBlockSize={maxBlockSize}
         mark={{ "data-element": "「…」メニューボタン", "data-kind": "操作" }}
         testId="playground-code-menu"
       />

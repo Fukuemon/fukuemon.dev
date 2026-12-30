@@ -20,6 +20,6 @@ export const INTRO = {
   tint: 1200,
   move0: 1300,
   move: 2800,
-  cards: 3700,
-  done: 4500,
+  cards: 2900,
+  done: 4300,
 } as const;

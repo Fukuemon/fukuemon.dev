@@ -9,7 +9,8 @@ type Props = {
 };
 
 const { bundle, ink } = Astro.props;
-const script = stageScript({ dev: import.meta.env.DEV, bundle, ink });
+const dev = import.meta.env.DEV;
+const script = stageScript({ dev, bundle, ink });
 ---
 
 <script is:inline set:html={script} />

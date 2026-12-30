@@ -79,7 +79,7 @@ export const paneLogTab = (page: Page | FrameLocator) =>
   paneTabs(page).getByRole("tab", { name: "ログ" });
 
 /** ページの本文の地。テストの都合で testid を付けない。 */
-export const mainRegion = (page: Page) => page.locator("main");
+export const mainRegion = (page: Page) => page.getByRole("main");
 
 /** 下のパネルのタブの並びの、name のタブ。 */
 export const panelTab = (page: Page | FrameLocator, name: string) =>
@@ -274,3 +274,20 @@ export const saveButton = (page: Page | FrameLocator) => page.getByTestId("playg
 
 /** キーの列の「キーボードを閉じる」。 */
 export const keyBarClose = (page: Page) => page.getByRole("button", { name: "キーボードを閉じる" });
+
+export const bannerRegion = (page: Page) => page.getByRole("banner");
+
+const siteNavigation = (page: Page) => page.getByRole("navigation", { name: "サイトの中の移動" });
+
+export const bannerHeading = (page: Page) => bannerRegion(page).getByRole("heading", { level: 1 });
+
+export const siteNavigationLinks = (page: Page) => siteNavigation(page).getByRole("link");
+
+/** ロゴの絵。押せる範囲でなく、絵の高さを測るときに使う。 */
+export const siteLogoSign = (page: Page) =>
+  siteNavigation(page).getByRole("link", { name: "Fukuemon" }).locator("svg");
+
+export const siteListLink = (page: Page) =>
+  siteNavigation(page).getByRole("link", { name: "プレイグラウンドの一覧へ" });
+
+export const openMenu = (page: Page) => page.getByRole("menu");

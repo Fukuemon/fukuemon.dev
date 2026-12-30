@@ -194,12 +194,14 @@ test.describe("サイトのヘッダー", () => {
       expect(linkRect !== null && bottom !== null && linkRect.y >= bottom).toBe(true);
     });
 
-    test("トップの庭を表示している場合、ヘッダーの帯が出ないこと", async ({ page }) => {
+    test("トップの庭を表示していてスクロールしていない場合、ヘッダーの帯が出ないこと", async ({
+      page,
+    }) => {
       await seenBefore(page);
       await presetSettings(page, { season: "summer", time: "day" });
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(htmlElement(page)).toHaveClass(/\bstage-on\b/);
-      await expect(siteHeaderBar(page)).toBeHidden();
+      await expect(siteHeaderBar(page)).toHaveCSS("opacity", "0");
     });
   });
 

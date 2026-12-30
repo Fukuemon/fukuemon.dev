@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PROFILE_ACTIVITIES, stubActivityPages } from "../../fixtures/profile";
-import { htmlElement, mainCards, mainLandmark } from "../../selectors/garden";
+import { htmlElement, mainCards, mainLandmark, profileTerms } from "../../selectors/garden";
 import { overwriteSeason } from "../../widgets/actions/overwrite-season";
 
 test.use({ launchOptions: { args: ["--disable-3d-apis"] } });
@@ -26,16 +26,24 @@ test.describe("トップの庭", () => {
       await expect(page.getByTestId("top-garden-stage")).toBeHidden();
     });
 
-    test("トップを開いた場合、技術スタックの文と活動の役職を出さず、活動を団体の名前のリンクで出すこと", async ({
+    test("トップを開いた場合、技術スタックの文と HackBar と会社の名前を出さず、活動を団体の名前と肩書きのリンクで出すこと", async ({
       page,
     }) => {
       await page.goto("/");
       await expect(mainCards(page)).toHaveCount(3);
       await expect(mainLandmark(page)).not.toContainText("技術スタック");
-      await expect(mainLandmark(page)).not.toContainText(/organizer|HackBar|\bTA\b/);
+      await expect(mainLandmark(page)).not.toContainText("HackBar");
+      const profile = page.getByTestId("top-garden-profile");
+      await expect(profile).not.toContainText("オプティム");
+      await expect(profileTerms(page)).toHaveText(["活動", "好み"]);
       await expect(page.getByTestId(/^top-garden-activity-\d+$/)).toHaveText(
-        PROFILE_ACTIVITIES.map(({ name }) => name),
+        PROFILE_ACTIVITIES.map(({ name, title }) => `${name} ${title}`),
       );
+      for (const [index, { name, title }] of PROFILE_ACTIVITIES.entries()) {
+        await expect(page.getByTestId(/^top-garden-activity-\d+$/).nth(index)).toHaveAccessibleName(
+          `${name} ${title}`,
+        );
+      }
     });
 
     for (const [index, activity] of PROFILE_ACTIVITIES.entries()) {

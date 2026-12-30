@@ -150,7 +150,7 @@ describe("NodeLayout の記事の上下の配置の実寸", () => {
   const scrolledPositions = () => ({
     page: [window.scrollX, window.scrollY],
     document: [document.documentElement.scrollLeft, document.documentElement.scrollTop],
-    main: [document.querySelector("main")?.scrollLeft, document.querySelector("main")?.scrollTop],
+    main: [screen.getByRole("main").scrollLeft, screen.getByRole("main").scrollTop],
   });
   const still = { page: [0, 0], document: [0, 0], main: [0, 0] };
 

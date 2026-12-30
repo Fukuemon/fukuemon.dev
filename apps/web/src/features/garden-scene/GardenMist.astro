@@ -1,8 +1,0 @@
----
-// 画面の上端と下端の霞。ヘッダーと庭の中の字のボタンの後ろに敷く。
-// 色は surface で書き、庭の範囲で時間帯の霞の色に差し替える（garden-shared.css）
-import styles from "./GardenMist.module.css";
----
-
-<div class:list={[styles["mist"], styles["top"]]} data-garden-mist aria-hidden="true"></div>
-<div class:list={[styles["mist"], styles["bottom"]]} data-garden-mist aria-hidden="true"></div>

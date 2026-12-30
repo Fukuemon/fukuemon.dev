@@ -8,19 +8,17 @@ export type Row = {
   tbt: number;
   si: number;
   cls: number;
-  lcpIsFcp: boolean;
 };
 
 const KEYS = ["score", "fcp", "lcp", "tbt", "si", "cls"] as const;
 type Medians = Record<(typeof KEYS)[number], number>;
-type Judged = { excludedRuns: number; keptRuns: number; median: Medians | null };
+type Judged = { median: Medians | null };
 
 /** 計測の引数のうち、apps/web/adr/top-lighthouse-measurement.md の合否の条件に関わるもの */
 export type Conditions = { visit: string; gpu: string; throttling: string; runs: number };
 
-/** apps/web/adr/top-lighthouse-measurement.md で合否に使う回数と、測り直す除いた回の数 */
+/** apps/web/adr/top-lighthouse-measurement.md で合否に使う回数 */
 const JUDGED_RUNS = 5;
-const REMEASURE_AT = 3;
 
 /**
  * apps/web/adr/top-lighthouse-measurement.md の合否の条件で測ったか。条件は Metal、simulate、5 回で、
@@ -33,11 +31,6 @@ export function isAdrConditions(c: Conditions): boolean {
     c.throttling === "simulate" &&
     c.runs === JUDGED_RUNS
   );
-}
-
-/** apps/web/adr/top-lighthouse-measurement.md の規則で、5 回を測り直すか。apps/web/adr/top-lighthouse-measurement.md の条件で測り、lcpIsFcp の回を 3 回以上除いたときに true */
-export function needsRemeasure(c: Conditions, judged: Judged): boolean {
-  return isAdrConditions(c) && judged.excludedRuns >= REMEASURE_AT;
 }
 
 /** 指標ごとの中央値。偶数の回は中央の 2 つの値の平均にする。回が無いときは null */
@@ -59,17 +52,7 @@ export function medians(rows: readonly Row[]): Medians | null {
   };
 }
 
-/**
- * 合否の判定に使う回と中央値（apps/web/adr/top-lighthouse-measurement.md）。
- * 庭を出すトップでは lcpIsFcp の回を除く。
- * 庭を出さないトップ（reduced-motion）は、本文の描画が LCP になり、どの回も lcpIsFcp になるので除かない。
- * トップ以外のページ（path が `/` 以外）も、庭が無く、どの回も lcpIsFcp になるので除かない（apps/web/adr/ink-background-as-css-mask.md）。
- */
-export function judge(rows: readonly Row[], visit: string, path = "/"): Judged {
-  const kept = visit === "reduced-motion" || path !== "/" ? rows : rows.filter((r) => !r.lcpIsFcp);
-  return {
-    excludedRuns: rows.length - kept.length,
-    keptRuns: kept.length,
-    median: medians(kept),
-  };
+/** 合否の判定に使う中央値（apps/web/adr/top-lighthouse-measurement.md）。全ての回を使う */
+export function judge(rows: readonly Row[]): Judged {
+  return { median: medians(rows) };
 }

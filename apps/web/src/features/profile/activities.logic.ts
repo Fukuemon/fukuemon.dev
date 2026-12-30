@@ -1,6 +1,7 @@
-/** プロフィールの肩書き 1 つ。href があるものは、活動のリンクにする */
+/** プロフィールの活動 1 つ。text は団体の名前、title はその団体での肩書き。href があるものは、活動のリンクにする */
 export type Role = {
   readonly text: string;
+  readonly title: string;
   readonly href?: string;
 };
 
