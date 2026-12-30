@@ -1,44 +1,103 @@
 ---
-// 1 つ目の和紙。肩書き、活動のリンク、好み、外部のサービスへのリンクを置く
-import { likes, links, roles } from "./profile.logic";
+// 1 つ目のセクション。名前を h1 にし、実名、肩書き、アイコン、活動と好み、外部アカウントリンクを置く
+import { identity, likes, links, roles } from "./profile.logic";
 import { numberActivities } from "./activities.logic";
 import avatar from "./avatar.webp";
 import styles from "./paper.module.css";
 ---
 
-<section class={styles["section"]} data-garden-card data-element="プロフィールセクション" data-testid="top-garden-profile" aria-labelledby="profile">
-  <h1 id="profile" data-element="プロフィール見出し" data-testid="top-garden-title" tabindex="-1" class={styles["headingLg"]}>プロフィール</h1>
-  <div class={styles["intro"]}>
-    <img src={avatar.src} alt="Fukuemon のアイコン" width="64" height="64" class={styles["avatar"]} />
-    <div class={styles["introBody"]}>
-      <ul class={styles["activities"]}>
-        {
-          numberActivities(roles).map(({ text, href, activityIndex }) =>
-            href ? (
-              <li>
-                <a class={styles["activityLink"]} data-focus-ring="outer" href={href} data-element="活動リンク" data-kind="操作" data-repeat="top-garden-activity-{index}" data-testid={`top-garden-activity-${activityIndex}`}>
-                  <span class={styles["rule"]}>{text}</span>
-                </a>
-              </li>
-            ) : (
-              <li>{text}</li>
-            ),
-          )
-        }
-      </ul>
-      <p>好み：{likes.join("、")}</p>
+<section
+  class={styles["section"]}
+  data-garden-card
+  data-element="プロフィールセクション"
+  data-testid="top-garden-profile"
+  aria-labelledby="profile"
+>
+  <div class={styles["profileGrid"]} data-garden-margin>
+    <div class={styles["identity"]}>
+      <h1
+        id="profile"
+        data-element="プロフィール見出し"
+        data-testid="top-garden-title"
+        tabindex="-1"
+        class={styles["nameHeading"]}
+      >
+        {identity.handle}
+      </h1>
+      <p class={styles["meta"]}>
+        <span class={styles["realName"]}>{identity.realName}</span>
+        <span class={styles["role"]}>{identity.role}</span>
+      </p>
     </div>
-  </div>
-  <div class={styles["socials"]}>
-    {
-      // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
-      links.map(({ id, label, href, path }) => (
-        <a class={styles["socialLink"]} data-focus-ring="outer" href={href} aria-label={label} data-element="外部アカウントリンク" data-kind="操作" data-repeat="top-garden-social-{id}" data-testid={`top-garden-social-${id}`}>
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
-            <path d={path} />
-          </svg>
-        </a>
-      ))
-    }
+    <img
+      src={avatar.src}
+      alt="Fukuemon のアイコン"
+      width="112"
+      height="112"
+      class={styles["avatar"]}
+    />
+    <div class={styles["profileBody"]}>
+      <dl class={styles["facts"]}>
+        <dt class={styles["factLabel"]}>活動</dt>
+        <dd>
+          <ul class={styles["activities"]}>
+            {
+              numberActivities(roles).map(({ text, title, href, activityIndex }) =>
+                href ? (
+                  <li>
+                    <a
+                      class={styles["activityLink"]}
+                      data-focus-ring="outer"
+                      href={href}
+                      data-element="活動リンク"
+                      data-kind="操作"
+                      data-repeat="top-garden-activity-{index}"
+                      data-testid={`top-garden-activity-${activityIndex}`}
+                    >
+                      <span class={styles["rule"]}>{text}</span>{" "}
+                      <span class={styles["activityTitle"]}>{title}</span>
+                    </a>
+                  </li>
+                ) : (
+                  <li>
+                    {text} <span class={styles["activityTitle"]}>{title}</span>
+                  </li>
+                ),
+              )
+            }
+          </ul>
+        </dd>
+        <dt class={styles["factLabel"]}>好み</dt>
+        <dd>{likes.join("、")}</dd>
+      </dl>
+      <div class={styles["socials"]}>
+        {
+          // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
+          links.map(({ id, label, href, path }) => (
+            <a
+              class={styles["socialLink"]}
+              data-focus-ring="outer"
+              href={href}
+              aria-label={label}
+              data-element="外部アカウントリンク"
+              data-kind="操作"
+              data-repeat="top-garden-social-{id}"
+              data-testid={`top-garden-social-${id}`}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="currentColor"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d={path} />
+              </svg>
+            </a>
+          ))
+        }
+      </div>
+    </div>
   </div>
 </section>

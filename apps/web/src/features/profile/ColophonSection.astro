@@ -1,0 +1,35 @@
+---
+/** ポートフォリオの後に置く巻末セクション。記事一覧とプレイグラウンド一覧へのリンクを置く */
+import styles from "./paper.module.css";
+---
+
+<section
+  class={styles["colophon"]}
+  data-garden-end
+  data-element="巻末セクション"
+  data-testid="top-garden-colophon"
+  aria-label="巻末"
+>
+  <nav class={styles["colophonLinks"]} aria-label="関連ページ" data-garden-margin>
+    <a
+      class={styles["colophonLink"]}
+      data-focus-ring="outer"
+      href="/articles"
+      data-element="巻末「記事一覧」リンク"
+      data-kind="操作"
+      data-testid="top-garden-colophon-articles"
+    >
+      <span class={styles["rule"]}>記事一覧</span>
+    </a>
+    <a
+      class={styles["colophonLink"]}
+      data-focus-ring="outer"
+      href="/playground"
+      data-element="巻末「プレイグラウンド一覧」リンク"
+      data-kind="操作"
+      data-testid="top-garden-colophon-playground"
+    >
+      <span class={styles["rule"]}>プレイグラウンド一覧</span>
+    </a>
+  </nav>
+</section>

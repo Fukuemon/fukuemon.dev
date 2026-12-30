@@ -121,6 +121,58 @@ describe("createArticleLink の枠の帯の知らせ", () => {
   });
 });
 
+describe("createArticleLink の「✕」の知らせ", () => {
+  const value = {
+    project: "intro/hello",
+    panes: [{ id: "editor", available: true } as const],
+    state,
+    closable: true,
+  };
+  const wide = { ...connect, controlsPanes: false };
+  const place = { type: "place-close", version: 1, inFrame: true } as const;
+  const placedCount = (sent: FrameMessage[]) =>
+    sent.filter((message) => message.type === "close-placed").length;
+
+  it("place-close を受けた後の描画で close-placed を 1 回だけ送り、接続し直すと送り直す", () => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive(wide);
+    report(value);
+    const before = placedCount(sent);
+    link.receive(place);
+    report(value);
+    report(value);
+    const first = placedCount(sent);
+    link.receive(wide);
+    report(value);
+    link.receive(place);
+    report(value);
+
+    expect([before, first, placedCount(sent)]).toStrictEqual([0, 1, 2]);
+  });
+
+  it.each([
+    ["place-close を知らせない記事", [wide], value],
+    ["「✕」を出さないよう求めた記事", [wide, { ...place, inFrame: false }], value],
+    ["帯の無い画面", [wide, place], { ...value, closable: false }],
+    ["ペインを切り替える記事", [connect, place], value],
+  ] as const)("%sには、close-placed を送らない", (_, received, report) => {
+    const { link, sent } = create();
+    const send = link.createReporter();
+    for (const message of received) link.receive(message);
+    send(report);
+
+    expect(placedCount(sent)).toBe(0);
+  });
+
+  it("closePane は、教材の ID を付けた close-pane を送る", () => {
+    const { link, sent } = create();
+    link.closePane("intro/hello");
+
+    expect(sent).toStrictEqual([{ type: "close-pane", version: 1, project: "intro/hello" }]);
+  });
+});
+
 describe("入力中の知らせ", () => {
   const setTyping = { type: "set-typing", version: 1, typing: true, hideFileTabs: true } as const;
   const connectArticle = { type: "connect", version: 1, controlsPanes: true } as const;

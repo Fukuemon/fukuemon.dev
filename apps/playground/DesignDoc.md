@@ -90,13 +90,17 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 記事も[枠の送信元を確認する](../web/DesignDoc.md#記事と埋め込み枠)。
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
-- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`set-window-height`、`save`、`run`、`set-theme`、`prepare-switch` である。  
+- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`place-close`、`set-typing`、`set-window-height` である。  
+  ほかに `save`、`run`、`set-theme`、`prepare-switch` を送る。  
   `connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。  
-  `set-typing` は `typing` と `hideFileTabs`、`set-window-height` は `low`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
-- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed`、`expand`、`switch-result` である。  
+  `place-close` は `inFrame`、`set-typing` は `typing` と `hideFileTabs`、`set-window-height` は `low` を持つ。  
+  `set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
+- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed` である。  
+  ほかに `close-placed`、`close-pane`、`expand`、`switch-result` を送る。  
   `state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。  
   `install-state` は `project` と `installing` を持つ。  
   `actions-placed` は `project` と `request` を持つ。  
+  `close-placed` と `close-pane` は `project` を持つ。  
   `switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
   - `install-state` は、`installing` が最後に知らせた値から変わったときに送る。
   - `ready` の直後の値は `false` とみなし、`npm install` の途中のときだけ送り直す。
@@ -289,7 +293,8 @@ flowchart TB
   - PC の配置と上下の配置の帯は下に 1px の罫を引く。
   - 幅 48rem 未満の狭い配置の帯は、ファイルのタブの帯と同じ `surface-pane-subtle` の面にする。
   - 単独の PC の帯は、高さ 24px の署名のロゴと一覧へ戻る矢印（「‹」）をナビゲーション領域「サイトの中の移動」に入れ、続けて教材の名前、「実行」、「…」の順に並べる（`shared/page-header/SiteRow.tsx`）。  
-    単独の狭い配置の帯は、戻る矢印、教材の名前、「実行」、「…」、明るさのボタンの順に並べる。
+    単独の狭い配置の帯は、戻る矢印、教材の名前、「実行」、「…」、明るさのボタンの順に並べる。  
+    記事に埋め込んだ Node の枠は、教材の名前、「実行」、「…」の順に並べ、`controlsPanes: false` で記事が `place-close`（`inFrame: true`）で求めたときは右端に「✕」を置く。
   - PC の配置、上下の配置、および幅 48rem 以上の狭い配置の「実行」は、`Button` の `XS` より大きい丸い形にする（`shared/page-header/RunButton.module.css`）。
   - 幅 48rem 未満の狭い配置の「実行」は、高さ 32px、13px の文字、16px の三角にし、押せる範囲を 44×44px 以上にする。幅 374px 以下は 32px の丸に三角だけを出す。
   - 「保存」はエディタのタブの帯（開いたファイルが無くても残る）、SQL だけの画面では入力欄のタブの帯に置く。幅 374px 以下は文字を隠す。キーの列を出している間はファイルのタブの帯と SQL の入力欄のタブの帯に置かず、キーの列に置く。入力中で `hideFileTabs` が真の間は、帯ごと隠す。

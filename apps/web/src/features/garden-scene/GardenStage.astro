@@ -1,20 +1,17 @@
 ---
-// 庭を描く canvas と、庭の中のボタンと、画面の上端と下端の霞を置く。html に class stage-on が付いたときだけ、画面の全体に出す。
-// 和紙に置いたセクションは、場面のバンドルがこの中へ移すので、外側の要素は読み上げから隠さない。
+// 庭を描く canvas と、庭の中のボタンを置く。html に class stage-on が付いたときだけ、画面の全体に出す。
 // 最初の訪問のイントロの墨の絵と署名は、slot に受け取り、html に class intro が付いている間だけ出す。
-// このファイルの CSS は、舞台の配置と、庭を出す間のヘッダーとフッターの置き方を持つ。霞、移動の帯、スキップの見た目は、それぞれの部品が持つ。
+// このファイルの CSS は、舞台の配置と、庭を出す間のヘッダーとフッターの置き方を持つ。移動の帯、スキップの見た目は、それぞれの部品が持つ。
 import "./garden-shared.css";
 import styles from "./GardenStage.module.css";
-import GardenMist from "./GardenMist.astro";
-import GardenNav from "./GardenNav.astro";
-import GardenSkip from "./GardenSkip.astro";
+import GardenNav from "./overlay/GardenNav.astro";
+import GardenSkip from "./overlay/GardenSkip.astro";
 ---
 
 <div class={styles["stage"]} data-garden-stage data-element="立体の庭ステージ" data-testid="top-garden-stage">
   <canvas aria-hidden="true" data-element="立体の庭の描画領域" data-testid="top-garden-scene"></canvas>
   <div class={styles["ink"]} aria-hidden="true"><slot /></div>
 </div>
-<GardenMist />
 <GardenNav />
 <GardenSkip />
 <p class={styles["live"]} data-garden-live data-element="読み上げ通知領域" data-testid="top-garden-live" aria-live="polite"></p>

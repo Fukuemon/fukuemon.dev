@@ -32,6 +32,8 @@ export type StubFrame = {
   logAvailable?: boolean;
   /** `connect` に応答せず、window.stubReady() で `ready` を返す */
   holdReady?: boolean;
+  /** 「✕」を帯に出せる枠にする。押すと `close-pane` を送る。manual は `close-placed` を返さない */
+  placesClose?: boolean | "manual";
   /** `focus` が true の `show-pane` で、入力欄にフォーカスを移す */
   focusEditor?: boolean;
 };
@@ -47,11 +49,12 @@ const connectedBody = ({
   sql = false,
   stateOnPrepare = false,
   placesActions = false,
+  placesClose = false,
   logAvailable = false,
   holdReady = false,
   focusEditor = false,
 }: StubFrame) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
-<div><h1>スタブの枠</h1><textarea aria-label="コード"></textarea><ul></ul></div>
+<div><h1>スタブの枠</h1><button type="button" id="close" aria-label="コードの面を閉じる" hidden>×</button><textarea aria-label="コード"></textarea><ul></ul></div>
 <script>
 const project = new URLSearchParams(location.search).get("project");
 let article;
@@ -74,16 +77,23 @@ const ready = () => {
   state();
 };
 window.stubReady = ready;
+const close = document.querySelector("#close");
+close.addEventListener("click", () => send({ type: "close-pane", project }));
 addEventListener("message", (event) => {
   article = event;
   const { type, requestId } = event.data;
   const item = document.createElement("li");
   item.textContent = JSON.stringify(event.data);
   document.querySelector("ul").append(item);
+  if (type === "connect") close.hidden = true;
   if (type === "connect" && !${holdReady}) ready();
   if (type === "place-actions" && event.data.inFrame) {
     window.stubRequests.push(event.data.request);
     if (${placesActions === true}) send({ type: "actions-placed", project, request: event.data.request });
+  }
+  if (type === "place-close" && ${placesClose !== false}) {
+    close.hidden = !event.data.inFrame;
+    if (event.data.inFrame && ${placesClose === true}) send({ type: "close-placed", project });
   }
   if (type === "show-pane") {
     pane = event.data.pane;

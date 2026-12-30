@@ -116,6 +116,9 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
     ["メニューの「ダーク」", "操作", `${CODE}-theme-dark`, "メニューの「ライト」"],
     ["メニューの「初期の状態に戻す」", "操作", `${CODE}-menu-reset`, "メニューの「ダーク」"],
   ]),
+  ...notCaptured(CODE, "記事から「✕」の配置を求められた状態を撮らない", [
+    ["ツールバーの「✕」", "操作", `${CODE}-close-pane`, "「…」メニューボタン"],
+  ]),
   ...notCaptured(CODE, "ファイルの一覧のドロワーを開いた状態を撮らない", [
     ["ファイルの一覧のドロワー", "表示", `${CODE}-file-drawer`, "ファイルを選ぶボタン"],
     [

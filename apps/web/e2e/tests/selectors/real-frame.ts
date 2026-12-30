@@ -22,6 +22,12 @@ export const frameSave = (frame: FrameLocator) => frame.getByTestId("playground-
 /** 枠の「実行」。 */
 export const frameRun = (frame: FrameLocator) => frame.getByTestId("playground-code-run");
 
+/** 枠の帯の右端の、記事の面を閉じる「✕」。 */
+export const frameClose = (frame: FrameLocator) => frame.getByTestId("playground-code-close-pane");
+
+/** 枠の中の教材名の帯。 */
+export const frameBand = (frame: FrameLocator) => frame.getByTestId("playground-code-toolbar");
+
 /** 枠の中の下のタブの並び。 */
 export const framePanelTabs = (frame: FrameLocator) =>
   frame.getByTestId("playground-code-panel-tabs");

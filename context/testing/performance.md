@@ -6,6 +6,7 @@ status: stable
 governs:
   - scripts/measure-top-lighthouse.mjs
   - scripts/measure-top-intro.mjs
+  - scripts/measure-top-scroll.mjs
   - apps/web/scripts/lighthouse-judge.ts
 verified_commit: 8bf366de
 ---
@@ -18,20 +19,22 @@ verified_commit: 8bf366de
 
 トップの Lighthouse 値は、リポジトリ直下で `pnpm run build` の後に `pnpm run measure:top` で測る。  
 最初の訪問のイントロは Lighthouse の記録終了より後まで続くため、最長タスクとコマ落ちは `pnpm run measure:top-intro` で測る。  
-引数と計測条件の詳細は `scripts/measure-top-lighthouse.mjs` と `scripts/measure-top-intro.mjs` の先頭コメントにある。
+トップの庭のスクロール中のコマの間隔は、`pnpm run build` の後に `pnpm run measure:top-scroll` で測る。  
+引数と計測条件の詳細は `scripts/measure-top-lighthouse.mjs`、`scripts/measure-top-intro.mjs`、`scripts/measure-top-scroll.mjs` の先頭コメントにある。
 
-- どちらのスクリプトも Playwright の Chromium を使う。`measure:top`（引数なし時）と `measure:top-intro` は GPU を Metal で描くため macOS で実行する。
-- 結果の出力先 `lighthouse-results/` と `intro-results/` は Git で追跡しない。
+- いずれのスクリプトも Playwright の Chromium を使う。`measure:top`（引数なし時）、`measure:top-intro`、`measure:top-scroll` は GPU を Metal で描くため macOS で実行する。
+- `measure:top-scroll` は、計測用の `requestAnimationFrame` が、最初にスクロール位置が動いたコマから最後の位置を描いたコマまで進んだ間隔を測る。
+  - 待機中に描画を間引く区間ではなく、スクロールでカメラが追従している区間の間隔であり、結果 JSON にはスクロール前後の canvas の幅と高さも残す。
+- 結果の出力先 `lighthouse-results/`、`intro-results/`、`scroll-results/` は Git で追跡しない。
 
 PRD の性能要求の合否は、[apps/web の top-lighthouse-measurement](../../apps/web/adr/top-lighthouse-measurement.md) の条件で判定する。
 
 - apps/web の ADR: [トップの Lighthouse の合否を、Metal の GPU と simulate のスロットリングで 5 回測った中央値で判定する](../../apps/web/adr/top-lighthouse-measurement.md)
 - 庭を出すトップは引数なしで、庭を出さないトップは `--visit reduced-motion` だけを付けて測る。ほかの引数を付けた値は合否に使わない。
   - 合否に使える条件で測ったかは、summary の `adrConditions` が `true` かで確認する。
-- 合否には `lighthouse-results/` の `<日時>-<条件>-summary.json` の `judged.median` を使う。同じファイルの `median` は全試行の中央値であり合否に使わない。
-  - `judged` は庭を出すトップで `lcpIsFcp` の回を除いて中央値を取る。除いた回数は `excludedRuns` に、残った回数は `keptRuns` に入る。
-  - 全ての回を除いたときは `judged.median` が `null` になり、途中の回が失敗したときは `judged` を書かない。
-  - `excludedRuns` が 3 以上のときは 5 回を 1 度だけ測り直す。測り直しても 3 以上のときは判定せず、その事実を記録する。
+- 合否には `lighthouse-results/` にある `<日時>-<条件>-summary.json` の `judged.median` を使う。
+  - `judged.median` は FCP と LCP が同じ値の回（`lcpIsFcp`）を含む全ての回の中央値である。
+  - 途中の回が失敗したときは、`judged` を書かない。
 - トップの性能を変える pull request には、合否の値に加えて `--throttling devtools` で測った値を参考に添える。
 - 値は手元の負荷で変わり本番配信とも異なるため、結果 JSON には実行前後のロードアベレージと Lighthouse の `benchmarkIndex` を記録する。
   - 2 回目以降の訪問として再現するのは `fd-top-seen` の値だけであり、本番の `/_astro/` キャッシュとは通信条件が違う。

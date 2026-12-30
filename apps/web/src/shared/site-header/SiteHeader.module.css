@@ -81,6 +81,51 @@
   fill: currentColor;
 }
 
+.backing {
+  display: none;
+}
+
+/* constraint: 庭の上では帯が出る前のロゴを面なしで庭の絵に重ねるので、色とフォーカスの輪の色を本文の文字と同じにする。庭を描くまではテーマの色の面に載るので、テーマの色のままにする */
+:global(html.stage-on.garden-ready) .header:not([data-scrolled]) .logo {
+  --app-color-focus: var(--scroll-text);
+  --app-focus-halo: var(--scroll-margin-color);
+
+  color: var(--app-color-focus);
+}
+
+/* constraint: 軒と枝に重なってもロゴの形が分かるように、字のまわりを庭の余白の色でぼかす */
+:global(html.stage-on.garden-ready) .header:not([data-scrolled]) .sign {
+  filter: drop-shadow(0 0 2px var(--scroll-margin-color))
+    drop-shadow(0 0 2px var(--scroll-margin-color)) drop-shadow(0 0 2px var(--scroll-margin-color))
+    drop-shadow(0 0 2px var(--scroll-margin-color));
+}
+
+/* constraint: forced-colors はロゴをシステムの色にするが filter は消さず、庭の色のぼかしが残るので、ここで消す */
+@media (forced-colors: active) {
+  :global(html.stage-on.garden-ready) .header:not([data-scrolled]) .sign {
+    filter: none;
+  }
+}
+
+/* constraint: 庭の上では帯が出る前の明るさのボタンが庭の絵に重なって読めないので、後ろに丸いガラスの面を敷く */
+:global(html.stage-on) .header:not([data-scrolled]) .theme {
+  position: relative;
+  z-index: 0;
+}
+
+:global(html.stage-on) .header:not([data-scrolled]) .backing {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* constraint: 明るさのボタンは押せるようになるまで隠れるので、面も出さない。出すと、中身の無い丸だけが見える */
+:global(html.stage-on) .header:not([data-scrolled]) .theme:has([data-ready="false"]) .backing {
+  display: none;
+}
+
 .nav {
   display: flex;
   align-items: center;
@@ -148,14 +193,6 @@
   transform: none;
 }
 
-:global(html.stage-on) .bar {
-  display: none;
-}
-
-:global(html.stage-on) .nav {
-  border-color: var(--app-color-border-field);
-}
-
 /* constraint: 22.5rem（360px）でも余白を切り替える。360px 未満では、ナビの余白を広げると 1 段に収まらないので、画面の端を詰めて余白を分ける */
 @media not (min-width: 22.5rem) {
   .header {
@@ -217,6 +254,41 @@
   :global(html[data-article-pane]) .inner {
     max-inline-size: calc(68rem + var(--app-space-xl) * 2);
     padding-inline: var(--app-space-xl);
+  }
+
+  /* constraint: 面を開いている間は、上端と高さを実行環境の行にそろえる。行の高さは、記事の面が枠の大きさから html に書く */
+  :global(html[data-article-pane]) .header {
+    --article-row-height: 3.375rem;
+
+    padding-block-start: var(--app-space-md);
+  }
+
+  :global(html[data-article-pane][data-article-row="low"]) .header {
+    --article-row-height: 3.5rem;
+  }
+
+  :global(html[data-article-pane][data-article-row="low-narrow"]) .header {
+    --article-row-height: 3rem;
+  }
+
+  :global(html[data-article-pane]) .header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: var(--app-space-md);
+    background-color: var(--app-color-surface);
+  }
+
+  :global(html[data-article-pane]) .bar {
+    inset-block-start: var(--app-space-md);
+    inset-inline-start: var(--app-space-md);
+    border-radius: var(--app-radius-sheet);
+  }
+
+  :global(html[data-article-pane]) .inner {
+    margin-inline-start: var(--app-space-md);
+    min-block-size: var(--article-row-height);
+    padding-block: 0;
   }
 
   @container (max-width: 47.999rem) {

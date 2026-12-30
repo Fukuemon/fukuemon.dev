@@ -530,6 +530,10 @@
     font-family: inherit;
   }
 
+  .root[data-close-in-frame] .dismiss {
+    display: none;
+  }
+
   .split {
     position: absolute;
     z-index: 1;

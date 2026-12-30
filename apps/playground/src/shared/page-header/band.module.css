@@ -96,6 +96,26 @@
   gap: var(--app-space-2xs);
 }
 
+.close {
+  display: grid;
+  flex-shrink: 0;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-control-compact);
+  background: none;
+  color: var(--app-color-text);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background-color: var(--app-color-surface-ground);
+  }
+}
+
 .srOnly {
   position: absolute;
   inline-size: 1px;

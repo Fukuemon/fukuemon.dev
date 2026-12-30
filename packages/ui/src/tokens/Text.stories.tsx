@@ -9,6 +9,22 @@ function TextTokens() {
   return (
     <div className={styles["root"]}>
       <section className={styles["item"]}>
+        <code className={styles["name"]}>display-lg（明朝、トップの広い画面）</code>
+        <p className={styles["displayLg"]}>Fukuemon</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>display-sm（明朝、トップの狭い画面）</code>
+        <p className={styles["displaySm"]}>Fukuemon</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>section-lg（明朝、トップの広い画面）</code>
+        <p className={styles["sectionLg"]}>経歴</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>section-sm（明朝、トップの狭い画面）</code>
+        <p className={styles["sectionSm"]}>経歴</p>
+      </section>
+      <section className={styles["item"]}>
         <code className={styles["name"]}>heading-lg（明朝）</code>
         <p className={styles["headingLg"]}>{SAMPLE}</p>
       </section>
@@ -19,6 +35,10 @@ function TextTokens() {
       <section className={styles["item"]}>
         <code className={styles["name"]}>heading-sm（明朝）</code>
         <p className={styles["headingSm"]}>{SAMPLE}</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>body-lg（トップの本文）</code>
+        <p className={styles["bodyLg"]}>{SAMPLE}</p>
       </section>
       <section className={styles["item"]}>
         <code className={styles["name"]}>body</code>

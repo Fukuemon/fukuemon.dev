@@ -3,13 +3,26 @@
  * FOCUS-ONE の「1 か所」はここと base.css である。CodeMirror を囲む要素の editor と editor-inset だけは、apps/playground/src/playground.css に置く（3 つ目の置き場）。*.module.css はフォーカスの表示を書かず、要素に data-focus-ring を付けて、ここの輪を受ける。
  * base.css が読む。素の :focus-visible は書かないので、data-focus-ring の無い要素の表示は変わらない。
  * 輪は @layer base に置く。*.module.css は層の外にあるので、輪を上書きできる。
- * data-focus-ring の値: 無しと outer（要素から 2px 離した外側の輪）、inset（要素の内側の輪）、frame（直下のフォーカスできる領域の輪を、外側の要素の内側に引く）、peer（直前の兄弟がフォーカスされたとき、この要素に輪を引く）。editor と editor-inset はここに無く、apps/playground/src/playground.css が持つ。editor-inset は ::after の内側の輪の例外である。
+ * data-focus-ring の値: 無しと outer（要素から 2px 離した外側の輪）、double（outer の輪のすぐ外に、--app-focus-halo の色の線を足す）、inset（要素の内側の輪）、frame（直下のフォーカスできる領域の輪を、外側の要素の内側に引く）、peer（直前の兄弟がフォーカスされたとき、この要素に輪を引く）。editor と editor-inset はここに無く、apps/playground/src/playground.css が持つ。editor-inset は ::after の内側の輪の例外である。
  */
 
 @layer base {
   [data-focus-ring]:focus-visible {
     outline: 2px solid var(--app-color-focus);
     outline-offset: 2px;
+  }
+
+  /* constraint: 絵の上では 1 色の輪が背景に紛れるので、2 本目の線を足す。box-shadow で引くので、forced-colors では outline の輪だけが残る */
+  [data-focus-ring="double"] {
+    position: relative;
+  }
+
+  [data-focus-ring="double"]:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    pointer-events: none;
+    box-shadow: 0 0 0 2px var(--app-focus-halo, transparent);
   }
 
   [data-focus-ring="inset"]:focus-visible {
