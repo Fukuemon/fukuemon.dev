@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,7 @@ import {
   pullRequestProblems,
   statusProblems,
 } from "./article-gate.mts";
+import { computeNmId, sha256Hex } from "./unkernel-images.mts";
 
 const SERIES = "apps/web/src/content/articles/series";
 const ARTICLE = `${SERIES}/post.md`;
@@ -18,6 +19,7 @@ const RENAMED = `${SERIES}/renamed.md`;
 const PNG = Buffer.from("\x89PNG\r\n\x1a\n", "latin1");
 const AVIF = Buffer.from("\0\0\0\x18ftypmif1\0\0\0\0avifmiaf", "latin1");
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>\n';
+const LOCK = '{"lockfileVersion":3}\n';
 
 void describe("article-gate", () => {
   let root;
@@ -39,16 +41,19 @@ void describe("article-gate", () => {
     `---\ncontentId: post\n${status ? `status: ${status}\n` : ""}---\n\n${body}`;
   const lines = (first, last) => `${first}\n${"同じ行\n".repeat(20)}${last}\n`;
   const embed = (name) => `\`\`\`playground\n${name}\n\`\`\`\n`;
-  const project = (name) =>
+  const project = (name) => {
     write(`${SERIES}/playground/${name}/playground.json`, JSON.stringify({ tool: "node" }));
-  let origins;
-  const respond = (status) => async (url) => {
-    origins.push(url.origin);
-    return new Response(
-      JSON.stringify({ materialId: url.pathname.split("/").at(-1).replace(".json", "") }),
-      { status },
-    );
+    write(`${SERIES}/playground/${name}/package-lock.json`, LOCK);
   };
+  let origins;
+  const respond =
+    (status, lock = LOCK) =>
+    async (url) => {
+      origins.push(url.origin);
+      const materialId = url.pathname.split("/").at(-1).replace(".json", "");
+      const nmId = computeNmId(sha256Hex(Buffer.from(lock)), sha256Hex(Buffer.from("image"))).value;
+      return new Response(JSON.stringify({ materialId, nmId }), { status });
+    };
   const check = async (baseRef, headRef, options = {}) => {
     const { sameRepository = true, request = respond(200) } = options;
     const merges = sameRepository && (baseRef === "develop" || headRef.startsWith("article/"));
@@ -354,6 +359,78 @@ void describe("article-gate", () => {
     assert.equal((await check("main", "feature/1")).length, 1);
     assert.equal((await check("main", "develop", { sameRepository: false })).length, 1);
     assert.equal((await check("main", "article/x", { sameRepository: false })).length, 1);
+  });
+
+  void test("教材の package-lock.json と配信元のイメージの ID が合えば通り、違えば失敗する", async () => {
+    branch("article/post");
+    project("server");
+    git("add", ".");
+    commit(ARTICLE, article("published", embed("server")));
+    assert.deepEqual(await check("main", "article/post"), []);
+    const [problem, ...rest] = await check("main", "article/post", {
+      request: respond(200, "old\n"),
+    });
+    assert.match(
+      problem,
+      /^post\.server: .*package-lock\.json .*先に教材 server のイメージを配置する$/,
+    );
+    assert.deepEqual(rest, []);
+  });
+
+  void test("本文のブロック、文の途中、脚注、表、箇条書き、引用の HTML は行の番号を返す", async () => {
+    branch("article/post");
+    const body = [
+      "<div>a</div>",
+      "",
+      "文<br>途中",
+      "",
+      "本文[^a]",
+      "",
+      "[^a]: 注<sup>1</sup>",
+      "",
+      "| <kbd>x |",
+      "| --- |",
+      "",
+      "- <span>y",
+      "",
+      "> <!-- c -->",
+      "> <p>z</p>",
+      "",
+      "<!-- c --><img src=x>",
+      "",
+      "<!-- c --!><img src=x> -->",
+    ];
+    commit(ARTICLE, article("published", `${body.join("\n")}\n`));
+    const problem = (line) => `${ARTICLE}:${line}: HTML は書けない（コメントだけは書ける）`;
+    assert.deepEqual(
+      await check("main", "article/post"),
+      [6, 8, 12, 14, 17, 20, 22, 24].map(problem),
+    );
+  });
+
+  void test("コードの中の HTML、コメントだけ、frontmatter、playground の下の HTML は通す", async () => {
+    branch("article/post");
+    const body =
+      "```html\n<div></div>\n```\n\n`<div>` と<!-- c -->\n\n<!--\n複数行\n--> <!-- 2 -->\n";
+    commit(ARTICLE, `---\ncontentId: post\nstatus: published\ntitle: "<b>"\n---\n\n${body}`);
+    commit(`${SERIES}/playground/demo/note.md`, "<div></div>\n");
+    assert.deepEqual(await check("main", "article/post"), []);
+    commit(`${SERIES}/index.md`, "---\ntitle: series\n---\n\n<div></div>\n");
+    assert.deepEqual(await check("main", "article/post"), [
+      `${SERIES}/index.md:5: HTML は書けない（コメントだけは書ける）`,
+    ]);
+  });
+
+  void test("実行の権限が付いたファイルは通す", async () => {
+    branch("article/post");
+    write(`${SERIES}/figure.png`, PNG);
+    write(`${SERIES}/playground/demo/run.sh`, "#!/bin/sh\n");
+    chmodSync(join(root, `${SERIES}/figure.png`), 0o755);
+    chmodSync(join(root, `${SERIES}/playground/demo/run.sh`), 0o755);
+    git("add", ".");
+    git("commit", "-m", "executable");
+    assert.match(git("ls-files", "-s", "apps").toString(), /^100755 [^]*^100755 /m);
+    assert.deepEqual(await check("main", "article/post"), []);
   });
 
   void test("このリポジトリの記事が埋め込む教材は、全てある", () => {

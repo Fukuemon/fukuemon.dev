@@ -66,6 +66,14 @@ export function listImageUrls(source: string): Readonly<{ url: string; line: num
   });
 }
 
+/** 記事の Markdown の本文にある HTML の節の中身と、開始の行の番号。コードの中の `<` は HTML の節にならない。 */
+export function listHtmlNodes(source: string): Readonly<{ value: string; line: number }>[] {
+  const { tree, skipped } = parseGfm(source);
+  return nodesOf(tree)
+    .filter((node) => node.type === "html")
+    .map((node) => ({ value: node.value, line: skipped + (node.position?.start.line ?? 1) }));
+}
+
 /** 記事の Markdown の、`playground` のコードフェンスに書いた埋め込みの名前 */
 export function listEmbedNames(markdown: string): string[] {
   if (!markdown.includes(PLAYGROUND_LANG)) return [];

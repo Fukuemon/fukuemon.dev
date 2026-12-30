@@ -10,6 +10,7 @@ import { dirname, join, relative, sep } from "node:path";
 import {
   listCodeBlocks,
   listEmbedNames,
+  listHtmlNodes,
   listImageUrls,
   parseArticleMarkdown,
   PLAYGROUND_LANG,
@@ -26,6 +27,8 @@ const IMAGE_FILE = /\.(png|jpe?g|webp|avif|gif)$/;
 const TEACHING_FILE = new RegExp(`^${ARTICLES_DIR}/(?:[^/]+/)?playground/([^/]+)/`);
 const URL_WITH_SCHEME_OR_ROOT = /^([a-z][a-z0-9+.-]*:|\/)/i;
 const SVG_DATA_URL = /^data:image\/svg/i;
+/** ブラウザがコメントとして読む範囲。`<!-->` と `--!>` もコメントを閉じる */
+const HTML_COMMENT = /<!--(?:-?>|[\s\S]*?--!?>)/g;
 /** コードの meta の 1 項目。Expressive Code と同じく、引用符や `/` や `{}` で囲んだ値は 1 つにまとめて読む */
 const META_OPTION =
   /(?:^|\s)(?:([^\s="'/{]+)\s*=\s*)?(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\/(?:[^\\/]|\\.)*\/|\{[^}]*\}|(\S+))/g;
@@ -155,6 +158,20 @@ function embedProblems(root: string, changed: readonly string[]): string[] {
     });
 }
 
+/** 変えた記事とシリーズの本文の HTML。コメントだけのものは除く。 */
+function htmlProblems(root: string, changed: readonly string[]): string[] {
+  const problems = changed
+    .filter((path) => path.startsWith(`${ARTICLES_DIR}/`) && path.endsWith(".md"))
+    .filter((path) => !/(^|\/)playground\//.test(path) && existsSync(join(root, path)))
+    .flatMap((path) =>
+      listHtmlNodes(readFileSync(join(root, path), "utf8"))
+        .filter(({ value }) => value.replace(HTML_COMMENT, "").trim() !== "")
+        .map(({ line }) => `${path}:${line}: HTML は書けない（コメントだけは書ける）`),
+    );
+  // constraint: 開きタグと閉じタグは別の節になるので、同じ行の文は 1 つにする
+  return [...new Set(problems)];
+}
+
 /** ファイルの先頭のバイトを latin1 の文字列にしたときの、拡張子ごとの形 */
 const IMAGE_SIGNATURES: Readonly<Record<string, RegExp>> = {
   png: /^\x89PNG\r\n\x1a\n/,
@@ -247,7 +264,10 @@ export function materialProblems(root: string): string[] {
     );
 }
 
-/** 変えた記事と教材が関わる、公開する Node の教材のうち、配信元にイメージが無いもの。 */
+/**
+ * 変えた記事と教材が関わる、公開する Node の教材のうち、配信元にイメージが無いか、
+ * イメージが教材の package-lock.json から作ったものでないもの。
+ */
 async function imageProblems(
   root: string,
   changed: readonly string[],
@@ -261,11 +281,15 @@ async function imageProblems(
     changed.some((path) => path === embed?.articlePath || path.startsWith(`${embed?.dir}/`)),
   );
   const results = await Promise.all(
-    touched.map(async ({ materialId }) => {
-      const problem = await manifestProblem(origin, materialId, request);
+    touched.map(async ({ materialId, lockPath, embed }) => {
+      const lock = join(root, lockPath);
+      if (!existsSync(lock)) return [`${materialId}: ${lockPath} が無い`];
+      const problem = await manifestProblem(origin, materialId, request, readFileSync(lock));
       return problem === undefined
         ? []
-        : [`${materialId}: ${origin} に教材のイメージが無い: ${problem}`];
+        : [
+            `${materialId}: ${origin} のイメージを使えない: ${problem}。先に教材 ${embed?.name} のイメージを配置する`,
+          ];
     }),
   );
   return results.flat();
@@ -289,6 +313,7 @@ async function articleBranchProblems(root: string, request: typeof fetch): Promi
   const missing = materialProblems(root);
   return [
     ...fenceProblems(root, changed),
+    ...htmlProblems(root, changed),
     ...embedProblems(root, changed),
     ...imageFileProblems(root, changed),
     ...imageReferenceProblems(root, changed),
