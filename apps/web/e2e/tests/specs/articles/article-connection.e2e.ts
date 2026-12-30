@@ -26,6 +26,7 @@ import {
   discardDialog,
   embedReceivedMessages,
   frameCode,
+  frameDismiss,
   frameReceived,
   mainIncludingHidden,
   paneBar,
@@ -33,7 +34,9 @@ import {
   sectionSwitch,
   sheetGrab,
   sheetPane,
+  sheetPaneSplit,
 } from "../../selectors/article-body";
+import { siteHeaderBar } from "../../selectors/site-header";
 
 const SWITCH_TIMEOUT_MS = 5000;
 /** 要素の位置の小数の誤差 */
@@ -408,19 +411,21 @@ test.describe("接続した記事の面（幅 390）", () => {
   });
 
   for (const [how, leave] of [
-    ["「コードの面を閉じる」", (page: Page) => paneDismiss(page).press("Enter")],
-    ["Esc", (page: Page) => paneDismiss(page).press("Escape")],
+    ["「コードの面を閉じる」", (page: Page) => frameDismiss(page).press("Enter")],
+    ["Esc", (page: Page) => page.keyboard.press("Escape")],
     ["ブラウザの「戻る」", async (page: Page) => void (await page.goBack())],
   ] as const) {
     test(`「コード」で開いて幅を広げ、${how}で閉じると、本文の「エディタで開く」に移ること`, async ({
       page,
     }) => {
-      await stubConnectedPlayground(page);
+      await stubConnectedPlayground(page, { placesClose: true });
       await page.goto(ARTICLE);
       await codeOpen(page).press("Enter");
       await expect(barPane(page, "terminal")).toBeVisible();
       await page.setViewportSize({ width: 844, height: 390 });
-      await paneDismiss(page).focus();
+      await expect(frameDismiss(page)).toBeVisible();
+      await expect(paneDismiss(page)).toBeHidden();
+      await sheetPaneSplit(page).focus();
       await step(page, `もし ${how}で閉じる`, async () => {
         await leave(page);
       });
@@ -434,7 +439,7 @@ test.describe("接続した記事の面（幅 390）", () => {
   test("幅を広げた後に教材が替わってから閉じると、替わった先の本文の「エディタで開く」に移ること", async ({
     page,
   }) => {
-    await stubConnectedPlayground(page);
+    await stubConnectedPlayground(page, { placesClose: true });
     await page.goto(ARTICLE);
     await codeOpen(page).press("Enter");
     await expect(barPane(page, "terminal")).toBeVisible();
@@ -446,7 +451,7 @@ test.describe("接続した記事の面（幅 390）", () => {
         await readOauthSection(page);
         expect(frameUrls(page)()).toContain("oauth-code-flow");
       }).toPass();
-      await paneDismiss(page).press("Enter");
+      await frameDismiss(page).press("Enter");
     });
     await check(page, "ならば 切り替わった先の本文のボタンに移る", async () => {
       await expect(page.getByTestId(OAUTH)).toBeFocused();
@@ -456,14 +461,14 @@ test.describe("接続した記事の面（幅 390）", () => {
   test("「エディタで開く」が画面の外にある位置で、幅を広げて閉じると、スクロールせずに移ること", async ({
     page,
   }) => {
-    await stubConnectedPlayground(page);
+    await stubConnectedPlayground(page, { placesClose: true });
     await page.goto(ARTICLE);
     await codeOpen(page).press("Enter");
     await expect(barPane(page, "terminal")).toBeVisible();
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => scrollTo(0, 0));
     await expect(page.getByTestId(SERVER)).not.toBeInViewport();
-    await paneDismiss(page).press("Enter");
+    await frameDismiss(page).press("Enter");
     await check(page, "ならば 本文のボタンに移り、ページは動かない", async () => {
       await expect(page.getByTestId(SERVER)).toBeFocused();
       await expect(page.getByTestId(SERVER)).not.toBeInViewport();
@@ -1149,5 +1154,82 @@ test.describe("接続し直しの間の「コード」（幅 390）", () => {
       await expect(articlePane(page)).toBeVisible();
       await expect(frameReceived(page, "show-pane")).toHaveCount(0);
     });
+  });
+});
+
+/** 記事のヘッダーの帯の、上端と高さ */
+const headerBand = (page: Page) =>
+  siteHeaderBar(page).evaluate((bar) => {
+    const { top, height } = bar.getBoundingClientRect();
+    return { top, height };
+  });
+
+test.describe("接続した記事の面の「✕」（幅 1470）", () => {
+  test.use({ viewport: { width: 1470, height: 803 } });
+
+  test("枠が「✕」を出すと記事の「✕」が消え、枠で押すと閉じて、開いたボタンに戻ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesClose: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).press("Enter");
+    await check(page, "ならば 「✕」は枠の中の 1 つだけ", async () => {
+      await expect(frameDismiss(page)).toBeVisible();
+      await expect(paneDismiss(page)).toBeHidden();
+    });
+    await frameDismiss(page).press("Enter");
+    await check(page, "ならば 面が閉じ、枠は残り、開いたボタンに戻る", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      await expect(page.getByTestId(SERVER)).toBeFocused();
+      await expect(playgroundEmbedFrame(page)).toHaveCount(1);
+    });
+    await page.getByTestId(SERVER).press("Enter");
+    await expect(frameDismiss(page)).toBeVisible();
+    await expect(paneDismiss(page)).toBeHidden();
+  });
+
+  for (const [how, frame] of [
+    ["「✕」を知らない枠", {}],
+    ["`ready` が届かない枠", { holdReady: true, placesClose: true }],
+  ] as const) {
+    test(`${how}では、記事の「✕」が出たままで、押すと閉じること`, async ({ page }) => {
+      await stubConnectedPlayground(page, frame);
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      await expect(frameReceived(page, "place-close")).toHaveCount(1);
+      await expect(paneDismiss(page)).toBeVisible();
+      await paneDismiss(page).click();
+      await expect(articlePane(page)).toBeHidden();
+    });
+  }
+
+  test("面を開いている間は帯が行の高さになり、閉じると戻ること", async ({ page }) => {
+    await stubConnectedPlayground(page, { placesClose: true });
+    await page.goto(ARTICLE);
+    const closed = await headerBand(page);
+    await page.getByTestId(SERVER).press("Enter");
+    for (const [size, expected] of [
+      [
+        { width: 1470, height: 803 },
+        { top: 12, height: 54 },
+      ],
+      [
+        { width: 1280, height: 500 },
+        { top: 12, height: 48 },
+      ],
+      [
+        { width: 1600, height: 500 },
+        { top: 12, height: 56 },
+      ],
+      [
+        { width: 1600, height: 524 },
+        { top: 12, height: 54 },
+      ],
+    ] as const) {
+      await page.setViewportSize(size);
+      await expect.poll(() => headerBand(page)).toStrictEqual(expected);
+    }
+    await frameDismiss(page).press("Enter");
+    await expect.poll(() => headerBand(page)).toStrictEqual(closed);
   });
 });

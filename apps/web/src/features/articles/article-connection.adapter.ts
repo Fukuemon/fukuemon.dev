@@ -48,6 +48,7 @@ export type PaneHost = {
   isWide: () => boolean;
   show: (opener: HTMLElement) => void;
   expand: () => void;
+  close: () => void;
   rerender: () => void;
   refitKeyboard: () => void;
 };
@@ -67,6 +68,7 @@ type Elements = {
   openCode: HTMLButtonElement;
   paneButtons: HTMLButtonElement[];
   actions: HTMLElement;
+  dismiss: HTMLButtonElement;
   save: HTMLButtonElement;
   saveStatus: HTMLElement;
   run: HTMLButtonElement;
@@ -98,6 +100,8 @@ type Link = {
   actionsRequest: number;
   /** 枠が「保存」と「実行」を、最後に送った要求のとおりに自分の帯に出したと知らせたか */
   framePlaced: boolean;
+  /** 枠が「✕」を自分の帯に出したと知らせたか */
+  closePlaced: boolean;
   /** 読み進めによる切り替えの、応答を待っている教材の ID */
   following: string | undefined;
   /** 面の側が判定した、入力中かどうかとファイルのタブを隠すかどうか */
@@ -129,6 +133,7 @@ const readElements = (root: HTMLElement): Elements => ({
   openCode: find(root, "[data-open-code]"),
   paneButtons: [...root.querySelectorAll<HTMLButtonElement>("[data-bar-pane]")],
   actions: find(root, "[data-actions-bar]"),
+  dismiss: find(root, "[data-dismiss]"),
   save: find(root, "[data-save]"),
   saveStatus: find(root, "[data-save-status]"),
   run: find(root, "[data-run]"),
@@ -196,6 +201,8 @@ function sendConnect(context: Context): void {
   invalidatePlacement(context);
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
   context.host.rerender();
+  context.link.closePlaced = false;
+  if (context.host.isWide()) send(context, { type: "place-close", version: 1, inFrame: true });
   sendPlaceActions(context);
   sendWindowHeight(context);
 }
@@ -253,6 +260,7 @@ function renderConnection(context: Context): void {
   elements.actions.hidden = !actions;
   elements.save.hidden = !save;
   renderSaveState(context);
+  renderDismiss(context);
   elements.root.toggleAttribute("data-grab-row", !link.ready && link.shown.sql);
   elements.root.toggleAttribute("data-actions", actions);
   const canRun = !!link.report?.canRun && !link.report.running;
@@ -262,6 +270,12 @@ function renderConnection(context: Context): void {
   elements.openCode.setAttribute("aria-label", `コード ${opens.name}`);
   if (!link.ready) hideWhy(context);
   renderOffer(context);
+}
+
+/** 枠が「✕」を出している間は、記事の「✕」を消す */
+function renderDismiss({ elements, host, link }: Context): void {
+  const inFrame = !!link.ready && host.isWide() && link.closePlaced;
+  elements.root.toggleAttribute("data-close-in-frame", inFrame);
 }
 
 /** 「保存」の印と読み上げの説明を、枠が知らせた保存の状態にする */
@@ -311,6 +325,8 @@ function onMessage(context: Context, message: FrameMessage): void {
   if (message.type === "switch-result") context.switches.settle(message);
   else if (message.type === "expand") context.host.expand();
   else if (message.type === "actions-placed") onPlaced(context, message);
+  else if (message.type === "close-placed") onClosePlaced(context, message.project);
+  else if (message.type === "close-pane") onClosePane(context, message.project);
   else if (message.type === "install-state") onInstallState(context, message);
   else onFrameStatus(context, message);
 }
@@ -321,6 +337,16 @@ function onPlaced({ link, host }: Context, { project, request }: Placed): void {
   if (project !== link.shown.id || request !== link.actionsRequest) return;
   link.framePlaced = true;
   host.rerender();
+}
+
+function onClosePlaced({ link, host }: Context, project: string): void {
+  if (project !== link.shown.id) return;
+  link.closePlaced = true;
+  host.rerender();
+}
+
+function onClosePane({ link, host }: Context, project: string): void {
+  if (project === link.shown.id && host.isWide()) host.close();
 }
 
 type InstallState = Extract<FrameMessage, { type: "install-state" }>;
@@ -353,6 +379,7 @@ function disconnect({ link }: Context): void {
   link.report = undefined;
   link.paneSent = false;
   link.framePlaced = false;
+  link.closePlaced = false;
 }
 
 async function onLoad(context: Context): Promise<void> {
@@ -388,7 +415,10 @@ function loadCode(context: Context, code: Code): void {
     link.frame = createFrame(context, code);
     return;
   }
+  // constraint: 次の枠が読み込まれるまで前の画面が残るので、記事の「✕」と 2 つ並ばないよう、先に枠の「✕」を消させる
+  if (link.closePlaced) send(context, { type: "place-close", version: 1, inFrame: false });
   disconnect(context);
+  renderDismiss(context);
   link.frame.title = code.title;
   link.frame.contentWindow?.location.replace(themedSrc(code));
 }
@@ -650,6 +680,7 @@ export function createConnection(
       paneSent: false,
       actionsRequest: 0,
       framePlaced: false,
+      closePlaced: false,
       following: undefined,
       typing: { typing: false, hideFileTabs: false },
       choosing: 0,

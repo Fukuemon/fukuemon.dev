@@ -17,6 +17,8 @@ const articleMessages = [
   { type: "show-pane", version, pane: "preview", focus: false },
   { type: "place-actions", version, inFrame: true, request: 0 },
   { type: "place-actions", version, inFrame: false, request: 2 },
+  { type: "place-close", version, inFrame: true },
+  { type: "place-close", version, inFrame: false },
   { type: "save", version },
   { type: "run", version },
   { type: "set-theme", version, theme: "auto" },
@@ -59,6 +61,8 @@ const frameMessages = [
   { type: "actions-placed", version, project, request: 2 },
   { type: "install-state", version, project, installing: true },
   { type: "install-state", version, project, installing: false },
+  { type: "close-placed", version, project },
+  { type: "close-pane", version, project },
   { type: "expand", version },
   { type: "switch-result", version, requestId: "a", result: "ready" },
   { type: "switch-result", version, requestId: "a", result: "confirm", reason: "消える" },
@@ -133,6 +137,8 @@ describe("値の境界", () => {
 
   it.each([
     ["型の違う controlsPanes", { type: "connect", version, controlsPanes: "true" }],
+    ["型の違う inFrame", { type: "place-close", version, inFrame: "true" }],
+    [".. を含む close-pane の project", { type: "close-pane", version, project: "a/.." }],
     ["型の違う focus", { type: "show-pane", version, pane: "editor", focus: "true" }],
     ["知らないペイン", { type: "show-pane", version, pane: "files", focus: true }],
     ["知らない theme", { type: "set-theme", version, theme: "sepia" }],

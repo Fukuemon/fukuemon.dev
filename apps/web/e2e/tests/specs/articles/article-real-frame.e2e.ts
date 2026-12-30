@@ -19,6 +19,8 @@ import {
   barSave,
   codeBlocks,
   codeOpen,
+  paneDismiss,
+  sheetPaneSplit,
   discardConfirm,
   discardDialog,
   sectionSwitch,
@@ -27,7 +29,9 @@ import {
   sheetPane,
 } from "../../selectors/article-body";
 import {
+  frameBand,
   frameBandName,
+  frameClose,
   frameCodeLines,
   frameCodeScroller,
   frameLog,
@@ -45,7 +49,11 @@ import {
   realFrame,
   realFrameElement,
 } from "../../selectors/real-frame";
-import { siteHeaderThemeItem, siteHeaderThemeReady } from "../../selectors/site-header";
+import {
+  siteHeaderBar,
+  siteHeaderThemeItem,
+  siteHeaderThemeReady,
+} from "../../selectors/site-header";
 import { isRaisedAndStill } from "../../widgets/waits/raised-sheet";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
@@ -579,3 +587,59 @@ async function violations(page: Page) {
     nodes: violation.nodes.map((node) => node.target.join(" ")),
   }));
 }
+
+/** 画面の中の上端と高さ */
+const topAndHeight = (element: Locator) =>
+  element.evaluate((node) => {
+    const { top, height } = node.getBoundingClientRect();
+    return { top, height };
+  });
+
+test.describe("PC の面の「✕」と行の高さ（本物の枠）", () => {
+  test.use({ viewport: { width: 1470, height: 803 } });
+
+  test("帯の上端と高さが、枠の行と同じになること", async ({ page, baseURL }) => {
+    await openArticle(page, baseURL ?? "");
+    await page.getByTestId(SERVER).click();
+    const frame = realFrame(page);
+    await expect(frameClose(frame)).toBeVisible();
+    await expect(paneDismiss(page)).toBeHidden();
+    for (const [size, height] of [
+      [{ width: 1470, height: 803 }, 54],
+      [{ width: 1280, height: 500 }, 48],
+      [{ width: 1600, height: 500 }, 56],
+    ] as const) {
+      await page.setViewportSize(size);
+      await expect(async () => {
+        // constraint: 枠の中の位置は、枠の上端（面の上の余白の 12px）を足して比べる
+        const slot = await topAndHeight(realFrameElement(page));
+        const row = await topAndHeight(frameBand(frame));
+        const header = await topAndHeight(siteHeaderBar(page));
+        expect(row.height).toBe(height);
+        expect(header).toStrictEqual({ top: slot.top + row.top, height: row.height });
+      }).toPass();
+    }
+  });
+
+  test("境目から Tab を押すと「実行」「…」「✕」の順に移り、「✕」を Enter で押すと開いたボタンに戻ること", async ({
+    page,
+    baseURL,
+  }) => {
+    await openArticle(page, baseURL ?? "");
+    await press(page, SERVER);
+    const frame = realFrame(page);
+    await expect(frameClose(frame)).toBeVisible();
+    await expect(frameRun(frame)).toBeEnabled();
+    await sheetPaneSplit(page).focus();
+    for (const target of [frameRun(frame), frameMenu(frame), frameClose(frame)]) {
+      await page.keyboard.press("Tab");
+      await expect(target).toBeFocused();
+    }
+    await page.keyboard.press("Enter");
+    await expect(articlePane(page)).toBeHidden();
+    await expect(page.getByTestId(SERVER)).toBeFocused();
+    await press(page, SERVER);
+    await expect(frameClose(frame)).toHaveCount(1);
+    await expect(paneDismiss(page)).toBeHidden();
+  });
+});

@@ -8,6 +8,7 @@ import { useTyping } from "../../../shared/layout/typing";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
 import { ListBackLink } from "../../../shared/page-header/ListBackLink";
+import { CloseButton } from "../../../shared/page-header/CloseButton";
 import { MenuWithHelp } from "../../../shared/page-header/MenuWithHelp";
 import { ProjectName } from "../../../shared/page-header/ProjectName";
 import { RunButton } from "../../../shared/page-header/RunButton";
@@ -23,9 +24,10 @@ import type { NodeSession } from "../session/session.adapter";
 import { useToolbarNotices } from "./ToolbarNotices.container";
 import { useProjectSave } from "../state/useProjectSave";
 import { useStore } from "../../../shared/store/useStore";
-import type {
-  ArticlePane,
-  ArticleState,
+import {
+  articleLink,
+  type ArticlePane,
+  type ArticleState,
 } from "../../../infrastructure/article-link/article-connection";
 import { nodeArticleState } from "./article-state.logic";
 import { useArticleReport } from "../../../infrastructure/article-link/useArticleReport";
@@ -37,6 +39,7 @@ import { useToolbar } from "./useToolbar";
  * 「保存」、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
  * 狭い配置の単独のページは、右端に明るさのボタンを置く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出し、戻る矢印を置かない。
+ * 記事が求めたときは、右端に面を閉じる「✕」を置く。
  * controlled のときは、「…」に「保存」を置かない。「実行」は、actionsInFrame でなければ記事のバーに任せる。
  * article を渡すと、記事と接続している間、状態を記事へ知らせる。
  */
@@ -103,6 +106,8 @@ export function Toolbar({
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
   const { save, hidden: saveHidden, alert: saveAlert, installing } = projectSave;
+  const connection = useStore(articleLink.connection);
+  const closeInFrame = !!article && !!connection?.closeInFrame && !connection.controlsPanes;
   const workspace = useStore(session.workspace);
   const bootFailed = useStore(session.bootFailed);
   useArticleReport(
@@ -110,6 +115,7 @@ export function Toolbar({
       project: article.project,
       panes: article.panes,
       installing,
+      closable: true,
       state: nodeArticleState({
         pane: article.pane,
         startup,
@@ -256,6 +262,7 @@ export function Toolbar({
             ]}
           />
           {!embedded && narrow && <ThemeButton density="compact" />}
+          {closeInFrame && <CloseButton onClick={() => articleLink.closePane(article.project)} />}
         </div>
       </header>
       <ConfirmDialog

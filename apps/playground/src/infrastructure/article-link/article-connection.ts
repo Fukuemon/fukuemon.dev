@@ -25,6 +25,8 @@ export type ArticleConnection = {
   actionsInBar: boolean;
   /** 最後に受けた置き場の要求の番号。 */
   actionsRequest: number;
+  /** 記事が、面を閉じる「✕」を枠の帯に出すよう求めたか。 */
+  closeInFrame: boolean;
 };
 
 /** 記事が枠に頼む操作のメッセージ。 */
@@ -43,6 +45,8 @@ export type ArticleReport = {
   state: Omit<ArticleState, "project">;
   /** `npm install` の途中なら true。`npm install` をしない画面は省く。 */
   installing?: boolean;
+  /** 帯に「✕」を置ける画面なら true。帯の無い画面は省く。 */
+  closable?: boolean;
 };
 
 /** 枠から記事へ送る window の部分。 */
@@ -139,6 +143,7 @@ export function createArticleLink(
             actionsInFrame: false,
             actionsInBar: false,
             actionsRequest: connection.getSnapshot()?.actionsRequest ?? 0,
+            closeInFrame: false,
           });
           return;
         case "place-actions": {
@@ -151,6 +156,11 @@ export function createArticleLink(
               actionsRequest: message.request,
             });
           }
+          return;
+        }
+        case "place-close": {
+          const current = connection.getSnapshot();
+          if (current) connection.set({ ...current, closeInFrame: message.inFrame });
           return;
         }
         case "set-typing":
@@ -191,13 +201,15 @@ export function createArticleLink(
       let lastState: string | undefined;
       let answered: number | undefined;
       let reportedInstalling = false;
-      return ({ project, panes, state, installing = false }: ArticleReport) => {
+      let closePlaced = false;
+      return ({ project, panes, state, installing = false, closable = false }: ArticleReport) => {
         const current = connection.getSnapshot();
         if (!current) return;
         if (current.count !== reported) {
           reported = current.count;
           lastState = undefined;
           reportedInstalling = false;
+          closePlaced = false;
           readySent = true;
           send({ type: "ready", version: MESSAGE_VERSION, project, panes: [...panes] });
         }
@@ -208,6 +220,12 @@ export function createArticleLink(
           const request = answered;
           send({ type: "actions-placed", version: MESSAGE_VERSION, project, request });
         }
+        const close = closable && current.closeInFrame;
+        // constraint: 描いた後の Effect から呼ばれるので、知らせる時点で枠の帯に「✕」がある
+        if (close && !closePlaced) {
+          send({ type: "close-placed", version: MESSAGE_VERSION, project });
+        }
+        closePlaced = close;
         const next = JSON.stringify(state);
         if (next !== lastState) {
           lastState = next;
@@ -218,6 +236,10 @@ export function createArticleLink(
           send({ type: "install-state", version: MESSAGE_VERSION, project, installing });
         }
       };
+    },
+    /** 面を閉じるよう記事に求める。 */
+    closePane: (project: string) => {
+      send({ type: "close-pane", version: MESSAGE_VERSION, project });
     },
     /** `ready` を送った後に、面を広げるよう記事に求める。 */
     expand: () => {

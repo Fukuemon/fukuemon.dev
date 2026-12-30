@@ -115,6 +115,10 @@ export const codeBlocks = (page: Page): Locator => page.locator(".expressive-cod
 export const paneDismiss = (page: Page): Locator =>
   page.getByRole("button", { name: "コードの面を閉じる" });
 
+/** 接続したスタブの枠が帯に出す、面を閉じるボタン。 */
+export const frameDismiss = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("button", { name: "コードの面を閉じる" });
+
 /** 読み進めた節のコードへ移るボタン。 */
 export const sectionSwitch = (page: Page): Locator =>
   page.getByTestId("article-detail-section-switch");
@@ -145,6 +149,10 @@ export const stubFrameMemo = (page: Page): Locator =>
 
 /** 面。全面では role が dialog に変わるので、属性で引く */
 export const sheetPane = (page: Page): Locator => page.locator("[data-pane]");
+
+/** 記事とコードの幅を変える境目。 */
+export const sheetPaneSplit = (page: Page): Locator =>
+  page.getByRole("separator", { name: "記事とコードの幅を変える" });
 
 /** 面の取っ手 */
 export const sheetGrab = (page: Page): Locator => page.getByTestId("article-detail-sheet-height");

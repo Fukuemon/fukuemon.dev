@@ -5,6 +5,7 @@ import type { ComponentProps, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { articleLink } from "../../../infrastructure/article-link/article-connection";
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { nodeHttpSample } from "../../../domain/samples/samples";
 import {
@@ -354,6 +355,54 @@ describe("Toolbar", () => {
       cleanup();
     },
   );
+});
+
+describe("Toolbar の「✕」", () => {
+  beforeEach(stubWideScreen);
+  afterEach(cleanup);
+
+  const toolbar = () => (
+    <ToastProvider>
+      <ToolbarWithSave
+        onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
+        embedded
+        narrow={false}
+        session={fakeSession()}
+        article={{ project: "intro/hello", panes: [], pane: "editor" }}
+      />
+    </ToastProvider>
+  );
+  const closeButton = () => screen.queryByRole("button", { name: "コードの面を閉じる" });
+
+  it("記事が求めると右端に出し、押すと面を閉じるよう記事に求める", () => {
+    const closePane = vi.spyOn(articleLink, "closePane").mockImplementation(() => undefined);
+    onTestFinished(() => closePane.mockRestore());
+    render(toolbar());
+    act(() => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: false });
+    });
+    const before = closeButton();
+    act(() => {
+      articleLink.receive({ type: "place-close", version: 1, inFrame: true });
+    });
+    const button = closeButton();
+    if (button) fireEvent.click(button);
+
+    expect(before).toBeNull();
+    expect(closePane).toHaveBeenCalledWith("intro/hello");
+  });
+
+  it("記事のバーがペインを切り替える接続では出さない", () => {
+    render(toolbar());
+    act(() => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: true });
+      articleLink.receive({ type: "place-close", version: 1, inFrame: true });
+    });
+
+    expect(closeButton()).toBeNull();
+  });
 });
 
 describe("Toolbar の手動の保存の知らせ", () => {

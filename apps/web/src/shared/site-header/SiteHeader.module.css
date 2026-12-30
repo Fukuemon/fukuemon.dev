@@ -219,6 +219,41 @@
     padding-inline: var(--app-space-xl);
   }
 
+  /* constraint: 面を開いている間は、上端と高さを実行環境の行にそろえる。行の高さは、記事の面が枠の大きさから html に書く */
+  :global(html[data-article-pane]) .header {
+    --article-row-height: 3.375rem;
+
+    padding-block-start: var(--app-space-md);
+    padding-inline-start: var(--app-space-md);
+  }
+
+  :global(html[data-article-pane][data-article-row="low"]) .header {
+    --article-row-height: 3.5rem;
+  }
+
+  :global(html[data-article-pane][data-article-row="low-narrow"]) .header {
+    --article-row-height: 3rem;
+  }
+
+  :global(html[data-article-pane]) .header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: var(--app-space-md);
+    background-color: var(--app-color-surface);
+  }
+
+  :global(html[data-article-pane]) .bar {
+    inset-block-start: var(--app-space-md);
+    inset-inline-start: var(--app-space-md);
+    border-radius: var(--app-radius-sheet);
+  }
+
+  :global(html[data-article-pane]) .inner {
+    min-block-size: var(--article-row-height);
+    padding-block: 0;
+  }
+
   @container (max-width: 47.999rem) {
     :global(html[data-article-pane]) .inner {
       column-gap: var(--app-space-xs);
