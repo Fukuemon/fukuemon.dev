@@ -21,7 +21,6 @@ verified_commit: unverified
 
 - [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): unkernel で動く Node と、記録の store
 - [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md): Web Worker の PGlite
-- [@fukuemon/go-runtime](../../packages/go-runtime/DesignDoc.md): Go のコードの実行とテスト
 - [@fukuemon/runtime-bridge](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口と、Node のコードと PGlite のつなぎ
 - [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON と記事の枠で受け渡すメッセージの型と schema
 
@@ -37,7 +36,7 @@ verified_commit: unverified
 
 持たないもの。
 
-- 実行環境ごとの型、store、記録の形。上の 5 つの package が持つ。
+- 実行環境ごとの型、store、記録の形。上の 4 つの package が持つ。
 - AI のエージェントからの操作の名前、許可、確認、記録。[AI からの操作の Design Doc](../../docs/design/features/ai-operations/DesignDoc.md) が持つ。
 - キャンバスとスライドのエディタの中の構成。ディレクトリを並べる位置だけを書く。
 - 画面の配置と見た目。[画面仕様書](../../docs/screens/playground/playground-code.md)と [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) が持つ。

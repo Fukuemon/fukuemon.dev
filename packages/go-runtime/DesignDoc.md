@@ -29,7 +29,8 @@ verified_commit: unverified
 
 持たないもの。
 
-- Go のペイン。`/code/` の画面は、Go のペインをまだ持たず、この package を import しない。`apps/playground` の `dev` と `build` が、WASM のビルドを先に動かす。
+- Go のペイン。`/code/` の画面は、Go のペインをまだ持たず、この package を import しない。  
+  `apps/playground` はこの package に依存せず、`dev` と `build` で WASM をビルドしない。
 
 ## Structure and Flow
 

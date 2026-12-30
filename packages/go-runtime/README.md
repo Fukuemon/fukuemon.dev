@@ -13,5 +13,3 @@ WASM はコミットしないので、先にビルドする。
 | `pnpm --filter @fukuemon/go-runtime run build`     | `go/` を WASM にビルドする                 |
 | `pnpm --filter @fukuemon/go-runtime run test`      | 単体テスト（Vitest）と、`go/` の `go test` |
 | `pnpm --filter @fukuemon/go-runtime run typecheck` | 型のチェック                               |
-
-- `apps/playground` の `dev` と `build` は、`build` を先に動かす。

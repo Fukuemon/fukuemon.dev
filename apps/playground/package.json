@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @fukuemon/go-runtime run build && vp dev",
-    "build": "pnpm --filter @fukuemon/go-runtime run build && vp build",
+    "dev": "vp dev",
+    "build": "vp build",
     "preview": "vp preview",
     "deploy": "wrangler deploy",
     "deploy:dev": "wrangler deploy --env dev",
@@ -29,7 +29,6 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
     "@fontsource/zen-old-mincho": "5.3.1",
-    "@fukuemon/go-runtime": "workspace:*",
     "@fukuemon/node-runtime": "workspace:*",
     "@fukuemon/playground-project": "workspace:*",
     "@fukuemon/runtime-bridge": "workspace:*",
