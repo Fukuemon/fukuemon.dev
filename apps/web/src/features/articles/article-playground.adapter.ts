@@ -247,9 +247,10 @@ function close(context: Context): void {
   refitKeyboard(context);
   const opener = state.opener;
   const lost = document.activeElement === document.body;
-  if (opener?.isConnected && (hadFocus || lost)) {
-    opener.focus({ preventScroll: true });
-  }
+  if (!opener || !(hadFocus || lost)) return;
+  // constraint: 幅 48rem 以上では「コード」を含む下の段が表示されず、focus() が何もしない
+  const target = opener.getClientRects().length ? opener : context.connection.shownButton();
+  target?.focus({ preventScroll: true });
 }
 
 function setStop(context: Context, stop: SheetStop): void {
