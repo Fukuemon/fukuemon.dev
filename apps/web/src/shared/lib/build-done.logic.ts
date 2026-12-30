@@ -26,5 +26,5 @@ export function buildDoneArgs(
     close: () => {},
     ...logger,
   };
-  return { dir, pages: [], assets: new Map(), logger: silent };
+  return { dir, pages: [], assets: new Map(), collections: {}, logger: silent };
 }
