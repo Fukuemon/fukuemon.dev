@@ -29,13 +29,58 @@ const click = (element: Element) =>
   act(async () => {
     fireEvent.click(element);
   });
-const resize = (width: number) => act(async () => page.viewport(width, 800));
+const resize = async (width: number) => {
+  await act(async () => page.viewport(width, 800));
+  await waitFor(() =>
+    expect(screen.queryByTestId("playground-code-mobile-tabs") !== null).toBe(width < 768),
+  );
+};
 
 const sqlSession = () =>
   nodeSession({
     project: { ...nodeDefaultProject, database: true },
     database: fakeWorkerSqlDatabase(),
   });
+
+/** コンソールとネットワークの記録を count 件ずつ持つ、DB を使う教材のセッション。 */
+const recordedSqlSession = (count: number) => {
+  const ids = Array.from({ length: count }, (_, index) => String(index));
+  const runtime = fakeRuntime({
+    consoleEntries: createStore(
+      ids.map((id) => ({
+        id,
+        level: "log" as const,
+        source: { kind: "process" as const, name: "node" },
+        time: 0,
+        args: [],
+      })),
+    ),
+    httpExchanges: createStore(
+      ids.map((id) => ({
+        id,
+        from: { id: "browser", name: "ブラウザ" },
+        to: { id: "port:3000", name: "サーバー" },
+        method: "GET",
+        url: "/",
+        startedAt: 0,
+        durationMs: 1,
+        request: { headers: [] },
+      })),
+    ),
+  });
+  return nodeSession({
+    project: { ...nodeDefaultProject, database: true },
+    database: fakeWorkerSqlDatabase(),
+    runtime: createStore(
+      Promise.resolve({
+        kind: "running" as const,
+        runtime,
+        log: createStore([]),
+        terminal: fakeShellTerminal(),
+      }),
+    ),
+  });
+};
 
 describe("PC の下の面の段", () => {
   it.each([
@@ -143,10 +188,18 @@ describe("PC の下の面の段", () => {
     expect(panel.contains(document.activeElement)).toBe(true);
   });
 
-  it("幅 768 では、タブを 1 行のまま並べ、ページを横にはみ出さない", async () => {
+  it("幅 768 では、件数で段があふれても、タブを 1 行のまま横に送り、ページを横にはみ出さない", async () => {
     await page.viewport(768, 800);
-    await renderNode({ session: sqlSession(), sql: true });
-    const tabs = within(strip()).getAllByRole("tab");
+    await renderNode({ session: recordedSqlSession(1000), sql: true });
+    await waitFor(() => expect(labels()).toContain("ネットワーク（1000）"));
+    const list = strip();
+    const tabs = within(list).getAllByRole("tab");
+    expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+    list.scrollLeft = list.scrollWidth;
+    const outer = list.getBoundingClientRect();
+    const last = panelTab("ER 図").getBoundingClientRect();
+    expect(last.left).toBeGreaterThanOrEqual(outer.left - 0.5);
+    expect(last.right).toBeLessThanOrEqual(outer.right + 0.5);
 
     expect(new Set(tabs.map((tab) => tab.getBoundingClientRect().top)).size).toBe(1);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(768);
