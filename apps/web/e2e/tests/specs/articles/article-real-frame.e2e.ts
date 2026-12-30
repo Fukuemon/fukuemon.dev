@@ -11,6 +11,7 @@ import {
 } from "../../../../../playground/e2e/tests/selectors/code-page";
 import { delayFrameMessage } from "../../fixtures/delay-response";
 import { connectRealPlayground, firstEmbedAsSql } from "../../fixtures/real-playground";
+import { center, fingers } from "../../fixtures/touch";
 import {
   articlePane,
   barPane,
@@ -170,6 +171,37 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
 
     await expect(paneTabs(frame)).toBeHidden();
     await expect(framePanelTabs(frame)).toBeHidden();
+  });
+});
+
+test.describe("実際の枠をつないだ記事（指の操作、幅 390）", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("長い行のコードを左右になぞると、コードが横に動き、ペインは切り替わらないこと", async ({
+    page,
+    baseURL,
+  }) => {
+    await openArticle(page, baseURL ?? "");
+    const frame = realFrame(page);
+    await page.getByTestId(SERVER).click();
+    await waitForEditor(page);
+    await editorContent(frame).click();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.type(`// ${"long ".repeat(40)}`);
+    await page.keyboard.press("Home");
+    const scroller = frameCodeScroller(frame);
+    const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
+    // constraint: 行頭に戻しても、エディタは数 px 送った位置に残ることがある
+    await expect.poll(scrolled).toBeLessThan(10);
+
+    const line = await center(frameCodeLines(frame).first());
+    const box = await realFrameElement(page).boundingBox();
+    const from = { x: (box?.x ?? 0) + (box?.width ?? 0) - 60, y: line.y };
+    const finger = await fingers(page);
+    await finger.drag(from, { x: from.x - 200, y: from.y });
+
+    await expect.poll(scrolled).toBeGreaterThan(50);
+    await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -443,7 +475,7 @@ test.describe("記事と接続した SQL の枠の全面（390×664）", () => {
 test.describe("高さの低い、幅の狭い記事（667×375）", () => {
   test.use({ viewport: { width: 667, height: 375 } });
 
-  test("「保存」と「実行」は下のバーの段に出て、枠の帯には出ず、状態の行が残ること", async ({
+  test("「保存」と「実行」は下のバーの段に出て、枠の帯には出ず、状態の行も出ないこと", async ({
     page,
     baseURL,
   }) => {
@@ -456,7 +488,7 @@ test.describe("高さの低い、幅の狭い記事（667×375）", () => {
     await expect(barRun(page)).toBeVisible();
     await expect(frameSave(frame)).toBeHidden();
     await expect(frameRun(frame)).toBeHidden();
-    await expect(frameStatusBar(frame)).toBeVisible();
+    await expect(frameStatusBar(frame)).toBeHidden();
   });
 });
 

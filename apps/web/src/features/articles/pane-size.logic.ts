@@ -50,6 +50,7 @@ const FLICK_VELOCITY = 550;
  * @param stops - 段ごとの高さ
  * @param height - 離したときの面の高さ
  * @param velocity - 面が高くなる向きを正にした速さ（px/秒）
+ * @param order - 止まってよい段を低い順に並べる
  * @returns 止める段
  * @example
  * releasedStop(sheetStops(800, 0), 470, 0); // => "half"
@@ -58,13 +59,14 @@ export function releasedStop(
   stops: Record<SheetStop, number>,
   height: number,
   velocity: number,
+  order: readonly SheetStop[] = STOP_ORDER,
 ): SheetStop {
-  if (velocity > FLICK_VELOCITY) return STOP_ORDER.find((name) => stops[name] > height) ?? "full";
+  if (velocity > FLICK_VELOCITY) return order.find((name) => stops[name] > height) ?? "full";
   if (velocity < -FLICK_VELOCITY) {
-    return STOP_ORDER.findLast((name) => stops[name] < height) ?? "closed";
+    return order.findLast((name) => stops[name] < height) ?? "closed";
   }
   const ahead = height + velocity * AHEAD_SECONDS;
-  return STOP_ORDER.reduce((best, name) =>
+  return order.reduce((best, name) =>
     Math.abs(stops[name] - ahead) < Math.abs(stops[best] - ahead) ? name : best,
   );
 }

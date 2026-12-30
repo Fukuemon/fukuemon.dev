@@ -11,6 +11,7 @@ import {
 
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
+import { useKeyBarRun } from "../key-bar/key-bar-store";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import { formatResultSummary, formatTruncatedSummary } from "./result/result";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
@@ -150,6 +151,7 @@ export function SqlConsole({
     onRan: showResult,
   });
   useImperativeHandle(handleRef, () => ({ run: () => void run() }));
+  useKeyBarRun("sql", { run: () => void run(), disabled: false, loading: running });
   // 配置が替わって入力欄を作り直しても、元に戻す履歴とカーソルを残す
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;

@@ -28,6 +28,8 @@ export type StubFrame = {
   stateOnPrepare?: boolean;
   /** 「保存」と「実行」を帯に出せる枠にする。manual は応答せず、要求の番号を window.stubRequests に残す */
   placesActions?: boolean | "manual";
+  /** ログを使えるペインにする */
+  logAvailable?: boolean;
 };
 
 /** 切り替えの確認の理由 */
@@ -41,6 +43,7 @@ const connectedBody = ({
   sql = false,
   stateOnPrepare = false,
   placesActions = false,
+  logAvailable = false,
 }: StubFrame) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
 <div><h1>スタブの枠</h1><textarea aria-label="コード"></textarea><ul></ul></div>
 <script>
@@ -64,7 +67,7 @@ addEventListener("message", (event) => {
     send({ type: "ready", project, panes: [
       { id: "editor", available: true },
       { id: "preview", available: true },
-      { id: "log", available: false, reason: "${STUB_LOG_REASON}" },
+      ${logAvailable ? '{ id: "log", available: true }' : '{ id: "log", available: false, reason: "' + STUB_LOG_REASON + '" }'},
       { id: "terminal", available: true },
       ...(${sql} ? [{ id: "sql", available: true }] : []),
     ] });

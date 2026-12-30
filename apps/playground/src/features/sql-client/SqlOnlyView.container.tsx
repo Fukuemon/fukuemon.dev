@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { KeyBar } from "../../shared/key-bar/KeyBar";
+import { useKeyBarShown } from "../../shared/key-bar/key-bar-store";
 import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
 import { useLayoutMode, useNarrowWidth } from "../../shared/layout/useLayoutMode";
 import { useShortcuts } from "../../shared/lib/useShortcuts";
@@ -42,6 +44,7 @@ import {
 import { useArticleCommand } from "../../infrastructure/article-link/useArticleCommand";
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
+import { useFocusPaneWhenActionsLeave } from "../../shared/layout/useFocusPaneWhenActionsLeave";
 import { useKeepInputFocus } from "../../shared/layout/useKeepInputFocus";
 import { useStore } from "../../shared/store/useStore";
 import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
@@ -119,7 +122,7 @@ export function SqlOnlyView({
   const actionsInFrame = controlled && connection.actionsInFrame;
   const stacked = connected && !controlled && mode !== "short";
   const executed = useStore(session.executed);
-  usePaneRequest(
+  const { focusPane } = usePaneRequest(
     articleLink,
     (requested) => {
       if (requested !== "editor" && requested !== "preview") return undefined;
@@ -130,6 +133,9 @@ export function SqlOnlyView({
     rootRef,
   );
   useKeepInputFocus(articleLink.connection, projectId !== undefined);
+  useFocusPaneWhenActionsLeave(articleLink.connection, () =>
+    focusPane(onInput ? "input" : "result"),
+  );
   useArticleReport(
     projectId === undefined
       ? undefined
@@ -206,8 +212,10 @@ export function SqlOnlyView({
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
   const narrowWidth = useNarrowWidth();
   const compact = narrowWidth && !stacked;
-  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
-  const statusRow = !narrowWidth || (connected && !actionsInFrame);
+  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」の置き場を受ける前は、状態の行を残す。記事のバーに出すときは、バーの「保存」が状態を伝える
+  const actionsInBar = controlled && connection.actionsInBar;
+  const statusRow = !narrowWidth || (connected && !actionsInFrame && !actionsInBar);
+  const keyBarShown = useKeyBarShown();
   const statusLabel = saveStatusLabel({
     canSave: session.canSave,
     installing: false,
@@ -241,6 +249,14 @@ export function SqlOnlyView({
     !noticeKinds.includes("cannot-save") && (
       <SaveStatus label={statusLabel} pending={queryUnsaved} />
     );
+
+  const saveButton = {
+    done,
+    failed: saveFailed,
+    onSave: save,
+    pending: queryUnsaved,
+    status: statusLabel,
+  };
 
   const tableList = (
     <TableList
@@ -289,14 +305,9 @@ export function SqlOnlyView({
         )
       }
       inputActions={
+        !keyBarShown &&
         (!embedded || (connected && (!controlled || actionsInFrame))) && (
-          <SaveButton
-            done={done}
-            failed={saveFailed}
-            onSave={save}
-            pending={queryUnsaved}
-            status={statusLabel}
-          />
+          <SaveButton {...saveButton} />
         )
       }
       editorStates={editorStates}
@@ -424,6 +435,8 @@ export function SqlOnlyView({
           <div className={styles["main"]}>{sqlConsole}</div>
         </div>
       )}
+      {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
+      <KeyBar embedded={embedded} enabled={!embedded || connected} save={saveButton} />
       {!narrow && (
         <div className={styles["statusBar"]}>
           <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>

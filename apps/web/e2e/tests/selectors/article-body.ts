@@ -151,3 +151,6 @@ export const sheetGrab = (page: Page): Locator => page.getByTestId("article-deta
 
 /** 取っ手の線 */
 export const sheetGrabLine = (page: Page): Locator => sheetGrab(page).locator("span");
+
+/** バーの「保存」の読み上げの説明。 */
+export const barSaveStatus = (page: Page): Locator => page.locator("[data-save-status]");
