@@ -187,6 +187,8 @@ test.describe("実際の枠をつないだ記事（指の操作、幅 390）", (
     const frame = realFrame(page);
     await page.getByTestId(SERVER).click();
     await waitForEditor(page);
+    // constraint: 接続の前に押すと、枠は expand を送らない
+    await expect(barPane(page, "terminal")).toBeVisible();
     // constraint: 面が動いている間に枠の中を押すと、クリックが外れることがある
     await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
     await editorContent(frame).click();
@@ -199,6 +201,7 @@ test.describe("実際の枠をつないだ記事（指の操作、幅 390）", (
     await expect.poll(scrolled).toBeLessThan(10);
 
     // constraint: コードを押すと面が全面へ広がるので、止まる前に測った座標は指を置くときにずれる
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
     await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
     const line = await center(frameCodeLines(frame).first());
     const box = await realFrameElement(page).boundingBox();
