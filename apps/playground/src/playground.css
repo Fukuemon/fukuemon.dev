@@ -20,6 +20,7 @@ body {
  * CodeMirror のエディタを囲む要素の輪。エディタ（contenteditable）は押して入っても :focus-visible が真になるので、
  * useEditorFocusOrigin が付ける data-editor-focus がキーの操作のときだけ、囲む要素に共有の輪（packages/ui/src/tokens/focus.css）と同じ形を引く。
  * editor は囲む要素の外側に、editor-inset はペインの包みの ::after の内側に引く。CodeMirror が位置を指定した要素に背景を塗るので、包み自身の outline は面に隠れる（packages/ui/adr/inset-focus-ring.md）。
+ * editor-area は、広い配置に替わってエディタの領域の全体を選んだときの内側の輪である。押して操作した後に移すと :focus-visible が偽になるので、:focus で引く。
  * 囲む要素に data-focus-ring を付けるので、*.module.css は輪を書かない。
  */
 [data-focus-ring="editor"][data-editor-focus="keyboard"]:has(.cm-focused) {
@@ -33,6 +34,11 @@ body {
   inset: 0;
   z-index: 10;
   pointer-events: none;
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: -2px;
+}
+
+[data-focus-ring="editor-area"]:focus {
   outline: 2px solid var(--app-color-focus);
   outline-offset: -2px;
 }

@@ -796,10 +796,13 @@ test.describe("DB を使う教材の単独の画面を 390×664 から 1024×768
       await expect(sqlContent(page)).toBeHidden();
       await expect(editorContent(page)).toBeHidden();
       await expect(editorRegion(page)).toBeFocused();
+      await expect(editorRegion(page)).toHaveCSS("outline-style", "solid");
+      await expect(editorRegion(page)).toHaveCSS("outline-width", "2px");
       await expect(logTab(page)).toHaveAttribute("aria-selected", "true");
       await page.keyboard.press("Tab");
       await expect(editorRegion(page)).not.toBeFocused();
       await expect(editorRegion(page)).not.toHaveAttribute("tabindex");
+      await expect(editorRegion(page)).not.toHaveAttribute("data-focus-ring");
     });
   }
 });
