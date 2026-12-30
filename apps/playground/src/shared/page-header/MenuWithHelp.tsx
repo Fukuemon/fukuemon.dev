@@ -1,12 +1,11 @@
 import { ActionMenu, type ActionMenuItem } from "@fukuemon/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { SaveHelpLines } from "./SaveHelpLines";
 import styles from "./MenuWithHelp.module.css";
 
 /**
- * 狭い配置の「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明（helpLines）を「…」の下に開く。
- * saveStatusText を渡すと、ヘッダから移した保存の状態を「保存の状態について」の直前に押せない項目として置く。
+ * ヘッダの「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明（helpLines）を「…」の下に開く。
  * trailingItems は「保存の状態について」の後に並べる。
  * 説明は、外を押すか、フォーカスが「…」と説明の外へ出るか、「…」を押すと閉じる。Escape キーでは、閉じてフォーカスを「…」へ戻す。
  */
@@ -14,18 +13,26 @@ export function MenuWithHelp({
   items,
   hasHelp,
   helpLines,
-  saveStatusText,
   trailingItems = [],
 }: {
   items: ActionMenuItem[];
   hasHelp: boolean;
   helpLines: readonly string[];
-  /** ヘッダに収まらないためメニューへ移した保存の状態の文。無いときは出さない。 */
-  saveStatusText?: string | undefined;
   trailingItems?: ActionMenuItem[];
 }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const [isHelpOpen, setHelpOpen] = useState(false);
+
+  // constraint: 説明を DOM から消す前に、フォーカスが説明の中にあるかを調べる。消した後は body へ移っていて区別できない
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (hasHelp || !isHelpOpen || !root) return;
+    const panel = root.querySelector("[data-testid=playground-code-help-text]");
+    if (panel?.contains(document.activeElement)) {
+      root.querySelector<HTMLElement>("[data-testid=playground-code-menu]")?.focus();
+    }
+    setHelpOpen(false);
+  }, [hasHelp, isHelpOpen]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -62,16 +69,6 @@ export function MenuWithHelp({
     };
   }, [isHelpOpen]);
 
-  const saveStatusItem: ActionMenuItem | undefined =
-    saveStatusText === undefined
-      ? undefined
-      : {
-          id: "save-status",
-          label: `保存の状態: ${saveStatusText}`,
-          onSelect: () => undefined,
-          isDisabled: true,
-          testId: "playground-code-menu-save-status",
-        };
   const help: ActionMenuItem = {
     id: "help",
     label: "保存の状態について",
@@ -80,20 +77,15 @@ export function MenuWithHelp({
     testId: "playground-code-menu-help",
   };
   return (
-    <span className={styles["root"]} ref={rootRef}>
+    <span className={styles["root"]} data-notice-return="more" ref={rootRef}>
       <ActionMenu
         density="compact"
-        items={[
-          ...items,
-          ...(saveStatusItem === undefined ? [] : [saveStatusItem]),
-          ...(hasHelp ? [help] : []),
-          ...trailingItems,
-        ]}
+        items={[...items, ...(hasHelp ? [help] : []), ...trailingItems]}
         label="メニュー"
         mark={{ "data-element": "「…」メニューボタン", "data-kind": "操作" }}
         testId="playground-code-menu"
       />
-      {isHelpOpen && hasHelp && (
+      {isHelpOpen && (
         <div
           className={styles["help"]}
           data-element="保存の状態のヘルプの説明"

@@ -6,7 +6,7 @@ import styles from "./Toast.module.css";
 
 export type { ToastTone } from "./NoticeIcon";
 
-/** Toast に置ける唯一の操作ボタン（「取り消す」）。 */
+/** Toast の「取り消す」の操作ボタン。 */
 export type ToastUndoAction = {
   /** 操作ボタンの表示ラベル。省くと「取り消す」になる。 */
   label?: string | undefined;
@@ -14,24 +14,33 @@ export type ToastUndoAction = {
   onAction: () => void;
 };
 
+/** 失敗の Toast に置く、復帰の操作ボタン。表示ラベルは省けない。押しても Toast は閉じないので、呼ぶ側が結果に応じて消す。 */
+export type ToastFailureAction = ToastUndoAction & { label: string };
+
+/** Toast に置ける操作ボタンは 1 つだけで、「取り消す」か、失敗の復帰の操作のどちらかである。 */
+type ToastButtons =
+  | { undo?: ToastUndoAction | undefined; action?: never }
+  | { action: ToastFailureAction; undo?: never };
+
+/** 通知の枠と各ボタンの `data-testid`。 */
 export type ToastTestIds = {
   toast?: string | undefined;
   close?: string | undefined;
   undo?: string | undefined;
+  action?: string | undefined;
 };
 
-export type ToastProps = {
+/** 通知 1 件の表示の props。表示の時間は持たず、呼ぶ側が管理する。 */
+export type ToastProps = ToastButtons & {
   tone?: ToastTone | undefined;
   title: string;
   /** 題の下に出す 1〜2 文。本文があると角丸は 18px、題だけなら 24px になる。 */
   message?: string | undefined;
   /** 閉じるボタンを押したときに呼ぶ。省くと閉じるボタンを出さない。 */
   onClose?: (() => void) | undefined;
-  /** 取り消しの操作。置ける操作のボタンはこれだけ。 */
-  undo?: ToastUndoAction | undefined;
   /** 閉じるボタンの読み上げる名前。 */
   closeLabel?: string | undefined;
-  /** 知らせの枠、閉じるボタン、取り消すボタンの `data-testid`。 */
+  /** 知らせの枠と各ボタンの `data-testid`。 */
   testIds?: ToastTestIds | undefined;
   /** ポインタが入ったときの通知（時間計測の停止に使う）。 */
   onPointerEnter?: (() => void) | undefined;
@@ -60,6 +69,11 @@ const CLOSE_ICON_SIZE_PX = 18;
  *
  * @param props - 種類、題、本文、操作ボタン、イベント
  * @returns Toast の section 要素
+ *
+ * @example
+ * ```tsx
+ * <Toast title="削除しました" onClose={close} />
+ * ```
  */
 export function Toast({
   tone = "info",
@@ -67,6 +81,7 @@ export function Toast({
   message,
   onClose,
   undo,
+  action,
   closeLabel = "知らせを閉じる",
   testIds,
   onPointerEnter,
@@ -76,7 +91,7 @@ export function Toast({
 }: ToastProps): ReactElement {
   const titleId = useId();
   const rootRef = useRef<HTMLElement>(null);
-  const hasButtons = undo !== undefined || onClose !== undefined;
+  const hasButtons = undo !== undefined || action !== undefined || onClose !== undefined;
 
   const handlePointerEnter = useEffectEvent(() => onPointerEnter?.());
   const handlePointerLeave = useEffectEvent(() => onPointerLeave?.());
@@ -118,13 +133,25 @@ export function Toast({
       </div>
       {undo !== undefined && (
         <button
-          className={styles["undo"]}
+          className={styles["action"]}
           data-focus-ring="toast"
           data-testid={testIds?.undo}
           onClick={undo.onAction}
           type="button"
         >
           {undo.label ?? "取り消す"}
+        </button>
+      )}
+      {action !== undefined && (
+        <button
+          className={styles["action"]}
+          data-focus-ring="toast"
+          data-testid={testIds?.action}
+          data-toast-action=""
+          onClick={action.onAction}
+          type="button"
+        >
+          {action.label}
         </button>
       )}
       {onClose !== undefined && (

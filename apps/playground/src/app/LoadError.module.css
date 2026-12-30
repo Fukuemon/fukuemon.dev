@@ -3,20 +3,32 @@
   inline-size: 100%;
   max-inline-size: 68rem;
   min-inline-size: 0;
+  flex: 1;
   margin-inline: auto;
   flex-direction: column;
   gap: var(--app-space-lg);
 }
 
+/* constraint: 広い配置の地（CodeMain の column）は下の余白を持たないので、ここで足す。狭い配置の単独のページは地が持ち、狭い埋め込みには置かない。条件は useLayoutMode の wide と同じにする */
+@media (width > 47.98rem) and (height > 499.98px) {
+  .root {
+    margin-block-end: var(--app-space-xs-sm);
+  }
+}
+
+/* 案内は、題を除いた領域の中央に置く */
 .failed,
 .notFound {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   padding: var(--app-space-md);
+  text-align: center;
 }
 
 .failed {
-  align-items: flex-start;
   gap: var(--app-space-md);
 }
 

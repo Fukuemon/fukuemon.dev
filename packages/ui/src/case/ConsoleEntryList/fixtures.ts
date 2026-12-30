@@ -1,6 +1,6 @@
 import type { ConsoleEntry } from "./ConsoleEntryList";
 
-// カタログに載せるダミーのデータ。ホストは .example にし、利用者の名前はダミーにする
+/** カタログに載せるコンソールの行のダミー。ホストは .example にし、利用者の名前はダミーにする。 */
 export const ENTRIES: ConsoleEntry[] = [
   {
     id: "1",
@@ -127,6 +127,7 @@ export const ENTRIES: ConsoleEntry[] = [
   },
 ];
 
+/** 折り返しを見せる、長い文字列の行。 */
 export const LONG_ENTRY: ConsoleEntry = {
   id: "long",
   level: "error",

@@ -1,0 +1,22 @@
+import { fileURLToPath } from "node:url";
+import type { Frame, Page } from "@playwright/test";
+
+type FakeRuntimeLog = { starts: string[]; shellInput: string[] };
+
+const FAKE_BACKEND = fileURLToPath(new URL("fake-runtime-backend.js", import.meta.url));
+
+/** Node の実行環境を偽物に差し替える。unkernel のイメージを配信元から読まずに、Node の画面を開ける。 */
+export const fakeRuntimeBackend = (page: Page) =>
+  page.route("**/session/launch/runtime-backend.adapter.ts*", (route) =>
+    route.fulfill({ path: FAKE_BACKEND, contentType: "text/javascript" }),
+  );
+
+/** 偽の実行環境のコマンドが出す出力を差し替える。画面を開く前に呼ぶ。 */
+export const fakeCommandOutput = (page: Page, output: string) =>
+  page.addInitScript((text) => {
+    Object.assign(window, { __fakeCommandOutput: text });
+  }, output);
+
+/** 偽の実行環境が起動したコマンドと、シェルに渡った入力を読む。 */
+export const readFakeRuntime = (page: Page | Frame) =>
+  page.evaluate<FakeRuntimeLog>("window.__fakeRuntime");

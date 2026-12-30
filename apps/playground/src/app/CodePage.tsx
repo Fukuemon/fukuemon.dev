@@ -1,13 +1,15 @@
 import { PageLoading, ToastProvider } from "@fukuemon/ui";
 import { Suspense, use } from "react";
 
-import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
-import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
-import { useLayoutMode } from "../shared/layout/useLayoutMode";
+import { NodeLayout } from "../features/ide/layout/NodeLayout.container";
+import { SqlOnlyView } from "../features/sql-client/SqlOnlyView.container";
+import { useLayoutMode, useNarrowWidth } from "../shared/layout/useLayoutMode";
+import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
+import { noticeReturnFocusRef } from "../shared/notices/return-focus";
 import { CodeMain } from "./CodeMain";
 import { LoadError } from "./LoadError";
 import { type ScreenLoad, createScreenOpener } from "./open";
-import { bandTitle, srTitle, title } from "./Titles";
+import { srTitle } from "./Titles";
 
 const openStandaloneScreen = createScreenOpener();
 const openEmbeddedScreen = createScreenOpener({ embedded: true });
@@ -16,8 +18,18 @@ const openEmbeddedScreen = createScreenOpener({ embedded: true });
 /** プロジェクトの読み込みと起動の、画面を覆う待ちの文。 */
 const BOOT_LABEL = "実行環境を起動しています";
 
-function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
+function Screen({
+  load,
+  embedded,
+  projectId,
+}: {
+  load: ScreenLoad;
+  embedded: boolean;
+  /** 記事の枠で開いた教材の ID。 */
+  projectId: string | undefined;
+}) {
   const mode = useLayoutMode();
+  const narrowWidth = useNarrowWidth();
   switch (load.kind) {
     case "failed":
       return (
@@ -27,14 +39,15 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
       );
     case "sql":
       return (
-        <CodeMain column embedded={embedded}>
+        <CodeMain column={mode === "short" && !narrowWidth} embedded={embedded}>
           <SqlOnlyView
             embedded={embedded}
             session={load.session}
-            title={!embedded && (mode === "wide" ? title : srTitle)}
+            title={!embedded && srTitle}
             projectName={load.projectName}
             sample={load.sample}
             nodeDatabase={load.nodeDatabase}
+            projectId={projectId}
           />
         </CodeMain>
       );
@@ -44,9 +57,10 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
           <NodeLayout
             embedded={embedded}
             panes={load.panes}
+            projectId={projectId}
             selection={load.selection}
             session={load.session}
-            title={!embedded && (mode === "wide" ? bandTitle : srTitle)}
+            title={!embedded && srTitle}
           />
         </CodeMain>
       );
@@ -55,7 +69,11 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
 
 function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
   const openScreen = embedded ? openEmbeddedScreen : openStandaloneScreen;
-  return <Screen embedded={embedded} load={use(openScreen(search))} />;
+  // constraint: 記事は埋め込みの ID で教材を照合するので、`project` を持たない枠は接続しない
+  const projectId = embedded
+    ? (new URLSearchParams(search).get("project") ?? undefined)
+    : undefined;
+  return <Screen embedded={embedded} load={use(openScreen(search))} projectId={projectId} />;
 }
 
 /**
@@ -64,7 +82,7 @@ function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
  */
 export function CodePage({ search, embedded }: { search: string; embedded: boolean }) {
   return (
-    <ToastProvider>
+    <ToastProvider fallbackFocusRef={noticeReturnFocusRef}>
       <Suspense
         fallback={
           <CodeMain column={false} embedded={embedded}>
@@ -74,6 +92,7 @@ export function CodePage({ search, embedded }: { search: string; embedded: boole
       >
         <CodeTool embedded={embedded} search={search} />
       </Suspense>
+      <NoticeSurfaces />
     </ToastProvider>
   );
 }

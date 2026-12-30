@@ -38,6 +38,14 @@ describe("SearchBox", () => {
     expect(getComputedStyle(input).borderBottomWidth).toBe("0px");
   });
 
+  it("検索の欄は、自動の大文字、自動修正、スペルの検査を止める", () => {
+    render(<Empty />);
+    const field = screen.getByRole("combobox", { name: "記事を検索" });
+    expect(field).toHaveAttribute("autocapitalize", "off");
+    expect(field).toHaveAttribute("autocorrect", "off");
+    expect(field).toHaveAttribute("spellcheck", "false");
+  });
+
   it("欄にフォーカスして Enter のキーを押すと form を送る", async () => {
     render(<Empty />);
     const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());

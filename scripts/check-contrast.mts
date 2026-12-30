@@ -31,7 +31,7 @@ let PREFIX = "--app-color-";
 
 type Pair = readonly [foreground: string, background: string];
 
-/** surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（apps/playground/adr/flush-panes.md） */
+/** surface-ground、surface-pane、surface-pane-side、surface-pane-subtle は、コードを動かす画面だけの面（apps/playground/adr/flush-panes.md） */
 const SURFACES = [
   "surface",
   "surface-subtle",
@@ -39,9 +39,11 @@ const SURFACES = [
   "surface-raised-subtle",
   "surface-ground",
   "surface-pane",
+  "surface-pane-side",
   "surface-pane-subtle",
 ] as const;
 const STATES = ["danger", "warning", "success", "info"] as const;
+const DIFFS = ["add", "change", "remove"] as const;
 const GLASS_SOLID = "surface-glass-solid";
 
 /**
@@ -77,6 +79,27 @@ const TEXT_PAIRS: readonly Pair[] = [
     [state, `${state}-surface`],
     ["text", `${state}-surface`],
   ]),
+  ...DIFFS.flatMap((kind): Pair[] => [
+    [`diff-${kind}`, "surface-pane"],
+    [`diff-${kind}`, `diff-${kind}-surface`],
+  ]),
+  // constraint: ファイルの一覧の印は、一覧の面（PC は surface-pane-side、引き出しは surface）、開いた項目の面、選んだ項目の面に乗る
+  ...(["add", "change"] as const).flatMap((kind): Pair[] =>
+    ["surface", "surface-pane-side", "surface-ground", "primary-surface"].map(
+      (bg): Pair => [`diff-${kind}`, bg],
+    ),
+  ),
+  // constraint: 消えた行は diff-remove の字だけで塗るので、コードの色が乗るのは追加と変更の面だけである
+  ...(["add", "change"] as const).flatMap((kind): Pair[] =>
+    ["text", "comment", "keyword", "string", "number", "function", "type"].map(
+      (t): Pair => [`code-${t}`, `diff-${kind}-surface`],
+    ),
+  ),
+  // constraint: 追加と変更の面には、左端の印の「−」（diff-remove）と、行の中の特殊な字（danger）が乗る
+  ...(["diff-remove", "danger"] as const).flatMap((fg): Pair[] => [
+    [fg, "diff-add-surface"],
+    [fg, "diff-change-surface"],
+  ]),
   ["text-secondary", "warning-surface"],
   ["text-secondary", "danger-surface"],
   ...[
@@ -88,6 +111,7 @@ const TEXT_PAIRS: readonly Pair[] = [
     "surface-raised",
     "surface-ground",
     "surface-pane",
+    "surface-pane-side",
     "surface-pane-subtle",
   ].flatMap((bg): Pair[] =>
     ["text", "comment", "keyword", "string", "number", "function", "type"].map(
@@ -96,7 +120,7 @@ const TEXT_PAIRS: readonly Pair[] = [
   ),
   ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap(
     (colorName): Pair[] =>
-      ["code-surface", "surface-pane"].flatMap((bg): Pair[] => [
+      ["code-surface", "surface-pane", "surface-pane-side"].flatMap((bg): Pair[] => [
         [`code-ansi-${colorName}`, bg],
         [`code-ansi-bright-${colorName}`, bg],
       ]),
@@ -133,6 +157,9 @@ const NON_TEXT_PAIRS: readonly Pair[] = [
   ["toast-success", "toast-surface"],
   ["toast-info", "toast-surface"],
   ["toast-action", "toast-surface"],
+  // constraint: エディタの検索の一致の下線は、追加と変更の行の面の上にも引く
+  ["info", "diff-add-surface"],
+  ["info", "diff-change-surface"],
 ];
 
 const TEXT_MINIMUM_RATIO = 4.5;

@@ -13,7 +13,7 @@
     "typecheck": "astro check && tsc -p e2e/tsconfig.json",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "e2e": "playwright test -c e2e/playwright.config.ts --project chromium",
+    "e2e": "playwright test -c e2e/playwright.config.ts --project chromium --project real-frame",
     "e2e:garden": "playwright test -c e2e/playwright.config.ts --project garden",
     "capture": "playwright test -c e2e/playwright.capture.config.ts --project chromium --workers=1",
     "capture:screens": "playwright test -c e2e/playwright.screens.config.ts",
@@ -38,6 +38,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@axe-core/playwright": "4.14.1",
     "@fontsource/zen-old-mincho": "5.3.1",
     "@fukuemon/config": "workspace:*",
     "@fukuemon/e2e": "workspace:*",

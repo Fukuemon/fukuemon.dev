@@ -7,7 +7,7 @@ import {
 import { type Sample, nodeHttpSample, postgresqlSample } from "../domain/samples/samples";
 import { createWorkspace } from "../infrastructure/persistence/workspace";
 import { projectName } from "../domain/project/labels";
-import { SQL_PANE_QUERY } from "../features/node-workspace/messages.logic";
+import { SQL_PANE_QUERY } from "../features/ide/session/messages.logic";
 import {
   type Panes,
   type RuntimeSelection,
@@ -15,17 +15,15 @@ import {
   parseRuntimes,
   usesNode,
 } from "../domain/runtime/runtimes";
-import {
-  type NodeSession,
-  createNodeSessionOpener,
-} from "../features/node-workspace/session.adapter";
-import { databaseStorageName } from "../features/node-workspace/session-database.adapter";
+import { type NodeSession, createNodeSessionOpener } from "../features/ide/session/session.adapter";
+import { createDatabaseWrittenMark } from "../infrastructure/persistence/database-written-mark";
+import { databaseStorageName } from "../features/ide/session/launch/session-database.adapter";
 import {
   type SqlSession,
   createSessionOpener,
   createSqlSession,
-} from "../features/sql-workspace/session.adapter";
-import type { SqlRecord } from "../features/sql-workspace/sql-record.logic";
+} from "../features/sql-client/session.adapter";
+import type { SqlRecord } from "../features/sql-client/sql-record.logic";
 import { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 /** 画面を開いた結果。node は Node の実行環境のペインを、sql は SQL のパネルだけを出す。 */
@@ -105,7 +103,12 @@ export async function openNodeDatabaseSqlSession(
         ...(initialSql !== undefined && { initialSql }),
         ...(storageName !== undefined && { storageName }),
       }),
-    { saved: await storage.load(), storage, keepsDatabase: true },
+    {
+      saved: await storage.load(),
+      storage,
+      keepsDatabase: true,
+      ...(storageName !== undefined && { writtenMark: createDatabaseWrittenMark(storageName) }),
+    },
   );
 }
 

@@ -48,12 +48,18 @@ export function createSearchPanel(view: EditorView): Panel {
     "aria-label": "検索",
     placeholder: "検索",
     "main-field": "true",
+    autocapitalize: "off",
+    autocorrect: "off",
+    spellcheck: "false",
   });
   const replace = element("input", {
     class: "cm-textfield",
     name: "replace",
     "aria-label": "置換",
     placeholder: "置換",
+    autocapitalize: "off",
+    autocorrect: "off",
+    spellcheck: "false",
   });
   const toggles = TOGGLES.map(({ key, text, label }) => ({
     key,

@@ -48,6 +48,7 @@ describe("planArticlePages", () => {
     );
     expect(seriesById(pages)["rdbms/b"]).toStrictEqual({
       title: "RDBMS を手で追う",
+      href: "/series/rdbms",
       position: 2,
       total: 3,
       prev: { title: "rdbms/a", href: "/articles/rdbms/a" },

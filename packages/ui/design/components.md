@@ -7,6 +7,8 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 
 ## コンポーネント
 
+この文書で「プレイグラウンドの作業画面」と呼ぶのは、実装済みのコードを動かす画面と、未実装の図（draw.io、Excalidraw）およびスライドのエディタである。公開するスライドと記事に埋め込んだスライドは含めない。
+
 コンポーネントは BCD Design で分類し、`packages/ui` には Base（`src/base/<名前>/`）と Case（`src/case/<名前>/`）だけを置く。  
 ドメインを持つコンポーネントのうち、サイトの帯と記事の一覧の行は `apps/web` の `features/<機能>/` に、プレイグラウンドの画面の配置は `apps/playground/src/` の関心ごとのディレクトリに置く。  
 見た目は `variant` のような props で変え、呼び出す側から `className` で上書きしない。  
@@ -19,12 +21,14 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードの写し、実行、ファイルの操作のように、画面の中で何かを起こす操作。
 - 使わない場面と、代わりに使うもの: ほかのページへ移るときは `Link`。文字を持たない小さな操作は `IconButton`。
-- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。`XS` は 28px で、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`XS` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。`XS` は 28px で、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`XS` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - DADS の文字だけのボタンは持たない。文字だけの操作は `Link` か `IconButton` で足りるためである。
   - `danger` は、ファイルの削除のように、データを失う操作を確定するボタンに使う。DADS のボタンには、この種類がない。
   - `primary` は、1 つの画面かダイアログに 1 つまでにする（`PRIMARY-ACTION-ONE`）。
-- 状態: デフォルト、hover（`primary` と `danger`）、押している間、フォーカス、無効、読み込み中。読み込み中は、クリックを受け付けない。
+- 状態: デフォルト、hover（`primary` と `danger`）、押している間、押された状態（`secondary`）、フォーカス、無効、読み込み中。読み込み中は、クリックを受け付けない。
   - 押している間は面を濃くし、離すと文字の色の墨がにじんで消える。無効と読み込み中のときは、どちらも出さない。
+  - 押された状態は、専用の props を持たず、`secondary` に標準の `aria-pressed="true"` を渡して表す。面と枠を `--app-color-text`、文字を `--app-color-surface` にする。
+  - ハイコントラストでの押された状態は、塗りと枠を `--app-forced-on`、文字を `CanvasText` にする。無効と重なったときは、無効の見た目を優先する。
   - 読み込み中の `primary` と `danger` のボタンは、hover で色を変えない。押せない間に、押せるように見せないためである。
   - 無効のときに押せない理由の示し方: 無効は `aria-disabled` で表し、フォーカスを受けたまま押せなくする。押せるようにする条件の文をボタンの近くに出し、`aria-describedby` でボタンに結び付ける。送っている間と読み込みの間は、条件の文を出さず、待ちの印だけを出す。
   - 読み込み中の印は、ラベルを隠し、3 つの点が左から順に薄くなる形で示す。DADS のプログレスインジケーターは円を使うが、3 つの点は、動きを減らす設定で止まっても「…」と読めるためである。ボタンの幅は変わらない。
@@ -35,15 +39,15 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 題の右の操作、再読み込み、閉じるのように、印だけで意味が伝わる小さな操作。
 - 使わない場面と、代わりに使うもの: 印だけで意味が伝わらない操作は、文を持つ `Button`。
-- 変種: 密度の `default`（44px）と `compact`（28px）。`compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`compact` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 変種: 密度の `default`（44px）と `compact`（28px）。`compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`compact` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: デフォルト、hover、フォーカス、無効。
 - 内容の制約: `label` を必ず渡す。`label` が読み上げの名前になる。
 - キーボード: Enter と Space で押す。
 
 ### Link
 
-- 使う場面: 本文の内部と外部のリンクと、記事の一覧の題のように文中に置かないリンク。
-- 使わない場面と、代わりに使うもの: 画面の中で何かを起こす操作は `Button`。
+- 使う場面: 本文の内部と外部のリンクと、シリーズの詳細の記事の題のように文中に置かないリンク。
+- 使わない場面と、代わりに使うもの: 画面の中で何かを起こす操作は `Button`。記事の一覧の行は、行の全体を 1 つの `<a>` にするため使わない。
 - 変種: 内部と、`isExternal` の外部。外部のリンクは新しいタブで開き、読み上げに「（新しいタブで開く）」を足す。
   - 文中に置かないリンクには `isStandalone` を付け、左右を空けない。見出しや帯と左端をそろえるためである。
   - 行の中身がリンクの文字だけの一覧のリンクには、`isStandalone` に加えて `isLargeTarget` を付ける。押せる領域を 44×44 CSS px 以上に広げ、下線と罫は中の文字に引く。
@@ -57,19 +61,19 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `isLargeTarget` のリンクの文字は、折り返さない短い名前にする。折り返すと、罫が最後の行の下にだけ出る。
 - キーボード: Enter で移る。
 
-### LinkCard
+### LinkRow
 
-- 使う場面: 一覧から別の画面を開くリンクに、題と 1〜2 文の説明を添えて並べるとき。使う技術の名前を添えてもよい。プレイグラウンドの一覧のサンプルが当たる。
-- 使わない場面と、代わりに使うもの: 説明の無い一覧と記事の一覧の題は `Link`。画面の中で何かを起こす操作は `Button`。
-- 構造: カードの全体を 1 つのリンクにし、中に題と説明を置く。技術の名前（`technologies`）を渡すと、説明の下に並べる。読み上げの名前は、題、説明、技術の名前の順につながる。
-  - 枠は `border-field` の 1px、角は `--app-radius-control`、面は `--app-color-surface`、内側の余白は `--app-space-lg`、題と説明の間は `--app-space-sm` にする。影とステッチは付けない。
-  - 題は `--app-text-body-size` の太字で `link` の色、説明は `text-secondary` にする。
-  - 技術の名前は `StatusBadge` の `neutral` で、間を `--app-space-xs` にして折り返して並べ、カードの下端にそろえる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
-  - 並べるときは、狭い画面は 1 列、幅 48rem から 2 列にする。カードの高さは行の中でそろう。
+- 使う場面: 一覧から別の画面を開くリンクに、名前と 1〜2 文の説明を添えて並べるとき。使う技術の名前を添えてもよい。プレイグラウンドの一覧のサンプルが当たる。
+- 使わない場面と、代わりに使うもの: 説明の無い一覧は `Link`。記事の一覧は、行の全体を 1 つのリンクにした行で並べる。画面の中で何かを起こす操作は `Button`。
+- 構造: 行の全体を 1 つのリンクにし、中に名前、説明、技術の名前を置く。技術の名前（`technologies`）を渡すと、見た目は名前の右に並べ、入りきらないときは名前の下へ折り返す。読み上げの名前は、名前、説明、技術の名前の順につながる。
+  - 下に `border` の 1px の罫を引き、面、影、角丸は付けない。最小の高さは 2.75rem、内側の余白は上下 `--app-space-sm`・左右 `--app-space-xs`、要素の間は縦 `--app-space-2xs`・横 `--app-space-md` にする。
+  - 名前は `--app-text-course-title-*` の見出しの書体でリンクの色（`link`）にする。説明は `text-secondary` で `--app-text-caption-size`（行高 `--app-text-notice-panel-line-height`）にする。
+  - 技術の名前は `StatusBadge` を使わず、`text-secondary` の `--app-text-font-mono`（`--app-text-compact-*`）の文字で、間を `--app-space-sm` にして折り返して並べる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
+  - 並べるときは、一覧の上端に `border` の 1px の罫を引き、幅 56.25rem 未満は 1 列、幅 56.25rem 以上は 2 列（列の間は `--app-space-xl`）にする。行の高さは同じ段の中でそろう。
 - 状態: デフォルト、hover、フォーカス。
-  - hover で、面を `surface-subtle` にし、題の文字の下に `Link` と同じ 2px の罫を左端から伸ばす。
-  - フォーカスの表示は、カードの箱に `data-focus-ring` で引く。
-  - ハイコントラストでは面の色と背景で描く罫が消えるので、枠を `CanvasText` にし、hover は題の 2px の下線で表す。
+  - hover（`@media (hover: hover)` の中だけ）では、名前に 2px の下線を引く。面の色、影、罫は変えない。
+  - フォーカスの表示は、行の箱に `data-focus-ring="outer"` で引く。
+  - ハイコントラストでは、行の罫と一覧の上の罫を `CanvasText` にする。
 - 内容の制約: `href`、`title`、`description` を必ず渡す。説明は 1〜2 文にする。
 - キーボード: Enter で移る。
 
@@ -78,12 +82,15 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: 記事の中の例の切り替え、エディタのファイルのタブ、狭い画面での 2 つのペインの切り替え、コードを動かす画面のペインの切り替え（端末とコンソールと HTTP の流れ、端末のプロセス）。
 - 使わない場面と、代わりに使うもの: 内容を開いて閉じるだけなら `Disclosure`。ページを移るなら `Link`。
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
-  - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
-  - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う。
+  - `start` に渡した操作（ファイルの一覧の開閉ボタンなど）は、タブの並びの外の左に置く。並びを横に送っても左に残り、Tab のキーの順はタブの前になる。
+  - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、入り切らないときは次の行の右端へ折り返す。Tab のキーの順はタブの後になる。`start` か `end` を持つ帯は、タブの並びに 4rem の最小幅を持つ。
+  - `hideBar` に `true` を渡すと、タブの並びと左右の操作を隠し、パネルだけを残す。パネルは作り直さない。
+  - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。プレイグラウンドの作業画面の compact のタブに使う。
   - 書体の `labelFont`。`code` はタブの文字を等幅にし、太さを標準にする。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。触る端末（`pointer: coarse`）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: デフォルト、hover、フォーカス、選択。選んだタブの下には、緑の筆の線を左から 1 回引く。
+  - 例外として、幅 48rem 未満の狭い配置のファイルのタブ（`EditorFrame`、`band="subtle"` と `labelFont="code"`）では、選んだタブの上の 2 つの角を 6px で丸める。下の線は筆の形にせず、左右 12px 空けた緑の 2px の直線にする。
 - 内容の制約: `label` をタブの並びの名前に渡す。
 - キーボード: 左右の矢印のキーで隣のタブへ移り、端から反対の端へ回る。Home と End で端のタブへ移る。
   - DADS のタブには閉じるボタンがない。エディタのファイルのタブは、開いたファイルを閉じる操作が要るため、閉じるボタンを足す。
@@ -109,10 +116,11 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: 項目ごとの `isDanger`。データを失う操作の項目を赤くし、最後に並べる。
   - 開くボタンの「…」、アイコン（`icon`）、文字（`buttonText`）。アイコンのボタンは渡した SVG を「…」の代わりに描き、名前を `label` にする。文字のボタンは、今の値の文字と下向きの矢印を出し、ボタンの名前を見える文字にする。幅が足りないと文字を省略する。
   - 項目ごとの `isChecked`。渡した項目を `menuitemradio` にし、今のものに印を付ける。印の無い項目にも印の幅を空ける。
+  - 2 段目のメニュー（未実装）。未実装のスライドのエディタの狭い配置の「…」のメニューの、「テーマ」と「テンプレート」に使う。
   - 配置の `end`（既定）と `start`。帯の左に置くボタンは `start` にし、メニューをボタンの左端にそろえる。
   - 密度の `default` と `compact`（ボタンと項目 28px）。触る端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-- 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。開いている間にフォーカスのある項目が消えると、メニューを閉じて開くボタンへフォーカスを戻す。
 - 内容の制約: `label` を開くボタンの名前に渡す。
 - キーボード: 開くと最初の項目へフォーカスが移る。上下の矢印のキーで項目を移り、端から反対の端へ回る。Home と End で端の項目へ移る。Esc で閉じて開くボタンへフォーカスを戻し、Tab で閉じる。
 
@@ -150,7 +158,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `boxed` は、4 辺の枠を持たず、薄い面（`surface-subtle`）と 1px の下罫（`border-field`）で欄を示す。見た目の高さは 40px で、押せる領域は上下に 2px ずつ広げた 44px にする（`TARGET-SIZE`）。
     - DADS のインプットテキストは 4 辺の枠を使う。運営者が、4 辺の枠は硬く見えるので面と下罫にすると決めた。
   - `boxed` の密度の `default` と `compact`（見た目も押せる領域も 28px）。欄は、触る端末（`pointer: coarse`）では 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-    - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+    - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `underline` は、検索の欄だけに使う。墨の下罫だけを引き、フォーカスすると緑の筆の線を左から 1 回引く。DADS のインプットテキストは枠と標準のフォーカスの表示を使うが、運営者が検索の欄の和の感じを罫で出すと決めたためである。例外の理由は [Design Doc の「フォーカスの表示」](../DesignDoc.md#フォーカスの表示)にある（`FOCUS-ONE`）。
 - 状態: デフォルト、hover（`underline`）、フォーカス、エラー、無効。
   - エラーのときに色のほかに示すもの: `boxed` は 2px の赤の下罫、`underline` は赤の罫にし、どちらも誤りの文と印を出す。誤りの文は `aria-describedby` で欄に結び付け、`role="alert"` を付けない。
@@ -176,7 +184,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: 見出しのセルの `scope`（`col`、`row`）。
   - セルの寄せの `align`（`start`、`end`）。数の列は `end` にして右にそろえる。
   - 密度には `default` と `compact` がある。`compact` のセルの余白は上下を 2px、左右を 8px にする。`compact` の `grid` では、セルの上下の余白を 4px にする。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 罫の `variant` の `default` と `grid`。`default` は横の罫だけを引き、表を親の幅まで伸ばす。記事の表と HTTP のヘッダに使う。
   - `grid` は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。行の番号は行の見出しのセルに置き、太字にせず薄い文字で描く。`compact` の `grid` は 1 行を 28.5px にする。
 - 状態: デフォルトと、幅に収まらない表の枠のフォーカス。幅に収まらない表は、右に続きがある間、枠の右端を `surface` の色で薄くする（`Table.module.css` の `.frame::after`。色は `--app-scroll-fade-bg`）。`Table` は `surface` の面の上に置く。
@@ -185,8 +193,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### StatusBadge
 
-- 使う場面: HTTP の状態コード、記事の種別、`LinkCard` の技術の名前。
-- 使わない場面と、代わりに使うもの: 押せる操作には使わない。続いている状態の詳細を押して開くなら `AnchoredStatusBadge`。文で知らせるなら `Notice`。
+- 使う場面: HTTP の状態コード、記事の種別。
+- 使わない場面と、代わりに使うもの: 押せる操作には使わない。続いている状態は `NoticeCountButton` と `NoticePanel` を使う。文で知らせるなら `Notice`。
 - 変種: `neutral`、`info`、`success`、`warning`、`danger`。HTTP の状態コードへの当て方は [Design Doc の「HTTP の流れの色」](../DesignDoc.md#http-の流れの色)にある。
   - 密度の `default` と `compact`（12px）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
@@ -198,27 +206,27 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 記事の注意書きと、ペインや結果の本文を置き換える実行のエラーと待ちの表示。
 - 使わない場面と、代わりに使うもの: 入力欄ごとの誤りは、`TextField` の誤りの文。
-  - コードを動かす画面で、操作の結果と一時的な注意は `Toast`、続いている状態は `AnchoredStatusBadge` にする。本文の上に後から差し込むと、下のペインを押し下げるためである。分け方は「[知らせの出し分け](#知らせの出し分け)」にある。
+  - プレイグラウンドの作業画面で、操作の結果と一時的な注意は `Toast`、続いている状態は `NoticeCountButton` と `NoticePanel` にする。本文の上に後から差し込むと、下のペインを押し下げるためである。分け方は「[知らせの出し分け](#知らせの出し分け)」にある。
 - 変種: `info`、`success`、`warning`、`danger`。`isAlert` で、出たときに読み上げる。
   - 密度の `default` と `compact`（余白 8px、13px）。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 注意（`warning`）は錆の色にする。DADS は注意を黄か橙にするが、錆は橙に近い色相で、旧サイトの差し色であるためである。
 - 状態: なし。
 - 内容の制約: `title` を必ず渡す。`isAlert` は、送れなかったときと実行が失敗したときだけに使う。
-  - 復帰の操作を 1 つだけ、本文の後に `secondary` の `Button` で置いてよい（例: DB が止まったときの「起動し直す」）。主のボタンは置かない。
+  - 復帰の操作を 1 つだけ、本文の後に `secondary` の `Button` で置いてよい（例: DB が止まったときの「起動し直す」、未実装の図のエディタで、記事の図の読み込みが通信の失敗で終わったときの「もう一度読み込む」）。主のボタンは置かない。
 - キーボード: なし。
 
 ### Toast
 
-- 使う場面: コードを動かす画面で、操作の結果と閉じられる一時的な注意を、下端の状態の行の上に暗い帯で重ねて出す。例は保存の完了、初期状態に戻したときの「取り消す」、初期状態に戻せなかったとき。
-  - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
-- 使わない場面と、代わりに使うもの: 解消するまで続く状態は `NoticeCountButton` と `NoticePanel`（移行前の画面では `AnchoredStatusBadge`）。ペインや結果の本文を置き換える知らせと、記事の注意書きは `Notice`。
+- 使う場面: プレイグラウンドの作業画面で、操作の結果と閉じられる一時的な注意を、下端の要素の上に暗い帯で重ねて出す。例は保存の完了、初期状態に戻したときの「取り消す」、初期状態に戻せなかったとき。
+  - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
+- 使わない場面と、代わりに使うもの: 解消するまで続く状態は `NoticeCountButton` と `NoticePanel`。ペインや結果の本文を置き換える知らせと、記事の注意書きは `Notice`。
 - 変種: `danger`（失敗）、`warning`（注意）、`info`（お知らせ）、`success`（完了）。種類は色だけで伝えず、異なる形の印（丸とバツ、三角と感嘆符、丸と i、チェックマーク）と読み上げる種類の文字でも区別する（`STATE-NOT-COLOR-ONLY`）。
 - 状態: 出ている、ボタンのフォーカス。完了は 4 秒、「取り消す」の付いたものは 5 秒で消える。失敗、注意、お知らせは閉じるまで残す。
   - 明るい表示でも、暗い面（`--app-color-toast-surface`）に白い文字（`--app-color-toast-text`）を置き、ぼかした影と内側の 1px の輪郭（`--app-shadow-toast`）で示す。角丸はタイトルだけなら `--app-radius-toast`（24px）、本文があれば `--app-radius-toast-body`（18px）にする。
-  - 高さは 48px 以上にし、Toast の中のボタン（「取り消す」と閉じるボタン）は 44×44px 以上にする（`TARGET-SIZE`）。「取り消す」の文字とフォーカスの輪には `--app-color-toast-action` を使う（`data-focus-ring="toast"`）。
+  - 高さは 48px 以上にし、Toast の中のボタン（「取り消す」、復帰の操作、閉じるボタン）は 44×44px 以上にする（`TARGET-SIZE`）。「取り消す」と復帰の操作の文字、およびフォーカスの輪には `--app-color-toast-action` を使う（`data-focus-ring="toast"`）。
   - ハイコントラストでは影が消えるので、`CanvasText` の 1px の枠で境界を示す。
-- 内容の制約: `title` を必ず渡す。本文（`message`）は 1〜2 文にする。置ける操作のボタンは「取り消す」と閉じるボタンだけにし、ほかの復帰操作は `NoticePanel` に置く。
+- 内容の制約: `title` を必ず渡す。本文（`message`）は 1〜2 文にする。置ける操作のボタンは、閉じるボタンのほかは「取り消す」か失敗の Toast の復帰の操作のどちらか 1 つだけにする。復帰の操作を押しても Toast は閉じず、呼ぶ側が成功のときに消す。ほかの復帰操作は `NoticePanel` に置く。
   - 文字は `--app-text-notice-size`（14px）、行高は `--app-text-notice-line-height`（1.55）にし、タイトルを太字にする。
   - `Toast` だけで出さず、`ToastProvider` の `useToast` で出す。読み上げ、同時 1 件の規則、時間制御、置き場は `ToastProvider` と `ToastViewport` が持つ。
 - キーボード: 出てもフォーカスは移らない。F6 で Toast へフォーカスを移せる。Tab でボタン間を移動し、Enter か Space で操作する。消えるときに Toast 内にフォーカスがあれば、フォーカスを件数のボタン、デフォルトの戻し先（「…」など）、または元の要素へ移す。
@@ -231,33 +239,55 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 状態: 空、`alert` で読み上げている、`status` で読み上げている。
   - `alert` と `status` の要素は、画面を開いたときから空のまま置き、文言だけを差し替える。要素を文言と一緒に出すと、読み上げソフトが変化を拾わないことがあるためである。
   - 同じ文言を続けて渡しても、文言の要素を入れ直して読み上げる。
+  - 同じ描画で届いた文は全て読み上げの領域に入れ、文、緊急度、送り先が同じものは 1 件にする。
+  - 同じ緊急度の文が同時に複数あるときは、文ごとに行を分ける。
+  - 別の描画で続けて届いた文は、後のものだけを残す。
   - モーダルが開いている間は、開いている中で一番手前のモーダルの `LiveRegion` にだけ新しい文言を流し、外と奥のモーダルは空にする。モーダルの開閉だけでは、前に読んだ文言をもう一度読まない。
 - 内容の制約: 文言は、画面の `Toast` の種類・題・本文と同じ文にする。
 - キーボード: なし。
 
 ### ToastProvider
 
-- 使う場面: コードを動かす画面の全体を囲む。`Toast` を 1 件だけ持ち、続いている通知、履歴、読み上げの `LiveRegion` を常に置く。`ToastViewport` は 1 つの `ToastProvider` の中に 1 つだけ置く。
+- 使う場面: プレイグラウンドの作業画面の全体を囲む。`Toast` を 1 件だけ持ち、続いている通知、履歴、読み上げの `LiveRegion` を常に置く。`ToastViewport` は 1 つの `ToastProvider` の中に 1 つだけ置く。
   - `Dialog` と `FileDrawer` が開いている間は、一番手前のモーダルの中の `LiveRegion` へ読み上げを移す。`ToastProvider` の外で使う `Dialog` と `FileDrawer` には `LiveRegion` を置かない。
 - 使わない場面と、代わりに使うもの: 記事の本文の注意は `Notice`。
 - 変種: なし。`useToast` は `show`、`dismiss`、`announce`、`setNotice`、`removeNotice` と、面を開閉する `openNoticePanel`、`closeNoticePanel`、`toggleNoticePanel` を返す。`useNoticeCenter` は件数ボタンと面が読む状態と操作を返す。
-- 状態: 知らせが無い、Toast を出している、「お知らせ」の面や `AnchoredStatusBadge` の詳細を開いていて Toast を隠している。
-  - 時間制御: 完了は 4 秒、「取り消す」付きは 5 秒で消す。ポインタかフォーカスが Toast にある間と、「お知らせ」の面や詳細を開いている間は計測を止め、離れた後は残り時間を 1.5 秒以上にして数え直す。
+  - `setNotice` は、`toast: true` で Toast も一緒に出し、さらに `toastAction: true` を渡すと失敗の Toast に通知の操作（`item.action`）を置く。
+- 状態: 知らせが無い、Toast を出している、「お知らせ」の面を開いていて Toast を隠している。
+  - 時間制御: 完了は 4 秒、「取り消す」付きは 5 秒で消す。ポインタかフォーカスが Toast にある間と、「お知らせ」の面を開いている間は計測を止め、離れた後は残り時間を 1.5 秒以上にして数え直す。
   - 前の Toast への復帰: 失敗・注意・お知らせが出ている間に完了が出たときは、完了が消えた後に前の Toast へ戻す。
   - 通知の置き換え: 失敗・注意・お知らせの Toast が出ている間に別の失敗・注意・お知らせが出たときは、新しい通知に置き換え、前の通知は「これまでの通知」に入れる。新しい通知が消えても、前の通知は帯に戻さない。
   - 「取り消す」付きの保護: 「取り消す」の付いた Toast が出ている間に別の通知が出ても置き換えない。別の通知は読み上げと件数の更新だけを先に行い、「取り消す」の付いた Toast が消えてから帯に出す。
     - 完了、失敗の順で来たときは、完了は来たときに読み上げだけを行い、「取り消す」付きが消えた後に失敗だけを出す。
     - 完了が 2 件続いたときは、それぞれ来たときに読み上げを行い、「取り消す」付きが消えた後は後の 1 件だけを出す。完了の後に 2 件目の「取り消す」付きが来たときは、待機列に同じ規則を順に適用し、2 件目の「取り消す」付きを出す。
-  - 置き場: `ToastViewport` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送り（`avoidBottom` props または `data-toast-avoid="bottom"`）の 10px 上に置く。操作の要素（`avoidInteractive` または `data-toast-avoid="interactive"`）と重なるときは、上の帯（`avoidTop` または `data-toast-avoid="top"`）の 8px 下へ移す。避ける要素の間や下に空きがあるときは、下にある空きから順に重ならない位置を選ぶ。PC（48rem 以上）では中央に置き、幅を 520px までにする。スマホ（48rem 未満）では左右に 10px を空ける。
+  - 置き場: `ToastViewport` は下端と、下端で避ける対象の 10px 上を下から順に探し、重ならない位置に置く。
+    - 下端で避ける対象（`avoidBottom` props または `data-toast-avoid="bottom"`）は次のとおり。
+      - 下端のバー
+      - 状態の行
+      - 浮かべた件数のボタン
+      - 補助キーの帯
+      - 端末の入力の行
+      - 入力中のエディタの主のカーソルがある行
+      - ページ送り
+      - SQL の実行の行
+      - 広い配置の下のパネルのタブの列
+      - 端末の文字の面の下の行
+    - 避ける行の 10px 上に出るため、閉じるまでエディタの下の方の行が隠れることがある。
+    - 下端で避ける対象とは別に避けたい操作の要素は、`avoidInteractive` props または `data-toast-avoid="interactive"` で指定する。
+    - 下の候補に重ならない空きが無いときは、上の帯（`avoidTop` props または `data-toast-avoid="top"`）の 8px 下へ移す。
+    - 上の帯の 8px 下でも重なるときは、下端で避ける対象と操作の要素の 8px 下にある空きを下から順に探す。
+    - どの位置でも重なるときは、上の帯の 8px 下を含めて重なる対象が最も少ない位置を選ぶ。
+    - PC（768px 以上）では中央に置き、幅を 520px までにする。
+    - スマホ（768px 未満）では左右に 10px を空ける。
   - 履歴: 閉じた失敗・注意・お知らせと、別の失敗・注意・お知らせに置き換わったものは、新しい順に 20 件まで「これまでの通知」に残す。完了と「取り消す」の付いた Toast は残さない。
 - 内容の制約: `show` の `urgency` は、失敗を `alert`、それ以外を `status` にする。
   - 次の操作が確定して知らせが要らなくなったら、呼ぶ側が `dismiss` で消す。
-- キーボード: F6 で表示中の Toast へフォーカスを移せる。消えるときに Toast 内にフォーカスがあれば、`NoticeCountButton`、`fallbackFocusRef`（例: 「…」）、元の要素の順にフォーカスを戻す。失敗・注意・お知らせの閉じるボタンにフォーカスがあるときにボタンの無い完了の Toast へ替わったときも、`NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にフォーカスを移す。通知の件数が 0 になって `NoticeCountButton` が消えるときは、`fallbackFocusRef`、元の要素の順にフォーカスを戻す。
+- キーボード: F6 で表示中の Toast へフォーカスを移せる。Toast にボタンがあれば最初のボタンへ、無ければ Toast 本体へフォーカスを置く。消えるときに Toast 内にフォーカスがあれば、`NoticeCountButton`、`fallbackFocusRef`（例: 「…」）、元の要素の順にフォーカスを戻す。閉じるボタンや復帰の操作のボタンにフォーカスがあるときにそのボタンが無い知らせへ替わったときも、`NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にフォーカスを移す。通知の件数が 0 になって `NoticeCountButton` が消えるときは、`fallbackFocusRef`、元の要素の順にフォーカスを戻す。
 
 ### NoticeCountButton
 
-- 使う場面: 下端の状態の行に置き、続いている通知（失敗、注意、お知らせ）を件数でまとめて示す。押すと `NoticePanel` を開く。完了は件数に入れない。
-  - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
+- 使う場面: プレイグラウンドの作業画面で、続いている通知（失敗、注意、お知らせ）を件数でまとめて示す。状態の行がある配置では状態の行に置き、状態の行が無い配置では知らせがあるときだけペインの右下に浮かべる。押すと `NoticePanel` を開く。完了は件数に入れない。
+  - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 押せない状態の印（HTTP の状態コード、記事の種別）は `StatusBadge`。
 - 変種: なし。0 件のときは何も描画しない。1 件のときは印と短い名前、2 件以上のときは失敗・注意・お知らせの順に「失敗 2 注意 2 お知らせ 1」のように出す。
 - 状態: 閉じている、開いている（`aria-expanded="true"`）、hover とフォーカス。
@@ -268,8 +298,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### NoticePanel
 
-- 使う場面: `NoticeCountButton` またはメニューから開き、「今の状態」と「これまでの通知」をまとめて読む「お知らせ」の面。
-  - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
+- 使う場面: プレイグラウンドの作業画面で、`NoticeCountButton` またはメニューから開き、「今の状態」と「これまでの通知」をまとめて読む「お知らせ」の面。
+  - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 一過性の操作の完了や「取り消す」は `Toast`。ペインや結果の本文を置き換える表示は `Notice`。
 - 変種: 配置の `anchored`（デフォルト、ボタンの上下に重ねる）と `inline`（通常の流れに置く）。
 - 状態: 閉じている、開いている（今の状態が空／1 件以上、これまでの通知が空／1 件以上）。
@@ -278,25 +308,6 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 開いている間は `Toast` を隠して時間計測を止める。
 - 内容の制約: 「今の状態」の 1 件につき復帰の操作を 1 つまで置ける（押せる高さ 44px 以上）。「これまでの通知」には操作ボタンを置かない。
 - キーボード: 開くと、閉じるボタンへフォーカスを移す。Escape キーか閉じるボタンで閉じ、開いた元のボタンへフォーカスを戻す。面の外を押すとフォーカスを移さず閉じる。通知の件数が 0 になって `NoticeCountButton` が消えるときは、`fallbackFocusRef`、元の要素の順にフォーカスを戻す。「お知らせ」の面を開いたまま、中でフォーカスがあるボタンが消えたときは、面の閉じるボタンへフォーカスを移す。
-
-### AnchoredStatusBadge
-
-- 使う場面: コードを動かす画面で、解消するまで続く状態を、その状態が起きた要素の常設の帯（ヘッダー、ファイル、SQL の操作、結果の見出し）にバッジで示し、押すと詳細を重ねて開く。例は、install の失敗、DB の停止、結果の打ち切り。
-  - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
-- 使わない場面と、代わりに使うもの: 押せない状態の印（HTTP の状態コード、記事の種別）は `StatusBadge`。読み終えたら閉じてよい知らせは `Toast`。
-- 変種: `info`、`success`、`warning`、`danger`。面と枠の色は `StatusBadge` と同じにする。
-  - 詳細をそろえる端の `end`（既定）と `start`。帯の左に置くバッジは `start` にする。
-- 状態: 閉じている、開いている、バッジの hover とフォーカス。
-  - バッジは帯のボタンにそろえて 28px の高さにし、文字は 12px にする。触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を縦も横も 44px 以上に広げる（`TARGET-SIZE`、[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - 開いているときは、下向きの矢印を上へ向ける。ハイコントラストでは、開いたバッジを選択の色で塗る。
-  - 詳細は、押したバッジの下に重ねて開き、`Toast` と同じ面、枠、角、影で示す。表示の領域の左右からはみ出すときは、端から 8px の内側まで横に寄せ、開いている間に画面の幅が変わったら寄せ直す。
-  - 状態が出ても、詳細は自動で開かない。
-- 内容の制約: `label` は 1〜2 語にし、色だけで状態を伝えない（`STATE-NOT-COLOR-ONLY`）。詳細の `title` を必ず渡す。
-  - 詳細の本文の後に、復帰の操作を 1 つだけ `secondary` の `Button` で置いてよい。
-  - 状態が出たときに読み上げるなら、呼ぶ側が `useToast` の `announce` を呼ぶ。
-- キーボード: Enter か Space で開閉する。詳細は読み上げの順でバッジの直後に置き、Tab のキーで詳細の閉じるボタンへ移る。
-  - フォーカスがバッジか詳細の中にあるときに Escape で閉じ、フォーカスをバッジへ戻す。詳細の閉じるボタンを押したときも、閉じてフォーカスをバッジへ戻す。
-  - フォーカスが外へ出るか、詳細の外を押しても閉じる。外で押した Escape と、文字を変換している間の Escape は扱わない。
 
 ### Switch
 
@@ -341,7 +352,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 1 つの領域の中の待ち。端末のシェルの起動、プレビューのサーバーの待ち受け、パッケージのインストール、SQL の実行、SQL のパネルだけの画面の PGlite の読み込みと初期データの投入。
 - 使わない場面と、代わりに使うもの: ボタンを押した後の待ちは、`Button` の読み込み中の状態。コードを動かせるようになるまでの待ちは、`PageLoading`。
-- 変種: 密度の `default` と `compact`（13px）。`compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 変種: 密度の `default` と `compact`（13px）。`compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: 読み込み中だけ。薄い罫の上を主の色の罫が左から伸びて右へ抜ける。DADS のプログレスインジケーターは円を使うが、版面と同じ罫で組めるためである。
 - 内容の制約
   - `label` を必ず渡し、何を待っているかを画面に出す。
@@ -385,10 +396,12 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `compact` は、コードを動かす画面のコンポーネントだけに使う。
   - 押せる領域を 44×44 CSS px 以上にする原則（`TARGET-SIZE`）の例外にする。WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 触る端末（`pointer: coarse`）では、行の高さを 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。24px の行に 44px の押せる領域を重ねると、隣の行の押せる領域と重なるためである。
-  - `compact` の文字は、`textSize` で 12px（コンソールの値の木）か 13px（ファイルの木）にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` の文字は、`textSize` で 12px（コンソールの値の木、高さ 24px）か 13px（`body-compact`）にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `appearance="outline"` は、16px の字下げ、縦の罫線、選んだ項目を灰色の面、`currentId` で渡した開いている項目を `primary-surface` の面と左の 2px の `primary` の罫で示す。`body-compact` と `appearance="outline"` を組み合わせたときは、マウスで操作する端末（`pointer: fine`）で行の高さを 26px にする。
+  - 項目の `mark` は名前の後ろに出す印、`closedMark` は枝を閉じている間だけ `mark` の後ろに出す印として描く。
   - `compact` の行の hover の面は `var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle))` で塗る。`--app-pane-hover-bg` に `surface-ground` を渡した面の中では、`surface-ground` になる。
-  - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す。
-  - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
+  - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す（`appearance="outline"` では開いている項目をこの見た目にする）。
+  - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 - 状態: 枝の開閉、選択、hover、フォーカス、名前の欄を開いている。
   - `editor` を渡すと、項目の名前の代わり（`rename`）か、枝の子の先頭に足した行（`insert`）に、名前の欄を描く。
   - 項目の中に押せる要素を入れない規則の例外にする。名前を打つ欄を、その名前が木に出る位置に置くためである。
@@ -428,7 +441,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: エディタ、端末、プレビューの間の境界。
 - 使わない場面と、代わりに使うもの: 大きさを利用者が変えない並びには使わない。
 - 変種: 左右に分ける `horizontal` と、上下に分ける `vertical`。
-  - 仕切りの値の単位を `unit` で選ぶ。`percent` は左か上の領域の割合（20〜80%、5% ずつ）、`px` は左か上の領域の幅か高さ（160〜480px、16px ずつ）である。画面の左に並べるファイルの一覧は、`px` で初期の幅を 220px にする。
+  - 仕切りの値の単位を `unit` で選ぶ。`percent` は左か上の領域の割合（20〜80%、5% ずつ）、`px` は左か上の領域の幅か高さ（160〜480px、16px ずつ、既定 220px）である。画面の左に並べるファイルの一覧は、`px` で初期の幅を単独のページでは 240px、記事の埋め込みでは 200px にする。
+  - `isPrimaryHidden` に `true` を渡すと、左か上の領域と仕切りを隠しつつ要素を残し、中身の状態と大きさを保つ。`primaryId` は、領域を開閉するボタンが `aria-controls` で指すときに渡す。
 - 状態: デフォルト、フォーカス、引いている間。
 - 内容の制約: `label` を仕切りの名前に渡す。
 - 押せる領域: 仕切りは場所を取らず、押せる幅 8px を、両側のペインに 4px ずつ重ねて置く。ペインの間は空けず、境に 1px の罫を引く（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)、[apps/playground の flush-panes](../../../apps/playground/adr/flush-panes.md)）。
@@ -484,14 +498,14 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### SeriesPager
 
-- 使う場面: シリーズの中の前と次の記事へのリンク。
+- 使う場面: シリーズの中の位置と、シリーズのページおよび前と次の記事へのリンク。
 - 使わない場面と、代わりに使うもの: シリーズでない記事どうしのリンクは、本文の `Link`。
-- 変種: なし。前か次の記事が無い側は描かない。
+- 変種: `seriesHref` を渡すと、見える位置表示の中のシリーズの名前を本文中の `Link` にする。渡さないと文字だけで出す。前か次の記事が無い側は描かない。
 - 状態: リンクの hover とフォーカス。
   - hover で、面の色を替え、記事の題のすぐ下に 2px の罫を左から 1 回引く（背景の罫の `background-size` の切り替え）。題は折り返すので、筆の線ではなく罫にする。
   - 罫は、行高 130% で折り返しても、次の行の文字に接しない。
   - 題には下線を引くので、罫は下線に重なり、hover で下線が太くなる形に見える。
-- 内容の制約: シリーズの名前、何本目か、全体の本数を渡す。
+- 内容の制約: シリーズの名前、何本目か、全体の本数を渡す。シリーズのページへのリンクを出すときは、使う側が `seriesHref` に URL を渡す。
 - キーボード: リンクの標準の操作だけを持つ。
 
 ### FileTree
@@ -499,20 +513,22 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: コードを動かす画面のファイルとディレクトリの一覧、作成、名前の変更、移動、削除。`TreeView`、`ActionMenu`、`Dialog` を組む。
 - 使わない場面と、代わりに使うもの: 一覧を見せるだけなら、操作の props を渡さずに読むだけの木にする。
 - 変種: 渡す操作（作成、ディレクトリの作成、名前の変更、移動、削除）ごとに、一覧の上の操作の行とメニューの項目が出る。
-  - `sidebar` を渡すと、面を `surface-pane-subtle` で塗り、行の hover の面を `surface-ground` にする。PC の配置で、画面の左にエディタと並べるときに使う。
+  - `sidebar` を渡すと、面を `surface-pane-side` で塗り、行の hover の面を `surface-ground` にする。PC の配置で、画面の左にエディタと並べるときに使う。
+  - `currentId` で開いているファイルを渡し、`primary-surface` の面と `aria-current` で示し、選んだ項目の灰色の面と分ける。
+  - `fileStates` で項目ごとの印を渡し、未保存の点、`+`（新規）、`~`（変更）、閉じたディレクトリの `•`（中に変更あり）を行の右端に表示する。
 - 状態: 選んだ項目あり、選んだ項目なし、作成中と名前の変更中の欄、名前の誤り、メニューを開いている、移す先を選んでいる、移す先の誤り、空、起動を待つ空（`pending`）、読み込み中、エラー。削除は `ActionMenu` の `isDanger` の項目にする。
   - 作成と名前の変更は、木の行の中の欄で行う。ペインの上に欄を出すと、どの場所に項目ができるかが欄から分からないためである。
   - 作成の欄の行は、選んだディレクトリ（ファイルを選んでいるときは、そのファイルのディレクトリ）の子の先頭に足す。そのディレクトリまでの枝を開き、行の字下げとアイコンをほかの行とそろえる。
   - 名前の変更の欄は、その行の名前の代わりに出す。ファイルは拡張子の前までを選んで始め、ディレクトリと `.` で始まる名前は全体を選ぶ。
-  - 欄の行は 24px（触る端末では 44px）の高さで、欄の枠は `border-field`、誤りのときは `danger` の 1px の罫にする。
+  - 欄の行は 26px（触る端末では 44px）の高さで、欄の枠は `border-field`、誤りのときは `danger` の 1px の罫にする。
     - 欄にフォーカスがある間は、輪が `danger` の罫に重なる。そのため、`danger` の罫は、ほかのウィンドウへ移って欄からフォーカスが外れたときだけ見える。
-    - `TextField` の面と下罫でなく、4 辺の枠にする。24px の行の中で、薄い面と下罫だけでは欄の範囲が分かりにくいためである。
+    - `TextField` の面と下罫でなく、4 辺の枠にする。26px の行の中で、薄い面と下罫だけでは欄の範囲が分かりにくいためである。
   - 欄にフォーカスがある間は、欄の枠に重ねて、内側の輪（`data-focus-ring="inset"`）を引く。欄の行には輪を引かない。
     - 誤りのときも、輪は墨のままにする（`FOCUS-ONE`）。誤りは、欄の下の印と理由と、`aria-invalid` で示す。
     - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](../adr/inset-focus-ring.md)
   - 欄の中の名前は、欄を開いていない行の名前とほぼ同じ位置に描く。名前の変更を始めたときに、名前が横へ動かないためである。
   - 誤りの理由は、`TextField` と同じ誤りのアイコンを付けて欄の下に出し、下の行を押し下げる。下の行に重ねて出すと、詰めたペインで下の行の名前を隠すためである。
-  - 欄は `TextField` を使わず、`FileTree` が持つ。`TextField` は `compact` でも 28px の高さがあり、24px の行に収まらないためである。
+  - 欄は `TextField` を使わず、`FileTree` が持つ。`TextField` は `compact` でも 28px の高さがあり、26px の行に収まらないためである。
 - 移す操作: `onMove` を渡すと、メニューに「移動」を足し、木の項目をドラッグ＆ドロップでも移せる。
   - 「移動」は、題が「<名前> を移す」のダイアログを開く。ディレクトリだけの木の先頭に「プロジェクトのルート」の行を置き、初めは項目のいまの親を選ぶ。ルートの行は、閉じないよう、ディレクトリの 1 段目と同じ段に置く。ボタンは「やめる」と「移動する」である。
   - ドラッグ＆ドロップでは、ファイルの行の上に落とすと、そのファイルのディレクトリへ移す。落とす先の表示は `TreeView` の規則に従う。
@@ -542,20 +558,27 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### PaneTabs
 
-- 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。
-  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](../../../apps/playground/adr/narrow-layout.md)
+- 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。未実装のスライドのエディタの狭い配置で、「エディタ」と「プレビュー」を切り替える場面にも使う。
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](../../../apps/playground/adr/narrow-layout.md)
 - 使わない場面と、代わりに使うもの: 記事の中の例と、エディタのファイルの切り替えは `Tabs`。ペインを並べられる幅では `SplitPane`。
-- 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）。
-  - `bottom` と `start` は、20px の印の下に 12px のラベルを置く。`top` は、印の右に 13px の太字のラベルを置く。
+- 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）、`none`（帯を描かず、呼ぶ側がペインを切り替える）。
+  - `bottom` と `start` は、20px の印の下に 12px のラベルを置く。`top` は、印の右に 13px の太字のラベルを置く。記事のバーとタブで共有する 20×20 の印の path は `@fukuemon/ui/pane-icons` が持つ。
   - ラベルは折り返さない。
+  - `bottom` の帯は、画面の縁から離した浮いた丸い帯（`surface-glass-solid` の面と影、角丸 `--app-radius-pill`）にする。幅 374px 以下では帯と項目の余白を詰める。
   - `bottom` のタブは、幅をラベルの長さ以上にする。並べた幅が帯を超えるときは、帯を横にスクロールさせる。
-  - `bottom` の帯は、右に隠れたタブがある間、右端を `surface-pane` の色で薄くする（`PaneTabs.module.css` の `.scroller::after`）。
-    色は `--app-scroll-fade-bg` の `surface-pane` で、幅は 24px である。
+  - `bottom` の帯は、右に隠れたタブがある間、右端を `surface-glass-solid` の色で薄くする（`PaneTabs.module.css` の `.scroller::after`）。
+    色は `--app-scroll-fade-bg` の `surface-glass-solid`（`bottom` 以外の置き場では `surface-pane`）で、幅は 24px である。
   - `bottom` のラベルは、隣のラベルと重ならない。
   - 選んだタブが帯の外にあっても、帯は自動では送らない。
   - 帯の先頭に、タブの並びの外の操作を 1 つ置ける（`leading`）。ファイルのドロワーを開くボタンに使う。タブの並び（`role="tablist"`）の中に、タブ以外の操作を置けないためである。
-- 状態: デフォルト、hover、フォーカス、選択。選んだタブには、帯のペインの側の端に緑の筆の線を引き、ラベルを太字にする。
+  - 選んでいるペインの下に帯を置ける（`footer`）。
+    - 置き場が `bottom` のときはタブの並びの直上になり、ペインを切り替えても作り直さない。
+- 状態: デフォルト、hover、フォーカス、選択。`top` と `start` の選んだタブには帯のペインの側の端に緑の筆の線を引き、`bottom` の選んだタブは `primary-surface` の丸い面で示す。選んだタブはラベルを太字にする。
   - 選んでいないペインも描いたまま、`hidden` で隠す。タブを替えても、端末の出力とエディタの入力を残すためである。
+  - `placement` が `none` のときは、パネルを `role="region"` にして、囲む要素に `data-focus-ring="frame"` を付ける。  
+    パネルにフォーカスしたときの輪は、枠の内側の 4 辺に出る。
+  - 帯のあるパネルは、ふだんは `tabindex` を持たず、押してもフォーカスを受けない。  
+    呼ぶ側が `tabindex="-1"` を付けてフォーカスを移すと、フォーカスがある間は帯の有無が替わっても `tabindex` を保ち、囲む要素に `data-focus-ring="frame"` が付いて枠の内側の 4 辺に輪が出る。
 - 内容の制約: `label` をタブの並びの名前に渡す。どのタブにも印とラベルを渡す。
   - タブと先頭の操作は、どの置き場でも 44×44 px 以上を押せる（`TARGET-SIZE`）。
 - キーボード: `bottom` と `top` は左右の矢印のキー、`start` は上下の矢印のキーで隣のタブへ移って選び、端から反対の端へ回る。Home と End で端のタブへ移る。
@@ -567,8 +590,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: なし。
 - 状態: 開いている、閉じている。閉じると、開く前にフォーカスがあった要素へフォーカスを戻す。
   - 幅は画面の 5/6 で、20rem を超えない。残りの画面は、薄い墨の面（`overlay`）で覆う。
-  - `surface-raised` の面と、右の縁の 1px の枠で示し、影を付けない。角を丸めない。
-  - 開くと、横から滑らせず、濃度を上げて出て、上端に墨の筆の線を 1 回引く。指でなぞって閉じる操作は付けない。面を指に付いて動かすと、[Design Doc の「動きを付けない所」](../DesignDoc.md#動きを付けない所)の、位置を動かさない規則に反するためである。
+  - `surface-raised` の面と、右の縁の 1px の枠で示し、影を付けない。幅 48rem 以上では角を丸めず、幅 48rem 未満では右の 2 つの角を 26px（`--app-radius-sheet-mobile`）で丸める。
+  - 開くと、横から滑らせず、濃度を上げて出る。幅 48rem 以上では上端に墨の筆の線を 1 回引き、幅 48rem 未満では上端の筆の線を引かない。指でなぞって閉じる操作は付けない。面を指に付いて動かすと、[Design Doc の「動きを付けない所」](../DesignDoc.md#動きを付けない所)の、位置を動かさない規則に反するためである。
 - 内容の制約: `title` を必ず渡す。題にはツールの名前を、`description` には何を選ぶかを書く。
   - `initialFocus` に、開いたときにフォーカスを移す要素のセレクタを渡す。ファイルの木では、選んでいる行に移す。
 - キーボード: Esc で閉じる。開いている間、Tab のキーのフォーカスはドロワーの中に留まる。
@@ -586,7 +609,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードを動かす画面と、スライドの Markdown を書く画面で、ファイルのタブと、エディタのエンジンと、下の状態の帯を置く。
 - 使わない場面と、代わりに使うもの: 記事の中の書き換えないコードは、コードブロックで出す。
-- 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`actions` に渡した操作（操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。
+- 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`start` に渡した操作はファイルのタブの並びの左に置き、開いたファイルが無いときも帯を残して出す。`actions` に渡した操作（「保存」、「差分」ボタン、操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。`keepActions` に `true` を渡すと、開いたファイルが無くても帯を残して `actions` を置く。`hideTabs` に `true` を渡すと、エンジンを作り直さずにファイルのタブの帯を隠す。低い画面で入力している間に使う。
   - ファイルのタブの文字は 13px の等幅にし、太さを標準にする。
   - エンジンを置く領域は、ペインの面（`surface-pane`）で塗る。
 - 状態: 中身あり、ファイルを選んでいない空、起動を待つ空（`pending`）、読み込み中、エラー。タブの選択、hover、フォーカスは `Tabs` のとおり。
@@ -597,7 +620,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードを動かす画面で、端末のエンジンを置く。
 - 使わない場面と、代わりに使うもの: 実行の結果を文で知らせるだけなら `Notice`。
-- 変種: コードの色のテーマ（`light`、`dark`）。中身の上の行に並べる操作（`actions`）。端末を足すボタンは、端末のタブの帯の `end` に置く（`Tabs`）。
+- 変種: コードの色のテーマ（`light`、`dark`）。中身の上の行に並べる操作（`actions`）。端末を足すボタンは、端末のタブの帯の `end` に置く（`Tabs`）。中身の最小の高さは既定 12rem で、`--terminal-frame-min-block-size` で替えられる。
 - 状態: 中身あり、空、起動を待つ空（`pending`）、読み込み中、エラー。
 - 内容の制約: エンジンは、関数の子として渡す。枠はエンジンを選ばない。
 - キーボード: 枠は操作を持たない。
@@ -605,7 +628,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### TerminalKeyBar
 
 - 使う場面: 触る端末で、端末の下に、スマホのキーボードに無いキー（Ctrl、Alt、Shift、Enter、⌫、Tab、Esc、矢印、`|`、`/`、`~`、`-`）と、「選択」、「貼り付け」を並べる。
-- 使わない場面と、代わりに使うもの: 端末の上に並べる操作（端末を消す、起動し直す）は、`TerminalFrame` の `actions`。エディタの補助のキーには使わない。
+- 使わない場面と、代わりに使うもの: 端末の上に並べる操作（端末を消す、起動し直す）は、`TerminalFrame` の `actions`。エディタの補助のキーには使わない。コードと SQL の入力欄には `EditorKeyBar` を使う。
 - 変種: `onPaste` を渡すと「貼り付け」が出る。クリップボードの文字を読めないブラウザでは渡さない。`touchOnly` を `false` にすると、マウスで操作する端末でも出る。カタログだけで使う。
 - 状態: キーの行、修飾のキー（Ctrl、Alt、Shift）を押した後、行の上の失敗の文（`message`）。
   - 触る端末（`pointer: coarse`）だけで出す。マウスで操作する端末は、キーボードの全てのキーを打てるためである。
@@ -616,12 +639,28 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 内容の制約: キーを押した結果の文字の列と、修飾のキーと組む文字は、呼ぶ側が決める。修飾のキーは、次の 1 つの入力と組んだら、呼ぶ側が外す。
 - キーボード: キーは Tab のキーで移り、Enter と Space で押す。押しても、フォーカスを端末の入力欄に残す。指で押したときにフォーカスが移ると、スマホのキーボードが閉じるためである。
 
+### EditorKeyBar
+
+- 使う場面: コードと SQL の入力欄で、画面のキーボードで入力している間に、記号と矢印のキー、「取り消す」、右端の操作、「キーボードを閉じる」を並べる。
+- 使わない場面と、代わりに使うもの: 端末には `TerminalKeyBar` を使う。開いているファイルの切り替えと差分の操作は、`EditorFrame` の `actions` に置く。
+- 変種: `actions` を渡すと、「キーボードを閉じる」の左に並べて右端に固定する。「保存」と「実行」を渡す。`actions` を省くと「キーボードを閉じる」だけを右端に置く。
+- 状態: デフォルト、フォーカス。
+  - 出すかどうかは、呼ぶ側が決める。コンポーネント自身は端末の種類で隠さない。
+  - 左から Tab、`(`、`)`、`{`、`}`、`"`、`'`、`;`、`=`、`<`、`>`、`/`、`_`、左の矢印、右の矢印、上の矢印、下の矢印、取り消すの順に 1 行に並べ、収まらないキーは横に送る。右端の `actions` と「キーボードを閉じる」は固定する。
+  - 行の上端に `border` の 1px の罫を引き、`surface-pane` の行の上に、枠線を引かない `surface-pane-subtle` の角丸 `--app-radius-control-compact` のボタンを並べる。
+- 密度: キーと「キーボードを閉じる」は高さと幅を 44px 以上、キーの文字は 13px の等幅にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 内容の制約: キーを押したときの入力と編集、「キーボードを閉じる」を押したときの動作は、呼ぶ側が決める。
+  - キーの並び（`fieldset`）の名前は「補助のキー」にし、矢印キーと「キーボードを閉じる」にも読み上げの名前を付ける。
+- キーボード: 行のどこを押しても、フォーカスは移らない。指で押したときにフォーカスが移ると、スマホのキーボードが閉じるため。
+  - キーと「キーボードを閉じる」は Tab のキーで移り、Enter と Space で押す。フォーカスの輪は内側に引く（`data-focus-ring="inset"`）。
+
 ### PreviewFrame
 
 - 使う場面: コードを動かす画面で、プレビューの URL の欄と、iframe を置く。
 - 使わない場面と、代わりに使うもの: 記事の中の図と画像は、本文に置く。
 - 変種: `onReload` を渡すと再読み込みのボタンが出る。`onNavigate` を渡すと、URL の欄を書き換えられる。
 - 状態: 中身あり、空、起動を待つ空（`pending`）、読み込み中、エラー。
+  - 読み込み中とエラーの知らせは枠の中央に置く（`isStatusCentered`）。ほかの `ToolPane` の知らせは左上に置く。
   - 帯には、再読み込み、URL の欄の順に並べる。
   - URL の欄とボタンは、上下の中央をそろえる。
   - 欄とボタンの間は 8px のままにする。ボタンは枠を持たないので、欄の外へ 4px 広がるフォーカスの輪と枠が並ばないためである。
@@ -665,7 +704,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 読み込み中、エラー、空（行が全て消えたとき）を挟むと、一番下を見ている扱いに戻し、行の領域を一番下まで送る。上へ戻して読んでいた位置は残さない。
   - ログレベルを外して戻すと、その行の値の木は閉じた状態で出る。読み込み中とエラーを挟んだときも同じである。
 - 密度: `TEXT-MIN-SIZE` と `TARGET-SIZE` の例外である（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
+  - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
   - 値の行は高さ 21px 以上で文字 12px（`--app-text-compact-size`）、ログレベルのボタンは高さ 28px 以上で文字 13px（`--app-text-label-compact-size`）にする。ログレベルのボタンは、触る端末（`pointer: coarse`）では 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 値の木は `TreeView` の `compact`（24px）にする。
 - 内容の制約: 値は、記録の形から `ConsoleValue` に変換して渡す。行の数の上限と、上限を超えたときの古い行の扱いは、呼ぶ側が決める。
@@ -689,14 +728,18 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### コードを動かす画面の配置
 
-- 目的: Node、SQL、Go のツールのページと記事の埋め込みで、ファイル、エディタ、端末、プレビュー、出力のペインを、画面の幅と高さに合わせて並べる。
-  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](../../../apps/playground/adr/narrow-layout.md)
+- 目的: Node、SQL、Go のツールのページと記事の埋め込みで、ファイル、エディタ、端末、プレビュー、出力のペインを、画面の幅と高さに合わせて並べる。未実装の図（draw.io、Excalidraw）とスライドのエディタでも、上の帯、下端の状態の行と浮かべる件数のボタン、狭い配置をこの規則にそろえる。
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](../../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../../apps/playground/adr/flush-panes.md)
 - 並べる領域と使うコンポーネント: ペインを `ToolPane` の面として、間を空けずに並べ、`SplitPane` で仕切る。
-  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: ペインを `SplitPane` で並べ、画面の縁まで広げる。ファイルの一覧は、初期の幅を 220px にする。
+  - PC の配置（幅 48rem 以上で、高さ 500px 以上）: 単独のページは上に共通のヘッダーを置き、ペインを余白 `--app-space-md`、角丸 `--app-radius-sheet`、影と枠線の枠で囲む（ペインの角は丸めない）。記事の埋め込みは枠で囲まない。ペインを `SplitPane` で並べ、ファイルの一覧の初期の幅は単独で 240px、記事で 200px にする。
   - 縦の狭い配置（幅 48rem 未満で、高さ 500px 以上）: ファイルの木を `FileDrawer` で出し、ほかのペインを `PaneTabs` の下の帯で 1 つずつ出す。
   - 横の狭い配置（高さ 500px 未満）: `PaneTabs` の帯を左の縦の帯にする。ページの題は読み上げだけに残す。
-  - 記事に埋め込んだ縦の狭い配置: `PaneTabs` の帯を枠の上に置き、地を出さず、ペインの面を枠いっぱいに置いて角を丸めない。
+  - 記事に埋め込んだ枠: 地を出さず、ペインの面を枠いっぱいに置いて角を丸めない。
+    - 記事と接続していない枠: 縦の狭い配置では `PaneTabs` の帯を枠の上に置き、横の狭い配置では左の縦の帯にする。
+    - 記事と接続した枠: `controlsPanes` が真で記事のバーがペインを切り替える間は、幅と高さにかかわらず `PaneTabs` の帯を出さない。  
+      `controlsPanes` が偽の間は、高さ 500px 以上なら幅にかかわらず上下の配置にし、高さ 500px 未満なら左の縦の帯にする。  
+      単独の画面でも記事と接続した枠でも、画面のキーボードで入力している間は `controlsPanes` の値によらず `PaneTabs` の帯を隠し、キーボードを閉じると戻す。
 - ペインの面: `ToolPane` は、`surface-pane` の面にし、四方の枠を引かない。  
   角を丸めず、隣のペインとは間を空けずに 1px の罫で区切る（[apps/playground の flush-panes](../../../apps/playground/adr/flush-panes.md)）。  
   罫は `SplitPane` が引く。
@@ -711,41 +754,46 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### 知らせの出し分け
 
-- 目的: コードを動かす画面で、ペインを押し下げずに、どの画面でも同じ規則で知らせを出す。
-  - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
+- 目的: プレイグラウンドの作業画面で、ペインを押し下げずに、どの画面でも同じ規則で知らせを出す。
+  - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 並べる領域と使うコンポーネント: 知らせの種類ごとに、次の表から選ぶ。
 
-  | 知らせの種類                                               | Toast を出すか                    | 状態の行の件数に残るか                                   | 消え方                                                                 |
-  | ---------------------------------------------------------- | --------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
-  | 完了（保存の完了など）                                     | 出す（`Toast`）                   | 残らない                                                 | 4 秒で消える（「これまでの通知」に残さない）                           |
-  | 「取り消す」付き（初期状態に戻した直後など）               | 出す（`Toast`）                   | 残らない                                                 | 5 秒で消える（「これまでの通知」に残さない）                           |
-  | 失敗・注意・お知らせ（一時的）                             | 出す（`Toast`）                   | 残らない                                                 | 閉じるまで残る。閉じると「これまでの通知」に 20 件まで残る             |
-  | 失敗・注意・お知らせ（継続する状態）                       | 必要に応じて出す（`Toast`）       | 残る（`NoticeCountButton` と `NoticePanel`）             | 状態が解消するまで「今の状態」に残り、解消後は「これまでの通知」に移る |
-  | 解消するまで続く状態（移行前の画面）                       | 出さない（`AnchoredStatusBadge`） | 残らない（状態が起きた要素の常設の帯のバッジと、その下） | 状態が解消したら、呼ぶ側がバッジを消す                                 |
-  | ペインや結果の本文を置き換えるエラーと待ち、記事の注意書き | 出さない（`Notice`）              | 残らない                                                 | 本文が戻るまで残す                                                     |
+  | 知らせの種類                                               | Toast を出すか              | 件数のボタンに残るか                         | 消え方                                                                 |
+  | ---------------------------------------------------------- | --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+  | 完了（保存の完了など）                                     | 出す（`Toast`）             | 残らない                                     | 4 秒で消える（「これまでの通知」に残さない）                           |
+  | 「取り消す」付き（初期状態に戻した直後など）               | 出す（`Toast`）             | 残らない                                     | 5 秒で消える（「これまでの通知」に残さない）                           |
+  | 失敗・注意・お知らせ（一時的）                             | 出す（`Toast`）             | 残らない                                     | 閉じるまで残る。閉じると「これまでの通知」に 20 件まで残る             |
+  | 失敗・注意・お知らせ（継続する状態）                       | 必要に応じて出す（`Toast`） | 残る（`NoticeCountButton` と `NoticePanel`） | 状態が解消するまで「今の状態」に残り、解消後は「これまでの通知」に移る |
+  | ペインや結果の本文を置き換えるエラーと待ち、記事の注意書き | 出さない（`Notice`）        | 残らない                                     | 本文が戻るまで残す                                                     |
 
 - 読み上げ: `Toast` と継続する通知は、`ToastProvider` が常に置く `LiveRegion` で読み上げる。失敗は `alert`、それ以外は `status` にする。通知が出たときにフォーカスを移さない。
-  - `Toast`、`NoticeCountButton`、`NoticePanel`、`AnchoredStatusBadge` の画面に出す要素には `role="alert"` と `role="status"` を付けない。
+  - `Toast`、`NoticeCountButton`、`NoticePanel` の画面に出す要素には `role="alert"` と `role="status"` を付けない。
   - 本文を置き換える `Notice` は、失敗のときだけ `isAlert` で読み上げる。
-- 同時に出す数と時間の制御: `Toast` は 1 件だけにする。完了は 4 秒、「取り消す」付きは 5 秒で消す。失敗・注意・お知らせは閉じるまで残す。ポインタかフォーカスが Toast にある間と、`NoticePanel` や `AnchoredStatusBadge` の詳細を開いている間は時間を数えず、離れた後は残り時間を 1.5 秒以上にして数え直す。
+- 同時に出す数と時間の制御: `Toast` は 1 件だけにする。完了は 4 秒、「取り消す」付きは 5 秒で消す。失敗・注意・お知らせは閉じるまで残す。ポインタかフォーカスが Toast にある間と、`NoticePanel` を開いている間は時間を数えず、離れた後は残り時間を 1.5 秒以上にして数え直す。
   - 失敗・注意・お知らせが出ている間に完了が出たときは、完了が消えた後に前の Toast へ戻す。
   - 失敗・注意・お知らせの Toast が出ている間に別の失敗・注意・お知らせが出たときは、新しい通知に置き換え、前の通知は「これまでの通知」に入れる。新しい通知が消えても、前の通知は帯に戻さない。
   - 「取り消す」の付いた Toast が出ている間に別の通知が出ても置き換えない。別の通知は読み上げと件数の更新だけを先に行い、「取り消す」の付いた Toast が消えてから帯に出す。
     - 完了、失敗の順で来たときは、完了は来たときに読み上げだけを行い、「取り消す」付きが消えた後に失敗だけを出す。
     - 完了が 2 件続いたときは、それぞれ来たときに読み上げを行い、「取り消す」付きが消えた後は後の 1 件だけを出す。完了の後に 2 件目の「取り消す」付きが来たときは、待機列に同じ規則を順に適用し、2 件目の「取り消す」付きを出す。
-- `Toast` と面の排他: `NoticePanel`（および移行前の `AnchoredStatusBadge` の詳細）を開いている間は、`Toast` を隠して時間計測を止め、閉じると出し直す。
-  - 詳細を開いている間に出した知らせも、読み上げは出した時点で行い、画面には詳細を閉じてから出す。
-  - 通知が出ても、`NoticePanel` や詳細は自動で開かない。
-- Toast のフォーカス: 失敗・注意・お知らせの閉じるボタンにフォーカスがあるときにボタンの無い完了の Toast へ替わったときは、フォーカスを移す。移動先は `NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にする。
-- まとめたバッジの詳細とフォーカス: 複数の状態バッジを 1 つにまとめて出しているとき、詳細を開いている間に件数が変わっても、2 件以上残る間は詳細を開いたままフォーカスを保ち、件数と中身を更新する。
-  - 1 件に減ったときは、詳細を開いたままラベルと中身を残りの 1 件へ替え、詳細を閉じた時点で通常の 1 件のバッジへ戻してフォーカスをそのバッジへ移す。
-  - 0 件になったときは、詳細ごと消す。
-  - 1 件のバッジの詳細を開いている間に次の知らせか保存の失敗が出て、バッジが帯に収まらないときは、詳細を開いたまままとめたバッジに替え、中身に新しい知らせを足す。詳細を閉じた時点で、バッジが帯に収まるかを測り直す。
-  - 1 件のバッジの詳細を開いたまま幅だけが狭くなったときは、詳細を開いたままにし、詳細を閉じた後にまとめる。
-  - 詳細を閉じて 1 件ずつのバッジに戻るときは、並びの先頭のバッジへフォーカスを移す。詳細を閉じた後もまとめたバッジのまま残るときは、そのバッジへフォーカスを戻す。
-  - 詳細の外を押して閉じたときも、フォーカスを外へ移して閉じたときも、フォーカスを移さない。
-  - 詳細を閉じたバッジにフォーカスがあるときに、知らせの増減と幅の変化のどちらでバッジのまとめ方が替わっても、替わった後のバッジへフォーカスを移す。まとめたバッジに替わるときはそのバッジへ、1 件ずつに戻るときは並びの先頭のバッジへ移す。
-  - フォーカスがバッジの外にあるときと、どこにも無いときは、バッジのまとめ方が替わってもフォーカスを移さない。
-- 置き場と幅: `Toast` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送りの 10px 上に置き、操作の要素と重なるときは上の帯の下へ移す。PC では中央に置き、幅を 520px までにする。スマホでは左右に 10px を空ける。320px の幅でも文字が途切れず横にはみ出さない（`LAYOUT-OVERFLOW`）。
+- `Toast` と面の排他: `NoticePanel` を開いている間は、`Toast` を隠して時間計測を止め、閉じると出し直す。
+  - 面を開いている間に出した知らせも、読み上げは出した時点で行い、画面には面を閉じてから出す。
+  - 通知が出ても、`NoticePanel` は自動で開かない。
+- 失敗の Toast の復帰の操作: `setNotice` に `toast: true` と `toastAction: true` を渡すと、失敗の Toast にも通知の操作のボタンを置く。押しても Toast は閉じず、呼ぶ側が成功のときに消す。
+- Toast のフォーカス: F6 で表示中の Toast へフォーカスを移せ、ボタンがあれば最初のボタンにフォーカスを置く。閉じるボタンや復帰の操作のボタンにフォーカスがあるときにそのボタンが無い知らせへ替わったときは、フォーカスを移す。移動先は `NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にする。
+- 置き場と幅: `Toast` は下端と、下端で避ける対象の 10px 上を下から順に探し、重ならない位置に置く。
+  - 下端で避ける対象は次のとおり。
+    - 下端のバー
+    - 状態の行
+    - 浮かべた件数のボタン
+    - 補助キーの帯
+    - 端末の入力の行
+    - 入力中のエディタの主のカーソルがある行
+    - ページ送り
+    - SQL の実行の行
+    - 広い配置の下のパネルのタブの列
+    - 端末の文字の面の下の行
+  - `Toast` は避ける行の 10px 上に出るため、閉じるまでエディタの下の方の行が隠れることがある。
+  - `avoidInteractive` または `data-toast-avoid="interactive"` の操作の要素と重なるなどして下に空きが無いときは、上の帯の 8px 下へ移す。
+  - `Toast` は PC で中央に置き、幅を 520px までにする。
+  - `Toast` はスマホで左右に 10px を空け、320px の幅でも文字が途切れず横にはみ出さない（`LAYOUT-OVERFLOW`）。
   - `NoticePanel` は PC で幅 400px、スマホで画面の幅から左右 10px ずつを引いた幅にし、高さは 520px までにする。
-  - `AnchoredStatusBadge` の詳細は、下の帯（`PaneTabs` の `bottom`）、補助のキーの帯、端末の入力の行、SQL の実行の行、横の狭い配置の左の縦のタブの帯、バッジのある操作帯を覆わない。

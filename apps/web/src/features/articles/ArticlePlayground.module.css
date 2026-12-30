@@ -1,0 +1,627 @@
+/*
+ * 記事の下のバーと、実行環境を置く面。幅 48rem 未満は下から引き上がる面、48rem 以上は右の列にする。
+ * 面の高さと幅は article-playground.adapter.ts が CSS の変数で渡し、iframe は DOM の中で動かさない（動かすと読み込み直される）。
+ */
+
+.root {
+  --article-dock-room: calc(4.875rem + env(safe-area-inset-bottom));
+}
+
+.scrim {
+  position: fixed;
+  z-index: 25;
+  inset: 0;
+  background-color: var(--app-color-overlay);
+  opacity: var(--sheet-full-ratio, 0);
+  pointer-events: none;
+  transition: opacity var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong);
+}
+
+.pane {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 画面のキーボードの高さ */
+  inset-block-end: var(--keyboard, 0);
+  block-size: var(--sheet-height, 60vh);
+  translate: 0 var(--sheet-offset, 0);
+  transition:
+    translate var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    block-size var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong);
+}
+
+.pane[data-at="closed"] {
+  visibility: hidden;
+  translate: 0 100%;
+  transition:
+    translate var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    visibility var(--app-motion-duration-stroke);
+}
+
+.root[data-dragging] .pane {
+  transition: none;
+}
+
+.root[data-dragging] :global(.playground-embed-frame) {
+  pointer-events: none;
+}
+
+.window {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下のバーの高さと余白の分を空け、iframe がバーに隠れないようにする */
+  padding-block-end: var(--article-dock-room);
+}
+
+.root[data-typing] .window {
+  padding-block-end: 0;
+}
+
+/* constraint: 帯の字は面の上端から 12px 下より始まるので、帯には 12px だけ重ねる。幅は 88px にして、右の「…」と「実行」に重ねない */
+.grab {
+  --grab-overhang: 2rem;
+
+  position: absolute;
+  z-index: 2;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上端より上に出す高さ */
+  inset-block-start: calc(-1 * var(--grab-overhang));
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 帯の中央に置く */
+  inset-inline-start: calc(50% - 2.75rem);
+  inline-size: 5.5rem;
+  block-size: 2.75rem;
+  border: 0;
+  background: none;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+/* constraint: 全面の面の上の余白は 14px、高さ 520px 未満では 6px で、それより上に出すと押せる範囲が画面の外に出る */
+.pane[data-at="full"] .grab {
+  --grab-overhang: 0.875rem;
+}
+
+@media (max-height: 519.98px) {
+  .pane[data-at="full"] .grab {
+    --grab-overhang: 0.375rem;
+  }
+}
+
+@media not all and (min-width: 48rem) {
+  /* constraint: 接続できない SQL の枠は上端にタブが並び、全面では取っ手がタブに重なるので、取っ手の段を空ける。接続すると枠のタブは出ない */
+  .root[data-grab-row] .pane[data-at="full"] .window {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 取っ手の押せる範囲の高さ */
+    padding-block-start: 2.75rem;
+  }
+}
+
+.root[data-expanded] .grab,
+.root[data-expanded] .offer {
+  display: none;
+}
+
+/* constraint: 取っ手を隠すので、接続できない SQL の枠の取っ手の段も空けない。上の段の指定より詳細度を高くする */
+.root[data-expanded][data-grab-row] .pane[data-at] .window {
+  padding-block-start: 0;
+}
+
+.grab > span {
+  position: absolute;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上端から 6px に線を置く */
+  inset-block-start: calc(var(--grab-overhang) + 0.375rem);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 線の中央を取っ手の中央に合わせる */
+  inset-inline-start: calc(50% - 1.125rem);
+  inline-size: 2.25rem;
+  block-size: 0.3125rem;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-border-field);
+}
+
+.slot {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.slot > :global(.playground-embed-frame) {
+  display: block;
+  border: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.split,
+.dismiss {
+  display: none;
+}
+
+.dock {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 段の余白に、端末の下の安全な領域を足す */
+  inset-block-end: calc(var(--app-space-md) + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.dock {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--app-space-xs);
+}
+
+.actions {
+  display: flex;
+  gap: var(--app-space-xs);
+  padding: var(--app-space-xs);
+  pointer-events: auto;
+}
+
+.actions[hidden],
+.why[hidden],
+.offer[hidden],
+.item[hidden] {
+  display: none;
+}
+
+.actions > .item {
+  flex: none;
+  min-inline-size: 5rem;
+}
+
+.root[data-actions] {
+  --article-dock-room: calc(8.5rem + env(safe-area-inset-bottom));
+}
+
+.why {
+  max-inline-size: calc(100% - 1.5rem);
+  padding: var(--app-space-sm) var(--app-space-md);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  font-size: var(--app-text-caption-size);
+}
+
+.sr {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  white-space: nowrap;
+}
+
+.offer {
+  position: fixed;
+  z-index: 35;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 1.5rem);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- バーの上に置く */
+  inset-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.pane:not([data-at="closed"]) ~ .offer {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の上に出た取っ手の上に置く */
+  inset-block-end: calc(
+    var(--sheet-height, 60vh) + var(--keyboard, 0px) + 2rem + var(--app-space-sm)
+  );
+}
+
+.pane[data-at="full"] ~ .offer {
+  display: none;
+}
+
+.root[data-typing] .dock {
+  display: none;
+}
+
+.bar {
+  display: flex;
+  gap: var(--app-space-xs);
+  inline-size: calc(100% - 1.5rem);
+  block-size: 3.625rem;
+  padding: var(--app-space-xs);
+  pointer-events: auto;
+  transition:
+    inline-size var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    block-size var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong);
+}
+
+.dock[data-small] .bar {
+  inline-size: 17.25rem;
+  block-size: 3.25rem;
+}
+
+.bar > .item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-2xs);
+  padding-inline: 0;
+  font-size: var(--app-text-compact-size);
+  line-height: 1.3;
+}
+
+.bar > .item[hidden] {
+  display: none;
+}
+
+.icon {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.item {
+  flex: 1 0 auto;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--app-space-xs);
+  min-block-size: 2.75rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--app-radius-pill);
+  background: none;
+  color: var(--app-color-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* constraint: 縮んだバーは高さが足りないので、「記事」は印と字を横に並べ、教材の名前だけのボタンには印を出さない */
+.dock[data-small] .bar > .item {
+  flex-direction: row;
+  gap: var(--app-space-xs);
+  font-size: var(--app-text-label-size);
+}
+
+.dock[data-small] .bar > .item:not([data-bar="article"]) > .icon {
+  display: none;
+}
+
+.dock[data-small] .item {
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: 0;
+}
+
+/* constraint: 画面の幅が 27rem 以下では、通常の余白と字の大きさだと 6 つのペインがバーに収まらない */
+@media (max-width: 27rem) {
+  .bar {
+    gap: 0;
+    inline-size: calc(100% - 0.5rem);
+    overflow-x: auto;
+  }
+
+  .dock[data-small] .bar > .item {
+    font-size: var(--app-text-compact-size);
+  }
+}
+
+/* constraint: 幅 374px 以下では、字の間を詰めないと 6 つのペインがバーに収まらない */
+@media (max-width: 374px) {
+  .bar {
+    padding-inline: var(--app-space-2xs);
+  }
+
+  .bar > .item {
+    letter-spacing: -0.06em;
+  }
+}
+
+.item[aria-disabled="true"] {
+  color: var(--app-color-text-secondary);
+  cursor: default;
+}
+
+.item[aria-pressed="true"] {
+  background-color: var(--app-color-primary-surface);
+  color: var(--app-color-primary);
+}
+
+.item:not([aria-disabled="true"]):active {
+  background-color: var(--app-color-primary-surface);
+}
+
+/* constraint: 選んだ項目は同じ地の色なので、押している間は暗くする */
+.item[aria-pressed="true"]:not([aria-disabled="true"]):active {
+  filter: brightness(0.9);
+}
+
+/* constraint: 上下の動きは面を引き、左右の動きは画面を切り替えるので、ブラウザに渡さない。閉じた状態の上下と、横に送れるバーの左右は渡す */
+.bar {
+  touch-action: none;
+}
+
+.bar[data-scrolls] {
+  touch-action: pan-x;
+}
+
+.pane[data-at="closed"] ~ .dock .bar {
+  touch-action: pan-y;
+}
+
+.pane[data-at="closed"] ~ .dock .bar[data-scrolls] {
+  touch-action: pan-x pan-y;
+}
+
+/* 保存を待つ変更と、保存の失敗の印。枠の「保存」の印と同じ色にする */
+.actions > .item[data-save] {
+  position: relative;
+}
+
+.item[data-save]:is(
+    [data-state="unsaved"],
+    [data-state="failed"],
+    [data-state="over-limit"]
+  )::after {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--app-space-xs);
+  inset-inline-end: var(--app-space-sm);
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--app-color-primary);
+}
+
+.item[data-save]:is([data-state="failed"], [data-state="over-limit"])::after {
+  background-color: var(--app-color-danger);
+}
+
+@media (forced-colors: active) {
+  .item[aria-pressed="true"] {
+    border: 1px solid CanvasText;
+  }
+}
+
+.code-name {
+  display: none;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-caption-size);
+}
+
+.dock[data-small] .item:not([data-bar]) {
+  display: none;
+}
+
+.dock[data-small] .full-label {
+  display: none;
+}
+
+.dock[data-small] .code-name {
+  display: inline;
+}
+
+.dialog {
+  max-inline-size: min(30rem, calc(100% - 2rem));
+  margin: auto;
+  padding: var(--app-space-xl);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+}
+
+.dialog::backdrop {
+  background-color: var(--app-color-overlay);
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-body-line-height);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-sm);
+}
+
+/* 低い横向きは、下のバーと「保存」「実行」を横 1 列にする。収まらないときは「保存」と「実行」を固定し、バーの項目を横に送る */
+@media (max-height: 499.98px) and (max-width: 47.98rem) {
+  .root[data-actions] {
+    --article-dock-room: calc(4.875rem + env(safe-area-inset-bottom));
+  }
+
+  .dock {
+    flex-direction: row-reverse;
+    justify-content: center;
+    gap: var(--app-space-sm);
+    padding-inline: var(--app-space-md);
+  }
+
+  .bar {
+    flex: 1;
+    min-inline-size: 0;
+    inline-size: auto;
+    overflow-x: auto;
+  }
+
+  /* constraint: 縮んだバーは縦向きと同じ幅にする。幅の狭い画面では、はみ出さないように縮める */
+  .dock[data-small] .bar {
+    flex: 0 1 auto;
+  }
+
+  .actions {
+    flex: none;
+    block-size: 3.625rem;
+  }
+
+  .actions > .item {
+    min-inline-size: 3.75rem;
+  }
+
+  .why {
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 1 列のバーの上に置く */
+    inset-block-end: 100%;
+    margin-block-end: var(--app-space-xs);
+  }
+}
+
+/* constraint: 幅 222px 未満の低い縦向き(200% に拡大した画面)は、「保存」と「実行」が 60px だと、バーを横に送っても「ターミナル」と「プレビュー」が切れる */
+@media (orientation: portrait) and (max-height: 499.98px) and (max-width: 221.98px) {
+  /* constraint: 幅 180px では、左右の余白と「保存」「実行」との間を詰めないと、バーを横に送っても「ターミナル」と「プレビュー」が切れる */
+  .dock:not([data-small]) {
+    gap: var(--app-space-xs);
+    padding-inline: var(--app-space-sm);
+  }
+
+  .actions > .item {
+    min-inline-size: 2.75rem;
+  }
+}
+
+/* 本文の最後の行が、面とバーの下に隠れないだけの余白を取る */
+/* constraint: 読んでいた位置の復元の後に余白を足すと、復元した位置がずれたまま残るので、スクリプトを待たずに取る */
+@media (scripting: enabled) {
+  :global(body:has([data-article-playground])) {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の高さに応じて変わる余白 */
+    padding-block-end: var(--article-room, 6rem);
+  }
+}
+
+/* constraint: scripting のメディア特性を知らないブラウザは上の指定を捨てるので、スクリプトが動いた後の指定を残す */
+:global(body:has([data-article-playground]:not([hidden]))) {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の高さに応じて変わる余白 */
+  padding-block-end: var(--article-room, 6rem);
+}
+
+@media (min-width: 48rem) and (pointer: coarse) {
+  .dismiss::before {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目を小さいまま、触る範囲を 44px にする */
+    inset: -0.625rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  /* constraint: 幅 48rem 以上では枠のタブでペインを切り替えるので、記事のバーを出さない */
+  .dock,
+  .scrim,
+  .grab {
+    display: none;
+  }
+
+  .pane {
+    inset-block: var(--app-space-md);
+    inset-inline: auto var(--app-space-md);
+    block-size: auto;
+    inline-size: var(--article-pane-width, 50vw);
+    translate: none;
+  }
+
+  .pane[data-at="closed"] {
+    translate: none;
+  }
+
+  .window {
+    padding-block-end: 0;
+  }
+
+  /* 仕切りの帯の上端に置き、枠の中の操作に重ねない */
+  .dismiss {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 仕切りの帯の中央に置く */
+    inset-inline-start: -1.125rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border: 1px solid var(--app-color-border-field);
+    border-radius: var(--app-radius-pill);
+    background-color: var(--app-color-surface-raised);
+    color: var(--app-color-text);
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .split {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の左の外に出す仕切りの位置 */
+    inset-inline-start: -1.125rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .split::after {
+    content: "";
+    inline-size: 0.25rem;
+    block-size: 2.75rem;
+    border-radius: var(--app-radius-pill);
+    background-color: var(--app-color-border-field);
+  }
+
+  .split:is(:hover, :focus-visible)::after {
+    background-color: var(--app-color-primary);
+  }
+
+  :global(body:has([data-article-playground]:not([hidden]))) {
+    padding-block-end: 0;
+  }
+
+  .offer,
+  .pane:not([data-at="closed"]) ~ .offer {
+    inset-block-end: var(--app-space-md);
+  }
+
+  .pane:not([data-at="closed"]) ~ .offer {
+    display: inline-flex;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の左の本文の中央に置く */
+    inset-inline-end: calc(var(--article-pane-width, 50vw) + var(--app-space-md) * 2);
+  }
+
+  /* constraint: 高さ 500px 未満で入力している間は、左右に並ぶ面を画面の幅いっぱいにして、キーボードの上に置く */
+  .root[data-expanded] .pane {
+    inset-block: var(--viewport-top, 0) var(--keyboard, 0);
+    inset-inline: 0;
+    inline-size: auto;
+  }
+
+  .root[data-expanded] .window {
+    border-radius: 0;
+  }
+
+  .root[data-expanded] .split,
+  .root[data-expanded] .dismiss,
+  .root[data-expanded] .pane:not([data-at="closed"]) ~ .offer {
+    display: none;
+  }
+
+  :global(html[data-article-pane] body:has([data-article-playground]:not([hidden]))) {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の幅と余白の分だけ本文を左に寄せる */
+    padding-inline-end: calc(var(--article-pane-width, 50vw) + var(--app-space-md) * 2);
+  }
+}

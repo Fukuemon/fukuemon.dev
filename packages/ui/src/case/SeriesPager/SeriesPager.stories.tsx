@@ -26,6 +26,10 @@ type Story = StoryObj<typeof meta>;
 export const Middle: Story = { name: "前後あり" };
 export const First: Story = { name: "最初の記事", args: { position: 1, prev: undefined } };
 export const Last: Story = { name: "最後の記事", args: { position: 5, next: undefined } };
+export const WithSeriesLink: Story = {
+  name: "シリーズのページへのリンクあり",
+  args: { seriesHref: "#series" },
+};
 export const LongTitle: Story = {
   name: "長い題の hover",
   args: {

@@ -62,7 +62,11 @@ import text from "./Text.stories.module.css";
       ],
       ["caption", text.caption, "補足、図の説明、時刻"],
       ["course-title", text.courseTitle, "プレイグラウンドの教材の名前。狭い画面は size-mobile"],
-      ["run", text.run, "プレイグラウンドの「実行」。狭い画面は size-mobile"],
+      [
+        "run",
+        text.run,
+        "プレイグラウンドの「実行」。幅 48rem 以上の狭い配置は size-mobile、幅 48rem 未満の狭い配置は label-compact",
+      ],
       ["notice", text.notice, "プレイグラウンドの通知"],
       ["compact-summary", text.compactSummary, "コードを動かす画面の結果の見出し"],
       ["table-grid", text.tableGrid, "SQL の結果の表の行"],

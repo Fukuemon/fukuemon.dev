@@ -4,8 +4,10 @@ import base from "./playwright.config";
 // 撮るバージョンの名前。改修前のアプリを撮るときは VARIANT=改修前 を渡す。字幕と、エビデンスのファイルの名前に使う
 const VARIANT = process.env["VARIANT"] ?? "改修後";
 
-// エビデンスを撮るときの config。E2E の config に、録画と字幕と操作ごとの止めを足す。
-// 撮るアプリの URL は E2E の config の baseURL が決める。改修前と比べるときは、改修前のアプリの URL を渡して、もう 1 回撮る
+/**
+ * エビデンスを撮るときの config。E2E の config に、録画と字幕と操作ごとの止めを足す。
+ * 撮るアプリの URL は E2E の config の baseURL が決める。改修前と比べるときは、改修前のアプリの URL を渡して、もう 1 回撮る。
+ */
 export default defineConfig(base, {
   // Playwright がテストごとに書く元の録画と、その一覧の JSON。エビデンスは、スキルの scripts/collect.mjs が JSON を読んで evidence/<テストの名前>/ にまとめる
   outputDir: `evidence/.playwright/${VARIANT}`,

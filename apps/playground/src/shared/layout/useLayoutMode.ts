@@ -26,6 +26,13 @@ export function currentLayoutMode(): LayoutMode {
   return "wide";
 }
 
+const isNarrowWidth = () => window.matchMedia(NARROW_QUERY).matches;
+
+/** 画面の幅が 768px 未満か。高さの低い配置かは見ない。 */
+export function useNarrowWidth(): boolean {
+  return useSyncExternalStore(subscribeLayoutMode, isNarrowWidth, () => false);
+}
+
 /** 画面の幅と高さから配置を決め、回したときや窓の大きさを変えたときに替える。 */
 export function useLayoutMode(): LayoutMode {
   return useSyncExternalStore(subscribeLayoutMode, currentLayoutMode, () => "wide");

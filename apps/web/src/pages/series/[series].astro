@@ -6,13 +6,14 @@ import styles from "../../layouts/Page.module.css";
 import type { SeriesPage } from "../../domain/article-list";
 import { listSeriesPaths } from "../../infrastructure/articles";
 
+/** シリーズごとに、一覧のページを書き出す。 */
 export const getStaticPaths = listSeriesPaths;
 
 type Props = SeriesPage;
 const { href, title, description, articles } = Astro.props;
 ---
 
-<SiteLayout title={`${title} | fukuemon.dev`} description={description}>
+<SiteLayout title={`${title} | fukuemon.dev`} description={description} bottomBar>
   <div class={styles["page"]}>
     <div class={styles["stack"]}>
       <Breadcrumb

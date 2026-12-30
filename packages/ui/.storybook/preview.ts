@@ -66,6 +66,7 @@ const followDocsTheme: Decorator = (Story, context) => {
   return Story();
 };
 
+/** 全ての story に掛ける設定。テーマの切り替えと仕様パネルを足し、a11y の違反をテストの失敗にする。 */
 const preview: Preview = {
   decorators: [
     withThemeByDataAttribute({

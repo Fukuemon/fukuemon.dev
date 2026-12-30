@@ -93,6 +93,14 @@ describe("PreviewFrame", () => {
     },
   );
 
+  it("URL の欄は、自動の大文字、自動修正、スペルの検査を止める", () => {
+    render(<Default />);
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+    expect(field).toHaveAttribute("autocapitalize", "off");
+    expect(field).toHaveAttribute("autocorrect", "off");
+    expect(field).toHaveAttribute("spellcheck", "false");
+  });
+
   it("onNavigate を渡さないときは、欄を書き換えられない", () => {
     render(<Empty />);
     expect(screen.getByRole("textbox", { name: "プレビューの URL" })).toHaveAttribute("readonly");

@@ -51,16 +51,16 @@ export type ScreenConfig = Readonly<{
   markdown: string;
   /** `apps/web/dist/` からの、読むページのパス。順に並びをまとめる。 */
   pages: readonly string[];
-  /** この要素とその配下だけを読む。無い画面は、全ての画面のルート要素とその配下を除いて読む。 */
-  root?: string;
+  /** この並びの要素とその配下だけを読む。無い画面は、全ての画面のルート要素とその配下を除いて読む。 */
+  roots?: readonly string[];
   source: Readonly<{ route: string }> | Readonly<{ components: readonly string[] }>;
 }>;
 
 /**
  * 撮影の結果から表を組む画面のうち、対応表に出さない画面。
- * constraint: 出力すると生成の印の無い表が CI で誤りになるので、#620 で表を切り替えるまで 7 画面を全て並べる
+ * constraint: 生成の印の無い表を持つ画面を対応表に出すと CI が誤りになるので、そういう画面はここに並べる
  */
-const UNSWITCHED_SCREENS: readonly string[] = PLAYGROUND_SCREENS.map((screen) => screen.screenId);
+const UNSWITCHED_SCREENS: readonly string[] = [];
 
 /** 親を持たせない構成要素。 */
 export type TopLevelElement = Readonly<{ screenId: string; name: string; reason: string }>;
@@ -87,7 +87,7 @@ export type BuildResult =
     }>
   | Readonly<{ ok: false; errors: readonly string[] }>;
 
-const HEADER_ROOT = "サイトヘッダー";
+const LAYOUT_ROOTS = ["サイトヘッダー", "下のバー"];
 const LAYOUT_SCREEN = "site-layout";
 
 const LAYOUT_PAGES = [
@@ -105,7 +105,7 @@ const SCREENS: readonly ScreenConfig[] = [
     screenId: LAYOUT_SCREEN,
     markdown: "docs/screens/site/site-layout.md",
     pages: LAYOUT_PAGES,
-    root: HEADER_ROOT,
+    roots: LAYOUT_ROOTS,
     source: { route: "apps/web/src/layouts/SiteLayout.astro" },
   },
   {
@@ -151,7 +151,7 @@ const SCREENS: readonly ScreenConfig[] = [
     screenId: "site-settings-dialog",
     markdown: "docs/screens/site/site-settings-dialog.md",
     pages: ["index.html"],
-    root: "ダイアログ本体",
+    roots: ["ダイアログ本体"],
     source: { components: ["apps/web/src/features/site-settings/SiteSettingsPopover.astro"] },
   },
 ];
@@ -193,7 +193,7 @@ const buildScreen = (
 ): Readonly<{ entry: ScreenEntry; errors: readonly string[] }> => {
   const { screenId } = screen;
   const errors: string[] = [];
-  const roots = input.screens.flatMap(({ root }) => (root === undefined ? [] : [root]));
+  const allRoots = input.screens.flatMap(({ roots }) => roots ?? []);
   const topLevel = input.topLevel
     .filter((element) => element.screenId === screenId)
     .map((element) => element.name);
@@ -206,7 +206,9 @@ const buildScreen = (
       return [];
     }
     all.push(...elements);
-    const inScope = elements.flatMap((element) => scopeElement(element, screen.root, roots));
+    const inScope = elements.flatMap((element) =>
+      (screen.roots ?? [undefined]).flatMap((root) => scopeElement(element, root, allRoots)),
+    );
     const read = inScope.map(readMarkedElement);
     errors.push(...read.flatMap((result) => result.errors), ...duplicatedErrors(inScope));
     return flattenNesting(
@@ -367,7 +369,7 @@ const main = () => {
   const specIds = readdirSync(`${root}${PLAYGROUND_SPECS_DIR}`)
     .filter((file) => file.endsWith(".md"))
     .map((file) => file.slice(0, -".md".length));
-  // constraint: 表との比較のコマンドは JSON が要るので CI で動かない。撮る画面の一覧の欠けは、ここで CI が止める
+  // constraint: CI は check-elements.mts を実行しない。撮る画面の一覧の過不足は、ここで確かめる
   const listErrors = checkScreenList(
     PLAYGROUND_SCREENS,
     specIds,

@@ -52,7 +52,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
   - `react-doctor` は差分だけを見るため、全ファイルに掛ける React の規則は Oxlint が持つ。
 - 型チェックは `apps/web` が `astro check`、そのほかは `tsc` を使う。未使用検出に knip、unit test に Vitest、ブラウザテストと計測に Playwright を使う。
 - textlint は文章チェック、commitlint はコミットメッセージ形式チェック、react-doctor・similarity-ts・Lefthook は品質チェックに使う（実行点は [共有設定とチェックの規約](conventions/checks.md#shared-configuration) にある）。
-- Terraform と `cloudflare/cloudflare` provider は基盤管理、Wrangler は Worker の deploy（`apps/web`・`apps/playground`・`apps/docs-site`）に使う。
+- Terraform と `cloudflare/cloudflare` provider は基盤管理に使う。Wrangler は `apps/web`・`apps/playground`・`apps/docs-site`・`apps/shell`・`apps/preview` の deploy に使う。
 
 パッケージマネージャーが管理しないツールのバージョン管理は次のとおり。
 

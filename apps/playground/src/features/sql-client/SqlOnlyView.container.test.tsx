@@ -1,0 +1,816 @@
+import { type NoticeItem, ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
+// @vitest-environment jsdom
+import type { SqlResponse } from "@fukuemon/sql-runtime";
+import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
+import { act, useLayoutEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+
+import { postgresqlSample } from "../../domain/samples/samples";
+import { articleLink } from "../../infrastructure/article-link/article-connection";
+import { createStore } from "../../shared/store/store";
+import { createSqlSession, type SqlSession } from "./session.adapter";
+import { SqlOnlyView } from "./SqlOnlyView.container";
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const response: SqlResponse = { results: [], ms: 1 };
+
+const project = {
+  tool: "sql",
+  version: "v1",
+  files: { "query.sql": "select 1;" },
+  open: "query.sql",
+} as const;
+
+const ready = { kind: "ready" } as const;
+const idle = { kind: "idle" } as const;
+
+const fakeDatabase = (): WorkerSqlDatabase => ({
+  status: { subscribe: () => () => {}, getSnapshot: () => ready },
+  phase: { subscribe: () => () => {}, getSnapshot: () => idle },
+  load: async () => {},
+  run: async () => response,
+  exchange: async () => ({ message: new Uint8Array() }),
+  close: () => undefined,
+  probe: async () => undefined,
+  clear: async () => undefined,
+});
+
+const createSession = (database: () => WorkerSqlDatabase = fakeDatabase): SqlSession => ({
+  ...createSqlSession(project, database, undefined, { register: () => () => undefined }),
+  readSchema: async () => ({
+    schema: {
+      tables: [{ name: "todos", identifier: "todos", oid: "1", columns: [], foreignKeys: [] }],
+    },
+  }),
+});
+
+/** 幅の狭い画面か広い画面かを切り替えられる matchMedia。切り替えると、購読した関数を呼ぶ。 */
+const layout = { narrow: true, short: false, listeners: new Set<(event: Event) => void>() };
+const resize = (narrow: boolean) =>
+  act(() => {
+    layout.narrow = narrow;
+    for (const listener of layout.listeners) listener(new Event("change"));
+  });
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  layout.narrow = true;
+  layout.short = false;
+  layout.listeners.clear();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query.includes("max-height")
+        ? layout.short
+        : query.includes("max-width") && layout.narrow;
+    },
+    addEventListener: (_: string, listener: (event: Event) => void) =>
+      layout.listeners.add(listener),
+    removeEventListener: (_: string, listener: (event: Event) => void) =>
+      layout.listeners.delete(listener),
+  }));
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    callback(0);
+    return 0;
+  });
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+const mount = async (session: SqlSession, sample?: typeof postgresqlSample, embedded = false) => {
+  await act(async () => {
+    root.render(
+      <ToastProvider>
+        <SqlOnlyView
+          embedded={embedded}
+          nodeDatabase={false}
+          projectName="SQL"
+          sample={sample}
+          session={session}
+        />
+      </ToastProvider>,
+    );
+  });
+};
+
+const tabList = () =>
+  container.querySelector<HTMLElement>('[data-testid="playground-code-sql-tabs"]');
+const tab = (label: string) =>
+  [...(tabList()?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])].find(
+    (element) => element.textContent === label,
+  );
+const selectedTab = () =>
+  tabList()?.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+const byTestId = (id: string) => container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+describe("SqlOnlyView の保存", () => {
+  it.each([
+    ["単独の画面の狭い配置では、「保存」を出し、状態の行を出さない", true, false, true, false],
+    ["単独の画面の広い配置では、「保存」と保存の状態を出す", false, false, true, true],
+    ["記事の枠の狭い配置では、「保存」も保存の状態も出さない", true, true, false, false],
+    ["記事の枠の広い配置では、「保存」も保存の状態も出さない", false, true, false, false],
+  ])("%s", async (_, narrow, embedded, save, line) => {
+    layout.narrow = narrow;
+    await mount(createSession(), undefined, embedded);
+    const status = byTestId("playground-code-save-status");
+    expect({
+      save: byTestId("playground-code-save") !== null,
+      status: status !== null,
+    }).toStrictEqual({ save, status: line });
+    if (status) expect(status.closest('[data-element="ステータスバー"]')).not.toBeNull();
+  });
+});
+
+describe("SqlOnlyView の狭い配置", () => {
+  it("下のタブに「エディタ」「結果」「テーブル」「ER 図」を並べ、「SQL の切り替え」を出さない", async () => {
+    await mount(createSession());
+    expect(
+      [...(tabList()?.querySelectorAll('[role="tab"]') ?? [])].map(
+        (element) => element.textContent,
+      ),
+    ).toStrictEqual(["エディタ", "結果", "テーブル", "ER 図"]);
+    expect(selectedTab()).toBe("エディタ");
+    expect(byTestId("playground-code-sql-switch")).toBeNull();
+  });
+
+  it.each([
+    ["狭い", true],
+    ["広い", false],
+  ])("%s配置で開いた直後は、入力欄にフォーカスを置かない", async (_, narrow) => {
+    layout.narrow = narrow;
+    await mount(createSession());
+    expect(container.querySelector(".cm-content")).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("「テーブル」を選んだときだけテーブルの一覧を描き、テーブルの名前を押すと「エディタ」に移って文を足し、入力欄にフォーカスを移す", async () => {
+    const session = createSession();
+    await mount(session);
+    expect(byTestId("playground-code-tables")).toBeNull();
+    await act(async () => tab("テーブル")?.click());
+    const name = byTestId("playground-code-table-name-todos");
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
+    await act(async () => name?.click());
+    act(() => frames.forEach((callback) => callback(0)));
+    expect(selectedTab()).toBe("エディタ");
+    expect(session.query.getSnapshot()).toBe("select 1;\nSELECT * FROM todos LIMIT 100;");
+    expect(document.activeElement?.classList.contains("cm-content")).toBe(true);
+  });
+
+  it("「ER 図」を選んだときだけ ER 図を描く", async () => {
+    await mount(createSession());
+    expect(byTestId("playground-code-er")).toBeNull();
+    await act(async () => tab("ER 図")?.click());
+    expect(byTestId("playground-code-er")).not.toBeNull();
+  });
+
+  it("選んだタブは、幅の広い配置に替わって戻っても残る", async () => {
+    await mount(createSession());
+    await act(async () => tab("結果")?.click());
+    resize(false);
+    expect(tabList()).toBeNull();
+    resize(true);
+    expect(selectedTab()).toBe("結果");
+  });
+
+  it("初期の状態に戻したら「エディタ」に移る", async () => {
+    const session = createSession();
+    await mount(session);
+    await act(async () => tab("結果")?.click());
+    await act(async () => session.reset());
+    expect(selectedTab()).toBe("エディタ");
+  });
+
+  it("「…」のメニューの「初期の状態に戻す」から確認して戻すと、「エディタ」に移り、「実行」にフォーカスを移す", async () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+    const session = createSession();
+    await mount(session);
+    await act(async () => byTestId("playground-code-run")?.click());
+    expect(selectedTab()).toBe("結果");
+    await act(async () => byTestId("playground-code-menu")?.click());
+    await act(async () => byTestId("playground-code-menu-reset")?.click());
+    await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
+    expect(selectedTab()).toBe("エディタ");
+    expect(document.activeElement?.getAttribute("data-testid")).toBe("playground-code-run");
+  });
+});
+
+describe("SqlOnlyView の広い配置", () => {
+  const rows = Array.from({ length: 150 }, (_, index) => [index + 1]);
+  const manyRows: SqlResponse = {
+    results: [
+      {
+        fields: ["id"],
+        fieldTypes: [23],
+        rows,
+        affectedRows: 0,
+        totalRows: rows.length,
+        truncated: false,
+      },
+    ],
+    ms: 1,
+  };
+  const manyRowsSession = () =>
+    createSession(() => ({ ...fakeDatabase(), run: async () => manyRows }));
+
+  const panelTab = (label: string) =>
+    [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        '[data-testid="playground-code-panel-tabs"] [role="tab"]',
+      ),
+    ].find((element) => element.textContent === label);
+  const selectedPanelTab = () =>
+    container.querySelector(
+      '[data-testid="playground-code-panel-tabs"] [role="tab"][aria-selected="true"]',
+    )?.textContent;
+  const resultText = () => byTestId("playground-code-sql-result")?.textContent;
+
+  beforeEach(() => {
+    layout.narrow = false;
+  });
+
+  it("「ER 図」を開いて「結果」に戻っても、入力欄の SQL、結果の表、ページの位置が残る", async () => {
+    await mount(manyRowsSession());
+    await act(async () => byTestId("playground-code-run")?.click());
+    const next = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "次のページ",
+    );
+    await act(async () => next?.click());
+    expect(resultText()).toContain("2 / 2");
+
+    await act(async () => panelTab("ER 図")?.click());
+    expect(byTestId("playground-code-er")).not.toBeNull();
+    await act(async () => panelTab("結果")?.click());
+
+    expect(byTestId("playground-code-er")).toBeNull();
+    expect(resultText()).toContain("2 / 2");
+    expect(byTestId("playground-code-sql-query")?.textContent).toContain("select 1;");
+  });
+
+  it("「ER 図」を開いたまま実行すると、「結果」に移る", async () => {
+    await mount(manyRowsSession());
+    await act(async () => panelTab("ER 図")?.click());
+    await act(async () => byTestId("playground-code-run")?.click());
+    expect(selectedPanelTab()).toBe("結果");
+    expect(resultText()).toContain("1 / 2");
+  });
+
+  it("実行に成功した後も、矢印のキーで移った先のタブがフォーカスを持つ", async () => {
+    await mount(manyRowsSession());
+    await act(async () => byTestId("playground-code-run")?.click());
+    const press = (key: string) =>
+      act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    act(() => panelTab("結果")?.focus());
+
+    await press("ArrowRight");
+    expect(selectedPanelTab()).toBe("ER 図");
+    expect(document.activeElement).toBe(panelTab("ER 図"));
+    await press("ArrowLeft");
+    expect(selectedPanelTab()).toBe("結果");
+    expect(document.activeElement).toBe(panelTab("結果"));
+  });
+
+  it("テーブルの名前を押すと、SELECT 文をエディタに足す", async () => {
+    const session = createSession();
+    await mount(session);
+    await act(async () => byTestId("playground-code-table-name-todos")?.click());
+    expect(session.query.getSnapshot()).toBe("select 1;\nSELECT * FROM todos LIMIT 100;");
+  });
+});
+
+describe("SqlOnlyView のサンプル切り替え確認", () => {
+  const emptyResult = {
+    fields: [],
+    fieldTypes: [],
+    rows: [],
+    affectedRows: 0,
+    totalRows: 0,
+    truncated: false,
+  };
+
+  const stubDialog = () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+  };
+
+  const selectHonoSample = async () => {
+    await act(async () => {
+      document.querySelector<HTMLElement>('[data-testid="playground-code-sample-menu"]')?.click();
+    });
+    await act(async () => {
+      document
+        .querySelector<HTMLElement>('[data-testid="playground-code-sample-item-hono"]')
+        ?.click();
+    });
+  };
+
+  const switchDialog = () =>
+    document.querySelector<HTMLDialogElement>(
+      '[data-testid="playground-code-sample-switch-dialog"]',
+    );
+
+  it("SQL を実行している間に別サンプルを選ぶと、即座に確認ダイアログを出す", async () => {
+    stubDialog();
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    let finishQuery: ((value: SqlResponse) => void) | undefined;
+    const session = createSession(() => ({
+      ...fakeDatabase(),
+      run: async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
+        }
+        return new Promise<SqlResponse>((resolve) => {
+          finishQuery = resolve;
+        });
+      },
+    }));
+    await mount(session, postgresqlSample);
+
+    let execution: Promise<SqlResponse | undefined> | undefined;
+    await act(async () => {
+      execution = session.execute("SELECT 1;");
+      await Promise.resolve();
+    });
+    expect(session.running.getSnapshot()).toBe(true);
+
+    await selectHonoSample();
+    expect(switchDialog()?.hasAttribute("open")).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishQuery?.(response);
+      await execution;
+    });
+  });
+
+  it("トランザクションが開いている間は確認ダイアログを出し、書き込みなしの COMMIT 後には確認ダイアログを出さない", async () => {
+    stubDialog();
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const session = createSession(() => ({
+      ...fakeDatabase(),
+      run: async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
+        }
+        if (/^begin\b/i.test(sql.trim())) {
+          return { ...response, inTransaction: true };
+        }
+        return response;
+      },
+    }));
+    await mount(session, postgresqlSample);
+
+    await act(async () => {
+      await session.execute("BEGIN;");
+    });
+    expect(session.inTransaction.getSnapshot()).toBe(true);
+
+    await selectHonoSample();
+    expect(switchDialog()?.hasAttribute("open")).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+
+    await act(async () => {
+      document
+        .querySelector<HTMLElement>('[data-testid="playground-code-sample-switch-dialog-cancel"]')
+        ?.click();
+    });
+    expect(switchDialog()?.hasAttribute("open")).toBe(false);
+
+    await act(async () => {
+      await session.execute("COMMIT;");
+    });
+    expect(session.inTransaction.getSnapshot()).toBe(false);
+    expect(session.databaseWritten.getSnapshot()).toBe(false);
+
+    await selectHonoSample();
+    expect(switchDialog()?.hasAttribute("open") ?? false).toBe(false);
+    expect(assign).toHaveBeenCalledWith("/code/?runtimes=node&sample=hono");
+  });
+});
+
+describe("SqlOnlyView の通知", () => {
+  const latest: { items: readonly NoticeItem[] } = { items: [] };
+  function Probe() {
+    const center = useNoticeCenter();
+    useLayoutEffect(() => {
+      latest.items = center?.items ?? [];
+    });
+    return null;
+  }
+  const open = async (session: SqlSession, { nodeDatabase = false, embedded = false } = {}) => {
+    latest.items = [];
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <Probe />
+          <SqlOnlyView
+            embedded={embedded}
+            nodeDatabase={nodeDatabase}
+            projectName="SQL"
+            session={session}
+          />
+          <ToastViewport testIds={{ toast: "toast" }} />
+        </ToastProvider>,
+      );
+    });
+  };
+  const notices = () =>
+    latest.items.map(({ kind, label, title, message }) => ({ kind, label, title, message }));
+  /** 読み上げの領域で text を読んでいる要素の役割。 */
+  const spokenRoles = (text: string) =>
+    [...document.querySelectorAll('[role="alert"] > span, output > span')]
+      .filter((element) => element.textContent === text)
+      .map((element) => element.parentElement?.getAttribute("role") ?? "status");
+  const toast = () => document.querySelector('[data-testid="toast"]');
+
+  it.each([
+    [
+      false,
+      "COMMIT を実行するまで、変更は確定しません。この教材の DB は保存しないため、ページを閉じると全ての変更が消えます。",
+    ],
+    [
+      true,
+      "COMMIT を実行するまで、変更は確定しません。ページを閉じると、確定していない変更は消えます。",
+    ],
+  ])(
+    "DB を保存する=%s の教材は、トランザクションが開いている間だけ通知する",
+    async (nodeDatabase, message) => {
+      const inTransaction = createStore(false);
+      await open({ ...createSession(), inTransaction }, { nodeDatabase });
+      await act(async () => inTransaction.set(true));
+      expect(notices()).toStrictEqual([
+        {
+          kind: "info",
+          label: "トランザクション中",
+          title: "トランザクションが開いたままです",
+          message,
+        },
+      ]);
+      expect(spokenRoles(`お知らせ: トランザクションが開いたままです ${message}`)).toStrictEqual([
+        "status",
+      ]);
+      expect(toast()).toBeNull();
+      await act(async () => inTransaction.set(false));
+      expect(notices()).toStrictEqual([]);
+    },
+  );
+
+  it.each([
+    [false, "もう一度実行すると、DB を初期の状態から作り直します。"],
+    [true, "もう一度実行すると、DB を開き直します。"],
+  ])(
+    "DB を保存する=%s の教材で DB が停止すると、状態の行と結果の中に出す",
+    async (nodeDatabase, message) => {
+      const stopped = { kind: "stopped", reason: "異常終了" } as const;
+      await open({ ...createSession(), status: createStore(stopped) }, { nodeDatabase });
+      expect(notices()).toStrictEqual([
+        { kind: "danger", label: "DB が停止しました", title: "DB が停止しました", message },
+      ]);
+      expect(spokenRoles(`失敗: DB が停止しました ${message}`)).toStrictEqual(["alert"]);
+      expect(toast()).toBeNull();
+      await act(async () => tab("結果")?.click());
+      const result = byTestId("playground-code-sql-result");
+      expect(result?.textContent).toContain("DB が停止しました");
+      expect(result?.textContent).toContain(message);
+      expect(result?.textContent).not.toContain("異常終了");
+    },
+  );
+
+  it.each([false, true])(
+    "埋め込み=%s で保存に失敗すると通知し、「保存済み」と並べない",
+    async (embedded) => {
+      await open({ ...createSession(), saveFailed: createStore(true) }, { embedded });
+      expect(notices()).toStrictEqual([
+        {
+          kind: "danger",
+          label: "保存できませんでした",
+          title: "保存できませんでした",
+          message: "「保存」を押して、もう一度試してください。",
+        },
+      ]);
+      expect(
+        spokenRoles("失敗: 保存できませんでした 「保存」を押して、もう一度試してください。"),
+      ).toStrictEqual(["alert"]);
+      expect(toast()?.textContent).toContain("保存できませんでした");
+      expect(container.textContent).not.toContain("保存済み");
+    },
+  );
+
+  it("初期の状態に戻せないと、Toast で知らせる", async () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+    const session = { ...createSession(), reset: () => Promise.reject(new Error("reset")) };
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <SqlOnlyView embedded nodeDatabase={false} projectName="SQL" session={session} />
+          <ToastViewport testIds={{ toast: "toast" }} />
+        </ToastProvider>,
+      );
+    });
+    await act(async () => byTestId("playground-code-reset")?.click());
+    await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
+    const message =
+      "DB または保存した SQL を削除できませんでした。もう一度「初期の状態に戻す」を押してください。";
+    expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(message);
+    expect(
+      [...document.querySelectorAll('[role="alert"] > span')].map((element) => element.textContent),
+    ).toStrictEqual([`失敗: 初期の状態に戻せませんでした ${message}`]);
+  });
+
+  it("失敗、失敗、成功の後に 4 秒たっても、失敗の Toast は戻らない", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const saveFailed = createStore(false);
+    const results = ["failed", "failed", "saved"] as const;
+    let calls = 0;
+    await open({
+      ...createSession(),
+      saveFailed,
+      save: async () => {
+        const result = results[calls++] ?? "saved";
+        saveFailed.set(result === "failed");
+        return result;
+      },
+    });
+    const press = () =>
+      act(async () => {
+        byTestId("playground-code-save")?.click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    await press();
+    await press();
+    await press();
+    await act(() => vi.advanceTimersByTimeAsync(4_000));
+    expect(toast()).toBeNull();
+  });
+});
+
+describe("SqlOnlyView（記事との接続）", () => {
+  const posted = vi.fn();
+  const connect = (controlsPanes: boolean) =>
+    act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes });
+    });
+
+  beforeEach(() => {
+    posted.mockClear();
+    vi.spyOn(window, "postMessage").mockImplementation(posted);
+  });
+
+  const mountArticle = async (session: SqlSession) => {
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <SqlOnlyView
+            embedded
+            nodeDatabase={false}
+            projectId="intro/sql"
+            projectName="SQL"
+            session={session}
+          />
+        </ToastProvider>,
+      );
+    });
+  };
+
+  const isState = (message: unknown): message is { pane: unknown; boot: unknown } =>
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === "state";
+  const state = (): { pane?: unknown; boot?: unknown } =>
+    posted.mock.calls
+      .map(([message]: unknown[]) => message)
+      .filter(isState)
+      .at(-1) ?? {};
+  const selectedIn = (testId: string) =>
+    byTestId(testId)?.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+  const clickIn = (testId: string, label: string) =>
+    act(async () => {
+      [...(byTestId(testId)?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])]
+        .find((element) => element.textContent === label)
+        ?.click();
+    });
+
+  // constraint: articleLink の接続はファイルの中で残るので、接続の前を見るテストを先に置く
+  it("接続して記事がペインを切り替えない間だけ「保存」を出し、押すと 1 回だけ保存する", async () => {
+    layout.narrow = false;
+    const save = vi.fn(async () => "saved" as const);
+    await mountArticle({ ...createSession(), save });
+    const shownParts = () => ({
+      save: byTestId("playground-code-save") !== null,
+      status: byTestId("playground-code-save-status") !== null,
+    });
+    const before = shownParts();
+    await connect(false);
+    const connected = shownParts();
+    await act(async () => byTestId("playground-code-save")?.click());
+    await connect(true);
+
+    expect({ before, connected, controlled: shownParts().save }).toStrictEqual({
+      before: { save: false, status: false },
+      connected: { save: true, status: true },
+      controlled: false,
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["ペインを切り替える", true, false],
+    ["ペインを切り替えない", false, true],
+  ])(
+    "記事が%sとき、記事の save と run は 1 回ずつ働き、枠の「保存」と「実行」の有無がそろう",
+    async (_, controlsPanes, shown) => {
+      layout.narrow = false;
+      const save = vi.fn(async () => "saved" as const);
+      const execute = vi.fn(async () => response);
+      await mountArticle({ ...createSession(), save, execute });
+      await connect(controlsPanes);
+      await act(async () => articleLink.receive({ type: "save", version: 1 }));
+      await act(async () => articleLink.receive({ type: "run", version: 1 }));
+
+      expect({
+        save: byTestId("playground-code-save") !== null,
+        run: byTestId("playground-code-sql-run") !== null,
+        calls: [save.mock.calls.length, execute.mock.calls.length],
+      }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
+    },
+  );
+
+  it("記事が枠の帯を求める間は「保存」と「実行」を出して知らせ、取り下げると両方を外す", async () => {
+    layout.narrow = true;
+    await mountArticle(createSession());
+    await connect(true);
+    let request = 0;
+    const place = (inFrame: boolean) =>
+      act(async () => {
+        request += 1;
+        articleLink.receive({ type: "place-actions", version: 1, inFrame, request });
+      });
+    const parts = () => ({
+      save: byTestId("playground-code-save") !== null,
+      run: byTestId("playground-code-run") !== null,
+      row: byTestId("playground-code-status-bar") !== null,
+    });
+    await place(true);
+    const placed = parts();
+    const told = posted.mock.calls.some(
+      ([message]: unknown[]) =>
+        typeof message === "object" &&
+        message !== null &&
+        "type" in message &&
+        message.type === "actions-placed",
+    );
+    await place(false);
+
+    expect({ placed, told, removed: parts() }).toStrictEqual({
+      placed: { save: true, run: true, row: false },
+      told: true,
+      removed: { save: false, run: false, row: false },
+    });
+  });
+
+  it("帯の「実行」にフォーカスがあるまま記事のバーへ移ると、選んでいるペインへ移す", async () => {
+    layout.narrow = true;
+    await mountArticle(createSession());
+    await connect(true);
+    const place = (inFrame: boolean, request: number) =>
+      act(async () => {
+        articleLink.receive({ type: "place-actions", version: 1, inFrame, request });
+      });
+    await place(true, 1);
+    byTestId("playground-code-run")?.focus();
+
+    await place(false, 2);
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+    expect(document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane")).toBe("input");
+  });
+
+  it.each([
+    ["PC の記事の枠は、幅が狭く低くても", false, undefined, true],
+    ["帯に置くよう求めない記事の枠は", true, undefined, true],
+    ["記事のバーに出すと知らせた記事の枠は", true, false, false],
+    ["帯に出すよう求めた記事の枠は", true, true, false],
+  ])("%s、状態の行の有無が「保存」の置き場に合う", async (_, controlsPanes, inFrame, row) => {
+    layout.narrow = true;
+    layout.short = true;
+    await mountArticle(createSession());
+    await connect(controlsPanes);
+    if (inFrame !== undefined) {
+      await act(async () =>
+        articleLink.receive({ type: "place-actions", version: 1, inFrame, request: 1 }),
+      );
+    }
+
+    expect(byTestId("playground-code-status-bar") !== null).toBe(row);
+  });
+
+  it("DB の読み込みの後の boot は idle で、1 回実行した後は ready である", async () => {
+    await mountArticle(createSession());
+    await connect(false);
+    const loaded = state().boot;
+    await act(async () => byTestId("playground-code-sql-run")?.click());
+
+    expect({ loaded, ran: state().boot }).toStrictEqual({ loaded: "idle", ran: "ready" });
+  });
+
+  it.each(["テーブル", "ER 図"])(
+    "上下の配置の下のタブの「%s」は、配置を替えて戻しても残る",
+    async (label) => {
+      await mountArticle(createSession());
+      await connect(false);
+      const initial = state().pane;
+      await clickIn("playground-code-sql-switch", label);
+      const stacked = state().pane;
+      await connect(true);
+      const controlled = { item: selectedIn("playground-code-sql-switch"), pane: state().pane };
+      await connect(false);
+
+      expect({
+        initial,
+        stacked,
+        controlled,
+        again: { item: selectedIn("playground-code-sql-switch"), pane: state().pane },
+      }).toStrictEqual({
+        initial: "editor",
+        stacked: "preview",
+        controlled: { item: label, pane: "preview" },
+        again: { item: label, pane: "preview" },
+      });
+    },
+  );
+
+  it.each(["テーブル", "ER 図"])(
+    "高さ 500px 未満の枠のタブの「%s」は、配置を替えて戻しても残る",
+    async (label) => {
+      layout.short = true;
+      await mountArticle(createSession());
+      await connect(false);
+      await clickIn("playground-code-sql-tabs", label);
+      await connect(true);
+      const controlled = { item: selectedIn("playground-code-sql-switch"), pane: state().pane };
+      await connect(false);
+
+      expect({
+        controlled,
+        again: { item: selectedIn("playground-code-sql-tabs"), pane: state().pane },
+      }).toStrictEqual({
+        controlled: { item: label, pane: "preview" },
+        again: { item: label, pane: "preview" },
+      });
+    },
+  );
+});

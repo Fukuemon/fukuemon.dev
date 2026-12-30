@@ -1,0 +1,21 @@
+/* 起動の案内は、ペインの中央に置く */
+.booting,
+.notice {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--app-space-md);
+  text-align: center;
+}
+
+.booting {
+  gap: var(--app-space-xs);
+}
+
+.hint {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}

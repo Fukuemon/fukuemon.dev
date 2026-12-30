@@ -1,0 +1,248 @@
+---
+// 記事の下のバーと、実行環境を 1 つだけ置く面。枠と接続するまで、バーは面の開閉だけを持つ (apps/web/DesignDoc.md の「記事と埋め込み枠」)。
+import { buttonClassName } from "@fukuemon/ui/button-class-name";
+import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
+import { PANE_ICON_PATHS } from "@fukuemon/ui/pane-icons";
+import PlaygroundEmbedScript from "./PlaygroundEmbedScript.astro";
+import styles from "./ArticlePlayground.module.css";
+---
+
+<div class={styles["root"]} data-article-playground hidden>
+  <div class={styles["scrim"]} data-scrim aria-hidden="true"></div>
+  <div
+    class={styles["pane"]}
+    data-pane
+    data-at="closed"
+    role="complementary"
+    aria-label="コードの実行環境"
+    inert
+  >
+    <div
+      class={styles["split"]}
+      data-split
+      role="separator"
+      tabindex="0"
+      aria-orientation="vertical"
+      aria-label="記事とコードの幅を変える"
+      data-focus-ring="outer"
+    >
+    </div>
+    <button
+      type="button"
+      class={styles["dismiss"]}
+      data-dismiss
+      data-element="コードの面を閉じるボタン"
+      data-kind="操作"
+      data-testid="article-detail-pane-close"
+      data-focus-ring="outer"
+      aria-label="コードの面を閉じる"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+    <button
+      type="button"
+      class={styles["grab"]}
+      data-grab
+      data-element="面の高さを変えるボタン"
+      data-kind="操作"
+      data-testid="article-detail-sheet-height"
+      data-focus-ring="inset"
+      aria-label="コードの画面の高さを変える"
+      aria-expanded="false"
+    >
+      <span aria-hidden="true"></span>
+    </button>
+    <div class:list={[styles["window"], glassSurfaceClassName({ shape: "sheet" })]}>
+      <div class={styles["slot"]} data-frame-slot></div>
+    </div>
+  </div>
+  <button
+    type="button"
+    class:list={[styles["offer"], buttonClassName({ variant: "secondary" })]}
+    data-offer
+    data-element="節のコードを切り替えるボタン"
+    data-kind="操作"
+    data-testid="article-detail-section-switch"
+    data-focus-ring="outer"
+    hidden
+  >
+  </button>
+  <nav class={styles["dock"]} data-dock aria-label="表示の切り替え">
+    <div class={styles["why"]} data-why aria-hidden="true" hidden></div>
+    <div
+      class:list={[styles["actions"], glassSurfaceClassName({ shape: "pill" })]}
+      data-actions-bar
+      hidden
+    >
+      <button
+        type="button"
+        class={styles["item"]}
+        data-save
+        data-element="バーの「保存」ボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-save"
+        data-focus-ring="inset"
+        aria-describedby="article-save-status"
+      >
+        保存
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-run
+        data-element="バーの「実行」ボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-run"
+        data-focus-ring="inset"
+      >
+        実行
+      </button>
+    </div>
+    <span id="article-save-status" class={styles["sr"]} data-save-status></span>
+    <div class:list={[styles["bar"], glassSurfaceClassName({ shape: "pill" })]} data-pane-bar>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar="article"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-article"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-pressed="true"
+      >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.article}></path>
+        </svg>
+        <span>記事</span>
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar="editor"
+        data-bar-pane="editor"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-editor"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-editor"
+        aria-pressed="false"
+      >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.editor}></path>
+        </svg>
+        <span class={styles["full-label"]} data-full-label>コード</span>
+        <span class={styles["code-name"]} data-code-name></span>
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="log"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-log"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-log"
+        aria-pressed="false"
+        hidden
+      >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.log}></path>
+        </svg>
+        <span>ログ</span>
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="terminal"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-terminal"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-terminal"
+        aria-pressed="false"
+        hidden
+      >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.terminal}></path>
+        </svg>
+        <span>ターミナル</span>
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="preview"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-preview"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-preview"
+        aria-pressed="false"
+        hidden
+      >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.preview}></path>
+        </svg>
+        <span>プレビュー</span>
+      </button>
+      <button
+        type="button"
+        class={styles["item"]}
+        data-bar-pane="sql"
+        data-element="バーのペインボタン"
+        data-kind="操作"
+        data-testid="article-detail-bar-pane-sql"
+        data-repeat="article-detail-bar-pane-{pane}"
+        data-focus-ring="inset"
+        aria-describedby="article-why-sql"
+        aria-pressed="false"
+        hidden
+      >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d={PANE_ICON_PATHS.sql}></path>
+        </svg>
+        <span>SQL</span>
+      </button>
+    </div>
+    {
+      ["editor", "preview", "log", "terminal", "sql"].map((pane) => (
+        <span id={`article-why-${pane}`} class={styles["sr"]} />
+      ))
+    }
+  </nav>
+  <dialog
+    class={styles["dialog"]}
+    data-discard
+    aria-labelledby="article-discard-title"
+    aria-describedby="article-discard-reason"
+  >
+    <form method="dialog">
+      <h2 id="article-discard-title" class={styles["dialog-title"]}>
+        書き換えを捨てて、別のコードに切り替えますか。
+      </h2>
+      <p id="article-discard-reason" data-discard-reason></p>
+      <div class={styles["dialog-actions"]}>
+        <button
+          class={buttonClassName({ variant: "secondary" })}
+          value="cancel"
+          data-focus-ring="outer"
+          autofocus
+        >
+          キャンセル
+        </button>
+        <button
+          class={buttonClassName({ variant: "danger" })}
+          value="discard"
+          data-focus-ring="outer"
+        >
+          捨てて切り替える
+        </button>
+      </div>
+    </form>
+  </dialog>
+</div>
+<PlaygroundEmbedScript />

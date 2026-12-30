@@ -14,6 +14,7 @@ layout: none
 
 訪問者が、ブラウザの中の Node の実行環境で配るイメージの部品のライセンスと、ソースの入手先を確認する画面である。
 コードの実行環境の画面から新しいタブで開く。
+どの画面幅でも上部に共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」のナビ、明るさの切り替えボタン）を表示する。
 URL の search params の `material` で教材を選び、指定が無いときは教材の一覧を出す。
 
 ## 状態
@@ -52,6 +53,8 @@ URL の search params の `material` で教材を選び、指定が無いとき�
 
 ## 画面表示時
 
+- どの画面幅でも上部に共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」のナビ、明るさの切り替えボタン）を表示する。
+- サイトへのリンクには選んだ明るさを `theme` パラメータで付ける。
 - `material` が無いときは、状態 `list` を表示し、何も取得しない。
 - `material` が教材の ID の形に合わないときは、何も取得せず、値を画面に出さずに、状態 `not-found` を表示する。
 - `material` が形に合うときは、状態 `loading` を表示し、教材の情報の JSON（イメージを配る origin の `/images/node/<教材の ID>.json`）を取得する。
@@ -61,28 +64,30 @@ URL の search params の `material` で教材を選び、指定が無いとき�
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                                      | 種別 | 要素 ID（data-testid）                  |
-| --------------------------------------------- | ---- | --------------------------------------- |
-| ページ見出し                                  | 表示 | `playground-licenses-heading`           |
-| 「OS の NOTICE.md」リンク                     | 操作 | `playground-licenses-os-notice`         |
-| 「OS の sbom.json」リンク                     | 操作 | `playground-licenses-os-sbom`           |
-| 「node_modules の NOTICE.md」リンク           | 操作 | `playground-licenses-nm-notice`         |
-| 「node_modules の sbom.json」リンク           | 操作 | `playground-licenses-nm-sbom`           |
-| 「カーネルの NOTICE.md」リンク                | 操作 | `playground-licenses-kernel-notice`     |
-| 「カーネルの sbom.json」リンク                | 操作 | `playground-licenses-kernel-sbom`       |
-| 「unkernel のソース」リンク                   | 操作 | `playground-licenses-unkernel-source`   |
-| 「Alpine のソース」リンク                     | 操作 | `playground-licenses-alpine-source`     |
-| 「React（Vite）」のライセンスのリンク         | 操作 | `playground-licenses-sample-react-vite` |
-| 「React と Hono」のライセンスのリンク         | 操作 | `playground-licenses-sample-react-hono` |
-| 「Hono」のライセンスのリンク                  | 操作 | `playground-licenses-sample-hono`       |
-| 「Node の HTTP サーバー」のライセンスのリンク | 操作 | `playground-licenses-sample-node-http`  |
-| 「サンプルのライセンスの一覧」リンク          | 操作 | `playground-licenses-samples`           |
-| 「プレイグラウンドの一覧」リンク              | 操作 | `playground-licenses-list`              |
-| 見つからない旨の案内                          | 表示 | `playground-licenses-not-found`         |
-| 読み込み失敗の案内                            | 表示 | `playground-licenses-load-failed`       |
-| 「読み直す」ボタン                            | 操作 | `playground-licenses-retry`             |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ページ見出し | 表示 | `playground-licenses-heading` |
+| 2 | 「OS の NOTICE.md」リンク | 操作 | `playground-licenses-os-notice` |
+| 3 | 「OS の sbom.json」リンク | 操作 | `playground-licenses-os-sbom` |
+| 4 | 「node_modules の NOTICE.md」リンク | 操作 | `playground-licenses-nm-notice` |
+| 5 | 「node_modules の sbom.json」リンク | 操作 | `playground-licenses-nm-sbom` |
+| 6 | 「カーネルの NOTICE.md」リンク | 操作 | `playground-licenses-kernel-notice` |
+| 7 | 「カーネルの sbom.json」リンク | 操作 | `playground-licenses-kernel-sbom` |
+| 8 | 「unkernel のソース」リンク | 操作 | `playground-licenses-unkernel-source` |
+| 9 | 「Alpine のソース」リンク | 操作 | `playground-licenses-alpine-source` |
+| 10 | 「React（Vite）」のライセンスのリンク | 操作 | `playground-licenses-sample-react-vite` |
+| 11 | 「React と Hono」のライセンスのリンク | 操作 | `playground-licenses-sample-react-hono` |
+| 12 | 「Hono」のライセンスのリンク | 操作 | `playground-licenses-sample-hono` |
+| 13 | 「Node の HTTP サーバー」のライセンスのリンク | 操作 | `playground-licenses-sample-node-http` |
+| 14 | 「サンプルのライセンスの一覧」リンク | 操作 | `playground-licenses-samples` |
+| 15 | 「プレイグラウンドの一覧」リンク | 操作 | `playground-licenses-list` |
+| 16 | 見つからない旨の案内 | 表示 | `playground-licenses-not-found` |
+| 17 | 読み込み失敗の案内 | 表示 | `playground-licenses-load-failed` |
+| 17-1 | 「読み直す」ボタン | 操作 | `playground-licenses-retry` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 
@@ -229,7 +234,7 @@ URL の search params の `material` で教材を選び、指定が無いとき�
 
 #### 操作
 
-- 押したとき、`fukuemon.dev` のプレイグラウンドの一覧を開く。
+- 押したとき、選んだ明るさを `theme` パラメータに付けて `fukuemon.dev` のプレイグラウンドの一覧を開く。
 
 ### 見つからない旨の案内
 

@@ -27,7 +27,7 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![選択中（desktop）](../_snapshots/playground-code-file-move-dialog/selecting.desktop.png)
+        ![選択中（desktop）](../_snapshots/playground-code-file-move-dialog/selecting.desktop.marked.png)
 
     === "mobile"
 
@@ -41,7 +41,7 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![移す先の誤り（desktop）](../_snapshots/playground-code-file-move-dialog/error.desktop.png)
+        ![移す先の誤り（desktop）](../_snapshots/playground-code-file-move-dialog/error.desktop.marked.png)
 
     === "mobile"
 
@@ -51,16 +51,18 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                 | 種別 | 要素 ID（data-testid）                    |
-| ------------------------ | ---- | ----------------------------------------- |
-| ダイアログ本体           | 表示 | `playground-code-file-move-dialog`        |
-| ダイアログ見出し         | 表示 | `playground-code-file-move-dialog-title`  |
-| 移す先のディレクトリ一覧 | 入力 | `playground-code-file-move-dialog-tree`   |
-| 移す先の誤りの文         | 表示 | `playground-code-file-move-dialog-error`  |
-| 「やめる」ボタン         | 操作 | `playground-code-file-move-dialog-cancel` |
-| 「移動する」ボタン       | 操作 | `playground-code-file-move-dialog-submit` |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ダイアログ本体 | 表示 | `playground-code-file-move-dialog` |
+| 1-1 | ダイアログ見出し | 表示 | `playground-code-file-move-dialog-title` |
+| 1-2 | 移す先のディレクトリ一覧 | 入力 | `playground-code-file-move-dialog-tree` |
+| 1-3 | 移す先の誤りの文 | 表示 | `playground-code-file-move-dialog-error` |
+| 1-4 | 「やめる」ボタン | 操作 | `playground-code-file-move-dialog-cancel` |
+| 1-5 | 「移動する」ボタン | 操作 | `playground-code-file-move-dialog-submit` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 
@@ -117,6 +119,7 @@ viewports: [desktop, mobile]
 移せなかった理由に応じて次の文を表示する。
 
 - 移す先に同じ名前の項目があるときは「<パス> は既にあります。別の名前にしてください。」を表示する。
+- 移す先に同じ名前の項目があるかを確認できなかったときは「<パス> が既にあるかを確認できませんでした。もう一度試してください。」を表示する。
 - ディレクトリを自分の下へ移そうとしたときは「ディレクトリを、自分の中へは移せません。」を表示する。
 - `\` か NUL を含むパスまたは `__proto__` の区切りを持つパスへ移そうとしたときは「`名前に \ を含めることと、__proto__ という名前にすることはできません。別の名前にしてください。`」を表示する。
 - 記事の埋め込みで前の操作が終わっていないため断ったときは「前のファイル操作が終わっていないため、まだ変えられません。少し待ってから、もう一度試してください。終わらないときは、「実行環境を起動し直す」を押してください。」を表示する。

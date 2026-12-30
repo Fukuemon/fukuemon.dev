@@ -21,10 +21,13 @@
         "$value": "{base.color.paper-150}"
       },
       "surface-pane": {
-        "$value": "{base.color.paper-50}"
+        "$value": "{base.color.paper-25}"
+      },
+      "surface-pane-side": {
+        "$value": "{base.color.paper-75}"
       },
       "surface-pane-subtle": {
-        "$value": "{base.color.paper-100}"
+        "$value": "{base.color.paper-125}"
       },
       "surface-glass": {
         "$value": "{base.color.glass-light}"
@@ -112,6 +115,24 @@
       },
       "info-surface": {
         "$value": "{base.color.indigo-100}"
+      },
+      "diff-add": {
+        "$value": "{base.color.jade-700}"
+      },
+      "diff-add-surface": {
+        "$value": "{base.color.jade-100}"
+      },
+      "diff-change": {
+        "$value": "{base.color.blue-700}"
+      },
+      "diff-change-surface": {
+        "$value": "{base.color.indigo-100}"
+      },
+      "diff-remove": {
+        "$value": "{base.color.paper-650}"
+      },
+      "diff-remove-surface": {
+        "$value": "{base.color.paper-150}"
       },
       "categorical-1": {
         "$value": "{base.color.plum-700}"

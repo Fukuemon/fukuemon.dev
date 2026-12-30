@@ -46,13 +46,14 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 
 ## Structure and Flow
 
-| パス                                      | 持つもの                                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `src/tokens/`                             | 3 つの層の CSS、書体の読み込み、生成したコードのテーマ                                                 |
-| `src/base/`、`src/case/`、`src/patterns/` | コンポーネントと story とテスト。`src/patterns/` は、パターンを置くときに作る                          |
-| `src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配る |
-| `.storybook/`                             | Storybook の設定                                                                                       |
-| `scripts/`（ルート）                      | トークンの CSS とコードのテーマの生成、コントラスト、色の値、CSS Modules のチェック                    |
+| パス                                      | 持つもの                                                                                                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tokens/`                             | 3 つの層の CSS、書体の読み込み、生成したコードのテーマ                                                                                                |
+| `src/base/`、`src/case/`、`src/patterns/` | コンポーネントと story とテスト。`src/patterns/` は、パターンを置くときに作る                                                                         |
+| `src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配る                                                |
+| `src/sign/`                               | 署名の SVG（`sign.svg`）、変換関数（`signSvg`）、ライセンス表記（`OFL.txt`）。サブパスの export（`@fukuemon/ui/sign`、`@fukuemon/ui/sign.svg`）で配る |
+| `.storybook/`                             | Storybook の設定                                                                                                                                      |
+| `scripts/`（ルート）                      | トークンの CSS とコードのテーマの生成、コントラスト、色の値、CSS Modules のチェック                                                                   |
 
 `apps/web` と `apps/playground` は `@fukuemon/ui` を `workspace:*` で読み、ビルドせずに TypeScript のまま使う。  
 チェックのコマンドは [README](README.md#tests-and-checks) にある。
@@ -72,7 +73,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 ライトとダークのテーマは、セマンティックトークンの参照先を替えて作る。  
 `app-dark.css` が、OS の設定がダークのときと `[data-theme="dark"]` のときに、`--app-…` へ `--app-dark-…` を割り当てる。コントラストのチェックは、このブロックごとに読む。  
 `[data-theme="light"]` のときは `color-scheme` を `light` にし、OS がダークでもスクロールバーとフォームをライトにする。  
-訪問者が選んだ値の保存、検証、適用は `src/platform/color-theme.ts` が持ち、サイトが使う。  
+訪問者が選んだ値の保存、検証、適用は `src/platform/color-theme.ts` が持ち、サイトとプレイグラウンドが使う。  
 強制色（`forced-colors: active`）の間は `data-theme` を書かず、選んだ値は `data-theme-setting` と保存した値に持つ。
 
 - ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
@@ -119,13 +120,14 @@ Storybook の Docs のページは固定の色で描かれ、iframe の story �
 
 - 等幅の和文は、M PLUS 1 Code ではなく BIZ UDGothic にする。見出しの字に絞ったときのファイルが小さく（400 字で約 70 KB と約 150 KB）、Fontsource に静的なウェイトがあるためである。
   - Zen Old Mincho と BIZ UDGothic は、その書体を当てる要素で使う字を 1 つも含まない分割の `@font-face` を、apps/web のビルドで CSS から削除する。レンダリングを妨げる CSS の転送量が減る。
+  - apps/web のビルドは、BIZ UDGothic の `@font-face` をレンダリングを妨げる CSS から別の CSS へ移し、ページの読み込みの後に足す。JavaScript が無効のときは、`noscript` の `<link>` で読む。
   - BIZ UDGothic のファイルは作り直さない。下のルートの ADR が、等幅の和文は Fontsource の分割のファイルを self-host すると決めているためである。
   - ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする](../../docs/adr/system-font-for-body.md)
   - 和文の分割は preload しない。
   - 欧文の分割は、トップの HTML で、見出し `h1#profile` を描く Zen Old Mincho 600 の latin の 1 つだけを preload する。トップの LCP の要素が先に Web フォントで描かれるようにするためである。
 - 状態の色のライトの値は、どれも和紙の地（`surface`）の上で選ぶ。
 - 通常の重なる面の影は、ぼかさずに右下へ 4px ずらす。ぼかした影は、ダークの面の上でほぼ見えないためである。例外として、浮く操作の面と引き上がる面には透過ガラスのぼかした影と 1px の輪郭（`--app-shadow-floating`）を使う。
-  - 影は重なる面と浮く面だけに付け、ボタンと入力欄には付けない。影が、重なりだけを表すためである。
+  - 影は重なる面と浮く面だけに付け、ボタンと入力欄には付けない。
   - ADR: [操作できる要素と重なる面の角を 4px で丸め、浮く操作の面と引き上がる面には透過ガラスと専用の角丸と影を例外として使う](adr/radius-shadow-and-stitch.md)
 - ヘッダーと本文の外枠は、旧サイトの一覧の幅にそろえる。ヘッダーのロゴの左端と本文の左端は、余白を外枠の外側に置いてそろえる。
 - 押せる領域を 44px に広げたリンク（`isLargeTarget`）は、下線と罫を中の文字の `<span>` に引く。高さ 44px の箱に罫を描くと、罫が下線から離れて箱の下端に出るためである。
@@ -207,6 +209,7 @@ DADS は、シンタックスハイライトの色を決めていない。
 
 - 字句の種類を増やさない。種類を増やすと、隣り合う色の差が小さくなり、見分けられなくなる。
 - どのトークンも、`code-surface` と、コードを動かす画面のエディタと端末の面の `surface-pane` に対して 4.5:1 以上にする。コメントも本文と同じ基準にする。
+- 字句のトークン（`code-text`〜`code-type`）は、エディタの差分の追加と変更の面（`diff-add-surface`、`diff-change-surface`）に対しても 4.5:1 以上にする。
 - 色だけで種類を分けない。コメントの斜体とキーワードの太字を、色に重ねる。
 - エディタのアクティブ行はペインの面の上の hover の面（`surface-pane-subtle`）にし、選択の範囲は `primary-surface` の薄い面にする。
 - ダークのコードの面は地より暗い墨にし、ページの面と分ける。

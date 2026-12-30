@@ -3,6 +3,9 @@
 ## 決定
 
 - 操作できる要素と通常の重なる面の角を `--app-radius-control`（4px）で丸め、罫で示す要素や区切る面（`Tabs` のタブ、メニュー項目、`Notice`、`Table` など）は丸めない。
+  - 例外として、幅 48rem 未満の狭い配置のファイルのタブ（`EditorFrame`）で選んだタブは、上の 2 つの角を `--app-radius-control-compact`（6px）で丸める。
+  - 例外として、幅 48rem 未満の狭い配置の「保存」ボタンと「差分」ボタンは、`--app-radius-pill` の丸い形にする。
+  - 例外として、幅 48rem 未満の `FileDrawer` は、右の 2 つの角を `--app-radius-sheet-mobile`（26px）で丸める。
 - `Button`（S と M）、通常の `boxed` の `TextField`、ボタングループ（`band`）には、枠線の 3px 内側に `stitch` で 1px の破線を背景画像として引く。
 - 背景を塗った要素と押せないボタンのステッチには `stitch-current` で文字色の 70% を使い、ハイコントラスト時は破線を描かない。
 - 通常の重なる面（`Dialog`、`ActionMenu`、候補の一覧、コードのコピーの吹き出し）には `--app-shadow-raised`（ぼかさず右下へ 4px ずらした影）を付け、ボタンと入力欄には付けない。

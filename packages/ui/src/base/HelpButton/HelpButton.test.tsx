@@ -58,6 +58,14 @@ describe("HelpButton", () => {
     expect(button).toHaveFocus();
   });
 
+  it("文字を変換している間の Escape キーでは閉じない", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    fireEvent.keyDown(button, { key: "Escape", isComposing: true });
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it("Tab キーでフォーカスが外へ出ると閉じる", async () => {
     render(
       <div>

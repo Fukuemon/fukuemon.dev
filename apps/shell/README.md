@@ -50,7 +50,8 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 ## 実際の Cloudflare での未確認の項目
 
 次の項目は、自動テストのフェイクでは確認できない。
-バケットに印を付けたファイルを置いて、`dev-shell.fukuemon.dev` に対して確認する。
+項目 1〜10 は、バケットに印を付けたファイルを置いて `dev-shell.fukuemon.dev` に対して確認する。
+項目 11 は、`prod` の初回の配信で確認する。
 
 1. 強い `ETag` が返り、`W/` が付かない。
    - `curl -sI https://dev-shell.fukuemon.dev/images/os/node/<os-id>/pruned.erofs`

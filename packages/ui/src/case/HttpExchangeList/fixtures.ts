@@ -1,6 +1,6 @@
 import type { HttpActor, HttpExchange } from "./HttpExchangeList";
 
-// カタログに載せるダミーのデータ。ホストは .example にし、Cookie と認可の値はトークンの形にしない
+/** カタログに載せる通信の当事者のダミー。 */
 export const ACTORS: HttpActor[] = [
   { id: "browser", name: "ブラウザ" },
   { id: "client", name: "クライアント" },
@@ -8,6 +8,7 @@ export const ACTORS: HttpActor[] = [
   { id: "db", name: "DB" },
 ];
 
+/** カタログに載せる行き来のダミー。ホストは .example にし、Cookie と認可の値はトークンの形にしない。 */
 export const EXCHANGES: HttpExchange[] = [
   {
     id: "1",
@@ -75,6 +76,7 @@ export const EXCHANGES: HttpExchange[] = [
 
 const LONG_QUERY = Array.from({ length: 12 }, (_, i) => `param${i}=value-${i}-dummy`).join("&");
 
+/** 折り返しを見せる、URL とヘッダと本文が長い行き来。 */
 export const LONG_EXCHANGE: HttpExchange = {
   id: "long",
   fromId: "browser",

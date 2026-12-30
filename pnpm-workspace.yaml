@@ -1,10 +1,10 @@
 packages:
   - apps/*
   - packages/*
-# vite は vite-plus の core に置き換え、vite-plus と同じ版を 1 か所で持つ
+# constraint: vite は vite-plus の core に置き換える。core の版は `npm view vite-plus@<版> dependencies.vite` の値を、ここの 1 か所で持つ
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.4.0
-  vite-plus: 1.4.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
 overrides:
   vite@*: "catalog:"
 peerDependencyRules:

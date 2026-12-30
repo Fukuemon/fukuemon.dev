@@ -460,11 +460,11 @@ describe("FileTree", () => {
     expect(row).toHaveAttribute("aria-level", "1");
   });
 
-  it("名前の欄の行は、ほかの項目と同じ 24 px の高さになる", async () => {
+  it("名前の欄の行は、ほかの項目と同じ 26 px の高さになる", async () => {
     render(<NoSelection />);
     await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
     const row = present(screen.getByRole("textbox").closest("li"));
-    expect(row.getBoundingClientRect().height).toBe(24);
+    expect(row.getBoundingClientRect().height).toBe(26);
   });
 
   it("ファイルが無いときも、新しいファイルの欄を出して作れる", async () => {
@@ -475,7 +475,7 @@ describe("FileTree", () => {
     expect(Empty.args.onCreate).toHaveBeenCalledWith("main.go", undefined);
   });
 
-  it("題の右の操作は 28 px 四方、木の項目は 24 px の高さと 13 px の文字で押せる（apps/playground/adr/dense-text-and-targets.md）", () => {
+  it("題の右の操作は 28 px 四方、木の項目は 26 px の高さと 13 px の文字で押せる（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Default />);
     const targets = [
       screen.getByRole("button", { name: "新しいファイル" }),
@@ -488,7 +488,7 @@ describe("FileTree", () => {
       expect(rect.height).toBe(28);
     }
     for (const item of screen.getAllByRole("treeitem")) {
-      expect(item.getBoundingClientRect().height).toBe(24);
+      expect(item.getBoundingClientRect().height).toBe(26);
       expect(getComputedStyle(item).fontSize).toBe("13px");
     }
   });
@@ -673,6 +673,15 @@ describe("FileTree", () => {
     },
   );
 
+  it("名前の欄は、自動の大文字、自動修正、スペルの検査を止める", async () => {
+    render(<Default />);
+    await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
+    const field = screen.getByRole("textbox", { name: "新しいファイルの名前" });
+    expect(field).toHaveAttribute("autocapitalize", "off");
+    expect(field).toHaveAttribute("autocorrect", "off");
+    expect(field).toHaveAttribute("spellcheck", "false");
+  });
+
   it("名前の欄は、フォーカスの輪を自分の枠に重ねて引き、欄の行には輪を引かない", async () => {
     render(<Default />);
     await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
@@ -756,12 +765,12 @@ describe("FileTree", () => {
     }).toStrictEqual({ region: true, tree: null, status: null, empty: null, button: null });
   });
 
-  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする", async () => {
+  it("sidebar では、一覧の面を surface-pane-side で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする", async () => {
     render(<Default sidebar />);
     const pane = screen.getByRole("region", { name: "ファイル" });
-    expect(getComputedStyle(pane).backgroundColor).toBe(tokenColor("surface-pane-subtle"));
+    expect(getComputedStyle(pane).backgroundColor).toBe(tokenColor("surface-pane-side"));
     const ground = tokenColor("surface-ground");
-    expect(ground).not.toBe(tokenColor("surface-pane-subtle"));
+    expect(ground).not.toBe(tokenColor("surface-pane-side"));
     const button = htmlElement(screen.getAllByRole("button")[0]);
     await userEvent.hover(button);
     await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(ground);
@@ -1069,3 +1078,38 @@ describe("FileTree", () => {
 });
 
 const FILE_ITEMS = stories.default.args.items;
+
+describe("FileTree の印と開いたファイル", () => {
+  const items: TreeNode[] = [
+    { id: "src", label: "src", children: [{ id: "src/app.js", label: "app.js" }] },
+    { id: "index.js", label: "index.js" },
+  ];
+  const states = new Map([
+    ["src", { unsaved: true, change: "inner" }],
+    ["src/app.js", { unsaved: true, change: "add" }],
+    ["index.js", { change: "change" }],
+  ] as const);
+
+  it("印の意味を名前に足し、ディレクトリの印は閉じている間だけ出す", async () => {
+    render(<FileTree fileStates={states} items={items} onSelect={() => undefined} />);
+    expect(screen.getByRole("treeitem", { name: "index.js 、変更あり" })).toBeInTheDocument();
+    const directory = screen.getByRole("treeitem", { name: "src 、未保存 、中に変更あり" });
+    await userEvent.click(directory);
+    expect(screen.getByRole("treeitem", { name: "src" })).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("treeitem", { name: "app.js 、未保存 、新しいファイル" }),
+    ).toBeInTheDocument();
+  });
+
+  it("ディレクトリを選んでも、開いたファイルは aria-current と主の色の面のままにする", () => {
+    render(
+      <FileTree currentId="index.js" items={items} onSelect={() => undefined} selectedId="src" />,
+    );
+    const current = screen.getByRole("treeitem", { name: "index.js" });
+    const selected = screen.getByRole("treeitem", { name: "src" });
+    expect(current).toHaveAttribute("aria-current", "true");
+    expect(selected).not.toHaveAttribute("aria-current");
+    expect(getComputedStyle(current).backgroundColor).toBe(tokenColor("primary-surface"));
+    expect(getComputedStyle(selected).backgroundColor).toBe(tokenColor("surface-ground"));
+  });
+});

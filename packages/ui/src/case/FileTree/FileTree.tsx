@@ -4,6 +4,7 @@ import { IconButton } from "../../base/IconButton/IconButton";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { withIcons } from "./FileTreeIcons";
+import { withStates } from "./FileTreeStates";
 import styles from "./FileTree.module.css";
 import { find } from "./file-tree-model";
 import { MoveDialog } from "./MoveDialog";
@@ -20,11 +21,22 @@ export type FileTreeResult = { id: string } | { error: string };
 /** 呼ぶ側が非同期に決めるときは、Promise で返す。FileTree は、決まるまで欄を開いたまま、確定を重ねて受けない。 */
 export type FileTreeOutcome = FileTreeResult | Promise<FileTreeResult>;
 
+/** 項目の印。inner は、中に変更か新規のファイルがあるディレクトリである。 */
+export type FileTreeState = {
+  unsaved?: boolean | undefined;
+  change?: "add" | "change" | "inner" | undefined;
+};
+
+/** FileTree の props。作成、名前の変更、移動、削除は、対応する関数を渡した操作だけを画面に出す。title を省くと「ファイル」になる。 */
 export type FileTreeProps = {
   title?: string | undefined;
   /** ファイルとディレクトリの木。children を持つ項目がディレクトリである。項目の名前は label で描き、content を使わない。 */
   items: readonly TreeNode[];
   selectedId?: string | undefined;
+  /** 開いているファイル。主の色の面と `aria-current` で示し、選んだ項目の灰色の面と分ける。 */
+  currentId?: string | undefined;
+  /** 項目の id ごとの印。ディレクトリの印は、閉じている間だけ出す。 */
+  fileStates?: ReadonlyMap<string, FileTreeState> | undefined;
   onSelect: (id: string) => void;
   defaultExpandedIds?: readonly string[] | undefined;
   /** 渡すと、新しいファイルのボタンを出す。parentId は、選んだディレクトリか、選んだファイルのディレクトリである。 */
@@ -80,11 +92,27 @@ export type FileTreeProps = {
  * 名前の変更は、木の項目の F2 のキーか、選んだ項目の操作のメニューから、その行の名前を欄に替えて行う。ファイルは拡張子の前までを選んで始める。
  * 名前の欄の確定、やめる、誤りの表示は NameField のとおりで、欄を外した後は、フォーカスを木の項目へ戻す。
  * Delete のキーを押すと、その項目で onDelete を呼ぶ（onDelete を渡したとき）。確認のダイアログは呼ぶ側が開く。
+ *
+ * @param props - ファイルの木と印、選択、操作ごとの関数
+ * @returns 題と操作のボタンを持つ ToolPane の要素。state を渡すと、木の代わりにその中身を出す。state を省き items が空のときは「ファイルがありません。」を出す。ただし、最初の項目を足している間と、足した項目が items に入るのを待つ間は、木を描く
+ * @example
+ * ```tsx
+ * <FileTree
+ *   items={[{ id: "src", label: "src", children: [{ id: "src/index.ts", label: "index.ts" }] }]}
+ *   selectedId={selectedId}
+ *   onSelect={setSelectedId}
+ *   onRename={(id, name) =>
+ *     name.endsWith(".bak") ? { error: ".bak で終わる名前は使えません" } : { id: renameFile(id, name) }
+ *   }
+ * />
+ * ```
  */
 export function FileTree({
   title = "ファイル",
   items,
   selectedId,
+  currentId,
+  fileStates,
   onSelect,
   defaultExpandedIds,
   onCreate,
@@ -211,7 +239,9 @@ export function FileTree({
           density="compact"
           editor={editor}
           focusAfterEdit={focusAfterEdit}
-          items={withIcons(items)}
+          appearance="outline"
+          currentId={currentId}
+          items={withStates(withIcons(items), fileStates)}
           label={title}
           onRequestDelete={onDelete}
           canDropOn={isMoveTarget}

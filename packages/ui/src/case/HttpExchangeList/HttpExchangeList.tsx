@@ -12,6 +12,7 @@ const HTTP_SERVER_ERROR_MIN = 500;
 /** 通信する者。1 つの流れの中で、並べた順に区別の色を 1 つずつ当てる。 */
 export type HttpActor = { id: string; name: string };
 
+/** HTTP のヘッダの 1 行。 */
 export type HttpHeader = { name: string; value: string };
 
 /** リクエストかレスポンスの片側。 */
@@ -29,6 +30,7 @@ export type HttpExchange = {
   response?: HttpMessage;
 };
 
+/** HTTP の行き来の一覧の props。選んでいる行き来は呼ぶ側が持つ。 */
 export type HttpExchangeListProps = {
   title?: string | undefined;
   actors: readonly HttpActor[];
@@ -105,6 +107,13 @@ export function HttpExchangeSummary({
 /**
  * 行き来したリクエストとレスポンスを、起きた順に並べた一覧。行ごとに、者、メソッド、URL、状態コードを出す。
  * 者の名前と状態コードは、色と一緒に文字でも出す。行を押すと onSelect を呼ぶ。
+ *
+ * @param props - 当事者、行き来と、選択の操作
+ * @returns 一覧の領域の `<section>` 要素。state を省いて exchanges が空のときは「まだ通信がありません。」を出す
+ * @example
+ * ```tsx
+ * <HttpExchangeList actors={actors} exchanges={exchanges} selectedId={id} onSelect={setId} />
+ * ```
  */
 export function HttpExchangeList({
   title = "HTTP の流れ",

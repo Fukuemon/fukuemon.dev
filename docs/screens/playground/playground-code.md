@@ -21,10 +21,11 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 - booting: 起動中（Node の起動や npm install の完了を待つ状態）
 - waiting-run: 実行待ち（埋め込み、再訪または再起動後に npm install が完了し、実行の押下を待つ状態）
 - ready: 使える（最初のプレビューが表示され、下のパネルのログを開いている状態）
+- terminal: ターミナル（下のパネルまたは下のタブで、Node のシェルに入力する端末を開いている状態）
 - install-failed: npm install の失敗（自動の npm install が失敗し、再起動を待つ状態）
 - boot-failed: 起動不可（Node の実行環境を起動できず、理由とコードを表示している状態）
-- console: コンソール（下のパネルまたはターミナルの切り替えでコンソールを開いている状態）
-- network: ネットワーク（下のパネルまたはターミナルの切り替えでネットワークを開いている状態）
+- console: コンソール（下のパネルまたは下のタブの「ログ」内のログの切り替えでコンソールを開いている状態）
+- network: ネットワーク（下のパネルまたは下のタブの「ログ」内のログの切り替えでネットワークを開いている状態）
 - sql: SQL（Node と併用し、SQL のパネルを開いている状態）
 - er: ER 図（Node と併用し、ER 図のパネルを開いている状態）
 - shell: Alpine のシェル（シェルのパネルを開き、Alpine Linux のシェルが使える状態）
@@ -32,7 +33,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 - sql-only: SQL だけ（`runtimes=sql` で開き、テーブルの一覧と SQL のパネルを表示している状態）
 - sql-only-er: SQL だけの ER 図（`runtimes=sql` で開き、ER 図を表示している状態）
 - embedded: 埋め込み（記事の枠で、起動前からコードを読んで編集できる状態）
-- save-help: 保存の状態のヘルプ（保存の状態のヘルプの説明を開いている状態）
+- save-help: 保存の状態のヘルプ（「…」メニューの「保存の状態について」から説明を開いている状態）
 - shortcuts-help: キーの一覧（操作キーの一覧を開いている状態）
 - sample-menu: サンプルのメニュー（サンプルを切り替えるメニューを開いている状態）
 - terminal-text: 文字の面（触る端末で「選択」を押し、長押しで選べる端末の出力を表示している状態）
@@ -47,91 +48,101 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![起動中（desktop）](../_snapshots/playground-code/booting.desktop.png)
+        ![起動中（desktop）](../_snapshots/playground-code/booting.desktop.marked.png)
 
     === "mobile"
 
-        ![起動中（mobile）](../_snapshots/playground-code/booting.mobile.png)
+        ![起動中（mobile）](../_snapshots/playground-code/booting.mobile.marked.png)
 
 === "実行待ち"
 
     === "desktop"
 
-        ![実行待ち（desktop）](../_snapshots/playground-code/waiting-run.desktop.png)
+        ![実行待ち（desktop）](../_snapshots/playground-code/waiting-run.desktop.marked.png)
 
     === "mobile"
 
-        ![実行待ち（mobile）](../_snapshots/playground-code/waiting-run.mobile.png)
+        ![実行待ち（mobile）](../_snapshots/playground-code/waiting-run.mobile.marked.png)
 
 === "使える"
 
     === "desktop"
 
-        ![使える（desktop）](../_snapshots/playground-code/ready.desktop.png)
+        ![使える（desktop）](../_snapshots/playground-code/ready.desktop.marked.png)
 
     === "mobile"
 
-        ![使える（mobile）](../_snapshots/playground-code/ready.mobile.png)
+        ![使える（mobile）](../_snapshots/playground-code/ready.mobile.marked.png)
+
+=== "ターミナル"
+
+    === "desktop"
+
+        ![ターミナル（desktop）](../_snapshots/playground-code/terminal.desktop.marked.png)
+
+    === "mobile"
+
+        ![ターミナル（mobile）](../_snapshots/playground-code/terminal.mobile.marked.png)
 
 === "npm install の失敗"
 
     === "desktop"
 
-        ![npm install の失敗（desktop）](../_snapshots/playground-code/install-failed.desktop.png)
+        ![npm install の失敗（desktop）](../_snapshots/playground-code/install-failed.desktop.marked.png)
 
     === "mobile"
 
-        ![npm install の失敗（mobile）](../_snapshots/playground-code/install-failed.mobile.png)
+        ![npm install の失敗（mobile）](../_snapshots/playground-code/install-failed.mobile.marked.png)
 
 === "起動不可"
 
     === "desktop"
 
-        ![起動不可（desktop）](../_snapshots/playground-code/boot-failed.desktop.png)
+        ![起動不可（desktop）](../_snapshots/playground-code/boot-failed.desktop.marked.png)
 
     === "mobile"
 
-        ![起動不可（mobile）](../_snapshots/playground-code/boot-failed.mobile.png)
+        ![起動不可（mobile）](../_snapshots/playground-code/boot-failed.mobile.marked.png)
 
 === "コンソール"
 
     === "desktop"
 
-        ![コンソール（desktop）](../_snapshots/playground-code/console.desktop.png)
+        ![コンソール（desktop）](../_snapshots/playground-code/console.desktop.marked.png)
 
     === "mobile"
 
-        ![コンソール（mobile）](../_snapshots/playground-code/console.mobile.png)
+        ![コンソール（mobile）](../_snapshots/playground-code/console.mobile.marked.png)
 
 === "ネットワーク"
 
     === "desktop"
 
-        ![ネットワーク（desktop）](../_snapshots/playground-code/network.desktop.png)
+        ![ネットワーク（desktop）](../_snapshots/playground-code/network.desktop.marked.png)
 
     === "mobile"
 
-        ![ネットワーク（mobile）](../_snapshots/playground-code/network.mobile.png)
+        ![ネットワーク（mobile）](../_snapshots/playground-code/network.mobile.marked.png)
 
 === "SQL"
 
     === "desktop"
 
-        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.png)
+        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL（mobile）](../_snapshots/playground-code/sql.mobile.png)
+        ![SQL（mobile）](../_snapshots/playground-code/sql.mobile.marked.png)
 
 === "ER 図"
 
     === "desktop"
 
-        ![ER 図（desktop）](../_snapshots/playground-code/er.desktop.png)
+        ![ER 図（desktop）](../_snapshots/playground-code/er.desktop.marked.png)
 
     === "mobile"
 
-        ![ER 図（mobile）](../_snapshots/playground-code/er.mobile.png)
+        ![ER 図（mobile）](../_snapshots/playground-code/er.mobile.marked.png)
 
 === "Alpine のシェル"
 
@@ -145,41 +156,41 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![SQL だけ（desktop）](../_snapshots/playground-code/sql-only.desktop.png)
+        ![SQL だけ（desktop）](../_snapshots/playground-code/sql-only.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL だけ（mobile）](../_snapshots/playground-code/sql-only.mobile.png)
+        ![SQL だけ（mobile）](../_snapshots/playground-code/sql-only.mobile.marked.png)
 
 === "SQL だけの ER 図"
 
     === "desktop"
 
-        ![SQL だけの ER 図（desktop）](../_snapshots/playground-code/sql-only-er.desktop.png)
+        ![SQL だけの ER 図（desktop）](../_snapshots/playground-code/sql-only-er.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL だけの ER 図（mobile）](../_snapshots/playground-code/sql-only-er.mobile.png)
+        ![SQL だけの ER 図（mobile）](../_snapshots/playground-code/sql-only-er.mobile.marked.png)
 
 === "埋め込み"
 
     === "desktop"
 
-        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.png)
+        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.marked.png)
 
     === "mobile"
 
-        ![埋め込み（mobile）](../_snapshots/playground-code/embedded.mobile.png)
+        ![埋め込み（mobile）](../_snapshots/playground-code/embedded.mobile.marked.png)
 
 === "保存の状態のヘルプ"
 
     === "desktop"
 
-        ![保存の状態のヘルプ（desktop）](../_snapshots/playground-code/save-help.desktop.png)
+        ![保存の状態のヘルプ（desktop）](../_snapshots/playground-code/save-help.desktop.marked.png)
 
     === "mobile"
 
-        ![保存の状態のヘルプ（mobile）](../_snapshots/playground-code/save-help.mobile.png)
+        ![保存の状態のヘルプ（mobile）](../_snapshots/playground-code/save-help.mobile.marked.png)
 
 === "キーの一覧"
 
@@ -189,11 +200,11 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![サンプルのメニュー（desktop）](../_snapshots/playground-code/sample-menu.desktop.png)
+        ![サンプルのメニュー（desktop）](../_snapshots/playground-code/sample-menu.desktop.marked.png)
 
     === "mobile"
 
-        ![サンプルのメニュー（mobile）](../_snapshots/playground-code/sample-menu.mobile.png)
+        ![サンプルのメニュー（mobile）](../_snapshots/playground-code/sample-menu.mobile.marked.png)
 
 === "文字の面"
 
@@ -203,27 +214,27 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "mobile"
 
-        ![文字の面（mobile）](../_snapshots/playground-code/terminal-text.mobile.png)
+        ![文字の面（mobile）](../_snapshots/playground-code/terminal-text.mobile.marked.png)
 
 === "読み込み直しの知らせ"
 
     === "desktop"
 
-        ![読み込み直しの知らせ（desktop）](../_snapshots/playground-code/reload-notice.desktop.png)
+        ![読み込み直しの知らせ（desktop）](../_snapshots/playground-code/reload-notice.desktop.marked.png)
 
     === "mobile"
 
-        ![読み込み直しの知らせ（mobile）](../_snapshots/playground-code/reload-notice.mobile.png)
+        ![読み込み直しの知らせ（mobile）](../_snapshots/playground-code/reload-notice.mobile.marked.png)
 
 === "プロジェクトが見つからない"
 
     === "desktop"
 
-        ![プロジェクトが見つからない（desktop）](../_snapshots/playground-code/project-not-found.desktop.png)
+        ![プロジェクトが見つからない（desktop）](../_snapshots/playground-code/project-not-found.desktop.marked.png)
 
     === "mobile"
 
-        ![プロジェクトが見つからない（mobile）](../_snapshots/playground-code/project-not-found.mobile.png)
+        ![プロジェクトが見つからない（mobile）](../_snapshots/playground-code/project-not-found.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 
@@ -252,99 +263,152 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
   - npm install が失敗したときは状態 `install-failed` を表示する。
   - Node の実行環境を起動できなかったときは状態 `boot-failed` を表示する。
 - `node` も `go` も選ばず `sql` だけを選んだときは Node の実行環境を起動せず、PGlite を読み込み始めて状態 `sql-only` を表示する。
-- 記事のバーと接続したときは、幅や高さにかかわらず枠のペイン切り替え用のタブを隠し、選んだペインと枠の「…」メニューを表示する。
+- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）では、上に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさの切り替えボタン）を置く。
+  - ペインは余白 `--app-space-md`、角 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。
+  - 記事の埋め込みは枠で囲まない。
+- サイトへのリンクには選んだ明るさを `theme` パラメータで付ける。
+- 記事のバーと接続した枠のうち `controlsPanes: true` の枠では、幅や高さにかかわらず枠のペイン切り替え用のタブを隠し、選んだペインと枠の「…」メニューを表示する。`place-actions` の `inFrame` が真のときは、帯の「実行」とエディタの「保存」（SQL だけの教材は入力欄のタブの帯の「保存」）を表示する。`inFrame` が偽のときと `place-actions` を受ける前は、どちらも表示しない。
+- 埋め込みの枠の `main` 領域の名前は「コードの実行環境」にし、帯の無いエディタのパネルの名前は「エディタのペイン」にする。
+- 記事のバーと接続した枠のうち `controlsPanes: false` の枠では、高さ 500px 以上なら幅にかかわらず上下の配置にし、高さ 500px 未満なら左の縦のタブの狭い配置にする。
+  - Node の上下の配置は、上にファイルの一覧とエディタ、下に「プレビュー、ログ、ターミナル」（DB の教材は「SQL、ER 図」が続き、初めは「プレビュー」）を並べる。幅 48rem 未満ではファイルの一覧を閉じて始め、ネットワークの一覧と詳細を上下に並べる。
+  - SQL だけの上下の配置は、上に入力欄、下に「結果、テーブル、ER 図」を並べ、件数と時間は結果の上に出す。
+  - 上下の配置では、下のタブ、狭い配置のペイン、SQL の切り替えの選択をそろえる。下のパネルのプレビューは `hidden` 属性で隠す。
 - 単独のページと未接続の枠では、幅 768px 以上かつ高さ 500px 以上のときは広い配置、幅 768px 未満または高さ 500px 未満のときは狭い配置にする。
-  - 広い配置では `runtimes` の先頭に応じて最初に前に出す下のパネルのタブを決める（`sql` は SQL、`shell` は Alpine のシェル、それ以外はログ）。Node のターミナルはペイン切り替えのタブで開く。
-  - 未接続の枠ではページのヘッダをツールバーに替える。SQL だけの画面ではツールバーも出さない。
+  - 広い配置の下のパネルのタブは「ログ、ターミナル」（DB を使う教材では「SQL、ER 図」が続く）とする。最初に前に出すタブは `runtimes` の先頭で決める（`sql` は SQL、`shell` は Alpine のシェル、それ以外はログ）。コンソールとネットワークは「ログ」の中の「ログの切り替え」で開く。
+  - 埋め込みの枠ではページのヘッダをツールバーに替える。SQL だけの画面では未接続の枠と `controlsPanes: false` の枠でツールバーを出さず、`controlsPanes: true` の接続した枠では教材の名前と「…」のツールバーを出す。
+- 幅 48rem 未満の SQL だけの単独の画面では、背景の周囲と帯の間の 6px の余白を持たず、教材名の帯と入力欄のタブの帯をつなぐ。
+- 幅 48rem 以上で高さ 500px 未満の SQL だけの単独の画面では、背景の周囲と帯の間の 6px の余白を持つ。
+- 画面または枠の幅が 48rem 未満で狭い配置になる SQL だけの画面では、入力の面の上端と左右の 8px の余白を持たず、入力欄の下の要素にだけ左右と下の 8px の余白を残す。対象は次のとおり。
+  - 単独の画面
+  - 記事に埋め込んだ未接続の枠
+  - `controlsPanes: true` の接続した枠
+  - `controlsPanes: false` で高さ 500px 未満の接続した枠
+- 画面のキーボードで入力している間、幅 48rem 未満またはキーボードを除く前の高さが 500px 未満の画面では、教材名の帯、状態の行、浮かぶ通知の件数のボタン、ペインのタブの帯を隠す。ペインのタブは `controlsPanes` の値によらず隠し、キーボードを閉じると戻す。
+  - 浮かぶ通知の件数のボタンを隠している間は、ターミナルと文字の面の下に足した余白も戻す。
+  - キーボードを除く前の高さが 500px 未満のときは、ファイルのタブの帯と SQL の入力欄のタブの帯も隠し、帯の「保存」や「差分」も隠れる。
+  - 単独の画面では `innerHeight - visualViewport.height` が 120px を超えるときにキーボードが出ているとみなす。見えている領域の上端のずれ（`offsetTop`）は判定に使わず、画面の上端と高さを見えている領域に合わせる。
+  - 単独の画面で入力中になった後は、フォーカスがボタンやタブに移っても入力中のままにし、キーボードが閉じたとき、または幅 48rem 以上かつ高さ 500px 以上になったときに終える。
+  - 入力している途中に端末を回さずピンチで拡大したときは、広がった面と隠した帯、行、タブをそのままにし、高さだけが変わっても位置を変えない。
+  - 入力している途中に拡大したまま端末を回して表示領域の幅が変わったときは、広がった面と隠した帯、行、タブを保ったまま、回した後の見える高さに合わせ直す。
+  - 拡大したまま端末を回した後は、拡大が終わるまで面の上端を画面の上端にし、指で動かした位置（`offsetTop`）を使わない。
+  - 拡大している間にキーボードを閉じたときは、画面の変化が止まって 0.5 秒後に元に戻す。
+  - 入力していないときに拡大しても、入力中にしない。
+  - 記事に埋め込んだ接続済みの枠では記事からの `set-typing` に従い、記事と接続できない枠では教材名の帯やタブを残す。
+  - 入力中の Toast は、フォーカスのあるエディタの主のカーソルがある行を避ける。
+  - 単独の画面では、入力中もページの題を読み上げに残す。
+  - 単独の画面と記事に埋め込んだ接続済みの枠では、入力中でコードまたは SQL の入力欄にフォーカスがある間、キーボードのすぐ上にキーの列を出す。検索、置換、ファイル名、プレビューの URL の欄と端末では出さない。
+  - 幅 48rem 以上かつ高さ 500px 以上では、キーの列を出さない。記事と接続できない枠にも出さない。
+  - キーボードが閉じても、キーの列の中にフォーカスがある間はキーの列を残す。
+  - 書き込む先の入力欄が見えなくなると、キーの列を消す。実行で結果に切り替わる場合、ペインや「SQL の切り替え」で切り替える場合、ファイルを閉じる場合が当たる。見えない入力欄はキーで書き換えない。列の「実行」にフォーカスがあるまま消えるときだけ見えている面の全体へフォーカスを移し、フォーカスが列の外にあるときは移さない。
+  - 単独の画面では、別のアプリへ移る間もキーの列を残し、戻った先がキーの列でも入力欄でもなければ消す。記事の枠では、別のアプリや親の記事へ移ると消す。
+  - キーの列の「実行」は、コードの入力欄ではヘッダの「実行」、SQL の入力欄では「SQL を実行」と同じ操作と条件にする。
+  - キーの列の「保存」は、ふだんの「保存」と同じ値で出す。
+  - 日本語の変換中は、キーの列のキーを押しても何も起きない。
+  - キーの列の文字のキーは、キーボードで打ったときと同じく、括弧と引用符を対で入れる。
+  - キーの列を出している間、入力欄で Esc キーの後に Tab キーを押すと、キーの列の先頭のキーへ移る。先頭のキーで Shift+Tab を押すと、画面の順で前の要素へ移る。Esc キーの無い Tab キーは、字下げまたは補完の確定を行う。
+  - キーの列の「キーボードを閉じる」を押すと、フォーカスが列の中にあるときは見えている面の全体へフォーカスを移し、指で押したときは入力欄のフォーカスを外してキーボードを閉じる。
 - Node または Go の教材を単独で開いた直後はエディタへフォーカスを置く。SQL だけの教材を開いた直後は入力欄へ自動でフォーカスを置かない。起動待ちの間に訪問者がほかへフォーカスを移したときは動かさない。
 - タッチ端末では押す場所を 44×44px 以上、文字を 12px 以上にする。200% に拡大したときも全ての操作を使えるようにする。
-- F6 で区画を移り、固定したバーにフォーカスの輪が隠れないようにする。
+- 固定したバーにフォーカスの輪が隠れないようにする。
 - iOS と iPadOS で Node の実行環境を起動する画面を開いたとき、sessionStorage に読み込み直しを見分ける印が残っていれば状態 `reload-notice` として読み込み直しの知らせを出す。
   - 記事の埋め込みでは、開いたときに印を読んで消し、実行環境の起動を始めるときにこのページの印を置く。
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                               | 種別 | 要素 ID（data-testid）                 |
-| -------------------------------------- | ---- | -------------------------------------- |
-| ページ見出し                           | 表示 | `playground-code-heading`              |
-| ツールバー                             | 表示 | `playground-code-toolbar`              |
-| 「プレイグラウンド」リンク             | 操作 | `playground-code-header-list`          |
-| プロジェクトの名前                     | 操作 | `playground-code-sample-menu`          |
-| サンプルのメニューの項目               | 操作 | `playground-code-sample-item-{id}`     |
-| 「初期の状態に戻す」ボタン             | 操作 | `playground-code-reset`                |
-| 「取り消す」ボタン                     | 操作 | `playground-code-undo`                 |
-| 「保存」ボタン                         | 操作 | `playground-code-save`                 |
-| 保存の状態                             | 表示 | `playground-code-save-status`          |
-| 保存の状態のヘルプ                     | 操作 | `playground-code-help`                 |
-| 保存の状態のヘルプの説明               | 表示 | `playground-code-help-text`            |
-| 「ライセンス」リンク                   | 操作 | `playground-code-licenses`             |
-| 「実行」ボタン                         | 操作 | `playground-code-run`                  |
-| キーの一覧                             | 操作 | `playground-code-shortcuts`            |
-| 「…」メニューボタン                    | 操作 | `playground-code-menu`                 |
-| メニューの「実行環境を起動し直す」     | 操作 | `playground-code-menu-restart`         |
-| メニューの「初期の状態に戻す」         | 操作 | `playground-code-menu-reset`           |
-| メニューの「保存の状態について」       | 操作 | `playground-code-menu-help`            |
-| メニューの「ライセンス」               | 操作 | `playground-code-menu-licenses`        |
-| 読み込み直しの知らせ                   | 表示 | `playground-code-reload-notice`        |
-| ファイルを選ぶボタン                   | 操作 | `playground-code-file-picker`          |
-| ファイルの一覧のドロワー               | 表示 | `playground-code-file-drawer`          |
-| ドロワーを閉じるボタン                 | 操作 | `playground-code-file-drawer-close`    |
-| ファイルの一覧                         | 操作 | `playground-code-files`                |
-| ファイルのタブ                         | 操作 | `playground-code-file-tabs`            |
-| パンくず                               | 表示 | `playground-code-breadcrumbs`          |
-| 「差分」ボタン                         | 操作 | `playground-code-diff`                 |
-| エディタ                               | 入力 | `playground-code-editor`               |
-| 「再読み込み」ボタン                   | 操作 | `playground-code-reload`               |
-| URL の入力欄                           | 入力 | `playground-code-url`                  |
-| 未実行の案内                           | 表示 | `playground-code-not-started`          |
-| 起動の進み                             | 表示 | `playground-code-booting`              |
-| 実行待ちの案内                         | 表示 | `playground-code-waiting-run`          |
-| プレビュー                             | 表示 | `playground-code-preview`              |
-| パネルのタブ                           | 操作 | `playground-code-panel-tabs`           |
-| 「実行環境を起動し直す」ボタン         | 操作 | `playground-code-restart`              |
-| 下のタブ                               | 操作 | `playground-code-mobile-tabs`          |
-| ターミナルの切り替え                   | 操作 | `playground-code-terminal-switch`      |
-| ターミナル                             | 入力 | `playground-code-terminal`             |
-| ログ                                   | 表示 | `playground-code-log`                  |
-| install の前の注意                     | 表示 | `playground-code-install-warning`      |
-| ビルドのエラー                         | 表示 | `playground-code-build-error`          |
-| 補助のキーの行                         | 操作 | `playground-code-terminal-keys`        |
-| 「選択」ボタン                         | 操作 | `playground-code-terminal-key-select`  |
-| 「貼り付け」ボタン                     | 操作 | `playground-code-terminal-key-paste`   |
-| 「Ctrl」ボタン                         | 操作 | `playground-code-terminal-key-ctrl`    |
-| 「Alt」ボタン                          | 操作 | `playground-code-terminal-key-alt`     |
-| 「Shift」ボタン                        | 操作 | `playground-code-terminal-key-shift`   |
-| 貼り付けの失敗の文                     | 表示 | `playground-code-terminal-paste-error` |
-| 文字の面                               | 表示 | `playground-code-terminal-text`        |
-| 「端末に戻る」ボタン                   | 操作 | `playground-code-terminal-text-close`  |
-| ログレベルの絞り込み                   | 操作 | `playground-code-console-levels`       |
-| コンソール                             | 表示 | `playground-code-console`              |
-| HTTP のやり取りの一覧                  | 操作 | `playground-code-http-list`            |
-| HTTP のやり取りの詳細                  | 表示 | `playground-code-http-detail`          |
-| テーブルの一覧の開閉ボタン             | 操作 | `playground-code-tables-toggle`        |
-| テーブルの一覧                         | 表示 | `playground-code-tables`               |
-| テーブルの列の開閉ボタン               | 操作 | `playground-code-table-toggle-{name}`  |
-| テーブルの名前ボタン                   | 操作 | `playground-code-table-name-{name}`    |
-| SQL のペインのタブ                     | 操作 | `playground-code-sql-tabs`             |
-| SQL の切り替え                         | 操作 | `playground-code-sql-switch`           |
-| SQL の入力欄                           | 入力 | `playground-code-sql-query`            |
-| 「SQL を実行」ボタン                   | 操作 | `playground-code-sql-run`              |
-| 「DB を初期の状態に戻す」ボタン        | 操作 | `playground-code-db-reset`             |
-| 結果の表                               | 表示 | `playground-code-sql-result`           |
-| 結果の行数                             | 表示 | `playground-code-sql-count`            |
-| 1 ページの行の数                       | 入力 | `playground-code-sql-page-size`        |
-| ページ送り                             | 操作 | `playground-code-sql-pager`            |
-| ER 図                                  | 表示 | `playground-code-er`                   |
-| シェルの説明                           | 表示 | `playground-code-shell-description`    |
-| 「持続ディスクを消す」ボタン           | 操作 | `playground-code-disk-clear`           |
-| シェル                                 | 入力 | `playground-code-shell`                |
-| ステータスバー                         | 表示 | `playground-code-status-bar`           |
-| プロジェクトが見つからないことの文     | 表示 | `playground-code-not-found`            |
-| プロジェクトを読み込めなかったことの文 | 表示 | `playground-code-load-failed`          |
-| 「読み直す」ボタン                     | 操作 | `playground-code-load-retry`           |
-| 「プレイグラウンドの一覧へ」リンク     | 操作 | `playground-code-error-list`           |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ツールバー | 表示 | `playground-code-toolbar` |
+| 2 | サイトヘッダー | 表示 | `playground-header` |
+| 3 | サイトロゴ | 操作 | `playground-header-logo` |
+| 4 | ヘッダーナビ「記事」 | 操作 | `playground-header-nav-articles` |
+| 5 | ヘッダーナビ「プレイグラウンド」 | 操作 | `playground-header-nav-playground` |
+| 6 | 明るさの切り替え | 操作 | `playground-code-theme` |
+| 7 | ページ見出し | 表示 | `playground-code-heading` |
+| 8 | プロジェクトが見つからないことの文 | 表示 | `playground-code-not-found` |
+| 8-1 | 「プレイグラウンドの一覧へ」リンク | 操作 | `playground-code-error-list` |
+| 9 | プロジェクトを読み込めなかったことの文 | 表示 | `playground-code-load-failed` |
+| 9-1 | 「読み直す」ボタン | 操作 | `playground-code-load-retry` |
+| 10 | SQL のペインのタブ | 操作 | `playground-code-sql-tabs` |
+| 11 | 下のタブ | 操作 | `playground-code-mobile-tabs` |
+| 12 | SQL の切り替え | 操作 | `playground-code-sql-switch` |
+| 13 | ファイルを選ぶボタン | 操作 | `playground-code-file-picker` |
+| 14 | ファイルの一覧のドロワー | 表示 | `playground-code-file-drawer` |
+| 14-1 | ドロワーを閉じるボタン | 操作 | `playground-code-file-drawer-close` |
+| 15 | 「プレイグラウンド」リンク | 操作 | `playground-code-header-list` |
+| 16 | 記事のプロジェクトの名前 | 操作 | `playground-code-project-name` |
+| 17 | プロジェクトの名前の全文 | 表示 | `playground-code-project-name-full` |
+| 18 | プロジェクトの名前 | 操作 | `playground-code-sample-menu` |
+| 19 | サンプルのメニューの項目 | 操作 | `playground-code-sample-item-{id}` |
+| 20 | 「初期の状態に戻す」ボタン | 操作 | `playground-code-reset` |
+| 21 | 「取り消す」ボタン | 操作 | `playground-code-undo` |
+| 22 | 「実行」ボタン | 操作 | `playground-code-run` |
+| 23 | 「…」メニューボタン | 操作 | `playground-code-menu` |
+| 24 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
+| 25 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
+| 26 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
+| 27 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
+| 28 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
+| 29 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
+| 30 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
+| 31 | ファイルの一覧の開閉ボタン | 操作 | `playground-code-files-toggle` |
+| 32 | テーブルの一覧 | 表示 | `playground-code-tables` |
+| 32-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
+| 32-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
+| 33 | ファイルの一覧 | 操作 | `playground-code-files` |
+| 34 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
+| 35 | 「保存」ボタン | 操作 | `playground-code-save` |
+| 36 | 「差分」ボタン | 操作 | `playground-code-diff` |
+| 37 | エディタ | 入力 | `playground-code-editor` |
+| 37-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
+| 38 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
+| 39 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
+| 40 | URL の入力欄 | 入力 | `playground-code-url` |
+| 41 | 未実行の案内 | 表示 | `playground-code-not-started` |
+| 42 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
+| 43 | プレビュー | 表示 | `playground-code-preview` |
+| 44 | 起動の進み | 表示 | `playground-code-booting` |
+| 45 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
+| 46 | ER 図 | 表示 | `playground-code-er` |
+| 47 | シェルの説明 | 表示 | `playground-code-shell-description` |
+| 48 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
+| 49 | シェル | 入力 | `playground-code-shell` |
+| 50 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
+| 51 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
+| 52 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
+| 53 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
+| 54 | 結果の表 | 表示 | `playground-code-sql-result` |
+| 54-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
+| 54-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
+| 54-3 | ページ送り | 操作 | `playground-code-sql-pager` |
+| 55 | ターミナル | 入力 | `playground-code-terminal` |
+| 55-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
+| 55-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
+| 55-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
+| 55-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
+| 55-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
+| 55-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
+| 55-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
+| 55-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
+| 55-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
+| 56 | ログの切り替え | 操作 | `playground-code-log-tabs` |
+| 57 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
+| 58 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
+| 59 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
+| 60 | コンソール | 表示 | `playground-code-console` |
+| 61 | ログ | 表示 | `playground-code-log` |
+| 62 | install の前の注意 | 表示 | `playground-code-install-warning` |
+| 63 | ビルドのエラー | 表示 | `playground-code-build-error` |
+| 64 | ステータスバー | 表示 | `playground-code-status-bar` |
+| 64-1 | 保存の状態 | 表示 | `playground-code-save-status` |
+| 64-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
+| 65 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
+| 66 | キーの列 | 操作 | `playground-code-key-bar` |
+| 66-1 | キーの列の「実行」ボタン | 操作 | `playground-code-key-run` |
+| 66-2 | 「キーボードを閉じる」ボタン | 操作 | `playground-code-key-dismiss` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 
@@ -352,72 +416,113 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 #### 概要
 
-画面の題「コードの実行環境」を示す見出しである。
+画面の題「コードの実行環境」を示す見出しである。  
+単独の PC の配置（幅 48rem 以上、高さ 500px 以上）では、画面上端に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさの切り替えボタン）を表示する。単独の狭い配置では帯の右端に明るさの切り替えボタンを置く。
 
 #### 表示
 
-- 記事に埋め込んでおらず広い配置のとき、ヘッダに表示する。
-- 狭い配置または高さが 500px 未満のとき、視覚上は隠し読み上げだけに残す。
+- 教材を開けた単独の画面では、視覚上は隠し読み上げだけに残す。
+- 教材を開けなかった単独の画面では表示し、高さ 500px 未満では読み上げだけに残す。
 - 記事に埋め込んでいるとき、表示しない。
 
 ### ツールバー
 
 #### 概要
 
-記事に埋め込んだときに、ページのヘッダの代わりに出す上部の帯である。
-未接続の広い配置ではプロジェクトの名前、初期の状態に戻す、保存、保存の状態のヘルプ、実行を並べる。
-未接続の狭い配置ではプロジェクトの名前、保存、実行、「…」メニューボタンを並べる。
-記事のバーと接続している間は、ペイン切り替え、保存、実行を記事のバーに任せ、枠側には「…」メニューボタンを残す。
+記事に埋め込んだときに、ページのヘッダの代わりに出す上部の帯である。  
+単独のページの帯は、戻る矢印、教材の名前、「実行」、「…」の順に並べ、単独の狭い配置では右端に明るさの切り替えボタンを置く。  
+帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px とする。  
+PC の配置と上下の配置の帯は下に 1px の罫を引き、幅 48rem 未満の狭い配置の帯はファイルのタブの帯と同じ `surface-pane-subtle` の面にする。  
+未接続または `controlsPanes: false` の Node の枠では教材の名前、「実行」、「…」を並べる。  
+記事のバーがペインを切り替える枠（`controlsPanes: true`）では、Node の枠にも SQL だけの枠にも教材の名前と「…」メニューボタンの帯を出す。`place-actions` の `inFrame` が真のときは、帯に「実行」も出す。
 
 #### 表示
 
-- 記事のバーと未接続の枠で Node の実行環境を使うプロジェクトを開けたとき、または記事のバーと接続した枠で「…」メニューボタンを出すとき、表示する。
+- 記事の埋め込みで Node の実行環境を使うプロジェクトを開けたとき、または記事のバーがペインを切り替える SQL だけの枠（`controlsPanes: true`）のとき、表示する。
+- 幅 48rem 未満またはキーボードを除く前の高さが 500px 未満で、単独の画面または記事と接続した枠で画面のキーボードによる入力中のとき、教材名の帯を表示しない。記事と接続できない枠では残す。
+- 単独の画面で入力中のため教材名の帯を表示しないとき、読み上げに残すページの題は帯の外に残す。
 
 ### 「プレイグラウンド」リンク
 
 #### 概要
 
-プレイグラウンドの一覧へ戻る操作である。
-広い配置ではヘッダ左端に「プレイグラウンド」のリンクを置き、右のページ見出しと合わせて「プレイグラウンド / コードの実行環境」と読めるよう「/」を並べる。
-狭い配置の単独のページでは、ヘッダの左上に一覧へ戻る矢印を置く。
+プレイグラウンドの一覧へ戻る矢印の操作（読み上げの名前は「プレイグラウンドの一覧へ」）である。  
+広い配置でも狭い配置でも、単独のページの帯の左端に同じ戻る矢印を置く。PC の単独のページでは共通のヘッダーからも一覧へ戻れる。
 
 #### 表示
 
-- 記事に埋め込んでおらず広い配置のとき、ヘッダ左端に「プレイグラウンド」のリンクを表示する。
-- 記事に埋め込んでおらず狭い配置のとき、ヘッダの左上に一覧へ戻る矢印を表示する。
+- 記事に埋め込んでいないとき、広い配置と狭い配置の両方で帯の左端に表示する。
 
 #### 操作
 
-- 押したとき、同じタブでプレイグラウンドの一覧を開く。
+- 押したとき、選んだ明るさを `theme` パラメータに付けて、同じタブでプレイグラウンドの一覧を開く。
   - 遷移: `playground-list`
 
 ### プロジェクトの名前
 
 #### 概要
 
-開いているプロジェクトの名前を示す領域である。
-サンプルをトップレベルで開いたときは、ほかのサンプルへ切り替えるメニューを開くボタンを兼ねる。
-要素 ID はサンプルを切り替えるメニューのボタンにだけ付与する。
+開いているプロジェクトの名前を示す領域である。  
+サンプルを単独で開いた画面では、ほかのサンプルへ切り替えるメニューを開くボタン（`playground-code-sample-menu`）を兼ねる。  
+記事に埋め込んだ画面では、押せない文字として表示する。
 
 #### 値のソース
 
-記事から開いたときは埋め込み ID の後ろの区切りを、サンプルを開いたときはサンプルの表示名を表示する。
+サンプルを開いたときはサンプルの表示名を、記事に埋め込んだときは埋め込み ID の後ろの区切りを表示する。  
 サンプルの表示名は「React（Vite）」「React と Hono」「Hono」「Node の HTTP サーバー」「PostgreSQL」のいずれかである。
 
 #### 表示
 
-- 記事に埋め込んだ SQL だけの画面のとき、表示しない。
+- 記事に埋め込んだ未接続または `controlsPanes: false` の SQL だけの画面のとき、表示しない。
 - `project` が無く記事に埋め込んでいないとき、サンプルを切り替えるメニューを開くボタンとして表示する。
-- `project` があり記事に埋め込んでいないとき、教材名の全文を開閉するボタンとして表示する。
 - 記事に埋め込んでいるとき、押せない文字として表示する。
-- 上の帯に入りきらない長い教材名のとき、末尾を省略して表示する。
+- 上の帯に入りきらない長い名前のとき、末尾を省略して表示する。
 
 #### 操作
 
 - サンプルの画面で押したとき、サンプルのメニューを開く。
   - 状態 `sample-menu` を表示する
-- 記事の教材を単独で開いた画面で押したとき（タッチとキーボードの両方）、`title` 属性だけに頼らず教材名の全文を表示し、再押下、外を押す操作、または Escape キーで閉じる。
 - サンプルのメニューが開いているときに外を押したとき、または Escape キーを押したとき、メニューを閉じる。
+
+### 記事のプロジェクトの名前
+
+#### 概要
+
+記事の教材を単独で開いた画面で、教材の名前を示し全文を開閉するボタン（`playground-code-project-name`）である。
+
+#### 値のソース
+
+開いている記事の教材の、埋め込み ID の後ろの区切りを表示する。
+
+#### 表示
+
+- `project` があり記事に埋め込んでいないとき、表示する。
+- 上の帯に入りきらない長い教材名のとき、末尾を省略して表示する。
+
+#### 操作
+
+- 押したとき、名前の下にプロジェクトの名前の全文を表示する。
+- 全文を開いているときに、もう一度押したとき、外を押したとき、またはフォーカスが外へ出たとき、全文を閉じる。
+- 全文を開いているときに Escape キーを押したとき、全文を閉じてフォーカスを記事のプロジェクトの名前へ戻す。
+
+### プロジェクトの名前の全文
+
+#### 概要
+
+記事の教材を単独で開いた画面で、記事のプロジェクトの名前の下に教材名の全文を表示する領域（`playground-code-project-name-full`）である。
+
+#### 値のソース
+
+開いている記事の教材の名前を省略せずに表示する。
+
+#### 表示
+
+- 記事の教材を単独で開いた画面で、記事のプロジェクトの名前を押して開いている間だけ表示する。
+
+#### 操作
+
+- 開いているときに記事のプロジェクトの名前をもう一度押したとき、外を押したとき、またはフォーカスが外へ出たとき、全文を閉じる。
+- 開いているときに Escape キーを押したとき、全文を閉じてフォーカスを記事のプロジェクトの名前へ戻す。
 
 ### サンプルのメニューの項目
 
@@ -445,14 +550,14 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 #### 概要
 
-訪問者のファイルと DB と SQL の入力欄を記事の初期の状態へ戻すボタンである。
-シェルの持続ディスクは消さない。
+訪問者のファイルと DB と SQL の入力欄を記事の初期の状態へ戻すボタンである。  
+シェルの持続ディスクは消さない。  
+単独の画面、Node の画面、および `controlsPanes: true` の SQL 枠では「…」メニューの末尾に置く。  
+このボタンは、埋め込みの SQL だけの画面のうち `controlsPanes: true` 以外の枠の実行の行にだけ置く。
 
 #### 表示
 
-- 広い配置で、`node` または `go` を選んでおり保存したファイルがあるとき、ヘッダまたはツールバーに表示する。
-- 広い配置で、SQL だけの画面を開き保存した SQL があるか DB を変えたかもしれないとき、ヘッダまたは実行の行に表示する。
-- 記事に埋め込んだ SQL だけの画面で保存した SQL があるか DB を変えたかもしれないとき、SQL の実行の行の右端に表示する。
+- 記事に埋め込んだ SQL だけの画面のうち `controlsPanes: true` 以外の枠で、保存した SQL があるか DB を変えたかもしれないとき、SQL の実行の行の右端に表示する。
 
 #### 活性
 
@@ -460,11 +565,13 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 #### 操作
 
-- DB への書き換えも未確定トランザクションも無いときに押したとき、画面の表示だけを初期の状態に戻し、「取り消す」を 5 秒間表示する。
-- 5 秒以内に「取り消す」を押したとき、実行環境を起動し直さずに元の状態へ戻し、追加パッケージや除外ファイルも残す。
-- 5 秒経過したとき、または 5 秒以内に編集、実行、教材の切り替えを行ったとき、保存ファイルと DB を消して実行環境を起動し直す。
-- SQL だけの画面で DB を書き換えておらず 5 秒経過か操作で確定したとき、SQL の保存データの削除と入力欄の確定だけを行う。
-- 5 秒以内にタブを閉じたとき、破棄を実行せず元の保存内容を残す。
+- DB への書き換えも未確定トランザクションも無いときに押したとき、画面の表示だけを初期の状態に戻し、「取り消す」付きの Toast「初期の状態に戻しました」を 5 秒間表示する。ポインタかフォーカスがある間と「お知らせ」の面を開いている間は時間を数えない。
+- 確定前に「取り消す」を押したとき、実行環境を起動し直さずに元の状態へ戻し、追加パッケージや除外ファイルも残す。
+- Toast が消えたとき（5 秒経過）、または確定待ちの間に編集、実行、保存、記事からの `save`・`run`・`prepare-switch` を行ったとき、確定する。
+- 確定待ちの間に書き換えか未確定トランザクションが分かったら、すぐ表示を戻して初期の状態に戻す確認ダイアログを開く。
+  - ダイアログ: `playground-code-reset-dialog` を開く
+- SQL だけの画面で DB を書き換えておらず確定したとき、DB を消さず、SQL の保存データの削除と入力欄の確定だけを行う。
+- 確定前にタブを閉じたとき、破棄を実行せず元の保存内容を残す。
 - DB を書き換えた後または未確定トランザクションがあるときに押したとき、SQL だけの教材でも DB を使う Node の教材でも初期の状態に戻す確認ダイアログを開く。
   - ダイアログ: `playground-code-reset-dialog` を開く
 
@@ -472,11 +579,11 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 #### 概要
 
-「初期の状態に戻す」の直後に 5 秒間表示し、戻し操作を取り消すボタンである。
+「初期の状態に戻す」の直後に「初期の状態に戻しました」の Toast 内に 5 秒間表示し、戻し操作を取り消すボタンである。
 
 #### 表示
 
-- DB への書き換えも未確定トランザクションも無い状態で「初期の状態に戻す」を押した後、確定前の 5 秒間だけ表示する。
+- DB への書き換えも未確定トランザクションも無い状態で「初期の状態に戻す」を押した後、Toast が消える前の 5 秒間だけ表示する（ポインタかフォーカスがある間と「お知らせ」の面を開いている間は時間を数えない）。
 
 #### 操作
 
@@ -486,13 +593,24 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 #### 概要
 
-書き換えを自動保存の時刻まで待たずにこのブラウザに保存するボタン。
+書き換えを自動保存の時刻まで待たずにこのブラウザに保存するボタン。  
+Node の画面ではエディタのタブの帯（開いたファイルが無くても残る）に、SQL だけの画面では入力欄のタブの帯に置く。
 
 #### 表示
 
 - 保存待ちの間は右上に丸印を出し、「保存しました」と表示しない。
 - 保存できなかったとき、右上の丸印に加えてエラー色の枠を出す。
-- 保存が済んだとき、完了の印を一時的に表示する。
+- 手動の保存が済んだときだけ、完了の印を出し、2 秒で消す。
+- 幅 374px 以下のとき、文字を隠してアイコンだけを表示する。
+- 幅 48rem 未満の狭い配置のとき、丸い形にし、本文の色の文字と `border` の 1px の枠で表示する。
+- 幅 48rem 未満の狭い配置で保存できなかったとき、ほかの配置と同じエラー色の枠で表示する。
+- 保存の状態の文は、見える表示を足さず、ボタンの説明として読み上げる。見える表示は右上の印だけにする。
+- Node の枠のうち、`controlsPanes: true` の接続した枠では、`place-actions` を受けて `inFrame` が真の間だけ表示する。それ以外の Node の枠では表示する。
+- SQL だけの枠では、`controlsPanes: false` の接続した枠と、`controlsPanes: true` で `inFrame` が真の接続した枠に表示する。
+- `controlsPanes: true` で `inFrame` が偽のときと `place-actions` を受ける前は、記事のバーが持つ。
+- 未接続の SQL の枠には置かず、保存の失敗の Toast と「お知らせ」の面に「保存」を置く。
+- 単独の画面または記事と接続した枠で、キーボードを除く前の高さが 500px 未満の画面のキーボードによる入力中のとき、ファイルのタブの帯および SQL の入力欄のタブの帯と一緒に表示しない。
+- キーの列を表示しているとき、ファイルのタブの帯および SQL の入力欄のタブの帯には表示せず、キーの列だけに表示する。
 
 #### 入力
 
@@ -504,97 +622,91 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 #### 操作
 
 - ボタンを押したとき、保存のキーを押したとき、記事のバーから保存を求めたときは、すぐに手動で保存する。
+- 保存の途中に重ねて押したとき、今の保存の後にもう 1 回だけ保存する。何度押しても足すのは 1 回で、結果の表示と読み上げ、実行し直しは最後に 1 回だけ行う。
+- 単独の Node の画面で起動の途中に押したとき、待つ間の知らせは出さず、起動が終わってから保存だけを行い、その後に結果だけを表示する。記事の枠では起動を待たずに保存する。
+- Node の画面で起動し直しと初期の状態に戻す操作の途中に押したとき、終わるのを待ってから保存だけを行う。保存が終わる前にこれらの操作を始めたときも、実行し直さない。
+- SQL だけの画面で初期の状態に戻している間に押したとき、戻せたら何も書かず、戻せなかったら今の SQL を保存する。
+- ファイルの書き込みが 5 秒で終わらないとき、今の中身を保存して失敗とし、実行し直さない。
+- 作業ディレクトリを読めずに手動保存が失敗したときも、件数のボタンと「お知らせ」に失敗を出し、訪問者の変更を保存できたと分かると下ろす。
 - 一度も実行していないコードの手動保存が済んだとき、「保存しました」と表示して 1 回読み上げ、保存だけで終える。
-- 一度実行したコードの手動保存が済んだとき、「保存しました。実行し直します」と表示して 1 回読み上げ、実行し直す。動いているサーバーは再起動する。
+- Node の画面で一度実行したコードの手動保存が済んだとき、「保存しました。実行し直します」と表示して 1 回読み上げ、実行し直す。動いているサーバーは再起動する。
+- SQL だけの画面で手動保存が済んだとき、一度実行した SQL でも「保存しました」と表示して 1 回読み上げ、実行し直さない。
 - 保存できなかったとき、実行し直さずに書き換えを画面に残す。
+- 保存の失敗と上限の超過の Toast を出しているとき、次に保存が通るか、問題がなくなると消える。
 
 ### 保存の状態
 
 #### 概要
 
 ファイルや入力欄の SQL をブラウザに保存できたかを示す。  
-保存できなかったときは理由を表示し、1 回だけ読み上げる。
+状態の行（ステータスバー）がある配置では左端に置き、状態の行が無い配置では見える表示を置かず「保存」ボタンの読み上げの説明に含める。  
+記事と接続した枠の低い横向き（幅 48rem 未満で高さ 500px 未満）では状態の行を置かず、保存の状態は記事のバーの「保存」ボタンの点と読み上げの説明、保存の失敗は枠の Toast と通知の件数のボタンで伝える。  
+保存できなかったときは状態の行の保存の状態を隠し、「お知らせ」と Toast の通知で理由を表示して 1 回だけ読み上げる。
 
 #### 表示
 
+- 状態の行（ステータスバー）を表示している配置のときだけ画面に表示し、状態の行が無い配置では「保存」ボタンの説明として読み上げだけを行う。
+- 記事と接続した枠で低い横向き（幅 48rem 未満で高さ 500px 未満）のとき、枠に状態の行を置かず、保存の状態は記事のバーの「保存」の点と読み上げの説明で、保存の失敗は枠の Toast と通知の件数のボタンで伝える。
+- 保存の失敗、保存の上限、保存できないブラウザの通知がある間は表示しない。
+- Node の起動中（install の間）は上限と失敗の通知を出さず、状態の行がある配置では「読み込み中」と表示する（状態の行が無い配置では「保存」ボタンの説明にだけ入れる）。
+- 保存できないブラウザの通知は起動中も出す。
 - 保存を待っているとき、「未保存」と表示する。
-- 保存が済んだとき、「保存済み {時刻}」と表示する。時刻を省くときや未変更のときは「保存済み」と表示する。
-- 一時的に保存に失敗したとき、状態行に「保存できませんでした」と表示し、「保存できませんでした。「保存」を押して、もう一度試してください」と通知する。
-- ファイルが 1,000 個か合計 10 MB を超えたとき、「保存していません」と表示し、「?」のヘルプの「ファイルが 1000 個か 10 MB を超えました。」と通知する。
-- 保存できないブラウザのとき、「保存できません」と表示し、「?」のヘルプの「このブラウザでは保存できません。」と通知する。
+- 保存が済んだとき、時と分だけの時刻（例: 14:05）で「保存済み {時刻}」と表示する。
+- 未変更のときや画面の幅が 768px 未満のときは、時刻を省いて「保存済み」と表示する。
+- 一時的に保存に失敗したとき、「お知らせ」と Toast に題「保存できませんでした」、本文「「保存」を押して、もう一度試してください。」を通知する。
+- Node の画面でファイルが 1,000 個か合計 10 MB を超えたとき、「お知らせ」と Toast に題「保存していません」で通知する。
+- 上限を超えた通知の本文は「ファイルが 1,000 個か 10 MB を超えたため、自動保存を停止しています。この後の変更はタブを閉じると消えます。」とする。
+- SQL だけの画面には保存の上限の通知は無い。
+- 保存できないブラウザのとき、「お知らせ」と Toast に題「保存できません」、本文「このブラウザでは保存できません。変更はこのタブを閉じると消えます。」を通知する。
 - 上限を超えたときと保存できないブラウザのとき、再試行を促さず、書き換えを画面に残す。
 - 記事の埋め込みで実行環境の起動に失敗したときや動かせないブラウザのときも、起動に成功した埋め込みと同じ条件と文言で、保存の状態、「…」メニューの保存の状態の項目、保存の失敗の知らせを表示する。
 - 単独のページで実行環境の起動に失敗したときや動かせないブラウザのとき、保存の状態、「…」メニューの保存の状態の項目、保存の失敗の知らせを表示しない。
-- 記事に埋め込んだ SQL だけの画面のとき、表示しない。
-
-### 「ライセンス」リンク
-
-#### 概要
-
-ブラウザの中の実行環境で配るイメージの、ライセンスとソースの場所を開くリンクである。
-
-#### 表示
-
-- 広い配置のとき、保存の状態のヘルプの隣に表示する。
-- 起動不可のときも表示する。
-- SQL だけの画面では表示しない。
-
-#### 操作
-
-- 押したとき、開いている教材のライセンスの画面を新しいタブで開く。
-  - 遷移: `playground-licenses`
-
-### 保存の状態のヘルプ
-
-#### 概要
-
-保存の状態の意味と自動保存の説明を開く「?」ボタンである。
-
-#### 表示
-
-- 広い配置で保存の状態を表示しているときだけ表示する。
-- 記事の埋め込みで実行環境の起動に失敗したときや動かせないブラウザのときも、広い配置のときは表示する。
-- 単独のページで実行環境の起動に失敗したときや動かせないブラウザのとき、表示しない。
-
-#### 操作
-
-- 押したとき、保存の状態のヘルプの説明を開閉する。
-  - 状態 `save-help` を表示する
+- 記事に埋め込んだ SQL だけの画面のとき、記事と接続した枠だけ表示し、未接続の枠では表示しない。
 
 ### 保存の状態のヘルプの説明
 
 #### 概要
 
-自動保存と各ラベルの意味を箇条書きで示す説明パネルである。
+自動保存と各ラベルの意味を箇条書きで示す説明パネルである。  
+「…」メニューの「保存の状態について」から開く。
 
 #### 値のソース
 
-Node の実行環境では、自動保存と「未保存」・手動保存の説明、一時的な失敗（「保存できませんでした」）、保存できないブラウザ（「保存できません」）、上限超過（「保存していません」）の 4 項目を表示する。
+Node の実行環境では、自動保存と「未保存」・手動保存の説明、一時的な失敗（「保存できませんでした」）、保存できないブラウザ（「保存できません」）、上限超過（「保存していません」）の 4 項目を表示する。  
 SQL だけの画面では、自動保存と「未保存」・手動保存の説明、一時的な失敗（「保存できませんでした」）、保存できないブラウザ（「保存できません」）の 3 項目を表示する。
 
 #### 表示
 
-- 保存の状態のヘルプを開いているときだけ表示する。
+- 「…」メニューの「保存の状態について」を押して開いているときだけ表示する。
+
+#### 操作
+
+- 開いているときに Escape キーを押したとき、外を押したとき、またはフォーカスが外れたとき、説明を閉じる。
 
 ### 「実行」ボタン
 
 #### 概要
 
-プロジェクトの起動コマンドを実行し、プレビューとログを更新するボタンである。
+プロジェクトの起動コマンドまたは SQL を実行するボタンである。
 
 #### 表示
 
-- `runtimes` で `node` または `go` を選んでいるときだけ表示する。
+- `runtimes` で `node` または `go` を選ぶときは、`controlsPanes: true` の接続した枠では `place-actions` を受けて `inFrame` が真の間だけ表示する。それ以外の Node の画面と枠では表示する。
+- SQL だけの画面では、単独の画面、または `controlsPanes: true` で `inFrame` が真の接続した枠のときに表示する。
+- 幅 48rem 未満の狭い配置のとき、高さ 32px、13px の文字、16px の三角で表示し、押せる範囲を 44×44px 以上にする。
+- 幅 374px 以下の狭い配置のとき、高さと幅が 32px の丸に 16px の三角だけを表示し、押せる範囲を 44×44px 以上にする。
+- 幅 48rem 未満またはキーボードを除く前の高さが 500px 未満で、単独の画面または記事と接続した枠で画面のキーボードによる入力中のとき、教材名の帯と一緒に表示しない。
 
 #### 活性
 
 - 記事で起動前のときも押せる。動かせないブラウザの判定を受けたときと起動に失敗したときは押せない。
 - 起動後は自動の npm install が成功して終わったか省かれており、起動し直し中でも戻し処理中でもないときだけ押せる。
+- SQL だけの単独の画面では、SQL を実行している間は読み込み中を表示し、重ねて押せない。
 
 #### 操作
 
-- ボタンを押したとき、または SQL の入力欄の外にフォーカスがあり Command+Enter か Ctrl+Enter を押したとき、起動前なら起動を待って起動コマンドを実行する。
-- 実行が終わったとき、プレビューとログを更新し、結果を 1 回だけ読み上げる。
+- ボタンを押したとき、または SQL の入力欄の外で Command+Enter か Ctrl+Enter を押したとき、実行する。Node の画面では起動前なら起動を待って起動コマンドを実行し、SQL だけの単独の画面では入力欄の SQL を実行する。
+- 実行が終わったとき、プレビューとログ（SQL だけの画面では結果）を更新し、結果を 1 回だけ読み上げる。
 - 実行待ちの状態で押して開発サーバーが待ち受けたとき、使える状態を表示する。
   - 状態 `ready` を表示する
 - Go のファイルを含みビルドに失敗したとき、Go のビルドの失敗を表示する。
@@ -605,15 +717,15 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 概要
 
-保存、実行、区画の移動、エディタとターミナルから抜ける操作を確認する一覧である。
+保存、実行、エディタとターミナルから抜ける操作を確認する一覧である。
 
 #### 表示
 
-- 「…」メニュー、PC の下端のバー、または ? キーで開いたときだけ一覧を表示する。
+- 「…」メニュー、PC の配置と上下の配置の状態の行（ステータスバー）、または ? キーで開いたときだけ一覧を表示する。
 
 #### 操作
 
-- 「…」メニュー（接続中の枠を含む）または PC の下端のバーで「キーの一覧」を選んだとき、一覧を開く。
+- 「…」メニュー（接続中の枠を含む）または PC の配置と上下の配置の状態の行で「キーの一覧」を選んだとき、一覧を開く。
   - 状態 `shortcuts-help` を表示する
 - 文字を入力する欄とターミナルの外にフォーカスがあり ? キーを押したとき、一覧を開く。
   - 状態 `shortcuts-help` を表示する
@@ -623,27 +735,44 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 概要
 
-ヘッダまたはツールバーに入らない操作をまとめたメニューを開くボタンである。
-記事のバーと接続中の枠でも残し、「実行環境を起動し直す」「初期の状態に戻す」「キーの一覧」「保存の状態について」を入れる。
+帯の操作をまとめたメニューを開くボタンであり、どの画面幅でも表示する。  
+Node の画面では「保存」、「実行環境を起動し直す」、「キーの一覧」、「保存の状態について」、「ライセンス」（新しいタブで開く）の順に並べる。  
+保存があるときは末尾に「初期の状態に戻す」を置き、`controlsPanes: true` の接続枠では「保存」を外す。  
+SQL だけの画面では「保存」、「キーの一覧」、「保存の状態について」と末尾の「初期の状態に戻す」を置き、ライセンスは置かない（`controlsPanes: true` の接続枠では「保存」を外す）。
 
 #### 表示
 
-- プロジェクトを開けており、記事に埋め込んだ未接続の SQL だけの画面ではないときだけ表示する。
+- プロジェクトを開けており、記事に埋め込んだ未接続または `controlsPanes: false` の SQL だけの画面ではないときだけ表示する。
+- 幅 48rem 未満またはキーボードを除く前の高さが 500px 未満で、単独の画面または記事と接続した枠で画面のキーボードによる入力中のとき、教材名の帯と一緒に表示しない。
 
 #### 操作
 
 - 押したとき、操作のメニューを開く。
 - メニューの外を押したとき、または Escape キーを押したとき、メニューを閉じる。
 
+### メニューの「保存」
+
+#### 概要
+
+「…」メニューから手動保存を実行する項目（`playground-code-menu-save`）である。
+
+#### 表示
+
+- メニューを開いており、`controlsPanes: true` の接続枠でも単独のページでの起動不可でもないときだけ表示する。
+
+#### 操作
+
+- 押したとき、メニューを閉じ、「保存」ボタンと同じ手動保存を実行する。
+
 ### メニューの「実行環境を起動し直す」
 
 #### 概要
 
-狭い配置または接続中の枠のメニューから Node の実行環境を起動し直す項目である。
+「…」メニューから Node の実行環境を起動し直す項目である。
 
 #### 表示
 
-- 狭い配置のメニューまたは記事のバーと接続中の枠のメニューを開いており、`node` または `go` を選んでいるときだけ表示する。
+- メニューを開いており、`node` または `go` を選んでいるときだけ表示する。
 
 #### 活性
 
@@ -651,18 +780,18 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 操作
 
-- 押したとき、メニューを閉じ、現在のファイルで Node の実行環境を起動し直す。
+- 押したとき、メニューを閉じ、確定待ちの「初期の状態に戻す」があれば確定し（単独の画面では確定の起動し直しで起動のコマンドも実行する）、現在のファイルで Node の実行環境を起動し直す。
   - 状態 `booting` を表示する
 
 ### メニューの「初期の状態に戻す」
 
 #### 概要
 
-狭い配置または接続中の枠のメニューから訪問者のファイルと DB を初期の状態へ戻す項目である。
+「…」メニューの末尾から訪問者のファイルと DB を初期の状態へ戻す項目である。
 
 #### 表示
 
-- 狭い配置のメニューまたは記事のバーと接続中の枠のメニューを開いており、保存したファイルや変更があるときだけ表示する。
+- メニューを開いており、保存したファイルや変更があるときだけ末尾に表示する。
 
 #### 活性
 
@@ -670,11 +799,15 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 操作
 
-- DB への書き換えも未確定トランザクションも無いときに押したとき、メニューを閉じて画面の表示だけを初期の状態に戻し、「取り消す」を 5 秒間表示する。
-- 5 秒以内に「取り消す」を押したとき、実行環境を起動し直さずに元の状態へ戻し、追加パッケージや除外ファイルも残す。
-- 5 秒経過したとき、または 5 秒以内に編集、実行、教材の切り替えを行ったとき、保存ファイルと DB を消して実行環境を起動し直す。
-- SQL だけの画面で DB を書き換えておらず 5 秒経過か操作で確定したとき、SQL の保存データの削除と入力欄の確定だけを行う。
-- 5 秒以内にタブを閉じたとき、破棄を実行せず元の保存内容を残す。
+- DB への書き換えも未確定トランザクションも無いときに押したとき、メニューを閉じて画面の表示だけを初期の状態に戻し、「取り消す」付きの Toast「初期の状態に戻しました」を 5 秒間表示する。ポインタかフォーカスがある間と「お知らせ」の面を開いている間は時間を数えない。
+- 確定前に「取り消す」を押したとき、実行環境を起動し直さずに元の状態へ戻し、追加パッケージや除外ファイルも残す。
+- Toast が消えたとき（5 秒経過）、または確定待ちの間に次の操作を行ったとき、確定する。対象は編集、実行、ターミナルの入力、「実行環境を起動し直す」、保存、サンプルの切り替え、記事からの `save`・`run`・`prepare-switch` である（端末が自分で返す応答とフォーカスの報告では確定しない）。
+- DB を使う Node の教材で書き換えの判定が済んでいないときは、確定の前に判定を最長 3 秒待ち、済まないとき、判定に失敗したとき、または消す直前に書き換えか未判定が分かったとき、消さずに表示を戻して確認ダイアログを開く。
+  - ダイアログ: `playground-code-reset-dialog` を開く
+- SQL だけの画面では、確定待ちの間に書き換えか未確定トランザクションが分かったら、すぐ表示を戻して確認ダイアログを開く。
+  - ダイアログ: `playground-code-reset-dialog` を開く
+- 確定したとき、Node の画面では保存ファイルと DB を消して実行環境を起動し直す。単独の画面では確定待ちと確定の間、エディタ、ファイルの一覧、SQL の欄を起動待ちの表示にしない。起動し直しに失敗したときは確定待ちの間の編集と SQL を保存して次の起動と読み込み直しで出し、空のディレクトリは残らない。SQL だけの画面で DB を書き換えていない確定では、DB を消さず、SQL の保存データの削除と入力欄の確定だけを行う。
+- 確定前にタブを閉じたとき、破棄を実行せず元の保存内容を残す。
 - DB を書き換えた後または未確定トランザクションがあるときに押したとき、SQL だけの教材でも DB を使う Node の教材でもメニューを閉じて確認ダイアログを開く。
   - ダイアログ: `playground-code-reset-dialog` を開く
 
@@ -682,12 +815,11 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 概要
 
-狭い配置のメニューから、開いている教材のライセンスの画面を開く項目である。
+「…」メニューから、開いている教材のライセンスの画面を開く項目である。
 
 #### 表示
 
-- 狭い配置のメニューを開いているときに表示する。
-- SQL だけの画面のとき、表示しない。
+- メニューを開いており、SQL だけの画面ではないときに表示する。
 - メニューの「保存の状態について」の直後に並べる。
 - 訪問者の保存したファイルがあるとき、危険な操作の「初期の状態に戻す」がメニューの末尾に移るため、その直前に表示する。
 
@@ -700,12 +832,12 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 概要
 
-狭い配置または接続中の枠のメニューから保存の状態のヘルプの説明を開く項目である。
+「…」メニューから保存の状態のヘルプの説明を開く項目である。
 
 #### 表示
 
-- 狭い配置のメニューまたは記事のバーと接続中の枠のメニューを開いており、単独のページでの起動不可ではないときだけ表示する。
-- 記事の埋め込みで実行環境の起動に失敗したときや動かせないブラウザのときも、狭い配置のメニューまたは記事のバーと接続中の枠のメニューに表示する。
+- メニューを開いており、単独のページでの起動不可ではないときだけ表示する。
+- 記事の埋め込みで実行環境の起動に失敗したときや動かせないブラウザのときも、メニューに表示する。
 
 #### 操作
 
@@ -731,11 +863,12 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 
 #### 概要
 
-スマホでエディタの左上に置き、ファイルの一覧のドロワーを開くボタンである。
+狭い配置のエディタのタブの帯の左に置き、ファイルの一覧のドロワーを開くボタンである。
 
 #### 表示
 
-- 狭い配置で `node` または `go` を選んでいるときだけ表示する。
+- 狭い配置で `node` または `go` を選んでおり、エディタのタブを開いている間だけ表示する。
+- 単独の画面または記事と接続した枠で、キーボードを除く前の高さが 500px 未満の画面のキーボードによる入力中のとき、ファイルのタブの帯と一緒に表示しない。
 
 #### 操作
 
@@ -755,6 +888,7 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 
 - ドロワー内でファイルを押したとき、そのファイルをエディタで開いてドロワーを閉じ、エディタへフォーカスを移す。
 - 背景を押したとき、または Escape キーを押したとき、ドロワーを閉じる。
+- 低い画面で、画面のキーボードによる入力中にドロワーを閉じたとき、隠れたファイルのタブの帯が戻ってからファイルを選ぶボタンへフォーカスを移す。それまでにほかの要素がフォーカスを受けたとき、移さない。
 
 ### ドロワーを閉じるボタン
 
@@ -770,24 +904,38 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 
 - 押したとき、ファイルの一覧のドロワーを閉じる。
 
+### ファイルの一覧の開閉ボタン
+
+#### 概要
+
+記事の枠の広い配置と上下の配置で、エディタのタブの帯の左に置き、ファイルの一覧を開閉するボタン（`playground-code-files-toggle`）である。
+
+#### 表示
+
+- 記事の枠で広い配置または上下の配置のときだけ表示する。
+
+#### 操作
+
+- 押したとき、ファイルの一覧の表示と非表示を切り替える。開いた時点でディレクトリがある教材では一覧を開いて始め（幅 48rem 未満の上下の配置では閉じて始める）、配置の切り替えと「初期の状態に戻す」では訪問者が選んだ開閉を保つ。
+
 ### ファイルの一覧
 
 #### 概要
 
-プロジェクトのファイルとディレクトリを木の形で並べ、階層を線で示し、作成、名前の変更、移動、削除を行う領域である。
+プロジェクトのファイルとディレクトリを木の形で並べ、階層を線で示し、作成、名前の変更、移動、削除を行う領域である。  
 単独のページで起動不可のときは初期ファイルを読み取り専用で表示する。
 
 #### 表示
 
 - PC で単独のページを広い配置で開いたとき、左に幅 240px の一覧を常に表示する。
-- PC の記事でディレクトリがある教材を開いたとき、幅 200px の一覧を最初から開いて表示する。
+- 記事の枠で開いたとき、幅 200px の一覧を表示する（開いた時点でディレクトリがあれば開き、幅 48rem 未満の上下の配置では閉じて始める。配置の切り替えと「初期の状態に戻す」では選んだ開閉を保つ）。
 - スマホで一覧を開いたとき、左からエディタに重ねて表示する。
-- マウスで操作する端末のとき、行の高さを 26px、一覧の上のボタンを 28px にする。
-- ファイルを開いているとき、行を面で示す。
+- マウスで操作する端末（`pointer: fine`）のとき、行の高さを 26px、一覧の上のボタンを 28px にする。
+- 開いているファイルの行は緑の面で示し、選んだ項目は灰色の面で示す。
 - ファイルが未保存のとき、点を示す。
 - ファイルに変更があるとき、「~」を示す。
 - ファイルが新規作成のとき、「+」を示す。
-- 閉じたディレクトリに変更があるとき、中の変更を示す印を出す。
+- 閉じたディレクトリに変更があるとき、中の変更を示す「•」を出す。除くディレクトリと `package-lock.json`、消しただけのディレクトリ、空のディレクトリには印を付けない。
 - 項目にフォーカスが移ったとき、名前と一緒に未保存や差分の印の意味を読み上げる。
 
 #### 操作
@@ -822,6 +970,7 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 #### 表示
 
 - `runtimes` で `node` または `go` を選んでいるときだけ表示する。
+- 単独の画面または記事と接続した枠で、キーボードを除く前の高さが 500px 未満の画面のキーボードによる入力中のとき、表示しない。
 
 #### 操作
 
@@ -846,11 +995,27 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 
 #### 概要
 
-教材の元のコードと比べて消した行もエディタに並べるボタン。
+教材の元のコードと比べて消した行もエディタに並べるボタンである。
+エディタのファイルのタブの帯の右に置く。
+見た目は `Button` の `XS` の `secondary` で、「保存」と同じ大きさにする。
+
+#### 表示
+
+- 開いているファイルに差分があるとき、または元のコードに無いファイルのときだけ表示する。
+- 最初はオフにし、`aria-pressed` で状態を示す。
+- 幅 48rem 未満の狭い配置のとき、丸い形にし、本文の色の文字と `border` の 1px の枠で表示する。
+- 幅 48rem 未満の狭い配置でオンにしたとき、ほかの配置と同じ反転の面で表示する。
+- 単独の画面または記事と接続した枠で、キーボードを除く前の高さが 500px 未満の画面のキーボードによる入力中のとき、ファイルのタブの帯と一緒に表示しない。
 
 #### 操作
 
 - 押したとき、取り消し線を引いた削除行の表示と非表示を切り替える。
+- オンにしたとき、「追加 N 行、変更 N 行、削除 N 行」を読み上げる。
+- 元のコードに無いファイルでオンにしたとき、行数は読み上げない。
+- オフにしたとき、ファイルを切り替えたとき、オンのまま編集したとき、または初期の状態に戻したとき、件数の読み上げの文を消す。
+- オンの間も今の行は編集でき、消えた行の表示だけは編集できない。
+- オンの状態で「実行」を押したとき、広い配置と狭い配置が替わったとき、実行環境を起動し直したとき、またはファイルを切り替えたときも、オンのままにする。
+- 「初期の状態に戻す」で戻したとき、オフに戻す。
 
 ### エディタ
 
@@ -863,6 +1028,12 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 
 開いているファイルの内容を表示する。  
 教材の元のコードと比べ、左端に追加は「+」、変更は「~」、削除は「−」を表示し、読み上げでも区別する。  
+消えた行がある行に追加か変更の印もあるときは、「+−」または「~−」と並べて表示する。
+末尾より後ろで消えた行の「−」は、最後の行に表示する。
+差分があるときは、追加、変更、削除した行の一覧を行番号と中身で読み上げ用に置く。
+読み上げの一覧では、変更した行の元の行を「変更前の行」、変更の相手が無い消えた行を「削除した行」と読む。
+変更前の行と削除した行には、どちらも行番号を付けない。
+名前を変えたか移したファイルは、新しいファイルとして全部の行を「+」にする。
 保存しても差分の印は残り、元に戻すと消える。
 単独のページで起動不可のときは初期ファイルを読み取り専用で表示し、状態欄に「読み取り専用」と出す。
 開いているファイルが無いときは「ファイルの一覧からファイルを開いてください。」を表示する。
@@ -870,6 +1041,10 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 #### 表示
 
 - `runtimes` で `node` または `go` を選んでいるときだけ表示する。
+- 検索で見つかった語があるとき、差分の有無にかかわらず、面の色に加えて `--app-color-info` の 2px の下線を引く。
+- エディタにフォーカスがある状態で高さが変わったとき、カーソルの行まで縦だけをスクロールし、横の位置は変えない。
+- フォーカスの無い状態で高さが 0 だったペインを表示したとき、カーソルの行までスクロールしない。
+- エディタにフォーカスがある状態で高さが一時的に 0 になり、直前と違う高さに戻ったとき、カーソルの行まで縦だけをスクロールする。
 
 #### 入力
 
@@ -879,8 +1054,28 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 - 単独のページで起動不可のとき、文字の編集を受け付けない。
 - 編集したとき、500 ms 後に自動で保存する。
 - 編集が続くとき、2 秒以内に自動で保存し、実行し直さない。
-- Tab キーを押したとき、字下げする。
-- Esc キーに続けて Tab キーを押したとき、フォーカスをエディタの外へ移す。
+- 確定できる補完の候補とスニペットの項目が無い状態で Tab キーを押したとき、字下げする。
+- 補完の候補の準備も一覧も無く、検索の帯を開いておらず、選択とスニペットの項目が無い状態で Esc キーに続けて Tab キーを押したとき、フォーカスをエディタの外へ移す。
+- 補完が動いていて候補の一覧が画面に見えていない間（候補を準備している間と、一覧が表示の範囲の外にある間を含む）に Esc キーを押したとき、補完を取り消し、続く 2 秒の間の Tab キーでフォーカスをエディタの外へ移す。
+- 補完の候補の一覧が画面に見えている間に Esc キーを押したとき、一覧を閉じるだけにする。
+- 補完の候補の一覧を閉じた後、検索の帯を開いておらず、選択とスニペットの項目が無い状態で、もう一度 Esc キーに続けて Tab キーを押したとき、フォーカスをエディタの外へ移す。
+
+### 通知の件数のボタン
+
+#### 概要
+
+状態の行が無い配置で、ペインの右下に浮かべて知らせの件数を示すボタンである。
+
+#### 表示
+
+- 状態の行が無い配置（幅 48rem 未満の単独のページ、未接続の枠、および `place-actions` を受けた `controlsPanes: true` の記事の枠）で、知らせがあるときだけ、ペインの右下に浮かべて表示する。
+- 下端に操作の行があるとき、その行の上に浮かべて表示する。
+- 知らせがあって浮かべている間だけ、ターミナルと文字の面の下にボタンの高さと位置から決めた余白を足し、知らせが無くなるか入力中でボタンを隠すと戻す。
+- 単独の画面または記事と接続した枠で画面のキーボードによる入力中のとき、表示しない。
+
+#### 操作
+
+- 押したとき、「お知らせ」の面を開閉する。
 
 ### 「再読み込み」ボタン
 
@@ -989,82 +1184,76 @@ npm install が失敗したときは「npm install が失敗しました」と�
 
 #### 概要
 
-広い配置で下のパネル（ログ、コンソール、ネットワーク、ターミナル、SQL、ER 図）または SQL だけの画面の SQL と ER 図を切り替えるタブである。
+広い配置および記事の上下の配置で下のパネルを切り替えるタブである。  
+広い配置では「ログ、ターミナル」（DB を使う教材では「SQL、ER 図」が続く）を並べる。  
+記事の上下の配置（`controlsPanes: false` で高さ 500px 以上）では先頭に「プレビュー」を足した「プレビュー、ログ、ターミナル」（DB の教材は「SQL、ER 図」が続く）を並べる。  
+上下の配置では初めは「プレビュー」を開き、プレビューは `hidden` 属性で隠す。  
+SQL だけの単独の広い配置では「結果」と「ER 図」を切り替える。
 
 #### 値のソース
 
 選んだ実行環境で使うタブだけを並べる。
-コンソールとネットワークのタブには、記録が 1 件以上のとき件数を添える。
 
 #### 表示
 
-- 記事のバーと接続していない広い配置のときだけ表示する。
+- 広い配置、または記事の上下の配置（`controlsPanes: false` で高さ 500px 以上）のときだけ表示する。
 
 #### 操作
 
-- 「ログ」を押したとき、ログのパネルを表示する。
+- 「プレビュー」を押したとき、プレビューのパネルを表示する。
+- 「ログ」を押したとき、ログのパネル（ログ、コンソール、ネットワークを切り替えるログの切り替えを含む）を表示する。
   - 状態 `ready` を表示する
-- 「コンソール」を押したとき、コンソールのパネルを表示する。
-  - 状態 `console` を表示する
-- 「ネットワーク」を押したとき、ネットワークのパネルを表示する。
-  - 状態 `network` を表示する
+- 「ターミナル」を押したとき、Node の実行環境のシェルに入力できるパネルを表示する。
+  - 状態 `terminal` を表示する
 - 「SQL」を押したとき、SQL のパネルを表示する。
   - 状態 `sql` を表示する
 - 「ER 図」を押したとき、ER 図のパネルを表示する。
   - 状態 `er` を表示する
-- 「ターミナル」を押したとき、Node の実行環境のシェルに入力できるパネルを表示する。
 - 「Alpine のシェル」を押したとき、Alpine Linux のシェルに入力できるパネルを表示する。
   - 状態 `shell` を表示する
 
-### 「実行環境を起動し直す」ボタン
+### ログの切り替え
 
 #### 概要
 
-広い配置の下のパネルのタブ右端で、Node の実行環境を起動し直すボタンである。
+広い配置と上下の配置の下のパネルの「ログ」、および狭い配置の下のタブの「ログ」の中で、ログ、コンソール、ネットワークを切り替えるタブ（`playground-code-log-tabs`）である。
+
+#### 値のソース
+
+「ログ」「コンソール」「ネットワーク」を並べる。コンソールとネットワークのタブには、記録が 1 件以上のとき件数を添える。
 
 #### 表示
 
-- 広い配置で `node` または `go` を選んでいるときだけ表示する。
-
-#### 活性
-
-- 起動し直し中または戻し処理中のとき、押せない。
+- 「ログ」のパネルまたはタブを開いているときだけ表示する。
 
 #### 操作
 
-- 押したとき、現在の作業ディレクトリのファイルで Node の実行環境を起動し直し、文字の面と修飾キーを初期に戻す。
-  - 状態 `booting` を表示する
+- 「ログ」を押したとき、ログを表示する。
+  - 状態 `ready` を表示する
+- 「コンソール」を押したとき、コンソールを表示する。
+  - 状態 `console` を表示する
+- 「ネットワーク」を押したとき、HTTP のやり取りの一覧と詳細を表示する（幅 48rem 未満の上下の配置では一覧と詳細を上下に並べる）。
+  - 状態 `network` を表示する
 
 ### 下のタブ
 
 #### 概要
 
-狭い配置でペインを 1 つずつ切り替えるタブである。
-単独のページの下のバーは、DB を使う Node の教材だけエディタ、プレビュー、ログ、ターミナル、SQL の 5 項目、ほかの Node の教材はエディタ、プレビュー、ログ、ターミナルの 4 項目の順に並べる。
-未接続の枠では上に、高さ 500px 未満では左に縦で並べる。
+狭い配置でペインを 1 つずつ切り替えるタブである。  
+単独のページの下のバーは浮いた丸い帯で選んだ項目を面で示し、幅 374px 以下は余白を詰める。  
+DB を使う Node の教材はエディタ、プレビュー、ログ、ターミナル、SQL の 5 項目、ほかの Node の教材はエディタ、プレビュー、ログ、ターミナルの 4 項目の順に並べる。  
+コンソールとネットワークは「ログ」の中の「ログの切り替え」で切り替え、ターミナルのタブに切り替えは無い。  
+`controlsPanes: true` の接続した枠と画面のキーボードによる入力中の画面では帯を出さず、未接続の埋め込み枠では上、高さ 500px 未満では左に縦で並べる。  
 記事に埋め込んだコードのバーの並びと、使わない項目も残して理由を出す決定は変えない。
 
 #### 表示
 
-- 狭い配置で `node` または `go` を選び、記事のバーと接続していないときだけ表示する。
+- 狭い配置で `node` または `go` を選び、`controlsPanes: true` の接続した枠でも画面のキーボードによる入力中でもないときだけ表示する。
+- 単独の画面または記事と接続した枠で画面のキーボードによる入力中のとき、`controlsPanes` の値によらず表示せず、キーボードを閉じると戻す。
 
 #### 操作
 
 - タブを押したとき、選んだペインを全幅で表示する。
-
-### ターミナルの切り替え
-
-#### 概要
-
-狭い配置のターミナルタブ内で、コンソール、ネットワーク、Node のターミナル、Alpine のシェルを切り替えるタブである。
-
-#### 表示
-
-- 狭い配置でターミナルのタブを開いているときだけ表示する。
-
-#### 操作
-
-- 項目を押したとき、ターミナルタブの中身をコンソール、ネットワーク、Node のターミナル、Alpine のシェルのいずれかに切り替える。
 
 ### ターミナル
 
@@ -1075,30 +1264,56 @@ Node の実行環境のシェルに入力する端末。
 
 #### 表示
 
-- 記事で起動前のとき、最初の行に薄い色で「文字を入力すると、実行環境を起動します。」を表示する。
+- 記事で起動前のとき、最初の行に控えめな文字の色（`--app-color-text-secondary`）で「文字を入力すると、実行環境を起動します。」を表示する。
 - 起動を始めたとき、起動前の案内を消し、出力と入力した文字を残す。
 - シェルが起動したとき、訪問者の入力を待たずに最初のプロンプトから表示する。
-- ターミナルにフォーカスがあるとき、キーボードで外へ移る方法を表示する。
+- 文字の面を開いていないとき、端末の面の上に案内用の行を常に空け、端末の中身には重ねない。
+- ターミナルにフォーカスがあり文字の面を開いていないとき、端末の面の上の行に「Ctrl+M のあと Tab で外へ移れます」（Mac では「Shift+Alt+M のあと Tab で外へ移れます」）を表示する。
+- 起動不可のとき、「端末を開けません」と理由および対応ブラウザを表示する。
 
 #### 入力
 
 - キーボードか補助のキーの行から入力したとき、起動前なら起動を始め、シェルに入力を送る。
-- F6 を押したとき、次の区画に移る。
+- Ctrl+M（Mac では Shift+Alt+M）を押したとき、Tab キーでフォーカスを外へ移すかシェルへ送るかを切り替える。
+- フォーカスがターミナルの外へ移ったとき、Tab キーでフォーカスを外へ移す指定を戻す。
 
 ### ログ
 
 #### 概要
 
 起動コマンドと自動の npm install の出力を読む領域。  
-シェルの出力は含めず、文字の入力は受け付けない。
+シェルの出力は含めず、文字の入力は受け付けない。  
+複数行を選んでコピーしたときは、時刻と印を含めず本文だけを 1 行ずつコピーできる。  
+長い行は折り返し、補助のキーの行は表示しない。  
+出力の行は自動で読み上げない。  
+領域には `role="log"` と名前「ログ」を付け、`aria-live="off"` にする。
 
 #### 値のソース
 
-コマンドの標準出力、標準エラー、終了コードを出力順に並べる。
+コマンドの標準出力と標準エラーを出力順に 1 行ずつ並べる。  
+コマンドが 0 でない終了コードで自分から終わったときだけ、終了コードの行を足す。  
+成功の終了と「実行」の押し直しなどの停止では足さない。  
+行ごとに、行を出し始めた時刻を `HH:MM:SS` で表示する。  
+出力の 1 行はコードポイント単位で 10,000 文字までとし、超えた分は捨てて末尾に `…` を 1 つ付ける。  
+同じ行を書き換える出力は最後の状態だけを出し、書き直した行の文字数は数え直す。  
+バックスペースは 1 文字戻り、CR の後の行の消去は行を空にする。  
+カーソルを上へ動かして複数の行を書き直す出力は、新しい行として追加する。  
+新しい 1,000 行だけを残す。  
+色と太字は、背景色、256 色、RGB の色、太字の 0〜7 番の明るい色を含め、ターミナルと同じ配色で表示する。  
+終端も、打ち切る文字（CAN、SUB、U+009C、別の ESC）も最後まで来ない制御の列の後は、そのコマンドの以後の出力をログに出さない。  
+ほかのコマンドの出力は出す。
 
 #### 表示
 
 - `node` または `go` を選び、ログのパネルを開いたときに表示する。
+- 出力が無いとき、空で表示する。
+- コマンドの行のとき、`$` と太字と薄い面で表示する。
+- コマンドが 0 でない終了コードで終わった失敗の行のとき、`!` と赤と左の帯で表示する。
+- 行が増えたとき、末尾付近を表示していれば末尾を追う。
+- 「実行」を押し直したとき、ログを読み返している位置を保つ。
+- 別のタブへ移って戻ったとき、読み返していれば位置を保ち、末尾を追っていれば隠した間に増えた行の末尾を表示する。
+- 実行環境を起動し直して別の実行環境のログに替わったとき、末尾を追う状態に戻す。
+- 起動不可のとき、「端末を開けません」と理由および対応ブラウザを表示する。
 
 ### install の前の注意
 
@@ -1132,26 +1347,26 @@ Go のコードのビルドが失敗したことを示すメッセージであ�
 
 #### 概要
 
-指で触る端末で、スマホのキーボードに無いキーを端末へ送るボタンの行である。
+指で触る端末で、スマホのキーボードに無いキーをターミナルへ送るボタンの行である。
 左から「選択」「貼り付け」「Ctrl」「Alt」「Shift」「Enter」「⌫」「Tab」「Esc」、矢印、記号を並べる。
 
 #### 表示
 
-- 端末が指で触る端末であり、文字の面を開いていないときだけ表示する。
+- ターミナルを表示しており、端末が指で触る端末であり、文字の面を開いていないときだけ表示する。
 
 #### 操作
 
-- 矢印や記号や Enter などのキーを押したとき、修飾キーが立っていれば組み合わせて端末へ送り、貼り付けの失敗の文を消す。
+- 矢印や記号や Enter などのキーを押したとき、修飾キーが立っていれば組み合わせてターミナルへ送り、貼り付けの失敗の文を消す。
 
 ### 「選択」ボタン
 
 #### 概要
 
-端末の出力を長押しで選択できる文字の面へ切り替えるボタンである。
+ターミナルの出力を長押しで選択できる文字の面へ切り替えるボタンである。
 
 #### 表示
 
-- 補助のキーの行を表示しているときだけ表示する。
+- ターミナルで補助のキーの行を表示しているときだけ表示する。
 
 #### 操作
 
@@ -1162,7 +1377,7 @@ Go のコードのビルドが失敗したことを示すメッセージであ�
 
 #### 概要
 
-クリップボードの文字を読み取り、端末へ送るボタンである。
+クリップボードの文字を読み取り、ターミナルへ送るボタンである。
 
 #### 表示
 
@@ -1170,7 +1385,7 @@ Go のコードのビルドが失敗したことを示すメッセージであ�
 
 #### 操作
 
-- 押したとき、クリップボードの文字を読んで端末へ送る。
+- 押したとき、クリップボードの文字を読んでターミナルへ送る。
 - クリップボードを読めなかったとき、または空のとき、何も送らず貼り付けの失敗の文を表示する。
 
 ### 「Ctrl」ボタン
@@ -1233,30 +1448,30 @@ Go のコードのビルドが失敗したことを示すメッセージであ�
 
 #### 概要
 
-端末の画面とスクロールバックの文字列を、OS の長押し選択とコピーで扱える形で表示する領域である。
+ターミナルの画面とスクロールバックの文字列を、OS の長押し選択とコピーで扱える形で表示する領域である。
 下に使い方の文「長押しで文字を選び、コピーできます」を添える。
 
 #### 値のソース
 
-「選択」を押した時点の端末の画面とスクロールバックの全体の文字列を色無しで表示する。
+「選択」を押した時点のターミナルの画面とスクロールバックの全体の文字列を色無しで表示する。
 
 #### 表示
 
-- 文字の面の状態のときだけ表示する。
+- ターミナルで文字の面の状態のときだけ表示する。
 
 ### 「端末に戻る」ボタン
 
 #### 概要
 
-文字の面を閉じて端末の表示へ戻るボタンである。
+文字の面を閉じてターミナルの表示へ戻るボタンである。
 
 #### 表示
 
-- 文字の面の状態のときだけ表示する。
+- ターミナルで文字の面の状態のときだけ表示する。
 
 #### 操作
 
-- 押したとき、文字の面を閉じて開いていたターミナルのパネルへ戻り、端末へフォーカスを戻す。
+- 押したとき、文字の面を閉じて開いていたターミナルのパネルへ戻り、ターミナルへフォーカスを戻す。
 
 ### ログレベルの絞り込み
 
@@ -1271,6 +1486,7 @@ Go のコードのビルドが失敗したことを示すメッセージであ�
 #### 表示
 
 - コンソールのパネルを表示しているときだけ表示する。
+- 実行環境の起動の途中は表示しない。
 
 #### 操作
 
@@ -1402,12 +1618,14 @@ search_path で見えるテーブルを名前順で並べ、列数と展開時�
 
 #### 概要
 
-狭い配置で `sql` だけを選んだときに、エディタ、結果、テーブル、ER 図の順で切り替えるタブである。
-埋め込まないときは下、記事に埋め込んだときは上、高さ 500px 未満では左に縦で並べる。
+狭い配置で `sql` だけを選んだときに、エディタ、結果、テーブル、ER 図の順で切り替えるタブである。  
+先頭のタブ「エディタ」は Node の教材を `runtimes=sql` で開く画面と埋め込みでも同じとする。  
+埋め込まないときは下、未接続の埋め込み枠では上、高さ 500px 未満では左に縦で並べ、`controlsPanes: true` の接続した枠と画面のキーボードによる入力中の画面ではタブの帯を出さない。
 
 #### 表示
 
-- 狭い配置で SQL だけの画面を開いているときだけ表示する。
+- 狭い配置で SQL だけの画面を開いており、`controlsPanes: true` の接続した枠でも画面のキーボードによる入力中でもないときだけ表示する。
+- 単独の画面または記事と接続した枠で画面のキーボードによる入力中のとき、`controlsPanes` の値によらず表示せず、キーボードを閉じると戻す。
 
 #### 操作
 
@@ -1417,15 +1635,17 @@ search_path で見えるテーブルを名前順で並べ、列数と展開時�
 
 #### 概要
 
-狭い配置で `sql` とほかの実行環境を併用するとき、SQL タブ内で結果、テーブル、ER 図を切り替えるタブである。
+結果、テーブル、ER 図を切り替えるタブである。  
+狭い配置で `sql` とほかの実行環境を併用する SQL タブ内と、記事と接続した SQL だけの枠（`controlsPanes: false` の上下の配置の下側と `controlsPanes: true` の結果の面）に置く。  
+上下の配置では、件数と時間を結果の上に出す。
 
 #### 表示
 
-- 狭い配置で `sql` とほかの実行環境を併用し、SQL のタブを開いているときだけ表示する。
+- 狭い配置で `sql` とほかの実行環境を併用し SQL のタブを開いているとき、または記事と接続した SQL だけの枠で上下の配置（高さ 500px 以上）か `controlsPanes: true` の結果の面を開いているときだけ表示する。
 
 #### 操作
 
-- タブを押したとき、SQL の入力欄と結果、テーブルの一覧、ER 図のいずれかを表示する。
+- タブを押したとき、SQL の結果（併用時は SQL の入力欄と結果）、テーブルの一覧、ER 図のいずれかを表示する。
 
 ### SQL の入力欄
 
@@ -1441,21 +1661,32 @@ search_path で見えるテーブルを名前順で並べ、列数と展開時�
 #### 表示
 
 - `runtimes` で `sql` を選び、SQL の入力パネルを表示しているとき表示する。
+- 検索で見つかった語があるとき、面の色に加えて `--app-color-info` の 2px の下線を引く。
+- 入力欄にフォーカスがある状態で高さが変わったとき、カーソルの行まで縦だけをスクロールし、横の位置は変えない。
+- フォーカスの無い状態で高さが 0 だったペインを表示したとき、カーソルの行までスクロールしない。
+- 入力欄にフォーカスがある状態で高さが一時的に 0 になり、直前と違う高さに戻ったとき、カーソルの行まで縦だけをスクロールする。
+- 単独の画面または記事と接続した枠で、キーボードを除く前の高さが 500px 未満の画面のキーボードによる入力中のとき、入力欄の上のタブの帯を表示しない。
 
 #### 入力
 
 - 記事の埋め込みでは、起動の前も SQL を編集して実行でき、Node の実行環境を起動しない。
 - Ctrl+Enter または ⌘+Enter を押したとき、入力中の SQL を実行する。
+- 確定できる補完の候補が無い状態で Tab キーを押したとき、字下げする。
+- 補完の候補の準備も一覧も無く、検索の帯を開いておらず、選択が無い状態で Esc キーに続けて Tab キーを押したとき、フォーカスをエディタの外へ移す。
+- 補完が動いていて候補の一覧が画面に見えていない間（候補を準備している間と、一覧が表示の範囲の外にある間を含む）に Esc キーを押したとき、補完を取り消し、続く 2 秒の間の Tab キーでフォーカスをエディタの外へ移す。
+- 補完の候補の一覧が画面に見えている間に Esc キーを押したとき、一覧を閉じるだけにする。
+- 補完の候補の一覧を閉じた後、検索の帯を開いておらず、選択が無い状態で、もう一度 Esc キーに続けて Tab キーを押したとき、フォーカスをエディタの外へ移す。
 
 ### 「SQL を実行」ボタン
 
 #### 概要
 
-SQL の入力欄の SQL をプロジェクトの DB で実行するボタンである。
+SQL の入力欄の SQL をプロジェクトの DB で実行するボタンである。  
+単独の SQL だけの画面では帯の「実行」ボタンを使い、このボタンは埋め込みの SQL だけの画面のうち `controlsPanes: true` 以外の枠と、Node と併用する SQL パネルに置く。
 
 #### 表示
 
-- SQL の入力欄を表示しているとき表示する。
+- Node と併用する SQL の入力欄を表示しているとき、または記事に埋め込んだ SQL だけの画面のうち `controlsPanes: true` 以外の枠で SQL の入力欄を表示しているとき表示する。
 
 #### 活性
 
@@ -1606,7 +1837,7 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 
 #### 概要
 
-画面の下端に、保存と実行の状態、最後の通信、カーソル位置などを並べる帯である。
+画面の下端に、保存の状態、カーソル位置、キーの一覧、通知の件数のボタンを並べる状態の行である。
 
 #### 値のソース
 
@@ -1614,8 +1845,11 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 
 #### 表示
 
-- 記事の枠と単独のページで、保存と実行の状態を表示する。
+- 幅 48rem 以上の単独のページと未接続の枠、および PC の記事の枠のとき、状態の行を表示し、件数のボタンを行の右端に置く。
+- 幅 48rem 未満では、`controlsPanes: false` の記事の枠と、`place-actions` を受ける前の記事の枠にだけ状態の行を残し、件数のボタンを行の中に置く。
+- 幅 48rem 未満の単独のページ、未接続の枠、および `place-actions` を受けた `controlsPanes: true` の記事の枠（低い横向きで記事のバーに「保存」「実行」を置く枠を含む）のとき、状態の行を表示しない。
 - 幅が足りないとき、文字が重ならないように時刻や通信の表示を省く。
+- 幅 48rem 未満またはキーボードを除く前の高さが 500px 未満で、単独の画面または記事と接続した枠で画面のキーボードによる入力中のとき、状態の行を表示しない。
 
 ### プロジェクトが見つからないことの文
 
@@ -1678,6 +1912,74 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 - 押したとき、プレイグラウンドの一覧を開く。
   - 遷移: `playground-list`
 
+### キーの列
+
+#### 概要
+
+画面のキーボードで入力している間に、コードと SQL の入力欄の補助のキーと操作を 1 行に並べる帯である。  
+左から Tab、`(`、`)`、`{`、`}`、`"`、`'`、`;`、`=`、`<`、`>`、`/`、`_`、`←`、`→`、`↑`、`↓`、「取り消す」の順に並べ、収まらないキーは横に送る。  
+右端に「保存」（ふだんの「保存」と同じ値で出す）、キーの列の「実行」ボタン、「キーボードを閉じる」ボタンを固定する。  
+キーの並びの読み上げの名前は「補助のキー」とし、矢印のキーはそれぞれ「左の矢印」「右の矢印」「上の矢印」「下の矢印」と読み上げる。
+
+#### 表示
+
+- 単独の画面または記事と接続した枠で、幅 48rem 未満またはキーボードを除く前の高さが 500px 未満の画面のキーボードによる入力中で、コードまたは SQL の入力欄にフォーカスがあるとき、キーボードのすぐ上に表示する。
+- 検索、置換、ファイル名、プレビューの URL の欄、およびターミナルにフォーカスがあるとき、表示しない。
+- キーボードが閉じたときでも、キーの列の中にフォーカスがある間は表示を残す。
+- 実行で結果に切り替わったとき、ペインや「SQL の切り替え」で切り替えたとき、またはファイルを閉じたときのように、書き込む先の入力欄が見えなくなったとき、表示しない。
+- 単独の画面で別のアプリへ移ったとき、キーの列の表示を残す。
+- 単独の画面で別のアプリから戻ったとき、フォーカスがキーの列にも入力欄にも無ければ、表示しない。
+- 記事と接続した枠で別のアプリまたは親の記事へ移ったとき、表示しない。
+- 幅 48rem 以上かつ高さ 500px 以上のとき、または記事と接続できない枠のとき、表示しない。
+
+#### 操作
+
+- キーの列のどこを押したときでも、フォーカスを移さずに入力欄に残す。ただし、「キーボードを閉じる」を指で押したときは入力欄のフォーカスを外す。
+- 書き込む先の入力欄が見えていない状態でキーを押したとき、入力欄を書き換えない。
+- 文字のキーを押したとき、キーボードで打ったときと同じく括弧と引用符を対で入れ、対応する文字を入力欄へ書き込む。
+- Tab、矢印、または「取り消す」のキーを押したとき、入力欄で字下げ（補完候補があれば確定）、カーソルの移動、または取り消しを行う。
+- 日本語の変換中にキーを押したとき、何も起きない。
+- キーの列を表示している間に入力欄で Esc キーの後に Tab キーを押したとき、キーの列の先頭のキーへフォーカスを移す。
+- キーの列の先頭のキーにフォーカスがあるときに Shift+Tab を押したとき、画面の順で前の要素へフォーカスを移す。
+- キーの列を表示している間に入力欄で Esc キーを押さずに Tab キーを押したとき、字下げまたは補完の確定を行う。
+- キーにフォーカスがあるときに Tab キーを押したとき、隣のキーへ移動し、Enter キーまたは Space キーで押せる。
+
+### キーの列の「実行」ボタン
+
+#### 概要
+
+キーの列の右端に置く実行のボタンである。
+
+#### 表示
+
+- キーの列を表示しているとき、右端の「キーボードを閉じる」ボタンの左に表示する。
+
+#### 活性
+
+- コードの入力欄が対象のとき、ヘッダの「実行」ボタンと同じ条件で押せる。
+- SQL の入力欄が対象のとき、「SQL を実行」ボタンと同じ条件で押せる。
+
+#### 操作
+
+- コードの入力欄が対象のときに押したとき、ヘッダの「実行」ボタンと同じ処理を実行する。
+- SQL の入力欄が対象のときに押したとき、「SQL を実行」ボタンと同じ処理を実行する。
+- このボタンにフォーカスがあるまま入力欄が隠れてキーの列が消えるとき、切り替わった後の見えている面の全体へフォーカスを移す。SQL だけの画面では「結果」の面へ移す。
+
+### 「キーボードを閉じる」ボタン
+
+#### 概要
+
+キーの列の右端に置く、画面のキーボードを閉じるボタンである。読み上げの名前は「キーボードを閉じる」とする。
+
+#### 表示
+
+- キーの列を表示しているとき、右端に表示する。
+
+#### 操作
+
+- 指で押したとき、入力欄のフォーカスを外してキーボードを閉じ、面へはフォーカスを移さない。
+- Tab の移動または読み上げの操作でフォーカスがキーの列の中にある状態で押したとき、見えている面の全体へフォーカスを移す。
+
 ## 未確認事項
 
 - ブラウザのペインで開ける URL の範囲をどこまでにし、範囲の外の URL を入れたときに何を出すかは未定である（判断者: オーナー、期限目安: `#286`）。
@@ -1685,14 +1987,13 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 - 旧仕様書から引き継いだコード側未実装の先行仕様として、状態 `shell` と `go-build-error` を含めている（判断者: オーナー、期限目安: `#350`・`#351`）。
 - コード側未実装の先行仕様として、Go の `playground-code-build-error` を含めている（判断者: オーナー、期限目安: `#350`）。DB リセットの `playground-code-db-reset` も未実装である（判断者: オーナー、期限目安: `#395`）。
 - シェル関連の `playground-code-shell-description` と `playground-code-disk-clear` も未実装である（判断者: オーナー、期限目安: `#351`）。`playground-code-shell` も同じく未実装である（判断者: オーナー、期限目安: `#351`）。
+- パネルのタブの「Alpine のシェル」と、`runtimes` の先頭が `shell` のときの初期タブの選択は未実装である（判断者: オーナー、期限目安: `#351`）。
 - 状態 `shell` と `go-build-error` は、対応する画面が無いので撮影していない。
 - 状態 `boot-failed` では、実装がプレビューに `playground-code-preview` を付けないので、構成要素「プレビュー」の座標が無い（判断者: オーナー）。
   - プレビューの領域には、エラーの表示が出る。
 - mobile の状態 `sql` の画像は、「結果」のタブを表示し、テーブルの一覧を含まない（判断者: オーナー）。
 - desktop の状態 `terminal-text` は、触る端末の模擬で補助のキーの行が出ず、撮影していない（追跡先: `#591`）。
 - 撮影の対象にする構成要素は実装の画面を観察して決めており、構成要素の表示の条件とは照合していない。
-- 新しい要素（「保存」ボタン、「差分」ボタン、「取り消す」ボタン、キーの一覧、Node のターミナル、接続中の枠の「…」メニュー）は未実装である（追跡先: `#619`〜`#624`）。
-- 状態 `shortcuts-help` は未実装であり、撮影していない（追跡先: `#622`）。
-- スマホ単独画面の左上の戻る矢印と下のバーの並び（DB を使う Node 教材の 5 項目を含む）、長い教材名の省略と記事教材の単独表示での全文開閉操作、SQL 教材の自動フォーカス停止は未実装である（追跡先: `#620`・`#622`）。
-- 「初期の状態に戻す」の 5 秒の遅延確定と、DB を使う Node 教材を含めた DB 書き換え・未確定トランザクション判定は未実装である（追跡先: `#619`・`#622`・`#623`）。
-- `docs/screens/_snapshots/playground-code/` の既存画像は、`embedded` を除き上記の新しい操作や配置を実装する前の画面を撮影したものである（追跡先: `#619`〜`#624`）。
+- 状態 `shortcuts-help` は撮影していない（追跡先: `#622`）。
+- 記事のバーと接続した枠の配置（Node の上下の配置、SQL の `controlsPanes` の 2 形）は撮影していない。
+- `docs/screens/_snapshots/playground-code/` の Node の画面の画像（PC とスマホ）は、「保存」ボタンがあり、ログとターミナルのタブを分けた画面を撮影したものである。`#621`〜`#624` の操作と配置は、どの画像にも無い。

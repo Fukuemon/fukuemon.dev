@@ -34,7 +34,7 @@ verified_commit: unverified
 
 持たないもの。
 
-- いつ起動し、いつ起動し直し、いつ保存するか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#起動から実行まで)の `src/features/node-workspace/` が持ち、保存は同じ文書の[保存](../../apps/playground/DesignDoc.md#保存)にある。
+- いつ起動し、いつ起動し直し、いつ保存するか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#起動から実行まで)の `src/features/ide/session/` が持ち、保存は同じ文書の[保存](../../apps/playground/DesignDoc.md#保存)にある。
 - DB の接続の中継。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) が持つ。
 - 記録の表示。`apps/playground` のペインと `@fukuemon/ui` が持つ。
 
@@ -69,7 +69,7 @@ packages/node-runtime/src/
   - `onNotice` の値は、`packages-reset`、`packages-reset-after-failure`、`not-persisted`、`not-persisted-browser` の 4 つである。
   - `packages-reset` はバージョンの変更で追加のパッケージが消えたことを知らせる。`packages-reset-after-failure` は、永続のディスクでの起動が一度も完了しないうちに記録にあるディスクを捨てて起動したとき、追加のパッケージが消えたことを知らせる。
   - 残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
-- `bootUnkernelRuntime` と `createUnkernelBackend` は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
+- `bootUnkernelRuntime` と `createUnkernelBackend` は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/ide/session/launch/runtime-backend.adapter.ts` だけである。
 
 ### RuntimeBackend
 
@@ -242,8 +242,17 @@ sequenceDiagram
 ゲストの中の中継のスクリプトは、今のまま Node で `/tmp/.s.PGSQL.5432` を待ち受け、`startScript` の標準入出力でページとつなぐ。  
 `@fukuemon/runtime-bridge` は変えない。
 
-- `pg` は、終了時に `Terminate` を送ってから接続を閉じる。応答を待つ要求が無い状態で閉じるので、半クローズで応答が失われる恐れは小さい。実際の `pg` での終了時と同時接続の確認は未実施で、実装の前に確認する。
+- `pg` は、問い合わせを終えてから閉じるとき、`Terminate` を送ってから接続を閉じる。このときは応答を待つ要求が無いので、半クローズで応答が失われる恐れは小さい。問い合わせの実行中に閉じるときは、`Terminate` を送らずに接続を切る。
 - 同時の接続は、中継のスクリプトが接続の ID で分けている。
+
+実物のイメージと実際の `pg` で確認した動作は次のとおり。
+
+- 順に開いて閉じる 5 接続、8 接続と 16 接続の同時の問い合わせ、トランザクションを待つ接続が通る。
+- 1 行 2 MiB と 5 MiB の応答、約 5 MiB の 48,545 行の応答、5 MiB の要求が、欠けずに通る。
+- 問い合わせの実行中に `end()` を呼ぶと、その問い合わせは `Connection terminated` で失敗し、次の接続は使える。
+
+headless の Chromium で 1 回ずつ確認した。  
+Firefox と WebKit は未確認。
 
 #### プレビューの origin
 
@@ -452,7 +461,6 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 
 - プロセスの終わりが、最後の出力より先に届くかは確認していない。
 - R2 と Worker が、強い `ETag`、`Last-Modified`、`Range`、CORS を実際のヘッダで満たすかは未確認。[イメージの配信](#イメージの配信)
-- 実際の `pg` での終了時と同時接続、数 MB の行が `startScript` の標準入出力を通るかは未確認。[DB の橋渡し](#db-の橋渡し)
 - プレビューの中継が、実際の証明書の別 origin、記事の埋め込み、製品版の Safari と Firefox で動くかは未確認。[プレビューの origin](#プレビューの-origin)
 - 負荷の後にディスクの使用中が残る理由は未確認。[OPFS ディスクの識別と破棄](#opfs-ディスクの識別と破棄)
 - `/work` を tmpfs にして `node_modules` の overlay を載せる構成で、Vite の事前バンドルが再利用され、HMR が動くかは未確認。[unkernel の実装](#unkernel-の実装)

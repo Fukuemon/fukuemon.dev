@@ -11,6 +11,8 @@ export type ArticleSource = {
 /** シリーズの中の記事のページが、シリーズについて描く値 */
 export type ArticleSeries = {
   title: string;
+  /** シリーズのページのパス */
+  href: string;
   position: number;
   total: number;
   prev?: SeriesPagerLink | undefined;
@@ -22,8 +24,14 @@ export function isPublic(data: Pick<ArticleData, "status">, dev: boolean): boole
   return dev || data.status === "published";
 }
 
+/** 記事のページのパス。末尾のスラッシュは付けない。 */
 export function articleHref(id: string): string {
   return `/articles/${id}`;
+}
+
+/** シリーズのページのパス。末尾のスラッシュは付けない。 */
+export function seriesHref(name: string): string {
+  return `/series/${name}`;
 }
 
 /** シリーズに入る記事は `articles/<series>/` に置かれ、id の先頭がシリーズのディレクトリ名になる */
@@ -66,6 +74,7 @@ export function planArticlePages<T extends ArticleSource>(
     list.forEach((a, i) => {
       seriesOf.set(a, {
         title,
+        href: seriesHref(dir),
         position: i + 1,
         total: list.length,
         prev: toLink(list[i - 1]),

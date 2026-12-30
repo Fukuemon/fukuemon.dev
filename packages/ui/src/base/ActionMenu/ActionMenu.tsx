@@ -20,6 +20,7 @@ export type ActionMenuItem = {
   isChecked?: boolean;
 };
 
+/** ボタンで開く操作のメニューの props。開閉の状態は ActionMenu が持ち、呼ぶ側からは開閉できない。 */
 export type ActionMenuProps = {
   /** メニューの読み上げる名前。buttonText が無いときは、開くボタンの名前にも使う。 */
   label: string;
@@ -42,6 +43,13 @@ export type ActionMenuProps = {
  * 「…」のボタンと、押すとボタンの下に開くメニュー。WAI-ARIA APG のメニューボタンのキーボードの操作に従う。
  * 開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を移る。Home と End で端へ移る。
  * 項目を選ぶか、Esc のキーを押すか、メニューの外を押すと閉じる。項目を選んだときと Esc のキーでは、フォーカスをボタンに戻す。
+ *
+ * @param props - 開くボタンの名前と、メニューに並べる項目
+ * @returns 開くボタンと、開いている間だけメニューを持つ `<span>` 要素
+ * @example
+ * ```tsx
+ * <ActionMenu label="ファイルの操作" items={[{ id: "rename", label: "名前を変える", onSelect: rename }]} />
+ * ```
  */
 export function ActionMenu({
   label,
@@ -60,12 +68,21 @@ export function ActionMenu({
   const rootRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<HTMLButtonElement[]>([]);
+  const focusedIdRef = useRef<string>(undefined);
   const [isOpen, setOpen] = useState(false);
   const ordered = [...items.filter((i) => !i.isDanger), ...items.filter((i) => i.isDanger)];
 
   useEffect(() => {
     if (isOpen) itemRefs.current[0]?.focus();
   }, [isOpen]);
+
+  // constraint: フォーカスのある項目が消えると body へ移り、Escape キーが届かない。要素が消えるときの focusout はブラウザで揃わないので、id で調べる
+  useEffect(() => {
+    const id = focusedIdRef.current;
+    if (!isOpen || id === undefined || items.some((item) => item.id === id)) return;
+    setOpen(false);
+    buttonRef.current?.focus();
+  }, [isOpen, items]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -182,6 +199,9 @@ export function ActionMenu({
                 if (item.isDisabled) return;
                 item.onSelect();
                 closeAndFocusButton();
+              }}
+              onFocus={() => {
+                focusedIdRef.current = item.id;
               }}
               ref={(node) => {
                 if (node) itemRefs.current[index] = node;
