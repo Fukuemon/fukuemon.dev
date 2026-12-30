@@ -172,8 +172,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
     await discardCancel(page).click();
     await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
-    // constraint: 取り消すと、閉じた後に届く close で面が開き、枠へフォーカスが移る。移る前の操作は枠に当たる
-    await expect(playgroundEmbedFrame(page)).toBeFocused();
+    await expect(page.getByTestId(OAUTH)).toBeFocused();
     await page.getByTestId(OAUTH).press("Enter");
     await discardConfirm(page).click();
     await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
@@ -373,23 +372,69 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
-  for (const switchAnswer of ["confirm", "blocked"] as const) {
-    test(`切り替えの応答が ${switchAnswer} で切り替えないときは、見ていたペインを変えないこと`, async ({
+  test("切り替えの応答が blocked で切り替えないときは、見ていたペインを変えないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { switchAnswer: "blocked" });
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "terminal").click();
+    await barPane(page, "article").click();
+    await page.getByTestId(OAUTH).click();
+    await check(page, "ならば 「ターミナル」のまま", async () => {
+      await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+    });
+  });
+
+  for (const switchAnswer of ["confirm", "silent"] as const) {
+    test(`面を閉じて ${switchAnswer} の確認を取り消すと、面を開かず、押したボタンに戻ること`, async ({
       page,
     }) => {
+      await page.clock.install();
       await stubConnectedPlayground(page, { switchAnswer });
       await openConnected(page);
       await boot(page);
-      await barPane(page, "terminal").click();
       await barPane(page, "article").click();
+      // constraint: Safari はクリックでボタンにフォーカスを移さないので、フォーカスを移さない click で再現する
+      await page.getByTestId(OAUTH).dispatchEvent("click");
+      if (switchAnswer === "silent") await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+      await discardCancel(page).click();
+      await check(page, "ならば 面は閉じたままで、押したボタンに戻る", async () => {
+        await expect(articlePane(page)).toBeHidden();
+        await expect(page.getByTestId(OAUTH)).toBeFocused();
+        await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+      });
+    });
+
+    test(`面を開いて ${switchAnswer} の確認を取り消すと、開いたまま、押したボタンに戻ること`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await stubConnectedPlayground(page, { switchAnswer });
+      await openConnected(page);
+      await boot(page);
       await page.getByTestId(OAUTH).click();
-      if (switchAnswer === "confirm") await discardCancel(page).click();
-      await check(page, "ならば 「ターミナル」のまま", async () => {
-        await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
-        await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      if (switchAnswer === "silent") await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+      await discardCancel(page).click();
+      await check(page, "ならば 面は開いたままで、押したボタンに戻る", async () => {
+        await expect(page.getByTestId(OAUTH)).toBeFocused();
+        await expect(articlePane(page)).toBeVisible();
       });
     });
   }
+
+  test("「コードへ」の確認を取り消すと、押した「コードへ」に戻ること", async ({ page }) => {
+    await stubConnectedPlayground(page, { switchAnswer: "confirm" });
+    await openConnected(page);
+    await boot(page);
+    await readOauthSection(page);
+    await sectionSwitch(page).click();
+    await discardCancel(page).click();
+    await check(page, "ならば 押したボタンに戻る", async () => {
+      await expect(sectionSwitch(page)).toBeFocused();
+    });
+  });
 
   test("面を開いている間の切り替えのボタンは、取っ手に重ならないこと", async ({ page }) => {
     await stubConnectedPlayground(page);

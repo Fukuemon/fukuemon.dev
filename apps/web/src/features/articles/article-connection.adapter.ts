@@ -384,14 +384,21 @@ function cancelFollowing(context: Context): void {
   context.switches.cancel();
 }
 
-/** 保存を終えるか確認を取ってから切り替えてよいかを返す */
-async function mayLeave(context: Context, action: "prepare" | "confirm"): Promise<boolean> {
-  if (action === "confirm") return confirmDiscard(context, UNCONFIRMED);
+/** 切り替える、訪問者が確認を取り消した、確認を出さずに切り替えない、のどれか */
+type Leaving = "leave" | "cancelled" | "stay";
+
+async function askLeaving(context: Context, reason: string): Promise<Leaving> {
+  return (await confirmDiscard(context, reason)) ? "leave" : "cancelled";
+}
+
+/** 保存を終えるか確認を取ってから、切り替えてよいかを返す */
+async function mayLeave(context: Context, action: "prepare" | "confirm"): Promise<Leaving> {
+  if (action === "confirm") return askLeaving(context, UNCONFIRMED);
   const answer = await prepare(context);
-  if (answer.result === "ready") return true;
-  if (answer.result === "confirm") return confirmDiscard(context, answer.reason);
-  if (answer.result === "timeout") return confirmDiscard(context, UNCONFIRMED);
-  return false;
+  if (answer.result === "ready") return "leave";
+  if (answer.result === "confirm") return askLeaving(context, answer.reason);
+  if (answer.result === "timeout") return askLeaving(context, UNCONFIRMED);
+  return "stay";
 }
 
 /** 読み進めによる切り替えを取り消し、選んだ教材への切り替え方を返す */
@@ -417,7 +424,13 @@ function requestPane(context: Context, wanted: PaneId): void {
   send(context, { type: "show-pane", version: 1, pane: link.pane, focus: false });
 }
 
-type Opening = { code: Code; opener: HTMLElement; wanted?: PaneId | undefined };
+type Opening = {
+  code: Code;
+  opener: HTMLElement;
+  /** 訪問者が押したボタンが `opener` と違うときのボタン */
+  pressed?: HTMLElement;
+  wanted?: PaneId | undefined;
+};
 
 function revealCode(context: Context, { opener, wanted }: Opening): void {
   if (wanted) requestPane(context, wanted);
@@ -436,7 +449,12 @@ async function openCode(context: Context, opening: Opening): Promise<void> {
     const leaving = await mayLeave(context, action).finally(() => {
       link.choosing -= 1;
     });
-    if (!leaving) {
+    if (leaving === "cancelled") {
+      // constraint: Safari はクリックでボタンにフォーカスを移さず、ダイアログを閉じても戻らないので、移す
+      (opening.pressed ?? opener).focus({ preventScroll: true });
+      return;
+    }
+    if (leaving === "stay") {
       // constraint: blocked は枠が自分の確認を出しているので、面を開いて見えるようにする
       if (action === "prepare" && !link.following) host.show(opener);
       return;
@@ -538,9 +556,8 @@ function watchActions(context: Context): void {
   elements.offer.addEventListener("click", () => {
     const target = codes.find((code) => code.id === link.reading.id) ?? link.reading;
     const opener = target.element.querySelector<HTMLElement>(".playground-embed-open");
-    void openCode(context, { code: target, opener: opener ?? elements.offer }).then(() =>
-      host.rerender(),
-    );
+    const opening = { code: target, opener: opener ?? elements.offer, pressed: elements.offer };
+    void openCode(context, opening).then(() => host.rerender());
   });
 }
 
