@@ -314,6 +314,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     await codeOpen(page).click();
     await check(page, "ならば 開いていた教材のまま", async () => {
       await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
     });
   });
@@ -352,6 +353,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     await codeOpen(page).click();
     await check(page, "ならば 開いていた教材が開く", async () => {
       await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
     });
     await sectionSwitch(page).click();
