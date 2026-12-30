@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { layoutBoxes } from "../../fixtures/layout-boxes";
 import {
   bottomArticlesLink,
   bottomBar,
@@ -167,8 +168,11 @@ test.describe("下のバー", () => {
           await siteHeaderLogo(page).focus();
           await page.keyboard.press("Tab");
           await expect(siteHeaderThemeButton(page)).toBeFocused();
-          const box = await siteHeaderThemeButton(page).boundingBox();
-          expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(width - 24);
+          const boxes = await layoutBoxes([siteHeaderLogo(page), siteHeaderThemeButton(page)]);
+          expect(boxes.filter((box) => box.width < 44 || box.height < 44)).toStrictEqual([]);
+          expect(boxes.filter((box) => box.x < 0 || box.right > width)).toStrictEqual([]);
+          expect(new Set(boxes.map((box) => box.centerY)).size).toBe(1);
+          expect(boxes[1]?.right).toBeGreaterThan(width - 24);
 
           await siteHeaderThemeReady(page).click();
           await siteHeaderThemeItem(page, "dark").click();

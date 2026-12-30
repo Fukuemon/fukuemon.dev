@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { layoutBoxes } from "../../fixtures/layout-boxes";
 import { stubPlayground, stubPlaygroundReceiver } from "../../fixtures/stub-playground";
 import { firstCodeBlock, inkVeil, pageBody } from "../../selectors/color-theme";
 import {
@@ -121,15 +122,11 @@ test.describe("ライトとダークの切り替え", () => {
       await page.goto(HEADER_PAGE);
       const items = page.getByTestId(/^site-header-(logo|nav-.+|theme)$/);
       await expect(items).toHaveCount(4);
-      const boxes: { x: number; y: number; width: number; height: number; right: number }[] = [];
-      for (const item of await items.all()) {
-        const box = await item.boundingBox();
-        if (box !== null) boxes.push({ ...box, right: box.x + box.width });
-      }
+      const boxes = await layoutBoxes(await items.all());
       expect(boxes).toHaveLength(4);
       expect(boxes.filter((b) => b.width < 44 || b.height < 44)).toStrictEqual([]);
       expect(boxes.filter((b) => b.x < 0 || b.right > width)).toStrictEqual([]);
-      expect(new Set(boxes.map((b) => Math.round(b.y + b.height / 2))).size).toBe(1);
+      expect(new Set(boxes.map((b) => b.centerY)).size).toBe(1);
       expect(boxes.every((b, i) => i === 0 || b.x >= (boxes[i - 1]?.right ?? 0))).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
