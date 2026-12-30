@@ -442,6 +442,35 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
+  test("「コードへ」が消えてから確認を取り消すと、本文の「エディタで開く」に移ること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await stubConnectedPlayground(page, { switchAnswer: "silent" });
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "terminal").click();
+    await readOauthSection(page);
+    await sectionSwitch(page).click();
+    await step(page, "もし 応答を待つ間に、開いている教材の節まで戻る", async () => {
+      await page.getByTestId(SERVER).evaluate((button) => button.scrollIntoView({ block: "end" }));
+      await expect(sectionSwitch(page)).toBeHidden();
+    });
+    const scrollY = await page.evaluate(() => window.scrollY);
+    await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+    await discardCancel(page).click();
+    await check(page, "ならば 本文のボタンに移り、ページは動かない", async () => {
+      await expect(page.getByTestId(OAUTH)).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    });
+    await check(page, "ならば 面と教材は変わらない", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+  });
+
   test("面を開いている間の切り替えのボタンは、取っ手に重ならないこと", async ({ page }) => {
     await stubConnectedPlayground(page);
     await openConnected(page);
