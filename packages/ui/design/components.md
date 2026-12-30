@@ -133,10 +133,20 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 項目ごとの `isChecked`。渡した項目を `menuitemradio` にし、今のものに印を付ける。印の無い項目にも印の幅を空ける。
   - 項目ごとの `href`。同じタブで移るリンクの項目（`<a>`、`role="menuitem"`）にし、Enter と Space で移る。`onSelect`、`isDisabled`、`isChecked` は一緒に渡さない。
   - 項目ごとの `group`（`id` と任意の `heading`）。同じ `id` が続く項目を 1 つのまとまりにし、前の項目との間に線を引き、`heading` があるときはまとまりの上に見出しを出して読み上げの名前にもする。
+    - 見出しの余白は上下 `--app-space-2xs`、右 `--app-space-sm` にし、文字は `--app-text-caption-size` と `--app-text-caption-line-height` にする。  
+      見出しの左端は下の項目の文字とそろえ、印の列があるメニューでは印の幅と間隔の分だけ右に寄せる。
+    - `group` を持つメニューだけ、区切り線の上下に `--app-space-2xs` ずつ空ける。
   - 2 段目のメニュー（未実装）。未実装のスライドのエディタの狭い配置の「…」のメニューの、「テーマ」と「テンプレート」に使う。
   - 配置の `end`（既定）と `start`。帯の左に置くボタンは `start` にし、メニューをボタンの左端にそろえる。
   - 密度の `default` と `compact`（ボタンと項目 28px）。触る端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - 高さの上限の `maxBlockSize`。  
+    CSS の値を渡すと、メニューの高さをその値に収め、超える分をメニューの中で縦に送る。  
+    送りはページへ伝えない（`overscroll-behavior: contain`）。
+    - 上限を渡したメニューの項目はフォーカスの輪を内側に引き（`data-focus-ring="inset"`）、渡さないメニューは外側に引く（`outer`）。  
+      メニューが上限に収まるときも内側にする。
+      - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](../adr/inset-focus-ring.md)
+    - `maxBlockSize` は、プレイグラウンドの単独の PC の配置の帯の「…」だけに使う。
 - 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。開いている間にフォーカスのある項目が消えると、メニューを閉じて開くボタンへフォーカスを戻す。
 - 内容の制約: `label` を開くボタンの名前に渡す。
 - キーボード: 開くと最初の項目へフォーカスが移る。上下の矢印のキーで項目を移り、端から反対の端へ回る。Home と End で端の項目へ移る。Esc で閉じて開くボタンへフォーカスを戻し、Tab で閉じる。
