@@ -13,8 +13,19 @@ import {
 } from "../../selectors/bottom-bar";
 import { htmlElement } from "../../selectors/garden";
 import { bodyElement } from "../../selectors/ink-background";
-import { siteHeader } from "../../selectors/site-header";
+import {
+  articlesNavLink,
+  playgroundNavLink,
+  siteHeader,
+  siteHeaderLandmarks,
+  siteHeaderLogo,
+  siteHeaderThemeButton,
+  siteHeaderThemeItem,
+  siteHeaderThemeReady,
+} from "../../selectors/site-header";
+import { presetSettings } from "../../widgets/actions/preset-settings";
 import { presetTheme } from "../../widgets/actions/preset-theme";
+import { seenBefore } from "../../widgets/actions/seen-before";
 
 const ARTICLE = "/articles/article-elements/body-and-figure";
 const SERIES = "/series/article-elements";
@@ -103,6 +114,20 @@ test.describe("下のバー", () => {
         .toBe((before?.y ?? 0) - 34);
     });
 
+    test("端末の下端に安全な領域がある場合、本文の下の余白もその分だけ増えること", async ({
+      page,
+    }) => {
+      await page.goto("/articles");
+      const paddings = () =>
+        page.evaluate(() => [
+          Number.parseFloat(getComputedStyle(document.body).paddingBottom),
+          Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),
+        ]);
+      const [body = 0, scroll = 0] = await paddings();
+      await setBottomSafeArea(page, 34);
+      await expect.poll(paddings).toStrictEqual([body + 34, scroll + 34]);
+    });
+
     for (const colorScheme of ["light", "dark"] as const) {
       for (const path of BAR_PAGES) {
         test(`${path} を ${colorScheme} で開いた場合、axe の違反が 0 件であること`, async ({
@@ -122,6 +147,50 @@ test.describe("下のバー", () => {
       await expect(bottomArticlesLink(page)).toHaveCSS("border-top-width", "2px");
       await expect(bottomPlaygroundLink(page)).toHaveCSS("border-top-width", "0px");
     });
+  });
+
+  for (const width of [320, 390]) {
+    test.describe(`幅 ${width}px のヘッダー`, () => {
+      test.use({ viewport: { width, height: 700 } });
+
+      for (const path of BAR_PAGES) {
+        test(`${path} を開いた場合、リンクが出ず、ロゴと明るさのボタンが右端まで残り、明るさを替えられること`, async ({
+          page,
+        }) => {
+          await page.emulateMedia({ colorScheme: "light" });
+          await page.goto(path);
+          await expect(siteHeaderLogo(page)).toBeVisible();
+          await expect(siteHeaderThemeButton(page)).toBeVisible();
+          await expect(articlesNavLink(page)).toHaveCount(0);
+          await expect(playgroundNavLink(page)).toHaveCount(0);
+          await expect(siteHeaderLandmarks(page)).toHaveCount(0);
+          await siteHeaderLogo(page).focus();
+          await page.keyboard.press("Tab");
+          await expect(siteHeaderThemeButton(page)).toBeFocused();
+          const box = await siteHeaderThemeButton(page).boundingBox();
+          expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(width - 24);
+
+          await siteHeaderThemeReady(page).click();
+          await siteHeaderThemeItem(page, "dark").click();
+          await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+        });
+      }
+    });
+  }
+
+  test.describe("幅 390px のヘッダーのリンク", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    for (const path of [ARTICLE, "/"]) {
+      test(`${path} を開いた場合、ヘッダーにリンクが出ること`, async ({ page }) => {
+        // constraint: 初回の訪問のトップはイントロの間ヘッダーを隠し、庭はヘッダーの出し方が違うので、平常のページにして見る
+        await seenBefore(page);
+        await presetSettings(page, { garden: "off" });
+        await page.goto(path);
+        await expect(articlesNavLink(page)).toBeVisible();
+        await expect(playgroundNavLink(page)).toBeVisible();
+      });
+    }
   });
 
   test.describe("幅 390px で高さが低い画面", () => {
@@ -191,6 +260,8 @@ test.describe("下のバー", () => {
     test("一覧を開いた場合、下のバーが出ず、ヘッダーが出ること", async ({ page }) => {
       await page.goto("/articles");
       await expect(siteHeader(page)).toBeVisible();
+      await expect(articlesNavLink(page)).toBeVisible();
+      await expect(playgroundNavLink(page)).toBeVisible();
       await expect(bottomBar(page)).toBeHidden();
     });
   });
@@ -200,6 +271,8 @@ test.describe("下のバー", () => {
 
     test("バーのリンクで記事とプレイグラウンドを移れること", async ({ page }) => {
       await page.goto("/playground");
+      await expect(articlesNavLink(page)).toHaveCount(0);
+      await expect(playgroundNavLink(page)).toHaveCount(0);
       await bottomArticlesLink(page).click();
       await expect(page).toHaveURL(/\/articles\/?$/);
       await bottomPlaygroundLink(page).click();

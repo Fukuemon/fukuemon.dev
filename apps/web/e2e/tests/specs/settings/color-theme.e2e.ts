@@ -17,6 +17,9 @@ import { presetTheme } from "../../widgets/actions/preset-theme";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
 
+// constraint: 幅 48rem 未満の一覧はヘッダーにリンクが無いので、ヘッダーのリンクは記事のページで見る
+const HEADER_PAGE = "/articles/article-elements/body-and-figure/";
+
 /** ライトとダークで値が違うトークンと、スクロールバーとフォームの色を決める指定を読む */
 const colors = (page: Page) =>
   htmlElement(page).evaluate((el) => ({
@@ -102,7 +105,7 @@ test.describe("ライトとダークの切り替え", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto("/articles");
+      await page.goto(HEADER_PAGE);
       await expect(siteHeader(page)).toHaveCSS("padding-left", edge);
       await expect(articlesNavLink(page)).toHaveCSS("padding-left", articles);
       await expect(playgroundNavLink(page)).toHaveCSS("padding-left", playground);
@@ -115,7 +118,7 @@ test.describe("ライトとダークの切り替え", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto("/articles");
+      await page.goto(HEADER_PAGE);
       const items = page.getByTestId(/^site-header-(logo|nav-.+|theme)$/);
       await expect(items).toHaveCount(4);
       const boxes: { x: number; y: number; width: number; height: number; right: number }[] = [];
@@ -359,7 +362,7 @@ test.describe("ライトとダークの切り替え", () => {
       return Promise.all((await items.all()).map((item) => item.boundingBox()));
     };
     await page.route("**/*.js", (route) => route.abort());
-    await page.goto("/articles");
+    await page.goto(HEADER_PAGE);
     await expect(siteHeaderThemeButton(page)).toBeHidden();
     await expect(siteHeaderThemeByName(page)).toHaveCount(0);
     await siteHeaderThemeButton(page).evaluate((el) => el.focus());
