@@ -10,6 +10,9 @@ governs:
   - .github/workflows/deploy-shell.yml
   - .github/workflows/deploy-preview.yml
   - .github/workflows/apply.yml
+  - .github/workflows/article-gate.yml
+  - scripts/article-gate.mts
+  - scripts/check-article-gate.mts
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
 verified_commit: 356ef733
@@ -34,6 +37,48 @@ verified_commit: 356ef733
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
+    - 例外として、記事だけの変更は `main` から切った `article/<contentId>` のブランチから `main` への pull request で直接出せる。
+      - `article/<contentId>` のブランチから `main` への記事だけの pull request は、Issue なしで出せる。
+    - `main` と `develop` への pull request は、`article-gate`（`.github/workflows/article-gate.yml`・`scripts/article-gate.mts`）が次を確認する。
+      - `main` への pull request は、このリポジトリの `develop` か `article/` で始まるブランチから出す。
+        - ほかのブランチと fork のブランチからの pull request は失敗する。
+      - `develop` から `main` への pull request では、`main` にだけある未マージの変更が無いことを確認する。
+        - 未マージの変更があるときは、`sync/` で始まるブランチから `develop` への pull request で、マージコミットを作る形でマージする。
+      - `article/` から `main` への pull request では、次を確認する。
+        - 変更するファイルが、次の場所にある通常のファイルだけであること。
+          - シンボリックリンクはどの場所でも不可とする。
+          - 実行権限が付いた通常のファイルは許す。
+            - サイトの表示と配信に実行権限を使う処理が無いため。
+          - `apps/web/src/content/articles/`（`playground/` の下を除く）の `.md` ファイルと、png・jpg・jpeg・webp・avif・gif の画像（`.mdx` の記事と svg の画像は不可）。
+            - 画像の拡張子は小文字だけとする。
+            - 画像の中身の先頭のバイトが拡張子の形式と合わなければ失敗する。
+          - `apps/web/src/content/articles/` の直下かシリーズの 1 階層の下にある `playground/<名前>/` の教材のファイル（拡張子の制限なし）。
+            - `<名前>` は英小文字か数字で始め、英小文字・数字・ハイフンだけを使う。
+            - `apps/web/src/content/articles/` にある `playground/` の下は、直下かシリーズの 1 階層の下にある `playground/<名前>/` のファイルだけを許す。
+          - `materials/articles/` の教材のファイル（拡張子の制限なし）。
+        - 変更した Markdown（`playground/` の下を除く）のコードフェンスの言語が、次の一覧か言語なしであること。
+          - `ts tsx js jsx json sh bash sql go html css yaml toml md diff text mermaid playground`
+          - `diff` のコードフェンスは、meta の `lang` に指定した言語もこの一覧にあること。
+        - 変更した記事とシリーズの本文（`playground/` の下を除く）に HTML を直接書いていないこと。
+          - コードの中の HTML と、コメントだけの HTML は通す。
+          - frontmatter の値は対象にしない。
+        - 全ての記事が埋め込む教材の `playground.json` が存在すること。
+        - 変更した記事の `playground` の埋め込みが、サイトが表示できる場所にあること。
+          - 脚注の中の埋め込みは失敗する。
+        - 記事とシリーズの本文（`playground/` の下を除く）が相対パスで参照する画像が実在し、形式が png・jpeg・webp・avif・gif であること。
+          - 変更した本文は、相対パスの画像の参照を全て確認する。
+          - 変更していない本文は、参照先のファイルをその pull request が変更または削除したときに、その参照だけを確認する。
+          - 変更した本文にある `data:` の svg の画像は失敗する。
+        - 変更した記事（シリーズの `index.md` と `playground/` の下を除く）の `status` が `published` か `archived` であること。
+        - 変更した記事または教材が関わる、`published` な記事の Node の教材のイメージが `https://shell.fukuemon.dev` にあること。
+          - 本番のイメージの ID の前半が、教材の `package-lock.json` の SHA-256 の先頭 8 桁と一致すること。
+          - イメージが無いときと一致しないときは、先にイメージを配置する。
+          - `package-lock.json` 以外の教材のファイルの違いは比べない。
+      - `develop` への pull request が `apps/web/src/content/articles/` または `materials/articles/` を変えるとき、`main` の未マージの変更と重なるファイルがあれば失敗する。
+      - `article/` から `main` への pull request と `develop` への pull request の確認では、pull request をマージした結果とマージ先の差分を見る。
+        - 確認するコミットがマージコミットでなければ失敗する。
+      - 確認のスクリプトは `main` の `scripts/check-article-gate.mts` を使う。
+        - `main` にスクリプトが入るまでは、`develop` 向けの pull request と、このリポジトリの `develop` から `main` への pull request は確認を飛ばして成功し、`article/` を含むそのほかは失敗する。
     - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
       1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
       2. plan が、配信済みの Worker の custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
