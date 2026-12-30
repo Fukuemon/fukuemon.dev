@@ -366,68 +366,69 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 21 | 「取り消す」ボタン | 操作 | `playground-code-undo` |
 | 22 | 「実行」ボタン | 操作 | `playground-code-run` |
 | 23 | 「…」メニューボタン | 操作 | `playground-code-menu` |
-| 24 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
-| 25 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
-| 26 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
-| 27 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
-| 28 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
-| 29 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
-| 30 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
-| 31 | ファイルの一覧の開閉ボタン | 操作 | `playground-code-files-toggle` |
-| 32 | テーブルの一覧 | 表示 | `playground-code-tables` |
-| 32-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
-| 32-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
-| 33 | ファイルの一覧 | 操作 | `playground-code-files` |
-| 34 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
-| 35 | 「保存」ボタン | 操作 | `playground-code-save` |
-| 36 | 「差分」ボタン | 操作 | `playground-code-diff` |
-| 37 | エディタ | 入力 | `playground-code-editor` |
-| 37-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
-| 38 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
-| 39 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
-| 40 | URL の入力欄 | 入力 | `playground-code-url` |
-| 41 | 未実行の案内 | 表示 | `playground-code-not-started` |
-| 42 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
-| 43 | プレビュー | 表示 | `playground-code-preview` |
-| 44 | 起動の進み | 表示 | `playground-code-booting` |
-| 45 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
-| 46 | ER 図 | 表示 | `playground-code-er` |
-| 47 | シェルの説明 | 表示 | `playground-code-shell-description` |
-| 48 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
-| 49 | シェル | 入力 | `playground-code-shell` |
-| 50 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
-| 51 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
-| 52 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
-| 53 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
-| 54 | 結果の表 | 表示 | `playground-code-sql-result` |
-| 54-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
-| 54-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
-| 54-3 | ページ送り | 操作 | `playground-code-sql-pager` |
-| 55 | ターミナル | 入力 | `playground-code-terminal` |
-| 55-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
-| 55-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
-| 55-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
-| 55-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
-| 55-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
-| 55-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
-| 55-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
-| 55-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
-| 55-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
-| 56 | ログの切り替え | 操作 | `playground-code-log-tabs` |
-| 57 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
-| 58 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
-| 59 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
-| 60 | コンソール | 表示 | `playground-code-console` |
-| 61 | ログ | 表示 | `playground-code-log` |
-| 62 | install の前の注意 | 表示 | `playground-code-install-warning` |
-| 63 | ビルドのエラー | 表示 | `playground-code-build-error` |
-| 64 | ステータスバー | 表示 | `playground-code-status-bar` |
-| 64-1 | 保存の状態 | 表示 | `playground-code-save-status` |
-| 64-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
-| 65 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
-| 66 | キーの列 | 操作 | `playground-code-key-bar` |
-| 66-1 | キーの列の「実行」ボタン | 操作 | `playground-code-key-run` |
-| 66-2 | 「キーボードを閉じる」ボタン | 操作 | `playground-code-key-dismiss` |
+| 24 | ツールバーの「✕」 | 操作 | `playground-code-close-pane` |
+| 25 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
+| 26 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
+| 27 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
+| 28 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
+| 29 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
+| 30 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
+| 31 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
+| 32 | ファイルの一覧の開閉ボタン | 操作 | `playground-code-files-toggle` |
+| 33 | テーブルの一覧 | 表示 | `playground-code-tables` |
+| 33-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
+| 33-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
+| 34 | ファイルの一覧 | 操作 | `playground-code-files` |
+| 35 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
+| 36 | 「保存」ボタン | 操作 | `playground-code-save` |
+| 37 | 「差分」ボタン | 操作 | `playground-code-diff` |
+| 38 | エディタ | 入力 | `playground-code-editor` |
+| 38-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
+| 39 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
+| 40 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
+| 41 | URL の入力欄 | 入力 | `playground-code-url` |
+| 42 | 未実行の案内 | 表示 | `playground-code-not-started` |
+| 43 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
+| 44 | プレビュー | 表示 | `playground-code-preview` |
+| 45 | 起動の進み | 表示 | `playground-code-booting` |
+| 46 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
+| 47 | ER 図 | 表示 | `playground-code-er` |
+| 48 | シェルの説明 | 表示 | `playground-code-shell-description` |
+| 49 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
+| 50 | シェル | 入力 | `playground-code-shell` |
+| 51 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
+| 52 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
+| 53 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
+| 54 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
+| 55 | 結果の表 | 表示 | `playground-code-sql-result` |
+| 55-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
+| 55-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
+| 55-3 | ページ送り | 操作 | `playground-code-sql-pager` |
+| 56 | ターミナル | 入力 | `playground-code-terminal` |
+| 56-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
+| 56-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
+| 56-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
+| 56-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
+| 56-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
+| 56-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
+| 56-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
+| 56-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
+| 56-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
+| 57 | ログの切り替え | 操作 | `playground-code-log-tabs` |
+| 58 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
+| 59 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
+| 60 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
+| 61 | コンソール | 表示 | `playground-code-console` |
+| 62 | ログ | 表示 | `playground-code-log` |
+| 63 | install の前の注意 | 表示 | `playground-code-install-warning` |
+| 64 | ビルドのエラー | 表示 | `playground-code-build-error` |
+| 65 | ステータスバー | 表示 | `playground-code-status-bar` |
+| 65-1 | 保存の状態 | 表示 | `playground-code-save-status` |
+| 65-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
+| 66 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
+| 67 | キーの列 | 操作 | `playground-code-key-bar` |
+| 67-1 | キーの列の「実行」ボタン | 操作 | `playground-code-key-run` |
+| 67-2 | 「キーボードを閉じる」ボタン | 操作 | `playground-code-key-dismiss` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
@@ -455,6 +456,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px とする。  
 PC の配置と上下の配置の帯は下に 1px の罫を引き、幅 48rem 未満の狭い配置の帯はファイルのタブの帯と同じ `surface-pane-subtle` の面にする。  
 未接続または `controlsPanes: false` の Node の枠では教材の名前、「実行」、「…」を並べる。  
+`controlsPanes: false` の接続枠で記事が `place-close`（`inFrame: true`）で求めたときは、右端に面を閉じる「✕」も並べ、教材の名前、「実行」、「…」、「✕」の順にする。  
 記事のバーがペインを切り替える枠（`controlsPanes: true`）では、Node の枠にも SQL だけの枠にも教材の名前と「…」メニューボタンの帯を出す。`place-actions` の `inFrame` が真のときは、帯に「実行」も出す。
 
 #### 表示
@@ -770,6 +772,23 @@ SQL だけの画面では「保存」、「キーの一覧」、「保存の状�
 
 - 押したとき、操作のメニューを開く。
 - メニューの外を押したとき、または Escape キーを押したとき、メニューを閉じる。
+
+### ツールバーの「✕」
+
+#### 概要
+
+記事に埋め込んだ Node の枠の帯の右端に置く、44×44px の閉じるボタンである。  
+読み上げの名前は「コードの面を閉じる」とする。
+
+#### 表示
+
+- 記事の埋め込みで `controlsPanes: false` として接続した Node の枠で、記事から `place-close`（`inFrame: true`）を受けたときだけ表示する。
+- 単独の画面、未接続の枠、`controlsPanes: true` の枠、または SQL だけの枠のとき、表示しない。
+- 幅 48rem 未満またはキーボードを除く前の高さが 500px 未満で、画面のキーボードによる入力中のとき、教材名の帯と一緒に表示しない。
+
+#### 操作
+
+- 押したとき、開いている教材の ID を付けた `close-pane` を記事へ送り、記事のコードの面を閉じる。
 
 ### メニューの「保存」
 
