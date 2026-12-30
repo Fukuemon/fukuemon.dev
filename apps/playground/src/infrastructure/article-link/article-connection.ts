@@ -220,7 +220,7 @@ export function createArticleLink(
           const request = answered;
           send({ type: "actions-placed", version: MESSAGE_VERSION, project, request });
         }
-        const close = closable && current.closeInFrame;
+        const close = closable && current.closeInFrame && !current.controlsPanes;
         // constraint: 描いた後の Effect から呼ばれるので、知らせる時点で枠の帯に「✕」がある
         if (close && !closePlaced) {
           send({ type: "close-placed", version: MESSAGE_VERSION, project });

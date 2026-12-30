@@ -155,6 +155,7 @@ describe("createArticleLink の「✕」の知らせ", () => {
     ["place-close を知らせない記事", [wide], value],
     ["「✕」を出さないよう求めた記事", [wide, { ...place, inFrame: false }], value],
     ["帯の無い画面", [wide, place], { ...value, closable: false }],
+    ["ペインを切り替える記事", [connect, place], value],
   ] as const)("%sには、close-placed を送らない", (_, received, report) => {
     const { link, sent } = create();
     const send = link.createReporter();
