@@ -9,9 +9,9 @@ import {
   installKeyboardHold,
   openKeyboard,
 } from "../../../../../playground/e2e/tests/fixtures/keyboard";
-import { editorContent } from "../../../../../playground/e2e/tests/selectors/code-page";
+import { editorContent, sqlContent } from "../../../../../playground/e2e/tests/selectors/code-page";
 import { delayFrameMessage, releaseFrameMessages } from "../../fixtures/delay-response";
-import { connectRealPlayground } from "../../fixtures/real-playground";
+import { connectRealPlayground, firstEmbedAsSql } from "../../fixtures/real-playground";
 import {
   articlePlaygroundRoot,
   barPane,
@@ -23,7 +23,11 @@ import {
   frameActiveLine,
   frameCodeScroller,
   frameFileTabs,
+  framePaneTab,
   framePaneTabs,
+  frameSqlActiveLine,
+  frameSqlScroller,
+  frameSqlFileTab,
   frameSave,
   frameStatusBar,
   frameToast,
@@ -43,10 +47,14 @@ const boxOf = async (target: Locator) => {
   return box;
 };
 
-async function openCode(page: Page, baseURL: string) {
+async function openCode(
+  page: Page,
+  baseURL: string,
+  { article, server }: { article: string; server: string } = { article: ARTICLE, server: SERVER },
+) {
   await connectRealPlayground(page, baseURL);
-  await page.goto(`https://fukuemon.dev${ARTICLE}`);
-  await page.getByTestId(SERVER).focus();
+  await page.goto(`https://fukuemon.dev${article}`);
+  await page.getByTestId(server).focus();
   await page.keyboard.press("Enter");
   await expect(editorContent(realFrame(page))).toBeVisible();
 }
@@ -458,8 +466,7 @@ for (const [from, to] of [
       await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
       await expect(frameToolbar(realFrame(page))).toBeHidden();
       await expectSheetFits(page, to);
-      // limit: 横向きから縦向きに回すと、枠のエディタが作り直されて一番上を表示するので、この向きはカーソルの行を確かめない
-      if (from.height > from.width) await expectCursorVisible(page, to.keyboard);
+      await expectCursorVisible(page, to.keyboard);
       expect(await mainInert(page)).toBe(true);
       await openKeyboard(page, 0, { scale: 2 });
       await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-expanded");
@@ -494,3 +501,167 @@ test.describe("拡大中にキーボードが閉じたと決めるまでの待�
     await expect(root).not.toHaveAttribute("data-typing");
   });
 });
+
+/** 打った目印。入力中の行を見分ける */
+const MARKER = "typed-before-rotate";
+
+/** 記事の面が、途中で一度でも入力中でなくなったら印を残す */
+const watchTyping = async (page: Page) => {
+  await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-typing");
+  await articlePlaygroundRoot(page).evaluate((element) => {
+    new MutationObserver((records) => {
+      // constraint: 通知は後でまとめて届くので、今の属性だけでは、外れて付け直された印を見逃す。前の値が null の記録は、印が無い状態からの変化である
+      const removed = records.some((record) => record.oldValue === null);
+      if (removed || !element.hasAttribute("data-typing"))
+        document.body.dataset["typingEnded"] = "";
+    }).observe(element, { attributeFilter: ["data-typing"], attributeOldValue: true });
+  });
+};
+
+for (const [material, article, server] of [
+  ["Node の教材", ARTICLE, SERVER],
+  [
+    "DB を使う Node の教材",
+    "/articles/article-elements/playground-node-db/",
+    "article-detail-playground-open-node-pg",
+  ],
+] as const) {
+  // constraint: 配置が替わり終える前に確かめると、フォーカスを移す不具合があっても通る。枠の中のファイルのタブが、横から縦では出て、縦から横では消えるのを待つ
+  for (const [from, to, fileTabsAfter] of [
+    [LANDSCAPE, PORTRAIT, true],
+    [PORTRAIT, LANDSCAPE, false],
+  ] as const) {
+    test.describe(`入力中に回す${material}（${from.width}×${from.height} から）`, () => {
+      test.use({ viewport: { width: from.width, height: from.height } });
+
+      test("打っていた行が見え、フォーカスと元に戻す履歴が残ること", async ({ page, baseURL }) => {
+        const frame = realFrame(page);
+        await openCode(page, baseURL ?? "", { article, server });
+        await typeAtEnd(page);
+        await page.keyboard.type(MARKER);
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+        await watchTyping(page);
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await openKeyboard(page, to.keyboard);
+        await expectSheetFits(page, to);
+        await expectCursorVisible(page, to.keyboard);
+        await expect(editorContent(frame)).toBeFocused();
+        await page.keyboard.type("-after");
+        await expect(frameActiveLine(frame)).toHaveText(`${MARKER}-after`);
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(frameActiveLine(frame)).not.toContainText(MARKER);
+        expect(await page.evaluate(() => document.body.dataset["typingEnded"])).toBeUndefined();
+        expect(await mainInert(page)).toBe(true);
+      });
+
+      test("入力欄にフォーカスが無いときは、回してもフォーカスを移さないこと", async ({
+        page,
+        baseURL,
+      }) => {
+        const frame = realFrame(page);
+        await openCode(page, baseURL ?? "", { article, server });
+        await typeAtEnd(page);
+        // constraint: 記事の面が入力中でないと、回しても入力欄を作り直さないので、キーボードを出してから入力欄のフォーカスを外す
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+        await editorContent(frame).blur();
+        await expect(editorContent(frame)).not.toBeFocused();
+        await expect(frameFileTabs(frame)).toBeVisible({ visible: !fileTabsAfter });
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await openKeyboard(page, to.keyboard);
+        await expect(frameFileTabs(frame)).toBeVisible({ visible: fileTabsAfter });
+        await expect(editorContent(frame)).not.toBeFocused();
+      });
+    });
+  }
+}
+
+/** SQL の入力欄のカーソルの行が、入力欄と、キーボードを除いて見えている領域に収まる */
+const expectSqlCursorVisible = (page: Page, keyboard: number) =>
+  expectLineInView(frameSqlActiveLine(realFrame(page)), frameSqlScroller(realFrame(page)), {
+    top: 0,
+    bottom: (page.viewportSize()?.height ?? 0) - keyboard,
+  });
+
+/** SQL だけの教材を開き、入力欄が出るのを待つ */
+async function openSqlOnly(page: Page, baseURL: string) {
+  await connectRealPlayground(page, baseURL, firstEmbedAsSql);
+  await page.goto(`https://fukuemon.dev${ARTICLE}`);
+  await page.getByTestId(SERVER).focus();
+  await page.keyboard.press("Enter");
+  await expect(sqlContent(realFrame(page))).toBeVisible();
+}
+
+/** DB を使う Node の教材を開き、SQL のペインを選ぶ。横向きは枠のタブ、縦向きは記事のバーで選ぶ */
+async function openNodeSql(page: Page, baseURL: string) {
+  await openCode(page, baseURL, {
+    article: "/articles/article-elements/playground-node-db/",
+    server: "article-detail-playground-open-node-pg",
+  });
+  const landscape = page.viewportSize()?.width === LANDSCAPE.width;
+  const tab = landscape ? framePaneTab(realFrame(page), "SQL") : barPane(page, "sql");
+  await tab.click();
+  await expect(sqlContent(realFrame(page))).toBeVisible();
+}
+
+for (const [material, open] of [
+  ["SQL だけの教材", openSqlOnly],
+  ["DB を使う Node の教材の SQL のペイン", openNodeSql],
+] as const) {
+  for (const [from, to, fileTabsAfter] of [
+    [LANDSCAPE, PORTRAIT, true],
+    [PORTRAIT, LANDSCAPE, false],
+  ] as const) {
+    test.describe(`入力中に回す${material}（${from.width}×${from.height} から）`, () => {
+      test.use({ viewport: { width: from.width, height: from.height } });
+
+      test("打っていた行が見え、フォーカスと元に戻す履歴が残ること", async ({ page, baseURL }) => {
+        const input = sqlContent(realFrame(page));
+        const line = frameSqlActiveLine(realFrame(page));
+        await open(page, baseURL ?? "");
+        await input.click();
+        await page.keyboard.press("ControlOrMeta+End");
+        for (let added = 0; added < ADDED_LINES; added += 1) await page.keyboard.press("Enter");
+        await page.keyboard.type(MARKER);
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+        await watchTyping(page);
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await openKeyboard(page, to.keyboard);
+        await expectSheetFits(page, to);
+        await expectSqlCursorVisible(page, to.keyboard);
+        await expect(input).toBeFocused();
+        await page.keyboard.type("-after");
+        await expect(line).toHaveText(`${MARKER}-after`);
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(line).not.toContainText(MARKER);
+        expect(await page.evaluate(() => document.body.dataset["typingEnded"])).toBeUndefined();
+        expect(await mainInert(page)).toBe(true);
+      });
+
+      test("入力欄にフォーカスが無いときは、回してもフォーカスを移さないこと", async ({
+        page,
+        baseURL,
+      }) => {
+        const input = sqlContent(realFrame(page));
+        await open(page, baseURL ?? "");
+        await input.click();
+        // constraint: 記事の面が入力中でないと、回しても入力欄を作り直さないので、キーボードを出してから入力欄のフォーカスを外す
+        await openKeyboard(page, from.keyboard);
+        await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
+        await input.blur();
+        await expect(input).not.toBeFocused();
+        const tabs = frameSqlFileTab(realFrame(page));
+        await expect(tabs).toBeVisible({ visible: !fileTabsAfter });
+        await page.setViewportSize({ width: to.width, height: to.height });
+        await openKeyboard(page, to.keyboard);
+        await expect(tabs).toBeVisible({ visible: fileTabsAfter });
+        await expect(input).toBeVisible();
+        await expect(input).not.toBeFocused();
+      });
+    });
+  }
+}
