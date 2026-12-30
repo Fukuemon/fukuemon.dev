@@ -84,9 +84,6 @@ export const barPane = (
 /** バーのペインのボタンを並べる帯。「記事」のボタンの親で指す。 */
 export const paneBar = (page: Page): Locator => barPane(page, "article").locator("xpath=..");
 
-/** 「保存」「実行」とペインのボタンを持つバー全体。ペインの帯の親で指す。 */
-export const dock = (page: Page): Locator => paneBar(page).locator("xpath=..");
-
 /** バーの「保存」のボタン。 */
 export const barSave = (page: Page): Locator => page.getByTestId("article-detail-bar-save");
 
@@ -98,9 +95,12 @@ export const barPaneIcon = (page: Page, pane: Parameters<typeof barPane>[1]): Lo
 export const barPaneLabel = (page: Page, pane: Parameters<typeof barPane>[1], name: string) =>
   barPane(page, pane).getByText(name, { exact: true });
 
-/** 縮んだバーに出る、教材の名前。 */
-export const barCodeName = (page: Page): Locator =>
-  barPane(page, "editor").locator("[data-code-name]");
+/** 面を閉じている間の「コード」のボタン。 */
+export const codeOpen = (page: Page): Locator => page.getByTestId("article-detail-code-open");
+
+/** 本文の最後の段落かリンク。末尾の余白の確認に使う。 */
+export const mainLastText = (page: Page): Locator =>
+  page.getByRole("main").locator("p:visible, a:visible").last();
 
 /** バーの「実行」のボタン。 */
 export const barRun = (page: Page): Locator => page.getByTestId("article-detail-bar-run");

@@ -1,5 +1,5 @@
 ---
-// 記事の下のバーと、実行環境を 1 つだけ置く面。枠と接続するまで、バーは面の開閉だけを持つ (apps/web/DesignDoc.md の「記事と埋め込み枠」)。
+// 記事の「コード」のボタン、面を開いている間の下のバー、実行環境を 1 つだけ置く面。枠と接続するまで、バーは面の開閉だけを持つ (apps/web/DesignDoc.md の「記事と埋め込み枠」)。
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
 import { PANE_ICON_PATHS } from "@fukuemon/ui/pane-icons";
@@ -109,7 +109,7 @@ import styles from "./ArticlePlayground.module.css";
         data-testid="article-detail-bar-pane-article"
         data-repeat="article-detail-bar-pane-{pane}"
         data-focus-ring="inset"
-        aria-pressed="true"
+        aria-pressed="false"
       >
         <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
           <path d={PANE_ICON_PATHS.article}></path>
@@ -132,8 +132,7 @@ import styles from "./ArticlePlayground.module.css";
         <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
           <path d={PANE_ICON_PATHS.editor}></path>
         </svg>
-        <span class={styles["full-label"]} data-full-label>コード</span>
-        <span class={styles["code-name"]} data-code-name></span>
+        <span data-full-label>コード</span>
       </button>
       <button
         type="button"
@@ -213,6 +212,20 @@ import styles from "./ArticlePlayground.module.css";
         <span id={`article-why-${pane}`} class={styles["sr"]} />
       ))
     }
+    <button
+      type="button"
+      class:list={[styles["open"], glassSurfaceClassName({ shape: "pill" })]}
+      data-open-code
+      data-element="「コード」ボタン"
+      data-kind="操作"
+      data-testid="article-detail-code-open"
+      data-focus-ring="outer"
+    >
+      <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+        <path d={PANE_ICON_PATHS.editor}></path>
+      </svg>
+      <span>コード</span>
+    </button>
   </nav>
   <dialog
     class={styles["dialog"]}

@@ -64,7 +64,7 @@ const SAVE_LABELS: Record<FrameReport["save"], string> = {
 type Elements = {
   root: HTMLElement;
   slot: HTMLElement;
-  codeName: HTMLElement;
+  openCode: HTMLButtonElement;
   paneButtons: HTMLButtonElement[];
   actions: HTMLElement;
   save: HTMLButtonElement;
@@ -126,7 +126,7 @@ function find<T extends Element>(root: ParentNode, selector: string): T {
 const readElements = (root: HTMLElement): Elements => ({
   root,
   slot: find(root, "[data-frame-slot]"),
-  codeName: find(root, "[data-code-name]"),
+  openCode: find(root, "[data-open-code]"),
   paneButtons: [...root.querySelectorAll<HTMLButtonElement>("[data-bar-pane]")],
   actions: find(root, "[data-actions-bar]"),
   save: find(root, "[data-save]"),
@@ -254,7 +254,8 @@ function renderConnection(context: Context): void {
   const canRun = !!link.report?.canRun && !link.report.running;
   if (canRun) elements.run.removeAttribute("aria-disabled");
   else elements.run.setAttribute("aria-disabled", "true");
-  elements.codeName.textContent = link.frame ? link.shown.name : link.reading.name;
+  const opens = link.frame ? link.shown : link.reading;
+  elements.openCode.setAttribute("aria-label", `コード ${opens.name}`);
   if (!link.ready) hideWhy(context);
   renderOffer(context);
 }
@@ -551,6 +552,7 @@ function pressPane(context: Context, button: HTMLButtonElement): void {
 
 function watchPaneButtons(context: Context): void {
   const { elements } = context;
+  elements.openCode.addEventListener("click", () => pressPane(context, elements.openCode));
   for (const button of elements.paneButtons) {
     button.addEventListener("click", () => pressPane(context, button));
     button.addEventListener("focus", () => {

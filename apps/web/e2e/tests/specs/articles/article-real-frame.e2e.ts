@@ -121,7 +121,7 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
       await page.keyboard.press("Enter");
     });
     await check(page, "ならば 本文へ戻る", async () => {
-      await expect(barPane(page, "article")).toHaveAttribute("aria-pressed", "true");
+      await expect(barPane(page, "article")).toBeHidden();
       await expect(articlePane(page)).toBeHidden();
       await expect(page.getByTestId(SERVER)).toBeInViewport();
       await expect(page.getByTestId(SERVER)).toBeFocused();
