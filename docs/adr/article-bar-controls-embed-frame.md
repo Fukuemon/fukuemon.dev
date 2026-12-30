@@ -8,7 +8,8 @@
 - 「コード」のボタンを押すと、枠と接続している場合は閉じる前のペインによらず「エディタ」を出し、接続できない場合は枠の表示をそのまま出す。
 - 記事のページは、接続要求（`connect`）、開くペイン（`show-pane`）、保存（`save`）、実行（`run`）、テーマ（`set-theme`）、切り替え前確認（`prepare-switch`）、入力中の状態（`set-typing`）を枠へ送る。  
   記事のウィンドウの高さが 500px 未満か（`set-window-height`）も送る。  
-  幅 48rem 未満では操作の置き場（`place-actions`）を、幅 48rem 以上では面を閉じる「✕」の置き場（`place-close`）も送る。
+  幅 48rem 未満では操作の置き場（`place-actions`）も送る。  
+  幅 48rem 以上では `ready` を受けた後に、面を閉じる「✕」の置き場（`place-close`）も送る。
 - 枠は、各ペインの可否と理由（`ready`）、保存・実行・起動の状態（`state`）、ボタンの配置完了（`actions-placed`）、面を広げる要求（`expand`）、切り替えの判定結果（`switch-result`）を記事のページへ送る。  
   Node の実行環境の枠は、`npm install` の途中かどうか（`install-state`）も送る。  
   枠の帯に「✕」を置いたこと（`close-placed`）と、面を閉じる要求（`close-pane`）も送る。
@@ -19,7 +20,7 @@
 - `controlsPanes: true` の枠は、`connect` の直後で `place-actions` を受ける前は状態の行を残し、`place-actions` の `inFrame: false` を受けると状態の行を出さない。
 - `place-actions` の `inFrame: false` を受けて「保存」と「実行」が記事のバーへ移るとき、枠の帯のそのボタンにあったフォーカスは選んでいるペインへ移す。
 - 記事のページは `actions-placed` を受けるまでバーの「保存」と「実行」を残す。`place-actions` か `actions-placed` を知らない相手とも、バーの「保存」と「実行」で操作できる。
-- 幅 48rem 以上の記事のページは、`connect` の後に `place-close`（`inFrame: true`）を送り、別の教材へ読み替える前は `place-close`（`inFrame: false`）を送る。
+- 幅 48rem 以上の記事のページは、`ready` を受けた後に `place-close`（`inFrame: true`）を送り、`ready` を受けた枠を別の教材へ読み替える前は `inFrame: false` を送る。
 - `controlsPanes: false` の枠は、`place-close`（`inFrame: true`）を受けて帯の右端に「✕」を描いた後に `close-placed` を返し、押されたときは `close-pane` を送る。
 - `place-close`、`close-placed`、`close-pane` はメッセージのバージョン 1 のままにする。
 - `place-close` を送らない記事には枠の帯に「✕」を出さず、`close-placed` を返さない枠では記事のページの「✕」を残す。

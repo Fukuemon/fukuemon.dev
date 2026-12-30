@@ -167,7 +167,7 @@ PC（幅 48rem 以上）では本文と面を左右に並べる。
     - 取り消した時点で面が全面のときは、全面のまま教材を切り替えず、ページを動かさずに面の上端の取っ手へフォーカスを移す。
 - 記事から枠に `postMessage` で `connect` を送り、`controlsPanes` に「幅が 48rem 未満か」を渡す。`load` のたびと 48rem をまたいだときに `connect` を送り直す。
   - 幅 48rem 未満では、`connect` の直後と、高さ 500px 未満かつ幅 48rem 未満の条件が変わったときに、要求の番号 `request` を付けた `place-actions`（`inFrame`）を枠へ送る。
-  - 幅 48rem 以上では、`connect` の直後に `place-close`（`inFrame: true`）を枠へ送り、`close-placed` を受けた枠を別の教材へ読み替える前に `inFrame: false` を送る。
+  - 幅 48rem 以上では、`ready` を受けたときに `place-close`（`inFrame: true`）を枠へ送り、`ready` を受けた枠を別の教材へ読み替える前に `inFrame: false` を送る。
   - 接続した枠へは、入力中の状態（`typing` と `hideFileTabs`）が変わったときと、入力中に `ready` を受けたときに `set-typing` を送る。キーボードを除く前の高さが 500px 未満のときは `hideFileTabs` を真にする。
   - 接続の後と、ウィンドウの高さが 500px の境目を越えたときに、記事の幅にかかわらず、ウィンドウの高さが 500px 未満かを `set-window-height`（`low`）で枠へ送る。
   - 面を開いている間の接続前のバーは「記事」と「コード」の 2 つを出す。  
