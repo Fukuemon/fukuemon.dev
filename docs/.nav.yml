@@ -13,6 +13,7 @@ nav:
       - プレイグラウンドのプロジェクト: design/packages/playground-project.md
       - Content Model: design/packages/content-model.md
       - ドキュメントサイト: design/apps/docs-site.md
+      - 執筆アプリ: design/apps/admin.md
       - 共有の設定: design/packages/config.md
       - E2E の共有の層: design/packages/e2e.md
       - キャンバス: design/features/canvas/DesignDoc.md

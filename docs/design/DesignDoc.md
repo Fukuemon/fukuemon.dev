@@ -144,6 +144,7 @@ ADR: [実行環境ごとの package と、実行環境の間をつなぐ package
 - [実行環境のつなぎ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口、DB の中継の行の形式
 - [プレイグラウンドのプロジェクト](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON、`playground.json`、記事と埋め込み枠のメッセージの schema
 - [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信
+- [執筆アプリ（apps/admin）](../../apps/admin/DesignDoc.md): 運営者がブラウザで記事の下書きを編集し公開するアプリの画面、API、リクエストの検証、CSP、鍵の停止手順
 - [Content Model](../../packages/content-model/DesignDoc.md): schema、`contentId`、関係グラフ、`ContentRef` への正規化
 - [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ
 - [共有の設定](../../packages/config/DesignDoc.md): 共有の tsconfig
