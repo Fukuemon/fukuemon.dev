@@ -1,5 +1,5 @@
 /**
- * 記事の面（スマホは下から引き上がる面、PC は右の列）と下のバーの操作。
+ * 記事の面（スマホは下から引き上がる面、PC は右の列）と、「コード」のボタンと下のバーの表示と操作。
  * 面の開閉と大きさ、読んでいる節の判定を持つ。枠の読み込みと接続は article-connection.adapter.ts が持つ。
  */
 import {
@@ -29,8 +29,6 @@ import {
   swipeTarget,
 } from "./sheet-gesture.logic";
 
-/** この位置より上では、バーを縮めない */
-const SHRINK_AFTER = 40;
 /** 矢印キーの 1 回で仕切りを動かす幅 */
 const SPLIT_STEP = 40;
 /** 百分率と秒の換算 */ const PERCENT = 100;
@@ -45,7 +43,7 @@ type Parts = {
   dock: HTMLElement;
   bar: HTMLElement;
   articleButton: HTMLButtonElement;
-  codeButton: HTMLButtonElement;
+  openCode: HTMLButtonElement;
   dismiss: HTMLButtonElement;
   dialog: HTMLDialogElement;
 };
@@ -96,7 +94,7 @@ function readParts(root: HTMLElement): Parts {
     dock: find(root, "[data-dock]"),
     bar: find(root, "[data-pane-bar]"),
     articleButton: find(root, '[data-bar="article"]'),
-    codeButton: find(root, '[data-bar="editor"]'),
+    openCode: find(root, "[data-open-code]"),
     dismiss: find(root, "[data-dismiss]"),
     dialog: find(root, "[data-discard]"),
   };
@@ -186,7 +184,7 @@ function renderSheet(context: Context): void {
   parts.root.style.setProperty("--sheet-full-ratio", stop === "full" ? "1" : "0");
   document.documentElement.style.setProperty(
     "--article-room",
-    state.stop === "closed" ? "6rem" : `${stops.half}px`,
+    state.stop === "closed" ? "calc(6rem + env(safe-area-inset-bottom))" : `${stops.half}px`,
   );
 }
 
@@ -215,7 +213,8 @@ function render(context: Context): void {
   parts.pane.dataset["at"] = at;
   parts.pane.inert = !open;
   parts.grab.setAttribute("aria-expanded", String(full));
-  parts.articleButton.setAttribute("aria-pressed", String(!open));
+  parts.bar.hidden = !open;
+  parts.openCode.hidden = open;
   document.documentElement.toggleAttribute("data-article-pane", open);
   back.sync(open && !wide.matches);
   renderSheet(context);
@@ -240,14 +239,15 @@ function close(context: Context): void {
   const { parts, state } = context;
   if (state.stop === "closed") return;
   for (const abort of context.abortDrags) abort();
-  const hadFocus = parts.pane.contains(document.activeElement);
+  // constraint: バーは閉じると隠れるので、バーにあるフォーカスも開いたボタンに戻す
+  const hadFocus = [parts.pane, parts.dock].some((area) => area.contains(document.activeElement));
   state.stop = "closed";
   state.chosen = "closed";
   render(context);
   refitKeyboard(context);
   const opener = state.opener;
   const lost = document.activeElement === document.body;
-  if (opener?.isConnected && (hadFocus || lost || document.activeElement === parts.articleButton)) {
+  if (opener?.isConnected && (hadFocus || lost)) {
     opener.focus({ preventScroll: true });
   }
 }
@@ -263,14 +263,13 @@ function setStop(context: Context, stop: SheetStop): void {
 }
 
 function show(context: Context, opener: HTMLElement): void {
-  const { parts, state } = context;
+  const { state } = context;
   if (state.stop === "closed") {
     state.opener = opener;
     const stop = openedStop(context.low.matches && !context.wide.matches);
     state.stop = stop;
     state.chosen = stop;
   }
-  delete parts.dock.dataset["small"];
   render(context);
   context.connection.frame()?.focus({ preventScroll: true });
 }
@@ -288,26 +287,12 @@ function follow(context: Context): void {
   if (reading) context.connection.follow(reading);
 }
 
-/** 本文を読み進めるとバーを縮め、戻ると広げる。面を開いている間と、動きを減らす設定では縮めない */
-function shrinkDock(context: Context, down: boolean): void {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || context.state.stop !== "closed") {
-    return;
-  }
-  context.parts.dock.toggleAttribute("data-small", down && scrollY > SHRINK_AFTER);
-}
-
-/** 拡大と大きさの変更で起きたスクロールでは、節もバーも変えない */
+/** 拡大と大きさの変更で起きたスクロールでは、節を変えない */
 function watchScroll(context: Context): void {
-  let lastY = scrollY;
   let size = `${innerWidth}x${innerHeight}`;
   const onScroll = () => {
-    const down = Math.max(0, scrollY) > lastY;
-    lastY = Math.max(0, scrollY);
     const now = `${innerWidth}x${innerHeight}`;
-    if (now === size) {
-      follow(context);
-      shrinkDock(context, down);
-    }
+    if (now === size) follow(context);
     size = now;
   };
   addEventListener("scroll", onScroll, { passive: true });
@@ -412,24 +397,22 @@ const isSliding = (pane: HTMLElement): boolean =>
       ["translate", "block-size", "height"].includes(animation.transitionProperty),
   );
 
-/** 下のバーを上下に引くと、開いている面の高さが指に追い、面が開いている間は左右に払うと隣の画面へ移る */
+/** 下のバーを上下に引くと面の高さが指に追い、左右に払うと隣の画面へ移る */
 function watchBar(context: Context): void {
-  const { parts, state, wide } = context;
+  const { parts, wide } = context;
   const drag = sheetDrag(context);
   context.abortDrags.push(
     watchGesture(parts.bar, {
       press() {
-        // constraint: 閉じている途中の面を止めると、面が消え、上へ引くと開けてしまう
-        if (state.stop !== "closed" && !wide.matches && isSliding(parts.pane)) drag.hold();
+        if (!wide.matches && isSliding(parts.pane)) drag.hold();
       },
       accept(axis) {
-        const open = state.stop !== "closed";
         if (axis === "x") {
           // constraint: 左右の動きは面を引かず、release も面を戻さないので、止めた面はここで戻す
           drag.restore();
-          return open && !scrollsSideways(parts.bar);
+          return !scrollsSideways(parts.bar);
         }
-        if (!open || wide.matches) return false;
+        if (wide.matches) return false;
         drag.hold();
         return true;
       },

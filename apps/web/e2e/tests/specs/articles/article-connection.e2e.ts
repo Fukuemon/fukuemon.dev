@@ -8,21 +8,22 @@ import {
   stubConnectedPlayground,
   stubPlayground,
 } from "../../fixtures/stub-playground";
+import { present } from "../../fixtures/present";
 import {
   articlePane,
-  barCodeName,
   barPane,
   barPaneIcon,
   barPaneLabel,
   barRun,
   barSave,
   codeBlocks,
+  codeOpen,
+  mainLastText,
   paneDismiss,
   paneReason,
   discardCancel,
   discardConfirm,
   discardDialog,
-  dock,
   embedReceivedMessages,
   frameCode,
   frameReceived,
@@ -233,7 +234,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
-  test("本文の保存のキーはブラウザに渡し、バーにあるときは枠に保存を求めること", async ({
+  test("本文の保存のキーはブラウザに渡し、記事の操作にあるときは枠に保存を求めること", async ({
     page,
   }) => {
     await stubConnectedPlayground(page);
@@ -261,12 +262,12 @@ test.describe("接続した記事の面（幅 390）", () => {
       expect(await prevented()).toBe(false);
       await expect(frameReceived(page, "save")).toHaveCount(0);
     });
-    await barPane(page, "article").focus();
+    await codeOpen(page).focus();
     await page.keyboard.press("Control+s");
-    await check(page, "ならば バーでは枠へ送る", async () => {
+    await check(page, "ならば 「コード」のボタンでは枠へ送る", async () => {
       await expect(frameReceived(page, "save")).toHaveCount(1);
     });
-    await barPane(page, "editor").click();
+    await codeOpen(page).click();
     await page.getByTestId("article-detail-sheet-height").focus();
     await page.keyboard.press("Control+s");
     await check(page, "ならば 面の帯でも枠へ送る", async () => {
@@ -274,22 +275,115 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
-  test("読み進めるとバーが縮み、戻ると広がること", async ({ page }) => {
+  test("読み進めても、「コード」のボタンの形と位置が変わらないこと", async ({ page }) => {
     await stubPlayground(page);
     await page.goto(ARTICLE);
-    // constraint: 本文の高さが定まる前に送ると、スクロールの量が足りない
-    await expect(barPane(page, "article")).toBeVisible();
+    await expect(codeOpen(page)).toBeVisible();
+    const before = present(await codeOpen(page).boundingBox());
     await step(page, "もし 下へ読み進める", async () => {
       await page.mouse.wheel(0, 600);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40);
     });
-    await check(page, "ならば バーが縮む", async () => {
-      await expect(dock(page)).toHaveAttribute("data-small", "");
+    await check(page, "ならば 形と位置が同じ", async () => {
+      await expect(codeOpen(page)).toBeVisible();
+      // constraint: 動きはスクロールの後の描画で始まるので、2 フレーム進めてから終わりを待つ
+      await codeOpen(page).evaluate(async (button) => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await Promise.all(button.getAnimations({ subtree: true }).map((a) => a.finished));
+      });
+      expect(present(await codeOpen(page).boundingBox())).toStrictEqual(before);
     });
-    await step(page, "もし 上へ戻る", async () => {
-      await page.mouse.wheel(0, -200);
+  });
+
+  test("エディタでないペインを選んで閉じ、「コード」を押すと、エディタが出ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await barPane(page, "terminal").click();
+    await barPane(page, "article").click();
+    await codeOpen(page).click();
+    await check(page, "ならば エディタが出る", async () => {
+      await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane").last()).toContainText('"pane":"editor"');
     });
-    await check(page, "ならば バーが広がる", async () => {
-      await expect(dock(page)).not.toHaveAttribute("data-small");
+  });
+
+  test("起動した後は、別の節まで読んで「コード」を押しても、開いていた教材が開くこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await expect(sectionSwitch(page)).toBeVisible();
+    await expect(codeOpen(page)).toHaveAccessibleName("コード node-server");
+    await codeOpen(page).click();
+    await check(page, "ならば 開いていた教材のまま", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+  });
+
+  test("面を閉じている間の「コードへ」は、「コード」のボタンに重ならず、押すと切り替わること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await check(page, "ならば 両方が重ならずに出る", async () => {
+      await expect(sectionSwitch(page)).toBeVisible();
+      const offer = await sectionSwitch(page).boundingBox();
+      const button = await codeOpen(page).boundingBox();
+      expect((offer?.y ?? Number.NaN) + (offer?.height ?? Number.NaN)).toBeLessThanOrEqual(
+        button?.y ?? Number.NaN,
+      );
+    });
+    await sectionSwitch(page).click();
+    await check(page, "ならば 節の教材に切り替わる", async () => {
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+      await expect(articlePane(page)).toBeVisible();
+    });
+  });
+
+  test("自動の切り替えが止まっている間は、「コード」で開いていた教材を開き、「コードへ」で切り替えられること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { switchAnswer: "confirm" });
+    await openConnected(page);
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await expect(sectionSwitch(page)).toBeVisible();
+    await codeOpen(page).click();
+    await check(page, "ならば 開いていた教材が開く", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+    await sectionSwitch(page).click();
+    await discardConfirm(page).click();
+    await check(page, "ならば 節の教材に切り替わる", async () => {
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+    });
+  });
+
+  test("記事の末尾では、最後の行が「コード」のボタンに隠れないこと", async ({ page }) => {
+    await stubPlayground(page);
+    await page.goto(ARTICLE);
+    await expect(codeOpen(page)).toBeVisible();
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await check(page, "ならば 最後の行はボタンより上にある", async () => {
+      await expect(async () => {
+        const last = await mainLastText(page).boundingBox();
+        const button = await codeOpen(page).boundingBox();
+        expect((last?.y ?? Number.NaN) + (last?.height ?? Number.NaN)).toBeLessThanOrEqual(
+          button?.y ?? Number.NaN,
+        );
+      }).toPass();
     });
   });
 
@@ -511,7 +605,7 @@ test.describe("接続した記事の面（幅 390）", () => {
       await expect(page.getByTestId(OAUTH)).toBeFocused();
       expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
-      await expect(barCodeName(page)).toHaveText("node-server");
+      await expect(codeOpen(page)).toHaveAttribute("aria-label", "コード node-server");
     });
   });
 
@@ -532,7 +626,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     await check(page, "ならば 取っ手に移り、面は全面のまま、教材は変わらない", async () => {
       await expect(sheetGrab(page)).toBeFocused();
       await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
-      await expect(barCodeName(page)).toHaveText("node-server");
+      await expect(codeOpen(page)).toHaveAttribute("aria-label", "コード node-server");
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
     });
   });
@@ -583,7 +677,7 @@ test.describe("接続した記事の面（幅 390）", () => {
       await page.goto(ARTICLE);
       await page.getByTestId(SERVER).click();
       await expect(barPane(page, "sql")).toBeVisible();
-      // constraint: 開くときに縮んだバーが広がる途中は幅が定まらないので、収まるまで測り直す
+      // constraint: 開く動きの途中は幅が定まらないので、収まるまで測り直す
       await expect(async () => {
         const bar = (await paneBar(page).boundingBox()) ?? { x: 0, width: 0 };
         let previousRight = Math.max(0, bar.x);
@@ -604,27 +698,34 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   }
 
-  test("面を閉じた状態、半分、全面で、axe の違反が無いこと", async ({ page }) => {
-    await stubConnectedPlayground(page);
-    await page.goto(ARTICLE);
-    expect(await violations(page)).toEqual([]);
-    await page.getByTestId(SERVER).click();
-    await expect(barSave(page)).toBeVisible();
-    expect(await violations(page)).toEqual([]);
-    await page.getByTestId("article-detail-sheet-height").click();
-    await expect(mainIncludingHidden(page)).toHaveAttribute("inert", "");
-    expect(await violations(page)).toEqual([]);
-  });
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`面を閉じた状態、半分、全面で、axe の違反が無いこと（${colorScheme}）`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await stubConnectedPlayground(page);
+      await page.goto(ARTICLE);
+      await expect(codeOpen(page)).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.getByTestId(SERVER).click();
+      await expect(barSave(page)).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.getByTestId("article-detail-sheet-height").click();
+      await expect(mainIncludingHidden(page)).toHaveAttribute("inert", "");
+      expect(await violations(page)).toEqual([]);
+    });
+  }
 
-  test("埋め込みの無い記事では、バーを出さないこと", async ({ page }) => {
+  test("埋め込みの無い記事では、「コード」のボタンもバーも出さないこと", async ({ page }) => {
     await page.goto(PLAIN_ARTICLE);
+    await expect(codeOpen(page)).toBeHidden();
     await expect(barPane(page, "article")).toBeHidden();
   });
 
   test("接続できないときは、面の開閉だけを出すこと", async ({ page }) => {
     await stubPlayground(page);
     await page.goto(ARTICLE);
-    await page.getByTestId(SERVER).click();
+    await codeOpen(page).click();
     await expect.poll(frameUrls(page)).toContain("node-server");
     await check(page, "ならば ペインと「保存」「実行」は出ない", async () => {
       await expect(barPane(page, "article")).toBeVisible();
@@ -635,6 +736,12 @@ test.describe("接続した記事の面（幅 390）", () => {
       await expect(barSave(page)).toBeHidden();
       await expect(barRun(page)).toBeHidden();
     });
+    await barPane(page, "article").click();
+    await check(page, "ならば 面が閉じ、「コード」のボタンに戻る", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      await expect(codeOpen(page)).toBeVisible();
+      await expect(barPane(page, "article")).toBeHidden();
+    });
   });
 });
 
@@ -644,6 +751,7 @@ test.describe("接続した記事の面（幅 1280）", () => {
   test("バーを出さず、枠のタブで操作する指定で接続し、axe の違反が無いこと", async ({ page }) => {
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
+    await expect(codeOpen(page)).toBeHidden();
     await page.getByTestId(SERVER).click();
     await check(page, "ならば 枠に controlsPanes: false を送る", async () => {
       await expect(frameReceived(page, "connect")).toContainText(['"controlsPanes":false']);
@@ -833,35 +941,6 @@ for (const [width, height] of [
   });
 }
 
-test.describe("縮んだバー（幅 320）", () => {
-  test.use({ viewport: { width: 320, height: 568 } });
-
-  test("長い教材の名前は、省略記号で切ること", async ({ page }) => {
-    await stubConnectedPlayground(page);
-    await page.goto(ARTICLE);
-    await page.getByTestId(SERVER).click();
-    await expect(barPane(page, "terminal")).toBeVisible();
-    await barPane(page, "article").click();
-    await page.mouse.wheel(0, 600);
-    await expect(dock(page)).toHaveAttribute("data-small", "");
-    await barCodeName(page).evaluate((element) => {
-      element.textContent = "a-very-long-code-name-that-does-not-fit-in-the-bar";
-    });
-
-    await expect(barCodeName(page)).toHaveCSS("text-overflow", "ellipsis");
-    await expect
-      .poll(() =>
-        barCodeName(page).evaluate((element) => ({
-          clipped: element.scrollWidth > element.clientWidth,
-          inside:
-            element.getBoundingClientRect().right <=
-            (element.parentElement?.getBoundingClientRect().right ?? 0),
-        })),
-      )
-      .toStrictEqual({ clipped: true, inside: true });
-  });
-});
-
 test.describe("下のバーの印と字の残り（幅 320）", () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
@@ -869,14 +948,16 @@ test.describe("下のバーの印と字の残り（幅 320）", () => {
     await page.emulateMedia({ forcedColors: "active" });
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
+    await codeOpen(page).click();
 
-    await expect(barPane(page, "article")).toHaveCSS("border-top-width", "1px");
-    await expect(barPane(page, "editor")).toHaveCSS("border-top-width", "0px");
+    await expect(barPane(page, "editor")).toHaveCSS("border-top-width", "1px");
+    await expect(barPane(page, "article")).toHaveCSS("border-top-width", "0px");
   });
 
   test("枠とつながる前は、「記事」と「コード」に印と名前を出すこと", async ({ page }) => {
     await stubPlayground(page);
     await page.goto(ARTICLE);
+    await codeOpen(page).click();
 
     for (const [pane, name] of [
       ["article", "記事"],

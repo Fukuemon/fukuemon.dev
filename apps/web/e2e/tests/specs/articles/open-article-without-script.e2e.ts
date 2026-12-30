@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { articlePageBody, codeFrame, scriptNotice } from "../../selectors/article-body";
+import { articlePageBody, codeFrame, codeOpen, scriptNotice } from "../../selectors/article-body";
 
 // constraint: test.use の javaScriptEnabled: false は HTML の読み方を変えず noscript の中身が要素にならないので、ブラウザの設定で止める
 test.use({ launchOptions: { args: ["--blink-settings=scriptEnabled=false"] } });
 
 test.describe("JavaScript が動かない記事", () => {
-  test("開いた場合、コードと案内が出て、開くボタンと下のバーが出ないこと", async ({ page }) => {
+  test("開いた場合、コードと案内が出て、開くボタン、「コード」のボタン、下のバーが出ないこと", async ({
+    page,
+  }) => {
     await page.goto("/articles/article-elements/playground-node/");
     await expect(codeFrame(page, "node:http").first()).toBeVisible();
     await expect(scriptNotice(page)).toBeVisible();
@@ -14,6 +16,7 @@ test.describe("JavaScript が動かない記事", () => {
       "コードを書き換えて動かすには、JavaScript が必要です。",
     );
     await expect(page.getByTestId("article-detail-playground-open-node-server")).toBeHidden();
+    await expect(codeOpen(page)).toBeHidden();
     await expect(page.getByTestId("article-detail-bar-pane-editor")).toBeHidden();
   });
 
