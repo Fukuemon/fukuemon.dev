@@ -19,7 +19,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Button
 
-- 使う場面: コードの写し、実行、ファイルの操作のように、画面の中で何かを起こす操作。
+- 使う場面: 実行とファイルの操作のように、画面の中で何かを起こす操作。  
+  記事のコピーのボタンは Expressive Code が描く。
 - 使わない場面と、代わりに使うもの: ほかのページへ移るときは `Link`。文字を持たない小さな操作は `IconButton`。
 - 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。`XS` は 28px で、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`XS` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - DADS の文字だけのボタンは持たない。文字だけの操作は `Link` か `IconButton` で足りるためである。
@@ -46,7 +47,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Link
 
-- 使う場面: 本文の内部と外部のリンクと、シリーズの詳細の記事の題のように文中に置かないリンク。
+- 使う場面: 画面の文の中のリンクと、シリーズの詳細の記事の題のように文中に置かないリンク。  
+  記事の本文の Markdown のリンクは `apps/web` の CSS が描く。
 - 使わない場面と、代わりに使うもの: 画面の中で何かを起こす操作は `Button`。記事の一覧の行は、行の全体を 1 つの `<a>` にするため使わない。
 - 変種: 内部と、`isExternal` の外部。外部のリンクは新しいタブで開き、読み上げに「（新しいタブで開く）」を足す。
   - 文中に置かないリンクには `isStandalone` を付け、左右を空けない。見出しや帯と左端をそろえるためである。
@@ -79,7 +81,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Tabs
 
-- 使う場面: 記事の中の例の切り替え、エディタのファイルのタブ、狭い画面での 2 つのペインの切り替え、コードを動かす画面のペインの切り替え（端末とコンソールと HTTP の流れ、端末のプロセス）。
+- 使う場面: エディタのファイルのタブ、狭い画面での 2 つのペインの切り替え、コードを動かす画面のペインの切り替え（端末とコンソールと HTTP の流れ、端末のプロセス）。
 - 使わない場面と、代わりに使うもの: 内容を開いて閉じるだけなら `Disclosure`。ページを移るなら `Link`。
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
   - `start` に渡した操作（ファイルの一覧の開閉ボタンなど）は、タブの並びの外の左に置く。並びを横に送っても左に残り、Tab のキーの順はタブの前になる。
@@ -115,7 +117,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Dialog
 
-- 使う場面: 検索、`ConfirmDialog` が組む確認、プレイグラウンドの図とスライドの一覧。
+- 使う場面: `ConfirmDialog` が組む確認と、プレイグラウンドの図とスライドの一覧。
 - 使わない場面と、代わりに使うもの: 画面を止めずに知らせるだけなら `Notice`。操作の一覧は `ActionMenu`。
 - 変種: なし。
 - 状態: 開いている、閉じている。閉じると、開く前にフォーカスがあった要素へフォーカスを戻す。
@@ -179,7 +181,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### TextField
 
-- 使う場面: 検索の語の入力。
+- 使う場面: プレビューの URL の欄と、`SearchBox` の中の検索の語の入力。
 - 使わない場面と、代わりに使うもの: 検索の語と候補を一緒に扱うなら `SearchBox`。
 - 変種: 面と下罫の `boxed` と、下罫だけの `underline`。補足（`description`）、見出しを画面に出さない `isLabelHidden`、必須の表示。
   - `boxed` は、4 辺の枠を持たず、薄い面（`surface-subtle`）と 1px の下罫（`border-field`）で欄を示す。見た目の高さは 40px で、押せる領域は上下に 2px ずつ広げた 44px にする（`TARGET-SIZE`）。
@@ -206,13 +208,16 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Table
 
-- 使う場面: 記事の表、SQL の結果、HTTP のヘッダ。
+- 使う場面: SQL の結果と HTTP のヘッダ。  
+  記事の表は `apps/web` の CSS が描く。
 - 使わない場面と、代わりに使うもの: 並びの見た目を揃えるだけで、行と列の意味を持たない内容には使わない。
 - 変種: 見出しのセルの `scope`（`col`、`row`）。
   - セルの寄せの `align`（`start`、`end`）。数の列は `end` にして右にそろえる。
   - 密度には `default` と `compact` がある。`compact` のセルの余白は上下を 2px、左右を 8px にする。`compact` の `grid` では、セルの上下の余白を 4px にする。
   - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - 罫の `variant` の `default` と `grid`。`default` は横の罫だけを引き、表を親の幅まで伸ばす。記事の表と HTTP のヘッダに使う。
+  - 罫の `variant` の `default` と `grid`。  
+    `default` は横の罫だけを引き、表を親の幅まで伸ばす。  
+    HTTP のヘッダに使う。
   - `grid` は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。行の番号は行の見出しのセルに置き、太字にせず薄い文字で描く。`compact` の `grid` は 1 行を 28.5px にする。
 - 状態: デフォルトと、幅に収まらない表の枠のフォーカス。幅に収まらない表は、右に続きがある間、枠の右端を `surface` の色で薄くする（`Table.module.css` の `.frame::after`。色は `--app-scroll-fade-bg`）。`Table` は `surface` の面の上に置く。
 - 内容の制約: `caption` を必ず渡す。表の題になり、横に送る枠の名前にもなる。
@@ -220,7 +225,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### StatusBadge
 
-- 使う場面: HTTP の状態コード、記事の種別。
+- 使う場面: HTTP の状態コード。
 - 使わない場面と、代わりに使うもの: 押せる操作には使わない。続いている状態は `NoticeCountButton` と `NoticePanel` を使う。文で知らせるなら `Notice`。
 - 変種: `neutral`、`info`、`success`、`warning`、`danger`。HTTP の状態コードへの当て方は [Design Doc の「HTTP の流れの色」](../DesignDoc.md#http-の流れの色)にある。
   - 密度の `default` と `compact`（12px）。
@@ -231,7 +236,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Notice
 
-- 使う場面: 記事の注意書きと、ペインや結果の本文を置き換える実行のエラーと待ちの表示。
+- 使う場面: ペインや結果の本文を置き換える実行のエラーと待ちの表示。
 - 使わない場面と、代わりに使うもの: 入力欄ごとの誤りは、`TextField` の誤りの文。
   - プレイグラウンドの作業画面で、操作の結果と一時的な注意は `Toast`、続いている状態は `NoticeCountButton` と `NoticePanel` にする。本文の上に後から差し込むと、下のペインを押し下げるためである。分け方は「[知らせの出し分け](#知らせの出し分け)」にある。
 - 変種: `info`、`success`、`warning`、`danger`。`isAlert` で、出たときに読み上げる。
@@ -247,7 +252,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: プレイグラウンドの作業画面で、操作の結果と閉じられる一時的な注意を、下端の要素の上に暗い帯で重ねて出す。例は保存の完了、初期状態に戻したときの「取り消す」、初期状態に戻せなかったとき。
   - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
-- 使わない場面と、代わりに使うもの: 解消するまで続く状態は `NoticeCountButton` と `NoticePanel`。ペインや結果の本文を置き換える知らせと、記事の注意書きは `Notice`。
+- 使わない場面と、代わりに使うもの: 解消するまで続く状態は `NoticeCountButton` と `NoticePanel`。  
+  ペインや結果の本文を置き換える知らせは `Notice`。
 - 変種: `danger`（失敗）、`warning`（注意）、`info`（お知らせ）、`success`（完了）。種類は色だけで伝えず、異なる形の印（丸とバツ、三角と感嘆符、丸と i、チェックマーク）と読み上げる種類の文字でも区別する（`STATE-NOT-COLOR-ONLY`）。
 - 状態: 出ている、ボタンのフォーカス。完了は 4 秒、「取り消す」の付いたものは 5 秒で消える。失敗、注意、お知らせは閉じるまで残す。
   - 明るい表示でも、暗い面（`--app-color-toast-surface`）に白い文字（`--app-color-toast-text`）を置き、ぼかした影と内側の 1px の輪郭（`--app-shadow-toast`）で示す。角丸はタイトルだけなら `--app-radius-toast`（24px）、本文があれば `--app-radius-toast-body`（18px）にする。
@@ -277,7 +283,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: プレイグラウンドの作業画面の全体を囲む。`Toast` を 1 件だけ持ち、続いている通知、履歴、読み上げの `LiveRegion` を常に置く。`ToastViewport` は 1 つの `ToastProvider` の中に 1 つだけ置く。
   - `Dialog` と `FileDrawer` が開いている間は、一番手前のモーダルの中の `LiveRegion` へ読み上げを移す。`ToastProvider` の外で使う `Dialog` と `FileDrawer` には `LiveRegion` を置かない。
-- 使わない場面と、代わりに使うもの: 記事の本文の注意は `Notice`。
+- 使わない場面と、代わりに使うもの: ペインや結果の本文を置き換える知らせは `Notice`。
 - 変種: なし。`useToast` は `show`、`dismiss`、`announce`、`setNotice`、`removeNotice` と、面を開閉する `openNoticePanel`、`closeNoticePanel`、`toggleNoticePanel` を返す。`useNoticeCenter` は件数ボタンと面が読む状態と操作を返す。
   - `setNotice` は、`toast: true` で Toast も一緒に出し、さらに `toastAction: true` を渡すと失敗の Toast に通知の操作（`item.action`）を置く。
 - 状態: 知らせが無い、Toast を出している、「お知らせ」の面を開いていて Toast を隠している。
@@ -315,7 +321,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: プレイグラウンドの作業画面で、続いている通知（失敗、注意、お知らせ）を件数でまとめて示す。状態の行がある配置では状態の行に置き、状態の行が無い配置では知らせがあるときだけペインの右下に浮かべる。押すと `NoticePanel` を開く。完了は件数に入れない。
   - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
-- 使わない場面と、代わりに使うもの: 押せない状態の印（HTTP の状態コード、記事の種別）は `StatusBadge`。
+- 使わない場面と、代わりに使うもの: 押せない状態の印（HTTP の状態コード）は `StatusBadge`。
 - 変種: なし。0 件のときは何も描画しない。1 件のときは印と短い名前、2 件以上のときは失敗・注意・お知らせの順に「失敗 2 注意 2 お知らせ 1」のように出す。
 - 状態: 閉じている、開いている（`aria-expanded="true"`）、hover とフォーカス。
   - 高さは 24px、角丸は 12px（`--app-radius-pill`）、文字は `--app-text-compact-size`（12px）の太字にする。触る端末（`pointer: coarse`）では、押せる領域を見た目の外まで 44×44px 以上に広げる（`TARGET-SIZE`）。
@@ -366,7 +372,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Disclosure
 
-- 使う場面: 記事の補足と、リクエストとレスポンスの詳細。
+- 使う場面: リクエストとレスポンスの詳細。
 - 使わない場面と、代わりに使うもの: 並んだ内容から 1 つを選んで見せるなら `Tabs`。
 - 変種: 最初から開いた `defaultOpen`。
   - 密度の `default` と `compact`（要約 24px）。要約は、触る端末（`pointer: coarse`）では 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
@@ -407,7 +413,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Breadcrumb
 
-- 使う場面: 記事とシリーズの位置。
+- 使う場面: シリーズの詳細の位置。
 - 使わない場面と、代わりに使うもの: シリーズの前と次の記事へ移るなら `SeriesPager`。
 - 変種: なし。
 - 状態: リンクの hover とフォーカス。最後の項目は今のページで、リンクにしない。
@@ -504,7 +510,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### SearchBox
 
-- 使う場面: 記事の検索の語の入力と候補。
+- 使う場面: 記事の検索の語の入力と候補。  
+  サイトにはまだ検索の画面が無い。
 - 使わない場面と、代わりに使うもの: 検索でない入力は `TextField`。
 - 変種: なし。欄は `TextField` の `underline` で、送るボタンを置かず、Enter のキーで送る。欄が 1 つの form なので、JavaScript が無くても送れる。
   - 見出しは読み上げにだけ渡し、画面には虫眼鏡の印と、明朝の案内の文を出して欄の役割を示す。和の感じは、ボタンではなく欄の罫と書体で出す。
@@ -514,8 +521,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### TableOfContents
 
-- 使う場面: 記事の見出しの一覧と、読んでいる見出しの表示。
-- 使わない場面と、代わりに使うもの: 記事をまたぐ位置は `Breadcrumb`。
+- 使う場面: 記事の見出しの一覧と、読んでいる見出しの表示。  
+  今は使う画面が無い。
+- 使わない場面と、代わりに使うもの: シリーズの詳細の位置は `Breadcrumb`。
 - 変種: 見出しの段の `2` と `3`。`3` の見出しは、直前の `2` の見出しの下に入る。
 - 状態: リンクの hover とフォーカス、読んでいる見出し。読んでいる見出しは錆（`current-page`）の色と太字と左の罫で示し、JavaScript が動くときだけ出す。
   - hover で、見出しの文字のすぐ下に 2px の罫を左から 1 回引く（背景の罫の `background-size` の切り替え）。長い見出しは折り返すので、筆の線ではなく罫にする。
@@ -590,7 +598,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。未実装のスライドのエディタの狭い配置で、「エディタ」と「プレビュー」を切り替える場面にも使う。
   - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](../../../apps/playground/adr/narrow-layout.md)
-- 使わない場面と、代わりに使うもの: 記事の中の例と、エディタのファイルの切り替えは `Tabs`。ペインを並べられる幅では `SplitPane`。
+- 使わない場面と、代わりに使うもの: エディタのファイルの切り替えは `Tabs`。  
+  ペインを並べられる幅では `SplitPane`。
 - 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）、`none`（帯を描かず、呼ぶ側がペインを切り替える）。
   - `bottom` と `start` は、20px の印の下に 12px のラベルを置く。`top` は、印の右に 13px の太字のラベルを置く。記事のバーとタブで共有する 20×20 の印の path は `@fukuemon/ui/pane-icons` が持つ。
   - ラベルは折り返さない。
@@ -616,7 +625,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### FileDrawer
 
 - 使う場面: コードを動かす画面の狭い配置で、ファイルの木を画面の左から重ねて出す。
-- 使わない場面と、代わりに使うもの: 確認と検索は `Dialog`。ペインを並べられる幅では、ファイルの木を左の段に常に出す。
+- 使わない場面と、代わりに使うもの: 確認は `Dialog`。  
+  ペインを並べられる幅では、ファイルの木を左の段に常に出す。
 - 変種: なし。
 - 状態: 開いている、閉じている。閉じると、開く前にフォーカスがあった要素へフォーカスを戻す。
   - 幅は画面の 5/6 で、20rem を超えない。残りの画面は、薄い墨の面（`overlay`）で覆う。
@@ -791,13 +801,13 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 並べる領域と使うコンポーネント: 知らせの種類ごとに、次の表から選ぶ。
 
-  | 知らせの種類                                               | Toast を出すか              | 件数のボタンに残るか                         | 消え方                                                                 |
-  | ---------------------------------------------------------- | --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
-  | 完了（保存の完了など）                                     | 出す（`Toast`）             | 残らない                                     | 4 秒で消える（「これまでの通知」に残さない）                           |
-  | 「取り消す」付き（初期状態に戻した直後など）               | 出す（`Toast`）             | 残らない                                     | 5 秒で消える（「これまでの通知」に残さない）                           |
-  | 失敗・注意・お知らせ（一時的）                             | 出す（`Toast`）             | 残らない                                     | 閉じるまで残る。閉じると「これまでの通知」に 20 件まで残る             |
-  | 失敗・注意・お知らせ（継続する状態）                       | 必要に応じて出す（`Toast`） | 残る（`NoticeCountButton` と `NoticePanel`） | 状態が解消するまで「今の状態」に残り、解消後は「これまでの通知」に移る |
-  | ペインや結果の本文を置き換えるエラーと待ち、記事の注意書き | 出さない（`Notice`）        | 残らない                                     | 本文が戻るまで残す                                                     |
+  | 知らせの種類                                 | Toast を出すか              | 件数のボタンに残るか                         | 消え方                                                                 |
+  | -------------------------------------------- | --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+  | 完了（保存の完了など）                       | 出す（`Toast`）             | 残らない                                     | 4 秒で消える（「これまでの通知」に残さない）                           |
+  | 「取り消す」付き（初期状態に戻した直後など） | 出す（`Toast`）             | 残らない                                     | 5 秒で消える（「これまでの通知」に残さない）                           |
+  | 失敗・注意・お知らせ（一時的）               | 出す（`Toast`）             | 残らない                                     | 閉じるまで残る。閉じると「これまでの通知」に 20 件まで残る             |
+  | 失敗・注意・お知らせ（継続する状態）         | 必要に応じて出す（`Toast`） | 残る（`NoticeCountButton` と `NoticePanel`） | 状態が解消するまで「今の状態」に残り、解消後は「これまでの通知」に移る |
+  | ペインや結果の本文を置き換えるエラーと待ち   | 出さない（`Notice`）        | 残らない                                     | 本文が戻るまで残す                                                     |
 
 - 読み上げ: `Toast` と継続する通知は、`ToastProvider` が常に置く `LiveRegion` で読み上げる。失敗は `alert`、それ以外は `status` にする。通知が出たときにフォーカスを移さない。
   - `Toast`、`NoticeCountButton`、`NoticePanel` の画面に出す要素には `role="alert"` と `role="status"` を付けない。
