@@ -46,6 +46,8 @@ const PLAIN_ARTICLE = "/articles/article-elements/body-and-figure/";
 const SERVER = "article-detail-playground-open-node-server";
 const OAUTH = "article-detail-playground-open-oauth-code-flow";
 
+const serverButton = (page: Page) => page.getByTestId(SERVER);
+
 const frameUrls = (page: Page) => () =>
   page
     .frames()
@@ -1200,6 +1202,29 @@ test.describe("接続した記事の面の「✕」（幅 1470）", () => {
       await expect(paneDismiss(page)).toBeVisible();
       await paneDismiss(page).click();
       await expect(articlePane(page)).toBeHidden();
+    });
+  }
+
+  for (const [from, focused, moved] of [
+    ["記事の「✕」", paneDismiss, playgroundEmbedFrame],
+    ["本文の「エディタで開く」", serverButton, serverButton],
+  ] as const) {
+    test(`${from}にフォーカスがあるまま枠の「✕」に替わると、フォーカスが決まった先にあること`, async ({
+      page,
+    }) => {
+      await stubConnectedPlayground(page, { holdReady: true, placesClose: true });
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      await expect(frameReceived(page, "place-close")).toHaveCount(1);
+      await focused(page).focus();
+      await expect(focused(page)).toBeFocused();
+      await step(page, "もし 枠と接続する", async () => {
+        await releaseReady(page, "node-server");
+      });
+      await check(page, "ならば 枠の「✕」に替わり、フォーカスが決まった先にある", async () => {
+        await expect(paneDismiss(page)).toBeHidden();
+        await expect(moved(page)).toBeFocused();
+      });
     });
   }
 

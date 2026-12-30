@@ -275,6 +275,8 @@ function renderConnection(context: Context): void {
 /** 枠が「✕」を出している間は、記事の「✕」を消す */
 function renderDismiss({ elements, host, link }: Context): void {
   const inFrame = !!link.ready && host.isWide() && link.closePlaced;
+  // constraint: 隠すとブラウザがフォーカスを外すことがあるので、隠す前に枠へ移す
+  if (inFrame && document.activeElement === elements.dismiss) link.frame?.focus();
   elements.root.toggleAttribute("data-close-in-frame", inFrame);
 }
 
