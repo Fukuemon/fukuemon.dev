@@ -6,7 +6,7 @@ const screen = (screenId: string, pages: string[], root?: string): ScreenConfig 
   screenId,
   markdown: `docs/screens/${screenId}.md`,
   pages,
-  ...(root === undefined ? {} : { root }),
+  ...(root === undefined ? {} : { roots: [root] }),
   source: { route: `${screenId}.astro` },
 });
 

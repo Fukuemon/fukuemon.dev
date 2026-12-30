@@ -6,7 +6,7 @@
 - `develop` での check の成功時に `dev` 環境の Worker を、`main` での check の成功時に `prod` 環境の Worker を初回も含めて自動で deploy する。
 - Worker の名前とカスタムドメインを環境ごとに分け、どちらの環境も `workers_dev` と `preview_urls` を閉じる。
 - 出し直しは、対象のブランチからの `workflow_dispatch` で行う。
-- `dev` 環境は Cloudflare Access を使わず、認証なしで公開して `noindex` を付ける。
+- `dev` 環境は執筆アプリ（`dev-admin.fukuemon.dev`）を除き Cloudflare Access を使わず、認証なしで公開して `noindex` を付ける。
 - 本番へは、`develop` で確認した変更を `develop` から `main` への pull request で出す。
 - 例外として、記事だけの変更は `main` から切った `article/<contentId>` のブランチから `main` への pull request で直接出せる。
 - 記事だけの変更かは `article-gate`（`.github/workflows/article-gate.yml`）が確認し、詳しい条件は [デプロイ・apply 条件とシークレット](../../context/operations/deploy.md#deployment-conditions) に置く。
@@ -24,7 +24,7 @@
 - **不採用案:** プレビューを本番の Worker の `preview_urls` で公開する案は、URL を閉じる方針と合わず、Worker ごとの閉じ方がそろわないので採らない。
 - **不採用案:** `main` の記事の変更を squash で `develop` へマージする案は、次に `develop` を `main` へ出すときに同じ変更がぶつかるため採らない。
 - **受け入れた制約:** Worker、カスタムドメイン、Terraform の定義と、deploy workflow の環境ごとの分岐を保守する手間が増える。
-- **受け入れた制約:** URL を知っている人は `dev` 環境を開ける。
+- **受け入れた制約:** 執筆アプリを除き、URL を知っている人は `dev` 環境を開ける。
 - **受け入れた制約:** `main` へ直接出した記事の変更を、`sync/` ブランチから `develop` への pull request でマージする手順が増える。
 
 ## 見直す条件
@@ -36,6 +36,7 @@
 - [デプロイ・apply 条件とシークレット](../../context/operations/deploy.md)
 - [secrets-and-credentials](secrets-and-credentials.md)
 - [subdomains-and-workers](subdomains-and-workers.md)
+- [admin-app-auth-and-permissions](admin-app-auth-and-permissions.md)
 - [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml)
 - [.github/workflows/article-gate.yml](../../.github/workflows/article-gate.yml)
 - [scripts/article-gate.mts](../../scripts/article-gate.mts)

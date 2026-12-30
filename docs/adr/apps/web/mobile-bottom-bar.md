@@ -1,0 +1,1 @@
+../../../../apps/web/adr/mobile-bottom-bar.md

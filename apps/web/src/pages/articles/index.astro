@@ -8,7 +8,7 @@ import { listArticleItems } from "../../infrastructure/articles";
 const items = await listArticleItems();
 ---
 
-<SiteLayout title="記事 | fukuemon.dev" description="fukuemon.dev で公開した記事の一覧です。" inkBackground>
+<SiteLayout title="記事 | fukuemon.dev" description="fukuemon.dev で公開した記事の一覧です。" inkBackground bottomBar>
   <InkVeil class={styles["veil"]}>
     <div class={styles["stack"]}>
       <h1 class={styles["title"]} data-element="画面見出し" data-testid="article-list-heading">記事</h1>

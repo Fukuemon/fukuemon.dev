@@ -37,12 +37,13 @@ viewports: [desktop, mobile]
 ## 画面表示時
 
 - シリーズに属する公開済みの記事を `order` の昇順に並べ、先頭から連番（`1 本目` から順に）を付けて状態 `initial` を表示する。
+- 画面幅が 48rem 未満のとき、下のバー（[site-layout サイトの共通レイアウト](../site/site-layout.md)）を表示し、「記事」と「プレイグラウンド」のどちらにも現在地の印を付けない。
 
 ## 構成要素
 
 <!-- prettier-ignore-start -->
 <!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
-共通レイアウト（サイトヘッダー）は [site-layout サイトの共通レイアウト](../site/site-layout.md) に書き、この表から省く。
+共通レイアウト（サイトヘッダー、下のバー）は [site-layout サイトの共通レイアウト](../site/site-layout.md) に書き、この表から省く。
 
 | 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
 | --- | --- | --- | --- |

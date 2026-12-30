@@ -1,5 +1,6 @@
 ---
 import { themeScript } from "@fukuemon/ui/color-theme";
+import BottomBar from "../shared/bottom-bar/BottomBar.astro";
 import InkBackground from "../shared/ink-background/InkBackground.astro";
 import PlaygroundThemeLinks from "../shared/color-theme/PlaygroundThemeLinks.astro";
 import SiteHeader from "../shared/site-header/SiteHeader.astro";
@@ -20,6 +21,8 @@ type Props = {
   ogImage?: string;
   /** 記事のページは article、ほかは website */
   ogType?: "website" | "article";
+  /** 幅 48rem 未満で、画面の下にサイトの中の移動を出すページ（一覧、シリーズ、404） */
+  bottomBar?: boolean;
 };
 const {
   title,
@@ -28,12 +31,17 @@ const {
   inkBackground = false,
   ogImage = DEFAULT_OG_IMAGE,
   ogType = "website",
+  bottomBar = false,
 } = Astro.props;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="ja" data-ink-background={inkBackground ? "" : undefined}>
+<html
+  lang="ja"
+  data-ink-background={inkBackground ? "" : undefined}
+  data-bottom-bar-page={bottomBar ? "" : undefined}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -58,6 +66,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <SiteHeader />
     <main id="main"><slot /></main>
     <slot name="footer" />
+    {bottomBar && <BottomBar />}
     <PlaygroundThemeLinks />
   </body>
 </html>

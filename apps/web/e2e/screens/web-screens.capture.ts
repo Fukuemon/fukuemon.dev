@@ -82,6 +82,7 @@ const resizeSettled = async (page: Page) => {
 
 const LIVE_REGION = "読み上げ通知領域";
 
+const BOTTOM_BAR = ["下のバー", "下のバー「記事」", "下のバー「プレイグラウンド」"];
 const BAR = ["バーのペインボタン"];
 /** 面の中の操作。閉じた面と、幅 48rem 以上では見えない */
 const SHEET = ["面の高さを変えるボタン"];
@@ -107,7 +108,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto("/404");
     },
-    absent: () => [],
+    absent: (viewport) => (viewport === "desktop" ? BOTTOM_BAR : []),
   },
   {
     screenId: "not-found",

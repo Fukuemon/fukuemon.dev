@@ -10,7 +10,7 @@ governs:
   - apps/playground/package.json
   - packages/ui/package.json
   - packages/ui/vite.config.ts
-verified_commit: 3d6b66bf
+verified_commit: 05e491d5
 ---
 
 # Vite+ の取り決め
@@ -38,19 +38,21 @@ Vite+（`vite-plus`）は、次の 3 つだけに使う。撤退手順（Turbore
   - `run.tasks` に足すのは成果物を作るタスクだけにし、lint・typecheck・test は `scripts` から毎回実行してキャッシュしない。
 - タスクの `cache.input` からタスク自身が書くファイル（`.astro/**`、`dist/**`）を外す。外さないと 2 回目もキャッシュが当たらない。
 - タスクの `cache.output` は成果物ディレクトリ（`dist/**`）を明示する。`astro build` では自動記録が `dist/_astro/` を拾わない。
-- タスクへ渡す環境変数（`PUBLIC_SITE_ORIGIN`、`PUBLIC_PLAYGROUND_ORIGIN`）は `cache.env` に列挙する。CI のログには、`cache.env` に無い `NODE_PATH`、`GITHUB_ACTION`、`BROWSER` の違いによる cache miss が出る。
+- タスクへ渡す環境変数（`PUBLIC_SITE_ORIGIN`、`PUBLIC_PLAYGROUND_ORIGIN`）は `cache.env` に列挙する。
 - Astro の dev と build は Astro CLI が担う。`vp dev` と `vp build` で置き換えない。
 - `apps/playground` の dev・build・preview は `vp dev`・`vp build`・`vp preview` で実行する。
   - `pnpm-workspace.yaml` の catalog の `vite` は `@voidzero-dev/vite-plus-core` で `vite` コマンドを持たないため、`vite build` と書くと他依存の別バージョンが動く。
 - `vp` は各 package の `devDependencies` の `vite-plus` を使い、global CLI と `voidzero-dev/setup-vp` は不要。
+  - global の `vp` が無い環境では、`vp run` は `PATH` にある pnpm を使う。
 - キャッシュは `node_modules/.vite/task-cache` にあり、消すときは `pnpm --filter @fukuemon/web exec vp cache clean` を実行する。
-- CI はタスクキャッシュを run をまたいで持ち越さない。キャッシュ指紋には環境変数も入るため、ルートの `pnpm run build` と `pnpm --filter @fukuemon/web run build` は互いのキャッシュを使わない。
+- CI はタスクキャッシュを run をまたいで持ち越さない。同じ run の中では、ルートの `pnpm run build` と `pnpm --filter @fukuemon/web run build` が `build:site` のキャッシュを共有する。`cache.env` に列挙した環境変数を含む入力が一致したときにキャッシュが当たる。
 
 ## Vitest のバージョン管理と更新時の確認
 
 - `vp test` を使わずに vitest を使う package は、自分の `devDependencies` に `vitest` を宣言する。宣言しないと `@vitest/coverage-v8` が `vite-plus` 依存の vitest に解決され、`test:cov` が失敗する。
 - `packages/ui` は `vite-plus` 同梱の vitest と同じバージョンを `devDependencies` に宣言して peer を固定する。宣言しないと `@vitest/browser-playwright` と `@testing-library/jest-dom` の peer が別バージョンに解決され、`vite.config.ts` の型チェックが失敗する。
-  - `vite-plus` を上げるときは `packages/ui/package.json` の `vitest` も同梱バージョンに合わせる。
+  - `vite-plus` を上げるときは `packages/ui/package.json` の `vitest` と `@vitest/browser-playwright` も同梱バージョンに合わせる。
+- `vite-plus` と `@voidzero-dev/vite-plus-core` はバージョン番号が異なる。`pnpm-workspace.yaml` の catalog の `vite` には、`npm view vite-plus@<バージョン> dependencies.vite` が返す値を書く。
 
 `vite-plus` か Astro を上げるとき、または `apps/web/vite.config.ts` のタスクを変えるときは、build キャッシュを次の 4 点で確認する。どれかを満たさなければキャッシュを無効にするか、Turborepo へ切り替える。
 
