@@ -294,7 +294,8 @@ export function ActionMenu({
           style={{ maxBlockSize }}
           tabIndex={-1}
         >
-          {groupRuns(ordered).map((run) => {
+          {/* constraint: まとまりの増減で項目が作り直されないように、まとまりの無い項目と fieldset を同じ配列の兄弟にする */}
+          {groupRuns(ordered).flatMap((run) => {
             const buttons = run.items.map(({ item, index }) => renderItem(item, index));
             if (!run.group) return buttons;
             const { id, heading } = run.group;

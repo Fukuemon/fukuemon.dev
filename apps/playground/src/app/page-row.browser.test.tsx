@@ -3,11 +3,12 @@ import "../playground.css";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { nodeHttpSample } from "../domain/samples/samples";
 import { PageHeader } from "../shared/page-header/PageHeader";
 import { fakeSqlSession } from "../features/sql-client/fake-session.adapter";
+import { articleLink } from "../infrastructure/article-link/article-connection";
 import { createStore } from "../shared/store/store";
 import { CodeMain } from "./CodeMain";
 import { nodeSession, renderNode, renderSql } from "./notices-harness";
@@ -41,6 +42,7 @@ it.each([
   render(view(embedded, () => undefined));
 
   expect(inMain()).toBe(expected);
+  expect(screen.getByTestId("row").getAttribute("role")).toBe(expected ? "none" : null);
   expect(banners()).toBe(expected ? 0 : 1);
   expect(screen.queryByTestId("playground-header")).toBeNull();
 });
@@ -82,6 +84,22 @@ const renderPc = async (overrides: Parameters<typeof nodeSession>[0] = {}) => {
   await screen.findByTestId("playground-code-menu");
 };
 
+const renderSavedSql = async () => {
+  await page.viewport(1280, 800);
+  await renderSql({
+    session: fakeSqlSession({ hasSaved: createStore(true) }),
+    embedded: false,
+  });
+  await screen.findByTestId("playground-code-menu");
+};
+
+/** 「…」を開き、End キーで最後の「初期の状態に戻す」へ移る。 */
+const focusReset = async () => {
+  fireEvent.click(byId("menu"));
+  await userEvent.keyboard("{End}");
+  expect(document.activeElement).toBe(byId("menu-reset"));
+};
+
 /** 開いた面や帯の要素を用意して、境目をまたいでも残ることを調べる要素を返す。 */
 const KEPT: [string, () => Promise<Element[]>][] = [
   [
@@ -106,6 +124,22 @@ const KEPT: [string, () => Promise<Element[]>][] = [
       await renderPc();
       fireEvent.click(byId("menu"));
       return [byId("menu-save"), screen.getByRole("menu")];
+    },
+  ],
+  [
+    "Node の教材の「初期の状態に戻す」のフォーカス",
+    async () => {
+      await renderPc({ hasSaved: createStore(true) });
+      await focusReset();
+      return [byId("menu-reset"), screen.getByRole("menu")];
+    },
+  ],
+  [
+    "SQL だけの教材の「初期の状態に戻す」のフォーカス",
+    async () => {
+      await renderSavedSql();
+      await focusReset();
+      return [byId("menu-reset"), screen.getByRole("menu")];
     },
   ],
   [
@@ -157,6 +191,45 @@ describe.each([
   });
 });
 
+describe.each([
+  ["幅 48rem", 390, 844],
+  ["高さ 500px", 1280, 499],
+])("%sの境目をまたいだ後の「…」のキーの操作", (_, width, height) => {
+  const resize = (isPc: boolean) =>
+    act(() => page.viewport(isPc ? 1280 : width, isPc ? 800 : height));
+
+  it.each([
+    [
+      "Node の教材で PC から狭い配置",
+      () => renderPc({ hasSaved: createStore(true) }),
+      true,
+      "menu-licenses",
+    ],
+    [
+      "Node の教材で狭い配置から PC ",
+      () => renderPc({ hasSaved: createStore(true) }),
+      false,
+      "theme-dark",
+    ],
+    ["SQL だけの教材で PC から狭い配置", renderSavedSql, true, "menu-help"],
+    ["SQL だけの教材で狭い配置から PC ", renderSavedSql, false, "theme-dark"],
+  ] as const)("%sへ移っても、上矢印と Escape が使える", async (_name, open, fromPc, previous) => {
+    await open();
+    await resize(fromPc);
+    await expect.poll(banners).toBe(fromPc ? 1 : 0);
+    await focusReset();
+
+    await resize(!fromPc);
+    await expect.poll(banners).toBe(fromPc ? 0 : 1);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(byId(previous));
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(byId("menu"));
+  });
+});
+
 it("SQL だけの教材の「…」は、「記事」、明るさの 3 つ、「初期の状態に戻す」の順に並べる", async () => {
   await page.viewport(1280, 800);
   await renderSql({
@@ -173,4 +246,13 @@ it("SQL だけの教材の「…」は、「記事」、明るさの 3 つ、「
     "ダーク",
     "初期の状態に戻す",
   ]);
+});
+
+// constraint: articleLink の接続はファイルの中で残るので、接続するテストを最後に置く
+it("記事とつながった SQL だけの枠の帯は、banner の役割を持たない", async () => {
+  await page.viewport(1280, 800);
+  await renderSql({ session: fakeSqlSession(), embedded: true, projectId: "intro/sql" });
+  await act(async () => articleLink.receive({ type: "connect", version: 1, controlsPanes: true }));
+
+  expect(byId("toolbar").getAttribute("role")).toBe("none");
 });

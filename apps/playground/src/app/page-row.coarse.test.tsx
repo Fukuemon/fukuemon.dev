@@ -29,14 +29,20 @@ it("矢印、Home、End で移った項目は、見える位置まで送られ�
   const menu = await openMenu();
   const items = [...menu.querySelectorAll("[role^=menuitem]")];
   const shown: boolean[] = [];
+  const focused: (Element | null)[] = [];
 
   for (const key of ["{End}", "{Home}", "{ArrowUp}", "{ArrowDown}"]) {
     await userEvent.keyboard(key);
     shown.push(isShown(menu, document.activeElement ?? menu));
+    focused.push(document.activeElement);
   }
 
+  const [first, last] = [items[0], items.at(-1)];
+  expect(focused).toStrictEqual([last, first, last, first]);
   expect(shown).toStrictEqual([true, true, true, true]);
-  expect(items.map((item) => item.getAttribute("data-focus-ring"))).not.toContain("outer");
+  expect(items.map((item) => item.getAttribute("data-focus-ring"))).toStrictEqual(
+    items.map(() => "inset"),
+  );
 });
 
 it("高さ 500px の触る端末でも、「…」を下まで送って「初期の状態に戻す」を押せる", async () => {
@@ -44,6 +50,8 @@ it("高さ 500px の触る端末でも、「…」を下まで送って「初期
   const frame = screen.getByRole("main").parentElement;
 
   // constraint: 枠は overflow が hidden なので、scrollIntoView を使わず、利用者が送れる「…」だけを送る
+  expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight);
+  expect(["auto", "scroll"]).toContain(getComputedStyle(menu).overflowY);
   menu.scrollTop = menu.scrollHeight;
   const reset = byId("menu-reset");
   const { left, top, width, height } = reset.getBoundingClientRect();
