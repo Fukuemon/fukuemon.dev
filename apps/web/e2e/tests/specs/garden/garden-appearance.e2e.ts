@@ -29,7 +29,7 @@ test.describe("トップの庭", () => {
           await waitForPresentedFrames(page);
           await expect(page.getByTestId("top-garden-stage")).toHaveScreenshot(
             `garden-${season}-${time}.png`,
-            { maxDiffPixelRatio: 0.01 },
+            { maxDiffPixelRatio: 0 },
           );
         });
       }
