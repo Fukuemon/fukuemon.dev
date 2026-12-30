@@ -11,8 +11,16 @@ const sampleDir = join(import.meta.dirname, "../../../../../materials/samples/ho
 
 const sha256 = (content: string) => createHash("sha256").update(content).digest("hex");
 
-const isHidden = (path: string) =>
-  path === "playground.json" || path === "source.json" || /\.test\.[^/]*$/.test(path);
+const isHidden = (path: string) => {
+  const directories = path.split("/");
+  const name = directories.pop() ?? "";
+  return (
+    directories.includes("node_modules") ||
+    name === "playground.json" ||
+    name === "source.json" ||
+    /\.test\./.test(name)
+  );
+};
 
 describe("Hono のサンプル", () => {
   it("訪問者に渡すファイルのパスと中身が、教材を本物のファイルにする前と同じ", () => {
@@ -44,7 +52,7 @@ describe("Hono のサンプル", () => {
     const onDisk = readdirSync(sampleDir, { withFileTypes: true, recursive: true })
       .filter((entry) => entry.isFile())
       .map((entry) => relative(sampleDir, join(entry.parentPath, entry.name)).split(sep).join("/"))
-      .filter((path) => !path.startsWith("node_modules/") && !isHidden(path));
+      .filter((path) => !isHidden(path));
     expect(Object.keys(honoProject.files).sort()).toStrictEqual(onDisk.sort());
   });
 });
