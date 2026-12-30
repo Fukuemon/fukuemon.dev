@@ -3,7 +3,10 @@ import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
 import { createDatabaseWrittenMark } from "../../../../infrastructure/persistence/database-written-mark";
 import type { NodeProject } from "../session-state.logic";
-import { type WatchedDatabase, watchDatabaseWrites } from "./database-write-watch.adapter";
+import {
+  type WatchedDatabase,
+  watchDatabaseWrites,
+} from "../../../../infrastructure/database/database-write-watch.adapter";
 
 /** 埋め込みの ID ごとに、DB を IndexedDB に保存する名前。デフォルトのプロジェクトは保存しない。 */
 export const databaseStorageName = (embedId: string | undefined) =>

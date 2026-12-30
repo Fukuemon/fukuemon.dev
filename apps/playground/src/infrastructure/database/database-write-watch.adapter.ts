@@ -7,9 +7,9 @@ import {
   checkWrite,
   parseCommittedRow,
   parseWriteMarkRow,
-} from "../../../../domain/database/write-probe.logic";
-import type { DatabaseWrittenMark } from "../../../../infrastructure/persistence/database-written-mark";
-import { createStore } from "../../../../shared/store/store";
+} from "../../domain/database/write-probe.logic";
+import type { DatabaseWrittenMark } from "../persistence/database-written-mark";
+import { createStore } from "../../shared/store/store";
 
 /** 書き換えと未確定のトランザクションを追う DB。run と exchange の結果は、元の DB と同じである。 */
 export type WatchedDatabase = WorkerSqlDatabase & {

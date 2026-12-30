@@ -1,7 +1,7 @@
 import { createInProcessDatabase, wireMessage as wire } from "@fukuemon/sql-runtime/testing";
 import { describe, expect, it } from "vitest";
 
-import { createDatabaseWrittenMark } from "../../../../infrastructure/persistence/database-written-mark";
+import { createDatabaseWrittenMark } from "../persistence/database-written-mark";
 import { watchDatabaseWrites } from "./database-write-watch.adapter";
 
 const encoder = new TextEncoder();
