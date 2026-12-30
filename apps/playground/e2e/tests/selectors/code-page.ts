@@ -170,3 +170,9 @@ export const focusedIn = (scope: Locator) => scope.locator(":focus");
 /** 単独の SQL の画面の「結果」のタブ。 */
 export const sqlResultTab = (page: Page) =>
   page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "結果" });
+
+/** 広い配置の、name のペインの境。 */
+export const paneSeparator = (page: Page, name: string) => page.getByRole("separator", { name });
+
+/** 狭い配置の、name のタブ。 */
+export const paneTab = (page: Page, name: string) => paneTabs(page).getByRole("tab", { name });

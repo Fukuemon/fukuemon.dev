@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
-import { openProjectFrame } from "../../fixtures/connected";
+import { openProjectFrame, serveProject } from "../../fixtures/connected";
 import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
 import { breakStorage } from "../../fixtures/storage";
 import {
@@ -21,6 +21,8 @@ import {
   newFileButton,
   panePreviewTab,
   paneTabs,
+  paneTab,
+  paneSeparator,
   paneTerminalTab,
   resultCell,
   resultScroller,
@@ -700,6 +702,75 @@ test.describe("幅 1024px、高さ 768px", () => {
     await expect(keyBar(page)).toBeHidden();
     await expect(page.getByTestId("playground-code-run")).toBeVisible();
     await expect(page.getByTestId("playground-code-save")).toBeVisible();
+  });
+});
+
+for (const { name, content, start, separator } of [
+  {
+    name: "コード",
+    content: editorContent,
+    start: (page: Page) => openCode(page).then(() => startTyping(page)),
+    separator: "エディタとプレビューの幅",
+  },
+  {
+    name: "SQL",
+    content: sqlContent,
+    start: typeSql,
+    separator: "エディタと結果の高さ",
+  },
+]) {
+  test.describe(`${name}の単独の画面を 390×664 から 1024×768 に広げる`, () => {
+    test.use({ viewport: { width: 390, height: 664 } });
+
+    const widen = async (page: Page) => {
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await expect(keyBar(page)).toBeHidden();
+    };
+
+    for (const [button, target] of [
+      ["キー", (page: Page) => key(page, ";")],
+      ["「実行」", (page: Page) => keyBar(page).getByTestId("playground-code-key-run")],
+    ] as const) {
+      test(`列の${button}を選んでいれば入力欄に移り、Esc と Tab で次の操作に移ること`, async ({
+        page,
+      }) => {
+        await start(page);
+        await target(page).focus();
+        await expect(target(page)).toBeFocused();
+        await widen(page);
+        await expect(content(page)).toBeFocused();
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Tab");
+        await expect(paneSeparator(page, separator)).toBeFocused();
+      });
+    }
+
+    test("列を選んでいなければ、入力欄のフォーカスが変わらないこと", async ({ page }) => {
+      await start(page);
+      await expect(content(page)).toBeFocused();
+      await widen(page);
+      await expect(content(page)).toBeFocused();
+    });
+  });
+}
+
+test.describe("DB を使う教材の単独の画面を 390×664 から 1024×768 に広げる", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("SQL の入力欄が隠れるときは、列にあったフォーカスがコードの入力欄に移ること", async ({
+    page,
+  }) => {
+    await fakeRuntimeBackend(page);
+    await page.goto(await serveProject(page, "node-db"));
+    await paneTab(page, "SQL").click();
+    await sqlContent(page).click();
+    await openKeyboard(page, KEYBOARD);
+    await key(page, ";").focus();
+    await expect(key(page, ";")).toBeFocused();
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(keyBar(page)).toBeHidden();
+    await expect(sqlContent(page)).toBeHidden();
+    await expect(editorContent(page)).toBeFocused();
   });
 });
 

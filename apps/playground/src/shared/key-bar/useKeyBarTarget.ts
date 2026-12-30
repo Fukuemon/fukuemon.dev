@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect } from "react";
 
 import { focusShownPane } from "../layout/focus-shown-pane";
 import { useTyping } from "../layout/typing";
+import { currentLayoutMode } from "../layout/useLayoutMode";
 import { createStore } from "../store/store";
 import { useStore } from "../store/useStore";
 import { type KeyBarRunSlot, keyBarShownStore } from "./key-bar-store";
@@ -36,10 +37,23 @@ const focusStore = createStore<Focus>({ at: "other" });
 /** キーを書き込める入力欄は、画面の中にあって見えているものだけである。 */
 export const isWritable = (input: HTMLElement) => input.isConnected && input.checkVisibility();
 
-/** 書き込む先が見えなくなったので、キーの列を外す。 */
-function dropTarget() {
-  // constraint: ResizeObserver は切り替えの描画の後に呼ぶので、移り先は切り替わった後の面になる
-  if (document.activeElement?.closest(`[data-testid="${KEY_RUN_TEST_ID}"]`)) focusShownPane();
+/** 見えている入力欄を、slot のもの、コードのものの順に探す。 */
+function shownInput(slot: KeyBarRunSlot) {
+  for (const wanted of [slot, "code"]) {
+    const selector = INPUTS.find((input) => input.slot === wanted)?.selector;
+    const found = selector ? document.querySelector<HTMLElement>(selector) : null;
+    if (found && isWritable(found)) return found;
+  }
+  return undefined;
+}
+
+/** 書き込む先が見えなくなったので、キーの列を外す。widened は、広い配置に替わったために見えなくなったときに true にする。 */
+function dropTarget(slot: KeyBarRunSlot, widened: boolean) {
+  // constraint: ResizeObserver は切り替えの描画の後に呼ぶので、移り先は切り替わった後の入力欄と面になる
+  const inBar = document.activeElement?.closest(`[data-testid="${KEY_BAR_TEST_ID}"]`);
+  const input = widened && inBar ? shownInput(slot) : undefined;
+  if (input) input.focus();
+  else if (document.activeElement?.closest(`[data-testid="${KEY_RUN_TEST_ID}"]`)) focusShownPane();
   // constraint: 列のボタンが外れても focusout が出ないので、ここで at を "bar" から戻す。残ると、入力欄に戻ったときにキーボードが無いのに列が出る
   focusStore.set({ at: "other" });
 }
@@ -84,7 +98,9 @@ function watchFocus(keepsWhileInactive: boolean) {
  * キーの列を出すかと、キーを書き込む先の入力欄を返す。
  * コードか SQL の入力欄にフォーカスがあって入力中の間と、そこから移ったフォーカスがキーの列にある間に出す。
  *
- * 書き込む先の入力欄が見えなくなると外す。列を出している間は、入力欄で Esc の後に押した Tab を列の先頭のキーに移す。
+ * 書き込む先の入力欄が見えなくなると外す。広い配置に替わって外すときに列にフォーカスがあれば、替わった後の同じ入力欄に移す。
+ * 同じ SQL の入力欄が隠れたときは、見えているコードの入力欄に移す。
+ * 列を出している間は、入力欄で Esc の後に押した Tab を列の先頭のキーに移す。
  *
  * @param enabled - false の間は出さない
  * @param keepsWhileInactive - 画面が非アクティブな間も、直前の状態を保つ。記事の枠は、親の記事へ移ったのと見分けられないので false にする
@@ -100,11 +116,13 @@ export function useKeyBarTarget(enabled: boolean, keepsWhileInactive: boolean) {
     return () => keyBarShownStore.set(false);
   }, [shown]);
   const element = focus.input?.element;
+  const slot = focus.input?.slot;
   useEffect(() => {
-    if (!shown || !element) return;
+    if (!shown || !element || !slot) return;
     // constraint: ペインの切り替えは、描き直しの時点の DOM が切り替える前のままなので、入力欄の大きさの変化で判定し直す。大きさが 0 でも、見えていれば外さない
+    const wasWide = currentLayoutMode() === "wide";
     const observer = new ResizeObserver(() => {
-      if (!isWritable(element)) dropTarget();
+      if (!isWritable(element)) dropTarget(slot, !wasWide && currentLayoutMode() === "wide");
     });
     observer.observe(element);
     document.addEventListener("keydown", moveTabToBar);
@@ -112,6 +130,6 @@ export function useKeyBarTarget(enabled: boolean, keepsWhileInactive: boolean) {
       observer.disconnect();
       document.removeEventListener("keydown", moveTabToBar);
     };
-  }, [shown, element]);
+  }, [shown, element, slot]);
   return shown ? focus.input : undefined;
 }
