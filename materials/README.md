@@ -47,7 +47,7 @@
 
 リポジトリのルートで次を実行すると、依存のインストール、教材の型検査、教材のテストをまとめて実行できる。
 このコマンドは `pnpm run check` と CI にも含まれる。
-訪問者に渡すファイルの中身と保存のキーは、`check:materials` ではなく `apps/playground/src/domain/samples/hono.test.ts` で確認する。
+訪問者に渡すファイルの中身と保存のキーの後ろの部分（`storageScope`）は、`check:materials` ではなく `apps/playground/src/domain/samples/hono.test.ts` で確認する。
 
 ```sh
 pnpm run check:materials
