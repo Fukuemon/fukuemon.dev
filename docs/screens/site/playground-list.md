@@ -37,6 +37,7 @@ viewports: [desktop, mobile]
 ## 画面表示時
 
 - 状態 `initial` を表示する。
+- 画面幅が 48rem 未満のとき、下のバー（[site-layout サイトの共通レイアウト](site-layout.md)）を表示し、「プレイグラウンド」に `aria-current="page"` と薄い地を付ける。
 
 ## 構成要素
 

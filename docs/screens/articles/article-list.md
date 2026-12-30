@@ -45,6 +45,7 @@ viewports: [desktop, mobile]
 - 公開済みの記事を公開日の降順（同日は URL のコードポイント昇順）で並べる。
 - 公開済みの記事が 1 本以上あるとき、状態 `initial` を表示する。
 - 公開済みの記事が 0 本のとき、状態 `empty` を表示する。
+- 画面幅が 48rem 未満のとき、下のバー（[site-layout サイトの共通レイアウト](../site/site-layout.md)）を表示し、「記事」に `aria-current="page"` と薄い地を付ける。
 
 ## 構成要素
 
