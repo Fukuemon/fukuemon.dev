@@ -40,6 +40,8 @@ export type ArticleReport = {
   project: string;
   panes: readonly ArticlePane[];
   state: Omit<ArticleState, "project">;
+  /** `npm install` の途中なら true。`npm install` をしない画面は省く。 */
+  installing?: boolean;
 };
 
 /** 枠から記事へ送る window の部分。 */
@@ -177,17 +179,20 @@ export function createArticleLink(
     },
     /**
      * 1 つの画面の知らせを作る。呼ぶたびに、`connect` を受けた直後なら `ready` と `state` を送り、ほかは `state` が変わったときだけ送る。
+     * `install-state` は、`installing` が最後に知らせた値から変わったときに送る。`ready` の直後の値は false とみなす。
      */
     createReporter: () => {
       let reported = 0;
       let lastState: string | undefined;
       let answered: number | undefined;
-      return ({ project, panes, state }: ArticleReport) => {
+      let reportedInstalling = false;
+      return ({ project, panes, state, installing = false }: ArticleReport) => {
         const current = connection.getSnapshot();
         if (!current) return;
         if (current.count !== reported) {
           reported = current.count;
           lastState = undefined;
+          reportedInstalling = false;
           readySent = true;
           send({ type: "ready", version: MESSAGE_VERSION, project, panes: [...panes] });
         }
@@ -199,9 +204,14 @@ export function createArticleLink(
           send({ type: "actions-placed", version: MESSAGE_VERSION, project, request });
         }
         const next = JSON.stringify(state);
-        if (next === lastState) return;
-        lastState = next;
-        send({ type: "state", version: MESSAGE_VERSION, project, ...state });
+        if (next !== lastState) {
+          lastState = next;
+          send({ type: "state", version: MESSAGE_VERSION, project, ...state });
+        }
+        if (installing !== reportedInstalling) {
+          reportedInstalling = installing;
+          send({ type: "install-state", version: MESSAGE_VERSION, project, installing });
+        }
       };
     },
     /** `ready` を送った後に、面を広げるよう記事に求める。 */

@@ -90,7 +90,14 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
 - 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`save`、`run`、`set-theme`、`prepare-switch` である。`connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。`set-typing` は `typing` と `hideFileTabs`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
-- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`actions-placed`、`expand`、`switch-result` である。`state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。`actions-placed` は `project` と `request` を持つ。`switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
+- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed`、`expand`、`switch-result` である。  
+  `state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。  
+  `install-state` は `project` と `installing` を持つ。  
+  `actions-placed` は `project` と `request` を持つ。  
+  `switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
+  - `install-state` は、`installing` が最後に知らせた値から変わったときに送る。
+  - `ready` の直後の値は `false` とみなし、`npm install` の途中のときだけ送り直す。
+  - SQL だけの教材は `install-state` を送らない。
 - 画面を開く前に届いた `connect` は保持する。`save`、`run`、`prepare-switch` は、受ける登録が無い間は捨てる。
 - `expand` は、エディタの `.cm-scroller` を押すか `.cm-content` に入力したときに、`ready` を送った後だけ送る。
 - `prepare-switch` は確定待ちを確定し、実行せずに保存して判定する。確定で DB の確認ダイアログを出したときは `blocked`、戻せなかったときと判定が失敗したときは `confirm` を返す。
@@ -142,7 +149,7 @@ apps/playground/
     domain/
       database/        DB を書き換えたかの判定と印のロジック
       project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID、保存しないファイルの規則、保存の上限、保存と起動し直しで読む範囲
-      locks/           サンプルに同梱する package-lock.json
+      locks/           node-http、react-hono、react-vite に同梱する package-lock.json（hono は materials/samples/hono/）
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
     shared/
@@ -343,7 +350,9 @@ flowchart TB
   - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
+- `project` が無いときは、search params の `sample` のサンプルを開く。
+  サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
+  Hono だけは、ファイルの中身と起動の設定を `materials/samples/hono/` に置き、`hono.ts` がビルドのときに読み込む。
   - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。

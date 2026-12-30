@@ -89,6 +89,14 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     canRun: z.boolean(),
     save: z.enum(["saved", "unsaved", "failed", "over-limit", "unavailable"]),
   }),
+  // constraint: 前の版の記事はこの type を知らずに捨てる。state に項目を足すと、前の版の記事は state を丸ごと捨てる
+  z.strictObject({
+    type: z.literal("install-state"),
+    version,
+    project: embedIdSchema,
+    /** `npm install` の途中なら true */
+    installing: z.boolean(),
+  }),
   // constraint: 記事はこれを受けるまでバーの「保存」と「実行」を残すので、place-actions を知らない枠でも操作できる
   z.strictObject({
     type: z.literal("actions-placed"),

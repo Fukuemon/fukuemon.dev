@@ -102,6 +102,11 @@ export function computeOsId(version: string, sha256: string): Result<string> {
   return ok(`${label}-${sha256.slice(0, SHA_PREFIX_LENGTH)}`);
 }
 
+/** 教材のイメージの ID のうち、package-lock.json の SHA-256（16 進）から決まる前半 */
+export function nmIdLockPart(lockSha256: string): string {
+  return lockSha256.slice(0, SHA_PREFIX_LENGTH);
+}
+
 /**
  * 教材のイメージの ID `<package-lock.json の SHA-256 の先頭 8 桁>-<イメージの SHA-256 の先頭 8 桁>` を作る。
  *
@@ -112,7 +117,7 @@ export function computeNmId(lockSha256: string, imageSha256: string): Result<str
   for (const hash of [lockSha256, imageSha256]) {
     if (!/^[0-9a-f]{64}$/.test(hash)) return fail(`SHA-256 の形ではない: ${hash}`);
   }
-  return ok(`${lockSha256.slice(0, SHA_PREFIX_LENGTH)}-${imageSha256.slice(0, SHA_PREFIX_LENGTH)}`);
+  return ok(`${nmIdLockPart(lockSha256)}-${imageSha256.slice(0, SHA_PREFIX_LENGTH)}`);
 }
 
 /** 配信のパスの 1 区間として使える文字列か。 */

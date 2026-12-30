@@ -4,6 +4,7 @@ import { IconButton } from "../../base/IconButton/IconButton";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { withIcons } from "./FileTreeIcons";
+import { withMuted } from "./FileTreeMuted";
 import { withStates } from "./FileTreeStates";
 import styles from "./FileTree.module.css";
 import { find } from "./file-tree-model";
@@ -37,6 +38,8 @@ export type FileTreeProps = {
   currentId?: string | undefined;
   /** 項目の id ごとの印。ディレクトリの印は、閉じている間だけ出す。 */
   fileStates?: ReadonlyMap<string, FileTreeState> | undefined;
+  /** 名前を薄い色で出す項目の id。アイコン、印、ディレクトリの中の項目の色は変えない。木に無い id は無視する。 */
+  mutedIds?: readonly string[] | undefined;
   onSelect: (id: string) => void;
   defaultExpandedIds?: readonly string[] | undefined;
   /** 渡すと、新しいファイルのボタンを出す。parentId は、選んだディレクトリか、選んだファイルのディレクトリである。 */
@@ -113,6 +116,7 @@ export function FileTree({
   selectedId,
   currentId,
   fileStates,
+  mutedIds,
   onSelect,
   defaultExpandedIds,
   onCreate,
@@ -241,7 +245,7 @@ export function FileTree({
           focusAfterEdit={focusAfterEdit}
           appearance="outline"
           currentId={currentId}
-          items={withStates(withIcons(items), fileStates)}
+          items={withMuted(withStates(withIcons(items), fileStates), mutedIds)}
           label={title}
           onRequestDelete={onDelete}
           canDropOn={isMoveTarget}

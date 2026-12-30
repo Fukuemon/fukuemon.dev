@@ -5,7 +5,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 import { afterAll, assert, describe, expect, it } from "vitest";
 
-import { honoProject } from "./hono";
 import { reactHonoProject } from "./react-hono";
 
 type FetchApp = { request: (path: string, init?: RequestInit) => Promise<Response> };
@@ -51,59 +50,12 @@ afterAll(async () => {
 });
 
 describe("サンプルの hono の版", () => {
-  it.each([
-    ["Hono", honoProject],
-    ["React と Hono", reactHonoProject],
-  ])("%s のサンプルは、このテストが使う hono と同じ版を指す", async (_, project) => {
+  it("React と Hono のサンプルは、このテストが使う hono と同じ版を指す", async () => {
     const own: unknown = JSON.parse(await readFile(join(appDir, "package.json"), "utf8"));
-    const sample: unknown = JSON.parse(project.files["package.json"] ?? "{}");
+    const sample: unknown = JSON.parse(reactHonoProject.files["package.json"] ?? "{}");
     const version = property(property(own, "devDependencies"), "hono");
     expect(version).toBeTypeOf("string");
     expect(property(property(sample, "dependencies"), "hono")).toBe(version);
-  });
-});
-
-describe("Hono のサンプルの本の API", () => {
-  const load = () => importSample(honoProject, "src/routes/books.js", "books");
-
-  it("一覧、絞り込み、1 冊を JSON で返す", async () => {
-    const books = await load();
-    const all = await books.request("/");
-    const filtered = await books.request("/?q=React");
-    const one = await books.request("/1");
-    expect([all.status, filtered.status, one.status]).toStrictEqual([200, 200, 200]);
-    expect(await all.json()).toHaveLength(3);
-    expect(await filtered.json()).toStrictEqual([
-      { id: 1, title: "React ではじめる画面づくり", author: "山田" },
-    ]);
-    expect(await one.json()).toMatchObject({ id: 1 });
-  });
-
-  it("無い本は、404 と error の JSON を返す", async () => {
-    const response = await (await load()).request("/999");
-    expect(response.status).toBe(404);
-    expect(await response.json()).toStrictEqual({ error: "本が見つかりません" });
-  });
-
-  it("POST で本を足し、一覧に加える", async () => {
-    const books = await load();
-    const created = await books.request("/", json({ title: " 新しい本 ", author: "田中" }));
-    expect(created.status).toBe(201);
-    expect(await created.json()).toStrictEqual({ id: 4, title: "新しい本", author: "田中" });
-    const all: unknown = await (await books.request("/")).json();
-    expect(all).toHaveLength(4);
-    expect(all).toContainEqual({ id: 4, title: "新しい本", author: "田中" });
-  });
-
-  it.each([
-    ["title が無い", { author: "田中" }],
-    ["JSON が null の", null],
-  ])("%s POST は、400 と error の JSON を返して足さない", async (_, body) => {
-    const books = await load();
-    const response = await books.request("/", json(body));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: "title を文字列で送ってください" });
-    expect(await (await books.request("/")).json()).toHaveLength(3);
   });
 });
 

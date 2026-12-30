@@ -49,6 +49,7 @@
 - [fukuemon.dev PRD](../docs/PRD.md) — 訪問者がコードを書いて動かしながら、技術の仕組みを体系的に学べる個人の技術サイト。記事、シリーズ、記事に埋め込む図と実行環境、プレイグラウンドを提供する（draft）
 - [fukuemon.dev Design Doc](../docs/design/DesignDoc.md) — 記事とシリーズの静的サイト、プレイグラウンド、カタログ、ドキュメントサイトの全体像。C4 の L2、モジュールの責務と依存、ホスト名と URL の構成、設計不変量、サイト全体の動きの規則、条件つきで追加する機能の形（draft）
 - [ドキュメントサイト（apps/docs-site）](../apps/docs-site/DesignDoc.md) — 設計の文書とカタログを 1 つのサイトに並べて docs.fukuemon.dev から配信するアプリの目的、範囲、ビルドから配信までの流れ、Zensical と配信の制約
+- [執筆アプリ（apps/admin）](../apps/admin/DesignDoc.md) — 運営者がブラウザで記事の下書きを編集し公開するアプリの目的、範囲、画面と API の構成、リクエストの検証、CSP、鍵が漏れたときの影響と停止手順（draft）
 - [プレイグラウンド](../apps/playground/DesignDoc.md) — apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React のツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約（draft）
 - [サイト（apps/web）](../apps/web/DesignDoc.md) — fukuemon.dev のページを Astro でビルドするアプリの目的、範囲、原稿からビルドの出力までの流れ、JavaScript なしで読めること、表示の設定、動きの規則の例外（draft）
 - [トップの水墨の門と立体の庭](../docs/design/features/top-garden/DesignDoc.md) — トップの水墨の門と立体の庭の目的、範囲、5 つの兄弟機能への分割構成と import の向き、head のスクリプトから場面のバンドルまでの流れ、表示の設定の面、コードに出ない制約（draft）
@@ -71,6 +72,7 @@
 ## ADR
 
 - [ADR の索引](../docs/adr/index.md)
+- [apps/admin の ADR の索引](../apps/admin/adr/index.md)
 - [apps/docs-site の ADR の索引](../apps/docs-site/adr/index.md)
 - [apps/playground の ADR の索引](../apps/playground/adr/index.md)
 - [apps/web の ADR の索引](../apps/web/adr/index.md)

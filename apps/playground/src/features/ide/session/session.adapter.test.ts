@@ -7,11 +7,11 @@ import {
   ReadLimitError,
   createOutputLog,
 } from "@fukuemon/node-runtime";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import type { ProjectLoad } from "../../../infrastructure/project/project";
-import { nodeHttpSample, reactViteSample } from "../../../domain/samples/samples";
+import { honoSample, nodeHttpSample, reactViteSample } from "../../../domain/samples/samples";
 import type { Workspace, WorkspaceLoad } from "../../../infrastructure/persistence/workspace";
 import {
   type NodeSession,
@@ -508,6 +508,28 @@ describe("起動", () => {
     });
     await settle(session);
     expect(session.sample).toBe(nodeHttpSample);
+  });
+
+  it("Hono のサンプルを本物のファイルにする前に保存した書き換えで起動し、versionChanged を true にしない", async () => {
+    const files = { ...honoSample.project.files, "src/data.js": "// 書き換え\n" };
+    const { workspace } = fakeWorkspace();
+    const booted: unknown[] = [];
+    assert(honoSample.project.tool === "node");
+    const session = createNodeSession({
+      project: honoSample.project,
+      saved: { kind: "saved", record: { files, version: "sample-1", savedAt: 1 } },
+      storage: workspace,
+      sample: honoSample,
+      boot: async (options) => {
+        booted.push(options.files);
+        return fakeRuntime(options.files, 0).runtime;
+      },
+    });
+    await settle(session);
+    expect({ booted, versionChanged: session.versionChanged.getSnapshot() }).toStrictEqual({
+      booted: [files],
+      versionChanged: false,
+    });
   });
 
   it("記事から開いていないプロジェクトでは、保存したバージョンが違っても versionChanged を true にしない", async () => {

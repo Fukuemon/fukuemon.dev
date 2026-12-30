@@ -2,6 +2,7 @@
 import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
+import { parseFrameMessage } from "@fukuemon/playground-project/messages";
 import { ToastProvider } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ import { NodeLayout } from "./NodeLayout.container";
 import { createNodeSession } from "../session/session.adapter";
 import { fakeNodeSession, fakeWorkerSqlDatabase } from "../session/fake-session.adapter";
 import { createStore } from "../../../shared/store/store";
+import type { Startup } from "../session/session-state.logic";
 
 const { written } = vi.hoisted((): { written: string[] } => ({ written: [] }));
 
@@ -367,6 +369,23 @@ describe("NodeLayout（記事の上下の配置と再接続）", () => {
       }).toStrictEqual({ save: shown, run: shown, calls: [1, 1] });
     },
   );
+
+  it("npm install の途中を記事へ知らせ、起動に失敗したら途中でないと知らせる", async () => {
+    const bootFailed = createStore(false);
+    await mount({
+      startup: createStore<Startup>({ kind: "installing", autoStart: false }),
+      bootFailed,
+    });
+    const installs = () =>
+      posted.mock.calls
+        .map(([message]: unknown[]) => parseFrameMessage(message))
+        .flatMap((message) => (message?.type === "install-state" ? [message.installing] : []));
+    const before = installs().at(-1);
+    posted.mockClear();
+    await act(async () => bootFailed.set(true));
+
+    expect([before, installs()]).toStrictEqual([true, [false]]);
+  });
 
   it("記事が枠の帯を求めると、ペインを切り替える間も「保存」と「実行」を出し、取り下げると外す", async () => {
     await mount();

@@ -6,6 +6,7 @@
 - [apps/web](apps/web/index.md)
 - [apps/playground](apps/playground/index.md)
 - [apps/docs-site](apps/docs-site/index.md)
+- [apps/admin](apps/admin/index.md)
 - [packages/ui](packages/ui/index.md)
 - [packages/content-model](packages/content-model/index.md)
 - [packages/node-runtime](packages/node-runtime/index.md)
@@ -86,3 +87,10 @@
 | [ai-operations-permission](ai-operations-permission.md)                     | AI のエージェントからの操作を、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す |
 | [ai-operations-for-sql-and-go](ai-operations-for-sql-and-go.md)             | AI のエージェントの SQL の操作は入力欄の SQL と結果の表を変えず、Go の操作は今のファイルを実行する                                   |
 | [ai-operations-without-confirmation](ai-operations-without-confirmation.md) | AI のエージェントの、コマンド、SQL、Go を実行する操作とファイルを書く操作は、確認なしで実行する                                      |
+
+## 執筆アプリ
+
+| ADR                                                                 | 決定                                                                                                                             |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [admin-app-auth-and-permissions](admin-app-auth-and-permissions.md) | 執筆アプリを admin.fukuemon.dev に置き、Cloudflare Access と Worker の認証のもと GitHub App で専用ブランチの記事と画像だけを書く |
+| [drafts-in-private-repo](drafts-in-private-repo.md)                 | 記事の下書きを非公開のリポジトリ fukuemon.dev-drafts に contentId ごとのディレクトリで置き、公開後に削除する                     |

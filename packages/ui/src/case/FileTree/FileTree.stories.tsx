@@ -232,6 +232,24 @@ export const MoveError: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
   },
 };
+export const Muted: Story = {
+  name: "薄い項目がある",
+  args: {
+    items: [
+      ...FILES,
+      {
+        id: "node_modules",
+        label: "node_modules",
+        children: [{ id: "node_modules/cookie", label: "cookie", children: [] }],
+      },
+      { id: "package-lock.json", label: "package-lock.json" },
+    ],
+    mutedIds: ["node_modules", "package-lock.json"],
+    defaultExpandedIds: ["src", "node_modules"],
+    currentId: "package-lock.json",
+    selectedId: "package-lock.json",
+  },
+};
 export const ReadOnly: Story = {
   name: "操作なし",
   args: {

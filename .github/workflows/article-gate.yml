@@ -1,0 +1,74 @@
+name: article-gate
+
+# main への pull request を種類ごとに確認し、develop への pull request では main の記事の変更の取り込みを確認する。
+#
+# 確認のスクリプトは main のもの (gate/) を使い、pull request の中身 (pr/) はデータとして読むだけで実行しない。
+# main にスクリプトが入るまでは、develop が関わる pull request を飛ばし、article/ は失敗にする。
+on:
+  pull_request:
+    branches: [main, develop]
+    # edited は、向き先のブランチを替えたときに走らせる
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: article-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  article-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_REF: ${{ github.head_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          path: gate
+          persist-credentials: false
+
+      - id: script
+        run: |
+          if [ -f gate/scripts/check-article-gate.mts ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [ "$BASE_REF" = develop ] || { [ "$HEAD_REF" = develop ] && [ "$SAME_REPOSITORY" = true ]; }; then
+            echo "::notice::main に確認のスクリプトが無いので、article-gate の確認を飛ばした"
+          else
+            echo "::error::main に確認のスクリプトが無いので、この pull request は確認できない"
+            exit 1
+          fi
+
+      - if: steps.script.outputs.exists == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - if: steps.script.outputs.exists == 'true'
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          package_json_file: gate/package.json
+
+      # Node.js の版は main の mise.toml にある
+      - if: steps.script.outputs.exists == 'true'
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+        with:
+          working_directory: gate
+
+      - if: steps.script.outputs.exists == 'true'
+        run: pnpm install --frozen-lockfile
+        working-directory: gate
+
+      - if: steps.script.outputs.exists == 'true'
+        working-directory: gate
+        run: |
+          args=(--root ../pr --base-ref "$BASE_REF" --head-ref "$HEAD_REF" --head "$HEAD_SHA")
+          if [ "$SAME_REPOSITORY" = true ]; then args+=(--same-repository); fi
+          node scripts/check-article-gate.mts "${args[@]}"

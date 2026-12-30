@@ -102,13 +102,14 @@ export function Toolbar({
   const installFailed = startup.kind === "install-failed";
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
-  const { save, hidden: saveHidden, alert: saveAlert } = projectSave;
+  const { save, hidden: saveHidden, alert: saveAlert, installing } = projectSave;
   const workspace = useStore(session.workspace);
   const bootFailed = useStore(session.bootFailed);
   useArticleReport(
     article && {
       project: article.project,
       panes: article.panes,
+      installing,
       state: nodeArticleState({
         pane: article.pane,
         startup,

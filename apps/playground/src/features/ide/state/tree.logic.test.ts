@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { nodeDefaultProject } from "../../../domain/project/defaults";
 import {
+  honoSample,
+  nodeHttpSample,
+  reactHonoSample,
+  reactViteSample,
+} from "../../../domain/samples/samples";
+import {
+  ancestorDirectories,
   canMoveInto,
   childPath,
   isWithin,
@@ -10,7 +18,60 @@ import {
   projectEntries,
   renamedPath,
   toTreeNodes,
+  trailingLast,
 } from "./tree.logic";
+
+describe("trailingLast", () => {
+  it("一番上の階層の node_modules（中の項目も）と package-lock.json だけを末尾に移し、ほかの順は保つ", () => {
+    expect(
+      trailingLast([
+        { path: "node_modules", kind: "directory" },
+        { path: "node_modules/cookie", kind: "directory" },
+        { path: "src", kind: "directory" },
+        { path: "src/node_modules", kind: "directory" },
+        { path: "src/package-lock.json", kind: "file" },
+        { path: "package-lock.json", kind: "file" },
+        { path: "package.json", kind: "file" },
+      ]).map((entry) => entry.path),
+    ).toStrictEqual([
+      "src",
+      "src/node_modules",
+      "src/package-lock.json",
+      "package.json",
+      "node_modules",
+      "node_modules/cookie",
+      "package-lock.json",
+    ]);
+  });
+
+  it("種類が違っても、名前だけで末尾に移す", () => {
+    expect(
+      trailingLast([
+        { path: "package-lock.json", kind: "directory" },
+        { path: "node_modules", kind: "file" },
+        { path: "a.js", kind: "file" },
+      ]).map((entry) => entry.path),
+    ).toStrictEqual(["a.js", "package-lock.json", "node_modules"]);
+  });
+});
+
+describe("教材を開いたときの一覧", () => {
+  it.each([
+    ["React（Vite）", reactViteSample.project, ["src"]],
+    ["React と Hono", reactHonoSample.project, ["src"]],
+    ["Hono", honoSample.project, ["src", "src/routes"]],
+    ["Node の HTTP サーバー", nodeHttpSample.project, []],
+    ["記事に埋め込む Node の教材の既定", nodeDefaultProject, []],
+  ])("%s は、%j を開く", (_, project, expected) => {
+    expect(ancestorDirectories(project.open)).toStrictEqual(expected);
+  });
+
+  it("Node の HTTP サーバーは、ディレクトリを持たず、package-lock.json の前に教材のファイルが並ぶ", () => {
+    const paths = trailingLast(projectEntries(nodeHttpSample.project.files)).map((e) => e.path);
+    expect(paths.every((path) => !path.includes("/"))).toBe(true);
+    expect(paths.at(-1)).toBe("package-lock.json");
+  });
+});
 
 describe("toTreeNodes", () => {
   it("パスの一覧を、ディレクトリの下に入れた木にし、一覧の順を保つ", () => {

@@ -1,0 +1,5 @@
+{
+  "tool": "node",
+  "open": "src/routes/books.js",
+  "start": [{ "command": "npm", "args": ["run", "dev"], "name": "サーバー" }]
+}
