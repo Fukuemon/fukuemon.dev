@@ -36,17 +36,28 @@ import {
   realFrame,
   realFrameElement,
 } from "../../selectors/real-frame";
+import { isRaisedAndStill } from "../../widgets/waits/raised-sheet";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
 /** 足す行の数。低くした枠に収まらない長さにする */
 const ADDED_LINES = 30;
+/** 面が、下から引き上がる面でなく右の列になる幅の下限（48rem） */
+const COLUMN_WIDTH = 768;
 
 const boxOf = async (target: Locator) => {
   const box = await target.boundingBox();
   if (!box) throw new Error("要素が出ていない");
   return box;
 };
+
+/** 下から引き上がる面が止まるまで待つ。右の列になる幅では待たない */
+async function waitForRaisedSheet(page: Page) {
+  // constraint: 右の列は下端が画面の下端にそろわないので、isRaisedAndStill が true にならない
+  if ((page.viewportSize()?.width ?? 0) >= COLUMN_WIDTH) return;
+  // constraint: 面が動いている間に枠の中を押すと、クリックが外れることがある
+  await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
+}
 
 async function openCode(
   page: Page,
@@ -58,6 +69,7 @@ async function openCode(
   await page.getByTestId(server).focus();
   await page.keyboard.press("Enter");
   await expect(editorContent(realFrame(page))).toBeVisible();
+  await waitForRaisedSheet(page);
 }
 
 /** コードを押して末尾に行を足し、カーソルを末尾に置く */
@@ -207,6 +219,7 @@ test.describe("入力中の記事の面（390×664）", () => {
     await openCode(page, baseURL ?? "");
     await sheetGrab(page).click();
     await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+    await waitForRaisedSheet(page);
     await typeAtEnd(page);
     await openKeyboard(page, 300);
     await expect(articlePlaygroundRoot(page)).toHaveAttribute("data-expanded");
@@ -593,6 +606,7 @@ async function openSqlOnly(page: Page, baseURL: string) {
   await page.getByTestId(SERVER).focus();
   await page.keyboard.press("Enter");
   await expect(sqlContent(realFrame(page))).toBeVisible();
+  await waitForRaisedSheet(page);
 }
 
 /** DB を使う Node の教材を開き、SQL のペインを選ぶ。横向きは枠のタブ、縦向きは記事のバーで選ぶ */
