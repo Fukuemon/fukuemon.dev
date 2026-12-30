@@ -684,7 +684,7 @@ test.describe("接続できない枠の低い半分の面（320×568）", () => 
     await expect(sheetPane(page)).toHaveAttribute("data-at", "half");
     await frameBody(frame).evaluate(() => document.fonts.ready);
     const tabs = frameFileTabs(frame);
-    let before = await boxOf(tabs);
+    let before = { x: 0, y: 0, width: 0, height: 0 };
     await expect(async () => {
       const previous = before;
       before = await boxOf(tabs);
@@ -704,5 +704,9 @@ test.describe("接続できない枠の低い半分の面（320×568）", () => 
       top: pane.y,
       bottom: pane.y + pane.height,
     });
+    const after = await boxOf(tabs);
+    expect(after.y).toBeCloseTo(before.y, 0);
+    const band = await boxOf(frameToolbar(frame));
+    expect(after.y).toBeGreaterThanOrEqual(band.y + band.height);
   });
 });
