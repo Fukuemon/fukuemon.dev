@@ -263,7 +263,9 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
   - npm install が失敗したときは状態 `install-failed` を表示する。
   - Node の実行環境を起動できなかったときは状態 `boot-failed` を表示する。
 - `node` も `go` も選ばず `sql` だけを選んだときは Node の実行環境を起動せず、PGlite を読み込み始めて状態 `sql-only` を表示する。
-- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）では、上に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさの切り替えボタン）を置く。
+- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）で教材を開いた画面では、サイトのヘッダーを出さず、教材名の帯を `main` の外に置いてページのヘッダーにする。
+  - 教材の読み込み中は、サイトのヘッダーも教材名の帯も出さない。
+  - 単独の PC の配置で教材を開けないときとライセンスの画面では、上に高さ 64px のサイトのヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさの切り替えボタン）を置く。
   - ペインは余白 `--app-space-md`、角 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。
   - 記事の埋め込みは枠で囲まない。
 - サイトへのリンクには選んだ明るさを `theme` パラメータで付ける。
@@ -342,95 +344,99 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 <!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
 | 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
 | --- | --- | --- | --- |
-| 1 | ツールバー | 表示 | `playground-code-toolbar` |
-| 2 | サイトヘッダー | 表示 | `playground-header` |
+| 1 | サイトヘッダー | 表示 | `playground-header` |
+| 2 | ツールバー | 表示 | `playground-code-toolbar` |
 | 3 | サイトロゴ | 操作 | `playground-header-logo` |
 | 4 | ヘッダーナビ「記事」 | 操作 | `playground-header-nav-articles` |
 | 5 | ヘッダーナビ「プレイグラウンド」 | 操作 | `playground-header-nav-playground` |
-| 6 | 明るさの切り替え | 操作 | `playground-code-theme` |
-| 7 | ページ見出し | 表示 | `playground-code-heading` |
-| 8 | プロジェクトが見つからないことの文 | 表示 | `playground-code-not-found` |
-| 8-1 | 「プレイグラウンドの一覧へ」リンク | 操作 | `playground-code-error-list` |
-| 9 | プロジェクトを読み込めなかったことの文 | 表示 | `playground-code-load-failed` |
-| 9-1 | 「読み直す」ボタン | 操作 | `playground-code-load-retry` |
-| 10 | SQL のペインのタブ | 操作 | `playground-code-sql-tabs` |
-| 11 | 下のタブ | 操作 | `playground-code-mobile-tabs` |
-| 12 | SQL の切り替え | 操作 | `playground-code-sql-switch` |
-| 13 | ファイルを選ぶボタン | 操作 | `playground-code-file-picker` |
-| 14 | ファイルの一覧のドロワー | 表示 | `playground-code-file-drawer` |
-| 14-1 | ドロワーを閉じるボタン | 操作 | `playground-code-file-drawer-close` |
-| 15 | ログの切り替え | 操作 | `playground-code-log-tabs` |
-| 16 | 「プレイグラウンド」リンク | 操作 | `playground-code-header-list` |
-| 17 | 記事のプロジェクトの名前 | 操作 | `playground-code-project-name` |
-| 18 | プロジェクトの名前の全文 | 表示 | `playground-code-project-name-full` |
-| 19 | プロジェクトの名前 | 操作 | `playground-code-sample-menu` |
-| 20 | サンプルのメニューの項目 | 操作 | `playground-code-sample-item-{id}` |
-| 21 | 「初期の状態に戻す」ボタン | 操作 | `playground-code-reset` |
-| 22 | 「取り消す」ボタン | 操作 | `playground-code-undo` |
-| 23 | 「実行」ボタン | 操作 | `playground-code-run` |
-| 24 | 「…」メニューボタン | 操作 | `playground-code-menu` |
-| 25 | ツールバーの「✕」 | 操作 | `playground-code-close-pane` |
-| 26 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
-| 27 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
-| 28 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
-| 29 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
-| 30 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
-| 31 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
-| 32 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
-| 33 | ファイルの一覧の開閉ボタン | 操作 | `playground-code-files-toggle` |
-| 34 | テーブルの一覧 | 表示 | `playground-code-tables` |
-| 34-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
-| 34-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
-| 35 | ファイルの一覧 | 操作 | `playground-code-files` |
-| 36 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
-| 37 | 「保存」ボタン | 操作 | `playground-code-save` |
-| 38 | 「差分」ボタン | 操作 | `playground-code-diff` |
-| 39 | エディタ | 入力 | `playground-code-editor` |
-| 39-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
-| 40 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
-| 41 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
-| 42 | URL の入力欄 | 入力 | `playground-code-url` |
-| 43 | 未実行の案内 | 表示 | `playground-code-not-started` |
-| 44 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
-| 45 | プレビュー | 表示 | `playground-code-preview` |
-| 46 | 起動の進み | 表示 | `playground-code-booting` |
-| 47 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
-| 48 | ER 図 | 表示 | `playground-code-er` |
-| 49 | シェルの説明 | 表示 | `playground-code-shell-description` |
-| 50 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
-| 51 | シェル | 入力 | `playground-code-shell` |
-| 52 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
-| 53 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
-| 54 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
-| 55 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
-| 56 | 結果の表 | 表示 | `playground-code-sql-result` |
-| 56-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
-| 56-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
-| 56-3 | ページ送り | 操作 | `playground-code-sql-pager` |
-| 57 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
-| 58 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
-| 59 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
-| 60 | コンソール | 表示 | `playground-code-console` |
-| 61 | ターミナル | 入力 | `playground-code-terminal` |
-| 61-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
-| 61-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
-| 61-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
-| 61-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
-| 61-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
-| 61-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
-| 61-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
-| 61-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
-| 61-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
-| 62 | ログ | 表示 | `playground-code-log` |
-| 63 | install の前の注意 | 表示 | `playground-code-install-warning` |
-| 64 | ビルドのエラー | 表示 | `playground-code-build-error` |
-| 65 | ステータスバー | 表示 | `playground-code-status-bar` |
-| 65-1 | 保存の状態 | 表示 | `playground-code-save-status` |
-| 65-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
-| 66 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
-| 67 | キーの列 | 操作 | `playground-code-key-bar` |
-| 67-1 | キーの列の「実行」ボタン | 操作 | `playground-code-key-run` |
-| 67-2 | 「キーボードを閉じる」ボタン | 操作 | `playground-code-key-dismiss` |
+| 6 | 「プレイグラウンド」リンク | 操作 | `playground-code-header-list` |
+| 7 | 記事のプロジェクトの名前 | 操作 | `playground-code-project-name` |
+| 8 | プロジェクトの名前の全文 | 表示 | `playground-code-project-name-full` |
+| 9 | プロジェクトの名前 | 操作 | `playground-code-sample-menu` |
+| 10 | サンプルのメニューの項目 | 操作 | `playground-code-sample-item-{id}` |
+| 11 | 「初期の状態に戻す」ボタン | 操作 | `playground-code-reset` |
+| 12 | 「取り消す」ボタン | 操作 | `playground-code-undo` |
+| 13 | 「実行」ボタン | 操作 | `playground-code-run` |
+| 14 | 「…」メニューボタン | 操作 | `playground-code-menu` |
+| 15 | ツールバーの「✕」 | 操作 | `playground-code-close-pane` |
+| 16 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
+| 17 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
+| 18 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
+| 19 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
+| 20 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
+| 21 | メニューの「記事」 | 操作 | `playground-code-menu-articles` |
+| 22 | メニューの「自動」 | 操作 | `playground-code-theme-auto` |
+| 23 | メニューの「ライト」 | 操作 | `playground-code-theme-light` |
+| 24 | メニューの「ダーク」 | 操作 | `playground-code-theme-dark` |
+| 25 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
+| 26 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
+| 27 | ファイルの一覧の開閉ボタン | 操作 | `playground-code-files-toggle` |
+| 28 | テーブルの一覧 | 表示 | `playground-code-tables` |
+| 28-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
+| 28-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
+| 29 | ファイルの一覧 | 操作 | `playground-code-files` |
+| 30 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
+| 31 | 「保存」ボタン | 操作 | `playground-code-save` |
+| 32 | 「差分」ボタン | 操作 | `playground-code-diff` |
+| 33 | エディタ | 入力 | `playground-code-editor` |
+| 33-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
+| 34 | 通知の件数のボタン | 操作 | `playground-code-notice-float` |
+| 35 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
+| 36 | 明るさの切り替え | 操作 | `playground-code-theme` |
+| 37 | ページ見出し | 表示 | `playground-code-heading` |
+| 38 | プロジェクトが見つからないことの文 | 表示 | `playground-code-not-found` |
+| 38-1 | 「プレイグラウンドの一覧へ」リンク | 操作 | `playground-code-error-list` |
+| 39 | プロジェクトを読み込めなかったことの文 | 表示 | `playground-code-load-failed` |
+| 39-1 | 「読み直す」ボタン | 操作 | `playground-code-load-retry` |
+| 40 | SQL のペインのタブ | 操作 | `playground-code-sql-tabs` |
+| 41 | 下のタブ | 操作 | `playground-code-mobile-tabs` |
+| 42 | SQL の切り替え | 操作 | `playground-code-sql-switch` |
+| 43 | ファイルを選ぶボタン | 操作 | `playground-code-file-picker` |
+| 44 | ファイルの一覧のドロワー | 表示 | `playground-code-file-drawer` |
+| 44-1 | ドロワーを閉じるボタン | 操作 | `playground-code-file-drawer-close` |
+| 45 | ログの切り替え | 操作 | `playground-code-log-tabs` |
+| 46 | URL の入力欄 | 入力 | `playground-code-url` |
+| 47 | 未実行の案内 | 表示 | `playground-code-not-started` |
+| 48 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
+| 49 | プレビュー | 表示 | `playground-code-preview` |
+| 50 | 起動の進み | 表示 | `playground-code-booting` |
+| 51 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
+| 52 | ER 図 | 表示 | `playground-code-er` |
+| 53 | シェルの説明 | 表示 | `playground-code-shell-description` |
+| 54 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
+| 55 | シェル | 入力 | `playground-code-shell` |
+| 56 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
+| 57 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
+| 58 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
+| 59 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
+| 60 | 結果の表 | 表示 | `playground-code-sql-result` |
+| 60-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
+| 60-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
+| 60-3 | ページ送り | 操作 | `playground-code-sql-pager` |
+| 61 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
+| 62 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
+| 63 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
+| 64 | コンソール | 表示 | `playground-code-console` |
+| 65 | ターミナル | 入力 | `playground-code-terminal` |
+| 65-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
+| 65-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
+| 65-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
+| 65-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
+| 65-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
+| 65-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
+| 65-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
+| 65-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
+| 65-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
+| 66 | ログ | 表示 | `playground-code-log` |
+| 67 | install の前の注意 | 表示 | `playground-code-install-warning` |
+| 68 | ビルドのエラー | 表示 | `playground-code-build-error` |
+| 69 | ステータスバー | 表示 | `playground-code-status-bar` |
+| 69-1 | 保存の状態 | 表示 | `playground-code-save-status` |
+| 69-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
+| 70 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
+| 71 | キーの列 | 操作 | `playground-code-key-bar` |
+| 71-1 | キーの列の「実行」ボタン | 操作 | `playground-code-key-run` |
+| 71-2 | 「キーボードを閉じる」ボタン | 操作 | `playground-code-key-dismiss` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
@@ -441,7 +447,9 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 #### 概要
 
 画面の題「コードの実行環境」を示す見出しである。  
-単独の PC の配置（幅 48rem 以上、高さ 500px 以上）では、画面上端に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさの切り替えボタン）を表示する。単独の狭い配置では帯の右端に明るさの切り替えボタンを置く。
+単独の PC の配置（幅 48rem 以上、高さ 500px 以上）で教材を開いた画面では、サイトのヘッダーを出さず、教材名の帯を `main` の外に置いてページのヘッダーにする。  
+単独の PC の配置で教材を開けないときは、画面上端に高さ 64px のサイトのヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさの切り替えボタン）を表示する。  
+単独の狭い配置で教材を開いた画面では、帯の右端に明るさの切り替えボタンを置く。
 
 #### 表示
 
@@ -454,7 +462,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 #### 概要
 
 記事に埋め込んだときに、ページのヘッダの代わりに出す上部の帯である。  
-単独のページの帯は、戻る矢印、教材の名前、「実行」、「…」の順に並べ、単独の狭い配置では右端に明るさの切り替えボタンを置く。  
+単独の PC の配置では、帯を `main` の外に置いてページのヘッダーにし、高さ 24px の署名のロゴと一覧へ戻る矢印（「‹」）をナビゲーション領域「サイトの中の移動」に入れ、続けて教材の名前、「実行」、「…」の順に並べる。  
+単独の狭い配置の帯は、戻る矢印、教材の名前、「実行」、「…」、明るさの切り替えボタンの順に並べる。  
 帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px とする。  
 PC の配置と上下の配置の帯は下に 1px の罫を引き、幅 48rem 未満の狭い配置の帯はファイルのタブの帯と同じ `surface-pane-subtle` の面にする。  
 未接続または `controlsPanes: false` の Node の枠では教材の名前、「実行」、「…」を並べる。  
@@ -472,11 +481,11 @@ PC の配置と上下の配置の帯は下に 1px の罫を引き、幅 48rem �
 #### 概要
 
 プレイグラウンドの一覧へ戻る矢印の操作（読み上げの名前は「プレイグラウンドの一覧へ」）である。  
-広い配置でも狭い配置でも、単独のページの帯の左端に同じ戻る矢印を置く。PC の単独のページでは共通のヘッダーからも一覧へ戻れる。
+単独の PC の配置では帯の左端のナビゲーション領域「サイトの中の移動」の中で署名のロゴの右に置き、単独の狭い配置では帯の左端に置く。
 
 #### 表示
 
-- 記事に埋め込んでいないとき、広い配置と狭い配置の両方で帯の左端に表示する。
+- 記事に埋め込んでいないとき、単独の PC の配置では帯の左端の署名のロゴの右に、単独の狭い配置では帯の左端に表示する。
 
 #### 操作
 
@@ -762,8 +771,10 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 帯の操作をまとめたメニューを開くボタンであり、どの画面幅でも表示する。  
 Node の画面では「保存」、「実行環境を起動し直す」、「キーの一覧」、「保存の状態について」、「ライセンス」（新しいタブで開く）の順に並べる。  
-保存があるときは末尾に「初期の状態に戻す」を置き、`controlsPanes: true` の接続枠では「保存」を外す。  
-SQL だけの画面では「保存」、「キーの一覧」、「保存の状態について」と末尾の「初期の状態に戻す」を置き、ライセンスは置かない（`controlsPanes: true` の接続枠では「保存」を外す）。
+`controlsPanes: true` の接続枠では「保存」を外し、単独の起動不可では「保存」と「保存の状態について」を外す。  
+SQL だけの画面では「保存」、「キーの一覧」、「保存の状態について」の順に並べ、ライセンスは置かない（`controlsPanes: true` の接続枠では「保存」を外す）。  
+単独の PC の配置では、Node の画面でも SQL だけの画面でもその下に区切り線を挟んで「記事」、さらに区切り線と見出し「明るさ」の下に「自動」「ライト」「ダーク」を並べる。  
+「初期の状態に戻す」は、Node の画面では保存したファイルがあるとき、SQL だけの画面では保存した SQL があるか DB を変えたかもしれないときだけ、メニューのいちばん下に置く。
 
 #### 表示
 
@@ -833,7 +844,7 @@ SQL だけの画面では「保存」、「キーの一覧」、「保存の状�
 
 #### 表示
 
-- メニューを開いており、保存したファイルや変更があるときだけ末尾に表示する。
+- メニューを開いており、Node の画面では保存したファイルがあるとき、SQL だけの画面では保存した SQL があるか DB を変えたかもしれないときだけ、いちばん下に表示する。
 
 #### 活性
 
@@ -863,13 +874,76 @@ SQL だけの画面では「保存」、「キーの一覧」、「保存の状�
 #### 表示
 
 - メニューを開いており、SQL だけの画面ではないときに表示する。
-- メニューの「保存の状態について」の直後に並べる。
-- 訪問者の保存したファイルがあるとき、危険な操作の「初期の状態に戻す」がメニューの末尾に移るため、その直前に表示する。
+- メニューの「保存の状態について」の直後に並べる（単独の起動不可で「保存の状態について」が無いときは「キーの一覧」の直後に並べる）。
+- 単独の PC の配置では後ろに「記事」と明るさの項目が続き、ほかの配置では保存したファイルがあるとき「初期の状態に戻す」の直前に表示する。
 
 #### 操作
 
 - 押したとき、メニューを閉じ、開いている教材のライセンスの画面を新しいタブで開く。
   - 遷移: `playground-licenses`
+
+### メニューの「記事」
+
+#### 概要
+
+単独の PC の配置で、「…」メニューから記事の一覧へ移るリンクの項目である。
+
+#### 表示
+
+- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）でメニューを開いているときだけ、区切り線の下に表示する。
+
+#### 操作
+
+- 押したとき、または Enter キーか Space キーを押したとき、選んだ明るさを `theme` パラメータに付けて、同じタブで記事の一覧を開く。
+  - 遷移: `article-list`
+
+### メニューの「自動」
+
+#### 概要
+
+単独の PC の配置で、「…」メニューの見出し「明るさ」の下から端末の設定に従う表示を選ぶ項目である。
+
+#### 表示
+
+- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）でメニューを開いているときだけ、区切り線と見出し「明るさ」の下に表示する。
+- 現在の明るさが「自動」のとき、またはまだ選んでいないとき、左にチェック印を表示する。
+
+#### 操作
+
+- 選んだとき、明るさを「自動」にして保存し、メニューを閉じてフォーカスを「…」メニューボタンへ戻す。
+- ハイコントラスト設定（`forced-colors: active`）のとき、値を保存し、画面の色は端末の設定のままにする。
+
+### メニューの「ライト」
+
+#### 概要
+
+単独の PC の配置で、「…」メニューの見出し「明るさ」の下からライト表示を選ぶ項目である。
+
+#### 表示
+
+- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）でメニューを開いているときだけ、見出し「明るさ」の下に表示する。
+- 現在の明るさが「ライト」のとき、左にチェック印を表示する。
+
+#### 操作
+
+- 選んだとき、明るさを「ライト」にして保存し、メニューを閉じてフォーカスを「…」メニューボタンへ戻す。
+- ハイコントラスト設定（`forced-colors: active`）のとき、値を保存し、画面の色は端末の設定のままにする。
+
+### メニューの「ダーク」
+
+#### 概要
+
+単独の PC の配置で、「…」メニューの見出し「明るさ」の下からダーク表示を選ぶ項目である。
+
+#### 表示
+
+- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）でメニューを開いているときだけ、見出し「明るさ」の下に表示する。
+- 現在の明るさが「ダーク」のとき、左にチェック印を表示する。
+
+#### 操作
+
+- 選んだとき、明るさを「ダーク」にして保存し、メニューを閉じてフォーカスを「…」メニューボタンへ戻す。
+- ハイコントラスト設定（`forced-colors: active`）のとき、値を保存し、画面の色は端末の設定のままにする。
 
 ### メニューの「保存の状態について」
 

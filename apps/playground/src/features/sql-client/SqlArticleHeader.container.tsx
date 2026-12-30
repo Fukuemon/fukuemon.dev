@@ -30,7 +30,9 @@ export function SqlArticleHeader({
   const band = BAND_CLASS.narrow;
   const { typing } = useTyping();
   return (
+    // constraint: axe は `role="main"` の中の `header` も banner とみなすので、役割を外す
     <header
+      role="none"
       className={band.header}
       data-element="ツールバー"
       data-testid="playground-code-toolbar"

@@ -34,7 +34,7 @@ function Screen({
   switch (load.kind) {
     case "failed":
       return (
-        <CodeMain column embedded={embedded}>
+        <CodeMain column embedded={embedded} siteHeader>
           <LoadError embedded={embedded} reason={load.reason} />
         </CodeMain>
       );

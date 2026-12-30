@@ -5,7 +5,12 @@ import { SAMPLE_OPTIONS, type Sample } from "../../domain/samples/samples";
 import { useTyping } from "../../shared/layout/typing";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
-import { ListBackLink } from "../../shared/page-header/ListBackLink";
+import { PageHeader } from "../../shared/page-header/PageHeader";
+import {
+  RowStart,
+  useSiteMenuItems,
+  useSiteMenuMaxBlockSize,
+} from "../../shared/page-header/SiteRow";
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { ProjectName } from "../../shared/page-header/ProjectName";
 import { RunButton } from "../../shared/page-header/RunButton";
@@ -18,6 +23,7 @@ import { SQL_SAVE_HELP_LINES } from "./messages.logic";
 /**
  * 埋め込まない SQL だけの画面のページのヘッダ。一覧へ戻る矢印、教材の名前、「実行」、「…」のメニューを 1 段に並べる。
  * 「保存」、保存の状態のヘルプと「初期の状態に戻す」は「…」に置く。
+ * PC の配置ではページのヘッダーになり、左端にロゴを置き、「…」に「記事」と明るさを足す。
  * 狭い配置では、右端に明るさのボタンを置く。
  */
 export function SqlHeader({
@@ -53,12 +59,14 @@ export function SqlHeader({
 }) {
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const { typing } = useTyping();
+  const siteItems = useSiteMenuItems(false);
+  const menuMaxBlockSize = useSiteMenuMaxBlockSize(false);
   return (
     <>
       {/* constraint: 入力中は帯を隠すので、題を帯の外に置く。帯の中のままだと、h1 が読み上げからも消える */}
       {typing && title}
-      <header className={band.header} data-toast-avoid="top" hidden={typing}>
-        <ListBackLink />
+      <PageHeader className={band.header} data-toast-avoid="top" hidden={typing}>
+        <RowStart />
         {!typing && title}
         <div className={bandStyles["course"]}>
           {sampleMenu ? (
@@ -78,11 +86,13 @@ export function SqlHeader({
           <MenuWithHelp
             hasHelp
             helpLines={SQL_SAVE_HELP_LINES}
+            maxBlockSize={menuMaxBlockSize}
             items={[saveMenuItem(onSave), shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
+            trailingItems={siteItems}
           />
           {narrow && <ThemeButton density="compact" />}
         </div>
-      </header>
+      </PageHeader>
     </>
   );
 }

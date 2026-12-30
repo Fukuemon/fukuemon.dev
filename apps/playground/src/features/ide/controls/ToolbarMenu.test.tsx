@@ -1,4 +1,5 @@
-import { ToastProvider } from "@fukuemon/ui"; // @vitest-environment jsdom
+// @vitest-environment jsdom
+import { ToastProvider } from "@fukuemon/ui";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,6 +39,13 @@ const stubWideScreen = () =>
     removeEventListener: () => undefined,
   }));
 
+const stubNarrowScreen = () =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 47.98rem)",
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+
 describe("Toolbar の「…」のメニュー", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -55,6 +63,7 @@ describe("Toolbar の「…」のメニュー", () => {
   });
 
   const openMenu = (embedded: boolean, hasSaved = false, narrow = true) => {
+    if (narrow) stubNarrowScreen();
     const session = fakeSession(hasSaved);
     act(() =>
       root.render(
@@ -83,7 +92,6 @@ describe("Toolbar の「…」のメニュー", () => {
   it.each([
     ["埋め込まない狭い配置", false, true],
     ["埋め込む狭い配置", true, true],
-    ["埋め込まない広い配置", false, false],
     ["埋め込む広い配置", true, false],
   ])(
     "%sでは、保存、起動し直す、キーの一覧、保存の状態のヘルプ、ライセンスを並べる",
@@ -108,6 +116,36 @@ describe("Toolbar の「…」のメニュー", () => {
       ]);
     },
   );
+
+  it("埋め込まない広い配置では、ライセンスの後に「記事」と明るさを並べ、初期の状態に戻すを最後に置く", () => {
+    openMenu(false, true, false);
+    const items = [...document.querySelectorAll("[role^=menuitem]")];
+    expect(items.map((item) => item.textContent)).toStrictEqual([
+      "保存",
+      "実行環境を起動し直す",
+      "キーの一覧",
+      "保存の状態について",
+      "ライセンス",
+      "記事",
+      "自動",
+      "ライト",
+      "ダーク",
+      "初期の状態に戻す",
+    ]);
+    expect(items[5]?.getAttribute("href")).toBe("https://fukuemon.dev/articles");
+    expect(items.map((item) => item.getAttribute("aria-checked"))).toStrictEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "true",
+      "false",
+      "false",
+      null,
+    ]);
+  });
 
   it("「ライセンス」を選ぶと、ライセンスのページを新しいタブで開く", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
