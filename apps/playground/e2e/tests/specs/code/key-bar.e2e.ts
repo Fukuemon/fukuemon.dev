@@ -8,6 +8,7 @@ import { breakStorage } from "../../fixtures/storage";
 import {
   editorActiveLine,
   editorContent,
+  editorRegion,
   closeFileButton,
   editorSurface,
   firstFileTab,
@@ -18,6 +19,7 @@ import {
   keyBarButton,
   keyBarKeys,
   levelOneHeadings,
+  logTab,
   newFileButton,
   panePreviewTab,
   paneTabs,
@@ -757,21 +759,49 @@ for (const { name, content, start, separator } of [
 test.describe("DB を使う教材の単独の画面を 390×664 から 1024×768 に広げる", () => {
   test.use({ viewport: { width: 390, height: 664 } });
 
-  test("SQL の入力欄が隠れるときは、列にあったフォーカスがコードの入力欄に移ること", async ({
-    page,
-  }) => {
-    await fakeRuntimeBackend(page);
-    await page.goto(await serveProject(page, "node-db"));
-    await paneTab(page, "SQL").click();
-    await sqlContent(page).click();
-    await openKeyboard(page, KEYBOARD);
-    await key(page, ";").focus();
-    await expect(key(page, ";")).toBeFocused();
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await expect(keyBar(page)).toBeHidden();
-    await expect(sqlContent(page)).toBeHidden();
-    await expect(editorContent(page)).toBeFocused();
-  });
+  for (const [button, target] of [
+    ["キー", (page: Page) => key(page, ";")],
+    ["「実行」", (page: Page) => keyBar(page).getByTestId("playground-code-key-run")],
+  ] as const) {
+    test(`SQL の入力欄が隠れるときは、列の${button}にあったフォーカスがコードの入力欄に移ること`, async ({
+      page,
+    }) => {
+      await fakeRuntimeBackend(page);
+      await page.goto(await serveProject(page, "node-db"));
+      await paneTab(page, "SQL").click();
+      await sqlContent(page).click();
+      await openKeyboard(page, KEYBOARD);
+      await target(page).focus();
+      await expect(target(page)).toBeFocused();
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await expect(keyBar(page)).toBeHidden();
+      await expect(sqlContent(page)).toBeHidden();
+      await expect(editorContent(page)).toBeFocused();
+      await expect(logTab(page)).toHaveAttribute("aria-selected", "true");
+    });
+
+    test(`入力欄が両方とも見えないときは、列の${button}にあったフォーカスがエディタの領域の全体に移ること`, async ({
+      page,
+    }) => {
+      await fakeRuntimeBackend(page);
+      await page.goto(await serveProject(page, "node-db"));
+      await closeFileButton(page, "index.js").click();
+      await paneTab(page, "SQL").click();
+      await sqlContent(page).click();
+      await openKeyboard(page, KEYBOARD);
+      await target(page).focus();
+      await expect(target(page)).toBeFocused();
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await expect(keyBar(page)).toBeHidden();
+      await expect(sqlContent(page)).toBeHidden();
+      await expect(editorContent(page)).toBeHidden();
+      await expect(editorRegion(page)).toBeFocused();
+      await expect(logTab(page)).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Tab");
+      await expect(editorRegion(page)).not.toBeFocused();
+      await expect(editorRegion(page)).not.toHaveAttribute("tabindex");
+    });
+  }
 });
 
 test.describe("触る端末のキーの列（390×664）", () => {

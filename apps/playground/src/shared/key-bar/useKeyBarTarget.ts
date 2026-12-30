@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 
+import { focusEditorArea } from "../layout/focus-editor-area";
 import { focusShownPane } from "../layout/focus-shown-pane";
 import { useTyping } from "../layout/typing";
 import { currentLayoutMode } from "../layout/useLayoutMode";
@@ -50,9 +51,14 @@ function shownInput(slot: KeyBarRunSlot) {
 /** 書き込む先が見えなくなったので、キーの列を外す。widened は、広い配置に替わったために見えなくなったときに true にする。 */
 function dropTarget(slot: KeyBarRunSlot, widened: boolean) {
   // constraint: ResizeObserver は切り替えの描画の後に呼ぶので、移り先は切り替わった後の入力欄と面になる
-  const inBar = document.activeElement?.closest(`[data-testid="${KEY_BAR_TEST_ID}"]`);
+  const active = document.activeElement;
+  // constraint: 外れた「実行」にあったフォーカスは body に移っている
+  const inBar =
+    active?.closest(`[data-testid="${KEY_BAR_TEST_ID}"]`) ??
+    (active === document.body && focusStore.getSnapshot().at === "bar");
   const input = widened && inBar ? shownInput(slot) : undefined;
   if (input) input.focus();
+  else if (widened && inBar) focusEditorArea();
   else if (document.activeElement?.closest(`[data-testid="${KEY_RUN_TEST_ID}"]`)) focusShownPane();
   // constraint: 列のボタンが外れても focusout が出ないので、ここで at を "bar" から戻す。残ると、入力欄に戻ったときにキーボードが無いのに列が出る
   focusStore.set({ at: "other" });
@@ -81,6 +87,9 @@ function watchFocus(keepsWhileInactive: boolean) {
   // constraint: focusout の時点の activeElement は body なので、移る先で決める。body とすると、キーの列へ Tab で移る間に列が外れる
   const onFocusOut = ({ relatedTarget }: FocusEvent) => {
     if (keepsWhileInactive && !relatedTarget && !document.hasFocus()) return;
+    const { input, at } = focusStore.getSnapshot();
+    // constraint: 配置の切り替えでは、列の「実行」が ResizeObserver より先に外れて focusout が出る。ここで "other" にすると監視が止まり、移し先を選べない
+    if (!relatedTarget && at === "bar" && input && !isWritable(input.element)) return;
     write(relatedTarget instanceof Element ? relatedTarget : null);
   };
   document.addEventListener("focusin", onFocusIn);
@@ -99,7 +108,7 @@ function watchFocus(keepsWhileInactive: boolean) {
  * コードか SQL の入力欄にフォーカスがあって入力中の間と、そこから移ったフォーカスがキーの列にある間に出す。
  *
  * 書き込む先の入力欄が見えなくなると外す。広い配置に替わって外すときに列にフォーカスがあれば、替わった後の同じ入力欄に移す。
- * 同じ SQL の入力欄が隠れたときは、見えているコードの入力欄に移す。
+ * 同じ SQL の入力欄が隠れたときは、見えているコードの入力欄に移す。どちらの入力欄も見えないときは、エディタの領域の全体に移す。
  * 列を出している間は、入力欄で Esc の後に押した Tab を列の先頭のキーに移す。
  *
  * @param enabled - false の間は出さない
