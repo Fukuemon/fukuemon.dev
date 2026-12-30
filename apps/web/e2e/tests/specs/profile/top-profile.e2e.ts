@@ -35,7 +35,9 @@ test.describe("トップの本文と巻末セクション", () => {
       await expect(page.getByTestId("top-garden-profile")).toContainText("Yuya Fukura");
       await expect(page.getByTestId("top-garden-profile")).toContainText("Web Engineer");
       await expect(page.getByTestId("top-garden-profile")).not.toContainText("うぇぶえんじにあ");
-      await expect(page.getByTestId("top-garden-profile")).toContainText("好み：");
+      await expect(page.getByTestId("top-garden-profile")).toContainText(
+        "好み妻、甘いもの、運動、自然",
+      );
       await expect(careerHeading(page)).toBeVisible();
       await expect(careerDetails(page).last()).toHaveAttribute("open", "");
       await expect(page.getByTestId("top-garden-career")).toContainText("農業分野のサービス開発");

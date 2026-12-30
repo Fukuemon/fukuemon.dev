@@ -47,6 +47,10 @@ export const careerSummaries = (page: Page) => page.getByTestId(/^top-garden-car
 export const profileLinks = (page: Page) =>
   page.getByTestId("top-garden-profile").getByRole("link", { name: /^(GitHub|X)$/ });
 
+/** プロフィールの項目名。項目名と値の対応がアクセシビリティツリーに載ることを確かめるので、役割で拾う */
+export const profileTerms = (page: Page) =>
+  page.getByTestId("top-garden-profile").getByRole("term");
+
 /** ページの本文のランドマーク。WCAG 2.4.1 をランドマークと見出しで満たすことを確かめるので、役割で拾う */
 export const mainLandmark = (page: Page) => page.getByRole("main");
 

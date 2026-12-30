@@ -1,3 +1,5 @@
+import type { Role } from "./activities.logic";
+
 /** 打ち消し線で出す部分は `s: true` にする */
 type Line = { text: string; s?: true }[];
 
@@ -47,10 +49,10 @@ export const identity = {
   realName: "Yuya Fukura",
   role: "Web Engineer",
 } as const;
-/** 活動団体の行。団体の名前だけを、団体の公式のページへのリンクにする */
-export const roles: { text: string; href?: string }[] = [
-  { text: "GDG Greater Kwansai", href: "https://x.com/gdgkwansai" },
-  { text: "Alpha+Project", href: "https://greek-academy.org/" },
+/** 活動団体の行。団体の名前と肩書きを、団体の公式のページへの 1 つのリンクにする */
+export const roles: Role[] = [
+  { text: "GDG Greater Kwansai", title: "Organizer", href: "https://x.com/gdgkwansai" },
+  { text: "Alpha+Project", title: "Teaching Assistant", href: "https://greek-academy.org/" },
 ];
 export const likes: string[] = ["妻", "甘いもの", "運動", "自然"];
 /** アイコンの path は simple-icons（CC0-1.0）から写した */

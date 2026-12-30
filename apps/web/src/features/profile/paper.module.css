@@ -120,24 +120,36 @@
   min-inline-size: 0;
 }
 
-.activities {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--app-space-lg);
-  row-gap: 0;
-  margin-block-end: var(--app-space-xs);
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--app-space-md);
+  row-gap: var(--app-space-xs);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.factLabel {
   color: var(--app-color-text-secondary);
 }
 
-.likes {
-  color: var(--app-color-text-secondary);
+.activities li + li {
+  margin-block-start: var(--app-space-sm);
 }
 
 .activityLink {
   display: inline-flex;
+  flex-direction: column;
   min-block-size: 2.75rem;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block-end: var(--app-space-xs);
   color: var(--app-color-link-external);
+}
+
+.activityTitle {
+  margin-block-start: var(--app-space-2xs);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-dense-size);
 }
 
 /* 折り返す文字の hover で、2px の罫を左から引く。罫は文字のすぐ下に引き、下線の下へ離す */
