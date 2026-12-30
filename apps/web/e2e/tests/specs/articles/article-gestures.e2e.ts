@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { check, step } from "@fukuemon/e2e/caption";
 import { present } from "../../fixtures/present";
@@ -586,6 +586,71 @@ for (const viewport of [PORTRAIT, LOW, { width: 195, height: 332 }]) {
     expect(bar.x + bar.width).toBeLessThanOrEqual(viewport.width);
   });
 }
+
+test.describe("200% に拡大した縦向き", () => {
+  const boxOf = async (locator: Locator) => present(await locator.boundingBox());
+
+  async function openZoomed(page: Page, width: number) {
+    await openSheet(page, { sql: true, logAvailable: true });
+    await page.setViewportSize({ width, height: 332 });
+    await settledHeight(page);
+  }
+
+  const inBar = async (page: Page, pane: Parameters<typeof barPane>[1]) => {
+    const bar = await boxOf(paneBar(page));
+    const item = await boxOf(barPane(page, pane));
+    expect(item.x).toBeGreaterThanOrEqual(bar.x - SUBPIXEL);
+    expect(item.x + item.width).toBeLessThanOrEqual(bar.x + bar.width + SUBPIXEL);
+  };
+
+  /** 項目を 1 つずつ左端へ送り、全体がバーの中に見えることを確かめる */
+  const allInBar = async (page: Page, panes: readonly Parameters<typeof barPane>[1][]) => {
+    for (const pane of panes) {
+      await barPane(page, pane).evaluate((element) =>
+        element.scrollIntoView({ inline: "start", block: "nearest" }),
+      );
+      await inBar(page, pane);
+    }
+  };
+  const PANES = ["article", "editor", "log", "terminal", "preview", "sql"] as const;
+
+  const actionWidths = async (page: Page, width: number) => {
+    for (const button of [barSave(page), barRun(page)]) {
+      expect((await boxOf(button)).width).toBeCloseTo(width, 0);
+      expect(await button.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true,
+      );
+    }
+    const run = await boxOf(barRun(page));
+    expect(run.x + run.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+  };
+
+  test("幅 180px では、「保存」「実行」が 44px になり、「記事」が全部見えること", async ({
+    page,
+  }) => {
+    await openZoomed(page, 180);
+    await actionWidths(page, TARGET);
+    await inBar(page, "article");
+  });
+
+  for (const width of [195, 221]) {
+    test(`幅 ${width}px では、「保存」「実行」が 44px になり、バーを横に送るとどの項目も全部見えること`, async ({
+      page,
+    }) => {
+      await openZoomed(page, width);
+      await actionWidths(page, TARGET);
+      await allInBar(page, PANES);
+    });
+  }
+
+  test("幅 222px では、「保存」「実行」は 60px のままで、バーを横に送るとどの項目も全部見えること", async ({
+    page,
+  }) => {
+    await openZoomed(page, 222);
+    await actionWidths(page, 60);
+    await allInBar(page, PANES);
+  });
+});
 
 test("半分の高さのまま横向きにすると全面になり、縦向きに戻すと半分に戻ること", async ({ page }) => {
   await openSheet(page);

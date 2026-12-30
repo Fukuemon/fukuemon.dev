@@ -481,6 +481,13 @@
   }
 }
 
+/* constraint: 幅 222px 未満の低い縦向き(200% に拡大した画面)は、「保存」と「実行」が 60px だと、バーを横に送っても「ターミナル」と「プレビュー」が切れる */
+@media (orientation: portrait) and (max-height: 499.98px) and (max-width: 221.98px) {
+  .actions > .item {
+    min-inline-size: 2.75rem;
+  }
+}
+
 /* 本文の最後の行が、面とバーの下に隠れないだけの余白を取る */
 :global(body:has([data-article-playground]:not([hidden]))) {
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の高さに応じて変わる余白 */
