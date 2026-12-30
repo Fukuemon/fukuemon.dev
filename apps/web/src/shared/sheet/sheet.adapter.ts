@@ -18,6 +18,7 @@ export type SheetParts = {
 /**
  * 面をモーダルのダイアログとして開閉できるようにし、開くボタンを押せる状態にする。
  * 端末の「戻る」で閉じられるように、開くときに履歴の項目を足し、ほかの方法で閉じたときはその項目を戻す。
+ * 読み込み直しや「進む」で、面を閉じたままその項目に来たときも戻す。
  *
  * @param parts - 面の開閉に使う要素
  * @example
@@ -37,6 +38,11 @@ export function setupSheet({ dialog, opener, handle, closeButton }: SheetParts):
     );
   };
   const mark = () => history.pushState({ ...history.state, [STATE_KEY]: dialog.id }, "");
+  const discardEntry = () => {
+    if (dialog.open || returning || !isMarked()) return;
+    returning = true;
+    history.back();
+  };
 
   const abortDrag = watchGesture(handle, {
     accept: (axis) => axis === "y",
@@ -87,10 +93,7 @@ export function setupSheet({ dialog, opener, handle, closeButton }: SheetParts):
     settle();
     // constraint: Safari は押したボタンにフォーカスを移さないので、ブラウザの戻し先に任せられない
     if (!wide.matches) opener.focus({ preventScroll: true });
-    if (!returning && isMarked()) {
-      returning = true;
-      history.back();
-    }
+    discardEntry();
   });
   addEventListener("popstate", () => {
     if (returning) {
@@ -98,11 +101,14 @@ export function setupSheet({ dialog, opener, handle, closeButton }: SheetParts):
       if (dialog.open) mark();
       return;
     }
-    if (dialog.open && !isMarked()) dialog.close();
+    if (!dialog.open) discardEntry();
+    else if (!isMarked()) dialog.close();
   });
   wide.addEventListener("change", () => {
     if (wide.matches && dialog.open) dialog.close();
   });
+
+  discardEntry();
 
   opener.dataset["ready"] = "true";
 }

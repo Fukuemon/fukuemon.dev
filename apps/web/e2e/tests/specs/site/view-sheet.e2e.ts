@@ -207,6 +207,39 @@ test.describe("下のバーの「表示」", () => {
       await expect(page).toHaveURL(/\/playground\/?$/);
     });
 
+    test("面を開いたまま読み込み直した場合、面は閉じたままで読んでいた位置が変わらず、「戻る」1 回で前のページへ戻ること", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 500 });
+      await openSheetWithHistory(page);
+      await viewSheetClose(page).click();
+      await sheetEntryRemoved(page);
+      await page.evaluate(() => scrollTo(0, 200));
+      await openSheet(page);
+
+      await page.reload();
+      await sheetEntryRemoved(page);
+      await expect(viewSheet(page)).toBeHidden();
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(200);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/playground\/?$/);
+    });
+
+    test("面を「戻る」で閉じて「進む」を押した場合、面は閉じたままで、「戻る」1 回で前のページへ戻ること", async ({
+      page,
+    }) => {
+      await openSheetWithHistory(page);
+      await page.goBack();
+      await expect(viewSheet(page)).toBeHidden();
+
+      await page.goForward();
+      await sheetEntryRemoved(page);
+      await expect(viewSheet(page)).toBeHidden();
+      await expect(page).toHaveURL(/\/articles\/?$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/playground\/?$/);
+    });
+
     test("閉じてすぐ「表示」を押した場合、面が開いたままで、「戻る」1 回で面だけが閉じること", async ({
       page,
     }) => {
