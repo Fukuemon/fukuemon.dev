@@ -43,6 +43,32 @@ describe("createArticleLink の知らせ", () => {
   });
 });
 
+describe("createArticleLink の npm install の知らせ", () => {
+  const value = {
+    project: "intro/hello",
+    panes: [{ id: "editor", available: true } as const],
+    state,
+  };
+  const installs = (sent: FrameMessage[]) =>
+    sent.flatMap((message) => (message.type === "install-state" ? [message.installing] : []));
+
+  it("途中かどうかが変わったときだけ送り、接続し直すと途中のときだけ送り直す", () => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive(connect);
+    report(value);
+    report({ ...value, installing: true });
+    report({ ...value, installing: true });
+    link.receive(connect);
+    report({ ...value, installing: true });
+    report({ ...value, installing: false });
+    link.receive(connect);
+    report({ ...value, installing: false });
+
+    expect(installs(sent)).toStrictEqual([true, true, false]);
+  });
+});
+
 describe("createArticleLink の枠の帯の知らせ", () => {
   const value = {
     project: "intro/hello",

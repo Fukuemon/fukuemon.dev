@@ -57,6 +57,8 @@ const frameMessages = [
     save,
   })),
   { type: "actions-placed", version, project, request: 2 },
+  { type: "install-state", version, project, installing: true },
+  { type: "install-state", version, project, installing: false },
   { type: "expand", version },
   { type: "switch-result", version, requestId: "a", result: "ready" },
   { type: "switch-result", version, requestId: "a", result: "confirm", reason: "消える" },

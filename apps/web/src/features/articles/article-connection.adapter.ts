@@ -83,6 +83,8 @@ type Link = {
   reading: Code;
   ready: Ready | undefined;
   report: FrameReport | undefined;
+  /** 枠が `npm install` の途中だと知らせたか */
+  installing: boolean;
   /** 起動を一度でも始めたか */
   started: boolean;
   /** 保存を確かめられなかったので、読み進めによる切り替えを止めたか */
@@ -253,7 +255,9 @@ function renderSaveState({ link, elements }: Context): void {
   const state = link.report?.save;
   if (state) elements.save.dataset["state"] = state;
   else delete elements.save.dataset["state"];
-  elements.saveStatus.textContent = state ? SAVE_LABELS[state] : "";
+  // constraint: 文を選ぶ順は枠の状態の行に合わせ、保存できないことを npm install の途中より先に出す
+  const loading = link.installing && state !== "unavailable";
+  elements.saveStatus.textContent = state ? (loading ? "読み込み中" : SAVE_LABELS[state]) : "";
 }
 
 function preferredPane(ready: Ready, wanted: PaneId | undefined): PaneId {
@@ -267,6 +271,8 @@ function onReady(context: Context, message: Ready): void {
   const { wanted } = link;
   link.wanted = undefined;
   link.ready = message;
+  // constraint: 枠は ready の後、途中のときだけ install-state を送り直す
+  link.installing = false;
   if (link.typing.typing) sendTyping(context);
   if (!link.paneSent && !host.isWide()) {
     link.paneSent = true;
@@ -290,6 +296,7 @@ function onMessage(context: Context, message: FrameMessage): void {
   if (message.type === "switch-result") context.switches.settle(message);
   else if (message.type === "expand") context.host.expand();
   else if (message.type === "actions-placed") onPlaced(context, message);
+  else if (message.type === "install-state") onInstallState(context, message);
   else onFrameStatus(context, message);
 }
 
@@ -298,6 +305,14 @@ type Placed = Extract<FrameMessage, { type: "actions-placed" }>;
 function onPlaced({ link, host }: Context, { project, request }: Placed): void {
   if (project !== link.shown.id || request !== link.actionsRequest) return;
   link.framePlaced = true;
+  host.rerender();
+}
+
+type InstallState = Extract<FrameMessage, { type: "install-state" }>;
+
+function onInstallState({ link, host }: Context, { project, installing }: InstallState): void {
+  if (project !== link.shown.id) return;
+  link.installing = installing;
   host.rerender();
 }
 
@@ -605,6 +620,7 @@ export function createConnection(
       reading: first,
       ready: undefined,
       report: undefined,
+      installing: false,
       started: false,
       held: false,
       pane: undefined,
