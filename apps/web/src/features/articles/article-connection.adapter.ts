@@ -200,9 +200,8 @@ function setTyping(context: Context, next: Typing): void {
 function sendConnect(context: Context): void {
   invalidatePlacement(context);
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
-  context.host.rerender();
   context.link.closePlaced = false;
-  if (context.host.isWide()) send(context, { type: "place-close", version: 1, inFrame: true });
+  context.host.rerender();
   sendPlaceActions(context);
   sendWindowHeight(context);
 }
@@ -311,6 +310,7 @@ function onReady(context: Context, message: Ready): void {
     link.pane = preferredPane(message, wanted ?? link.pane);
     send(context, { type: "show-pane", version: 1, pane: link.pane, focus });
   }
+  if (host.isWide()) send(context, { type: "place-close", version: 1, inFrame: true });
   host.rerender();
 }
 
@@ -418,7 +418,9 @@ function loadCode(context: Context, code: Code): void {
     return;
   }
   // constraint: 次の枠が読み込まれるまで前の画面が残るので、記事の「✕」と 2 つ並ばないよう、先に枠の「✕」を消させる
-  if (link.closePlaced) send(context, { type: "place-close", version: 1, inFrame: false });
+  if (link.ready && context.host.isWide()) {
+    send(context, { type: "place-close", version: 1, inFrame: false });
+  }
   disconnect(context);
   renderDismiss(context);
   link.frame.title = code.title;

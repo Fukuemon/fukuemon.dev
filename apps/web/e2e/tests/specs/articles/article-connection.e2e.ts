@@ -1190,20 +1190,123 @@ test.describe("接続した記事の面の「✕」（幅 1470）", () => {
     await expect(paneDismiss(page)).toBeHidden();
   });
 
-  for (const [how, frame] of [
-    ["「✕」を知らない枠", {}],
-    ["`ready` が届かない枠", { holdReady: true, placesClose: true }],
-  ] as const) {
-    test(`${how}では、記事の「✕」が出たままで、押すと閉じること`, async ({ page }) => {
-      await stubConnectedPlayground(page, frame);
+  test("「✕」を知らない枠では、記事の「✕」が出たままで、押すと閉じること", async ({ page }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameReceived(page, "place-close")).toHaveCount(1);
+    await expect(paneDismiss(page)).toBeVisible();
+    await paneDismiss(page).click();
+    await expect(articlePane(page)).toBeHidden();
+  });
+
+  test("`ready` が届かない枠には「✕」を求めず、記事の「✕」が出たままで、押すと閉じること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { holdReady: true, placesClose: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    // constraint: set-window-height は接続の要求の最後に届くので、これより前に置き場の要求は送り終わっている
+    await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
+    await expect(frameReceived(page, "place-close")).toHaveCount(0);
+    await expect(frameDismiss(page)).toBeHidden();
+    await expect(paneDismiss(page)).toBeVisible();
+    await paneDismiss(page).click();
+    await expect(articlePane(page)).toBeHidden();
+  });
+
+  for (const placesClose of [true, "manual"] as const) {
+    const when = placesClose === true ? "置いたと知らせた後" : "置いたと知らせる前";
+    test(`枠が「✕」を${when}に教材を替えると、応答の前に枠の「✕」を消させ、次の接続まで記事の「✕」が出ること`, async ({
+      page,
+    }) => {
+      await stubConnectedPlayground(page, { holdReady: true, placesClose });
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        (url) => url.href.includes("oauth-code-flow"),
+        async (route) => {
+          await gate;
+          await route.fallback();
+        },
+      );
       await page.goto(ARTICLE);
       await page.getByTestId(SERVER).click();
-      await expect(frameReceived(page, "place-close")).toHaveCount(1);
+      await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
+      await releaseReady(page, "node-server");
+      await expect(frameDismiss(page)).toBeVisible();
+
+      await step(page, "もし 別の教材に替える", async () => {
+        await page.getByTestId(OAUTH).click();
+      });
+      await check(page, "ならば 前の枠の「✕」が消え、記事の「✕」が出る", async () => {
+        await expect(frameReceived(page, "place-close")).toContainText([
+          '"inFrame":true',
+          '"inFrame":false',
+        ]);
+        await expect(frameDismiss(page)).toBeHidden();
+        await expect(paneDismiss(page)).toBeVisible();
+      });
+
+      release();
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+      await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
+      await expect(frameDismiss(page)).toBeHidden();
       await expect(paneDismiss(page)).toBeVisible();
-      await paneDismiss(page).click();
-      await expect(articlePane(page)).toBeHidden();
     });
   }
+
+  test("幅を広い、狭い、広いの順に替えると、広い幅では枠の「✕」だけが出て、狭い幅ではどちらも出ないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesClose: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameDismiss(page)).toBeVisible();
+    await expect(paneDismiss(page)).toBeHidden();
+
+    await page.setViewportSize({ width: 390, height: 803 });
+    await expect(frameReceived(page, "connect")).toHaveCount(2);
+    await expect(frameReceived(page, "set-window-height")).toHaveCount(2);
+    await expect(articlePane(page)).toBeVisible();
+    await expect(frameDismiss(page)).toBeHidden();
+    await expect(paneDismiss(page)).toBeHidden();
+
+    await page.setViewportSize({ width: 1470, height: 803 });
+    await expect(frameDismiss(page)).toBeVisible();
+    await expect(paneDismiss(page)).toBeHidden();
+  });
+
+  test("表示中と違う教材の `close-pane` で面が閉じず、`close-placed` で記事の「✕」が消えないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { placesClose: "manual" });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameReceived(page, "place-close")).toHaveCount(1);
+    await expect(paneDismiss(page)).toBeVisible();
+
+    // constraint: 受け口は登録の順に呼ばれるので、後から足したここに届いた時点で、記事は処理を終えている
+    await page.evaluate(() => {
+      addEventListener("message", ({ data }: MessageEvent<{ type: string }>) => {
+        document.body.dataset["received"] =
+          `${document.body.dataset["received"] ?? ""} ${data.type}`;
+      });
+    });
+    await page
+      .frames()
+      .find((frame) => frame.url().includes("play.fukuemon.dev"))
+      ?.evaluate(
+        'for (const type of ["close-placed", "close-pane"]) window.stubSend({ type, project: "article-elements/other" })',
+      );
+    await expect
+      .poll(() => page.evaluate(() => document.body.dataset["received"]))
+      .toContain("close-placed close-pane");
+    await expect(articlePane(page)).toBeVisible();
+    await expect(paneDismiss(page)).toBeVisible();
+  });
 
   for (const [from, focused, moved] of [
     ["記事の「✕」", paneDismiss, playgroundEmbedFrame],
@@ -1215,13 +1318,14 @@ test.describe("接続した記事の面の「✕」（幅 1470）", () => {
       await stubConnectedPlayground(page, { holdReady: true, placesClose: true });
       await page.goto(ARTICLE);
       await page.getByTestId(SERVER).click();
-      await expect(frameReceived(page, "place-close")).toHaveCount(1);
+      await expect(frameReceived(page, "set-window-height")).toHaveCount(1);
       await focused(page).focus();
       await expect(focused(page)).toBeFocused();
       await step(page, "もし 枠と接続する", async () => {
         await releaseReady(page, "node-server");
       });
       await check(page, "ならば 枠の「✕」に替わり、フォーカスが決まった先にある", async () => {
+        await expect(frameDismiss(page)).toBeVisible();
         await expect(paneDismiss(page)).toBeHidden();
         await expect(moved(page)).toBeFocused();
       });
