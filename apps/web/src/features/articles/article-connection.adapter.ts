@@ -451,9 +451,9 @@ async function openCode(context: Context, opening: Opening): Promise<void> {
     });
     if (leaving === "cancelled") {
       // constraint: Safari はクリックでボタンにフォーカスを移さず、ダイアログを閉じても戻らないので、移す
-      // constraint: 確認を待つ間のスクロールで「コードへ」が消えることがあるので、描かれていないときは本文のボタンに移す
-      const pressed = opening.pressed?.getClientRects().length ? opening.pressed : undefined;
-      (pressed ?? opener).focus({ preventScroll: true });
+      // constraint: 確認を待つ間のスクロールで「コードへ」が消えるか別の教材に替わるので、そのときは本文のボタンに移す
+      const kept = link.reading.id === code.id && opening.pressed?.getClientRects().length;
+      ((kept ? opening.pressed : undefined) ?? opener).focus({ preventScroll: true });
       return;
     }
     if (leaving === "stay") {

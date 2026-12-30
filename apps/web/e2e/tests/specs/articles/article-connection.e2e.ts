@@ -52,6 +52,21 @@ const frameUrls = (page: Page) => () =>
 const readOauthSection = (page: Page) =>
   page.getByTestId(OAUTH).evaluate((button) => button.scrollIntoView({ block: "start" }));
 
+const THIRD = "article-detail-playground-open-third-code";
+
+/** 公開の記事は教材が 2 つなので、3 つ目を足した HTML にする。CSP が style 属性を止めるので、間は改行で空ける */
+function withThirdCode(html: string): string {
+  const found =
+    /(<div class="playground-embed"[^>]*oauth-code-flow[^>]*>.*?<\/div>).*?<\/noscript><\/div>/s.exec(
+      html,
+    );
+  const [block, embed] = found ?? [];
+  if (!block || !embed) throw new Error("2 つ目の埋め込みが無い");
+  const gap = "<br>".repeat(60);
+  const third = embed.replaceAll("oauth-code-flow", "third-code");
+  return html.replace(block, () => `${block}${gap}${third}${gap}`);
+}
+
 const boot = async (page: Page) => {
   const frame = page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev"));
   await frame?.evaluate("window.stubBoot('ready')");
@@ -467,6 +482,34 @@ test.describe("接続した記事の面（幅 390）", () => {
       await expect(articlePane(page)).toBeVisible();
       await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
       await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+  });
+
+  test("「コードへ」が別の教材に替わってから確認を取り消すと、押したときの教材の本文のボタンに移ること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await stubConnectedPlayground(page, { switchAnswer: "silent" });
+    await page.route(`**${ARTICLE}`, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: withThirdCode(await response.text()) });
+    });
+    await openConnected(page);
+    await boot(page);
+    await readOauthSection(page);
+    await expect(sectionSwitch(page)).toHaveText("「oauth-code-flow」のコードへ");
+    await sectionSwitch(page).click();
+    await step(page, "もし 応答を待つ間に、3 つ目の教材の節まで読み進める", async () => {
+      await page.getByTestId(THIRD).evaluate((button) => button.scrollIntoView({ block: "start" }));
+      await expect(sectionSwitch(page)).toHaveText("「third-code」のコードへ");
+    });
+    const scrollY = await page.evaluate(() => window.scrollY);
+    await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+    await discardCancel(page).click();
+    await check(page, "ならば 押したときの教材の本文のボタンに移り、ページは動かない", async () => {
+      await expect(page.getByTestId(OAUTH)).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
     });
   });
