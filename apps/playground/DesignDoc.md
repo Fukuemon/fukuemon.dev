@@ -21,7 +21,6 @@ verified_commit: unverified
 
 - [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): unkernel で動く Node と、記録の store
 - [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md): Web Worker の PGlite
-- [@fukuemon/go-runtime](../../packages/go-runtime/DesignDoc.md): Go のコードの実行とテスト
 - [@fukuemon/runtime-bridge](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口と、Node のコードと PGlite のつなぎ
 - [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON と記事の枠で受け渡すメッセージの型と schema
 

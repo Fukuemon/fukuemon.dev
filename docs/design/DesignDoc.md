@@ -128,7 +128,6 @@ flowchart TD
     play --> pp
     play --> sqlrt["@fukuemon/sql-runtime"]
     play --> nodert["@fukuemon/node-runtime"]
-    play --> gort["@fukuemon/go-runtime"]
     play --> bridge["@fukuemon/runtime-bridge"]
     bridge --> nodert
     bridge --> sqlrt
