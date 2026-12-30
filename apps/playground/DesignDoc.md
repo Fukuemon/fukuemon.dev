@@ -36,7 +36,7 @@ verified_commit: unverified
 
 持たないもの。
 
-- 実行環境ごとの型、store、記録の形。上の 5 つの package が持つ。
+- 実行環境ごとの型、store、記録の形。上の 4 つの package が持つ。
 - AI のエージェントからの操作の名前、許可、確認、記録。[AI からの操作の Design Doc](../../docs/design/features/ai-operations/DesignDoc.md) が持つ。
 - キャンバスとスライドのエディタの中の構成。ディレクトリを並べる位置だけを書く。
 - 画面の配置と見た目。[画面仕様書](../../docs/screens/playground/playground-code.md)と [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) が持つ。
