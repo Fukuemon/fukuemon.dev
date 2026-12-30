@@ -37,3 +37,6 @@ export const siteHeaderOperations = (page: Page) => siteHeader(page).locator("a,
 /** 明るさのメニューの項目。 */
 export const siteHeaderThemeItem = (page: Page, value: string) =>
   page.getByTestId(`site-header-theme-${value}`);
+
+/** ヘッダーの中の移動の領域。読み上げの対象に残らないことを確かめるために役割で拾う。 */
+export const siteHeaderLandmarks = (page: Page) => siteHeader(page).getByRole("navigation");
