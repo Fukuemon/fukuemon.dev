@@ -601,8 +601,10 @@ sequenceDiagram
   - フォーカスを引き継ぐ印（`shared/code-editor/carried-focus.ts`）も配置より上で持つ。
   - `NodeLayout` はファイルのエディタ用の `carriedFocus` と SQL の入力欄用の `carriedSqlFocus` を、`SqlOnlyView` は SQL の入力欄用の `carriedFocus` を持つ。
   - 直前に入力欄にフォーカスがあれば、`CodeEditor` は `focusOnMount` で、`SqlEditor` は `CarriedSqlFocusContext` でフォーカスを戻す。
+  - フォーカスの引き継ぎは同じ描画で作り直す入力欄にだけ使い、`EditorPane` の Effect と `SqlEditor` の後始末の `queueMicrotask` で印を下ろす。
   - フォーカスを戻したときは、`scrollCursorLine` でカーソルの行が見える位置まで縦だけを送る。
   - 作り直す直前にフォーカスが無かったときは、フォーカスを移さない。
+  - 作り直す直前に入力欄にフォーカスがあっても、記事の側にフォーカスがあり `document.hasFocus()` が偽のときは、フォーカスを引き継がない。
 
 記事の枠でディスクのロックを取れなかったときの知らせは次のとおり。
 
