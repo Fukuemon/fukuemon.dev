@@ -89,8 +89,17 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 記事も[枠の送信元を確認する](../web/DesignDoc.md#記事と埋め込み枠)。
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
-- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`save`、`run`、`set-theme`、`prepare-switch` である。`connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。`set-typing` は `typing` と `hideFileTabs`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
-- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`actions-placed`、`expand`、`switch-result` である。`state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。`actions-placed` は `project` と `request` を持つ。`switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
+- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`set-typing`、`set-window-height`、`save`、`run`、`set-theme`、`prepare-switch` である。  
+  `connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。  
+  `set-typing` は `typing` と `hideFileTabs`、`set-window-height` は `low`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
+- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed`、`expand`、`switch-result` である。  
+  `state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。  
+  `install-state` は `project` と `installing` を持つ。  
+  `actions-placed` は `project` と `request` を持つ。  
+  `switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
+  - `install-state` は、`installing` が最後に知らせた値から変わったときに送る。
+  - `ready` の直後の値は `false` とみなし、`npm install` の途中のときだけ送り直す。
+  - SQL だけの教材は `install-state` を送らない。
 - 画面を開く前に届いた `connect` は保持する。`save`、`run`、`prepare-switch` は、受ける登録が無い間は捨てる。
 - `expand` は、エディタの `.cm-scroller` を押すか `.cm-content` に入力したときに、`ready` を送った後だけ送る。
 - `prepare-switch` は確定待ちを確定し、実行せずに保存して判定する。確定で DB の確認ダイアログを出したときは `blocked`、戻せなかったときと判定が失敗したときは `confirm` を返す。
@@ -104,6 +113,9 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - `show-pane` で指定したペインを出し、要求があればフォーカスを移す。`save` は手動保存、`run` は「実行」と同じ処理を呼ぶ。
 - 記事のページは、接続した枠へ値が変わったときと入力中に `ready` を受けたときに `set-typing`（`typing`、`hideFileTabs`）を送る。枠は `connect` を受けると入力中でない状態に戻す。
 - `MESSAGE_VERSION` は 1 のままとし、`set-typing` を知らない枠は捨てて従来のまま操作できる。入力中に枠が隠す要素は「[React のツリーと状態](#react-のツリーと状態)」にある。
+- 記事のページは、接続の後とウィンドウの高さが 500px の境目を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
+  枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
+  `MESSAGE_VERSION` は 1 のままとし、`set-window-height` を知らない枠はこのメッセージだけを捨てる。
 
 ### ディレクトリ
 
@@ -142,7 +154,7 @@ apps/playground/
     domain/
       database/        DB を書き換えたかの判定と印のロジック
       project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID、保存しないファイルの規則、保存の上限、保存と起動し直しで読む範囲
-      locks/           サンプルに同梱する package-lock.json
+      locks/           node-http、react-hono、react-vite に同梱する package-lock.json（hono は materials/samples/hono/）
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
     shared/
@@ -260,7 +272,12 @@ flowchart TB
 - キーの列は、出している間、書き込む先の入力欄が見えるかを `ResizeObserver` と `checkVisibility()` で判定し直す（`shared/key-bar/useKeyBarTarget.ts`）。見えなくなると列を外し、見えない入力欄はキーで書き換えない（`shared/key-bar/KeyBar.tsx`）。
   - フォーカスを面の全体（`[data-pane]:not([hidden])`）へ移す処理は `shared/layout/focus-shown-pane.ts` が持つ。
   - Tab の移動か読み上げの操作で列の中にフォーカスがあるまま「キーボードを閉じる」を押したときは、見えている面の全体へフォーカスを移す。指で押したときは入力欄のフォーカスを外してキーボードを閉じ、面へは移さない。
-  - 列の「実行」にフォーカスがあるまま入力欄が隠れて列が消えるときは、切り替わった後の見えている面の全体へフォーカスを移す。SQL だけの画面では「結果」の面へ移す。
+  - 狭い配置のまま列の「実行」にフォーカスがある状態で入力欄が隠れて列が消えるときは、切り替わった後の見えている面の全体へフォーカスを移す。SQL だけの画面では「結果」の面へ移す。
+  - 列の中にフォーカスがあるまま広い配置に替わって列を外すときは、替わった後の同じ入力欄へ移し、同じ SQL の入力欄が見えないときは見えているコードの入力欄へフォーカスを移す。
+  - 広い配置に替わった後に SQL の入力欄もコードの入力欄も見えないときは、下のパネルのタブを切り替えずにエディタの領域の全体へフォーカスを移す。
+  - フォーカスをエディタの領域の全体（`[data-testid="playground-code-editor-area"] section`）へ移す処理は `shared/layout/focus-editor-area.ts` が持つ。
+  - `shared/layout/focus-editor-area.ts` の `focusEditorArea` は移すときに `tabindex="-1"` と `data-focus-ring="inset"` を付け、フォーカスが外れたら両方を消す。内側の輪は `:focus-visible` のときだけ出る。
+  - 配置の切り替えで列の「実行」が入力欄の監視より先に外れても、入力欄が見えなくなっていれば `shared/key-bar/useKeyBarTarget.ts` は列にフォーカスがある状態を保ち、移し先へフォーカスを移す。
 - PC の単独の配置（幅 48rem 以上、高さ 500px 以上）は、上に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさのボタン）を置く。ペインは余白 `--app-space-md`、角 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。記事の埋め込みは枠で囲まない。
 - 上の帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px にし、触る端末だけの値は持たない。
   - PC の配置と上下の配置の帯は下に 1px の罫を引く。
@@ -296,6 +313,10 @@ flowchart TB
   - 記事に埋め込んだ SQL だけの枠では、保存の状態（状態の行がある配置）と入力欄の「保存」は接続した枠にだけ出す。入力欄の「保存」は `controlsPanes: false` の枠と、`controlsPanes: true` で `inFrame` が真の枠に出し、未接続の枠には置かない。
   - 記事と接続し `controlsPanes: false` で高さ 500px 以上の SQL だけの枠は、幅にかかわらず上に入力欄（タブの帯に「保存」）、下に「結果、テーブル、ER 図」を並べる上下の配置とし、件数と時間は結果の上に出す。
   - 記事と接続し `controlsPanes: true` の SQL だけの枠は、帯に教材の名前、`inFrame` が真のときの「実行」、「…」を置く。「…」にはキーの一覧、保存の状態について、保存や変更があるとき末尾に初期の状態に戻すを並べる。結果の面に「SQL の切り替え」（結果、テーブル、ER 図）を出し、実行の行のボタンは出さず、入力欄の「保存」は `inFrame` が真のときだけ出す。
+- ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。  
+  単独の画面では広い配置（幅 48rem 以上かつ高さ 500px 以上）のときだけ横に並べ、ほかは縦に並べる。  
+  記事の枠では、枠の幅が 48rem 以上で、記事のウィンドウの高さ（`shared/layout/article-window.ts`）が 500px 未満でないときに横に並べ、ほかは縦に並べる。  
+  記事の枠では枠の高さを見ず、記事と接続できない枠では枠の幅だけで決め、幅または高さの条件が変わると描き直す。
 - 狭い配置の SQL の「結果」タブでは、高さ 40px（触る端末では 44px）以上の見出しの帯（`shared/sql/SqlConsoleTabs.tsx`）をスクロール領域の外に常設して固定し、通知は置かない。
   - 実行の結果があるときだけ、帯に件数と時間、行を省略したときは省略の文を出す。
   - 320px 幅では 2 行に折り返して 40px を超える。
@@ -338,7 +359,9 @@ flowchart TB
   - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
+- `project` が無いときは、search params の `sample` のサンプルを開く。
+  サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
+  Hono だけは、ファイルの中身と起動の設定を `materials/samples/hono/` に置き、`hono.ts` がビルドのときに読み込む。
   - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
@@ -596,6 +619,24 @@ sequenceDiagram
   - 起動の前と起動に失敗した後に「初期の状態に戻す」を押したときは保存と DB を消して表だけを初期ファイルに戻し、起動しない。起動に失敗した後に再び起動するには「実行環境を起動し直す」を押す。起動した後に「初期の状態に戻す」を押したときは起動コマンドを実行せず実行待ちにする。
   - 「初期の状態に戻す」の処理中に「実行」を押すか端末に入力しても起動せず、その間の端末への入力は捨てる。戻し終えてからもう一度押すか入力すると起動する。
   - エディタは起動や起動し直しで作り直さず、初期の状態に戻したときだけ `key` を替える。
+- 単独の画面でも記事の枠でも、上下か左右に並べる配置と、タブで切り替える配置の間で替わるときに、ファイルのエディタと SQL の入力欄は作り直される。
+  - 狭い配置と低い配置の間では、同じ部品（`NarrowPanes` と `SqlConsoleTabs`）を使うので作り直さない。
+  - 元に戻す履歴とカーソルの位置は、配置より上で持つ `editorStates` と `sqlEditorStates` に残す。
+  - フォーカスを引き継ぐ印（`shared/code-editor/carried-focus.ts`）も配置より上で持つ。
+  - `NodeLayout` はファイルのエディタ用の `carriedFocus` と SQL の入力欄用の `carriedSqlFocus` を、`SqlOnlyView` は SQL の入力欄用の `carriedFocus` を持つ。
+  - 直前に入力欄にフォーカスがあり、配置が替わった後も同じ入力欄が見えるときだけ、`CodeEditor` は `focusOnMount` で、`SqlEditor` は `CarriedSqlFocusContext` でフォーカスを戻す。
+  - フォーカスの引き継ぎは同じ描画で作り直す入力欄にだけ使い、`EditorPane` の Effect と `SqlEditor` の後始末の `queueMicrotask` で印を下ろす。
+  - フォーカスを戻したときは、`scrollCursorLine` でカーソルの行が見える位置まで縦だけを送る。
+  - 配置が替わった後にどのペインが出るかは、その配置のペインの選び方に従う。
+  - 記事の枠で記事がペインを切り替えるか（`controlsPanes`）が替わって同じ入力欄が隠れるときは、`useKeepInputFocus` が選んでいるペインへフォーカスを移す。
+  - 単独の画面と、記事の枠で `controlsPanes` が替わらずに同じ入力欄が隠れるときは、フォーカスを移さない。
+  - 記事では、上下に並べる配置（幅 960px、高さ 600px など）でコードに入力中に、記事のバーが出る幅（48rem 未満）へ回すと、選んでいるペイン（初めはプレビュー）が出てエディタは隠れる。
+  - 単独の画面の DB を使う Node の教材で、下の SQL の入力欄に入力中にウィンドウの幅を狭めたときも、エディタのペインが出て SQL の入力欄は隠れる。
+  - Node の画面で「初期の状態に戻す」を押した後にエディタへ入力を続けていると、戻し終えてエディタを作り直すときにも、`focusOnMount` と `scrollCursorLine` でフォーカスを戻してカーソルの行まで縦だけを送る。
+  - 作り直す直前にフォーカスが無かったときは、フォーカスを移さない。
+  - `document.hasFocus()` を見るのは記事の枠だけで、枠の中かどうかは `EmbeddedEditorContext` で渡す。
+  - 記事の枠では、作り直す直前に入力欄にフォーカスがあっても、記事の側にフォーカスがあり `document.hasFocus()` が偽のときはフォーカスを引き継がない。
+  - 単独の画面では `document.hasFocus()` を見ず、別の窓を使っている間に作り直してもフォーカスを引き継ぐ。
 
 記事の枠でディスクのロックを取れなかったときの知らせは次のとおり。
 

@@ -46,6 +46,12 @@ export const articleMessageSchema = z.discriminatedUnion("type", [
     /** ファイルのタブも隠すか。枠は画面の高さを読めないので、記事が判定する。 */
     hideFileTabs: z.boolean(),
   }),
+  z.strictObject({
+    type: z.literal("set-window-height"),
+    version,
+    /** 記事のウィンドウの高さが 500px 未満か。枠は自分の高さしか読めないので、記事が判定する。 */
+    low: z.boolean(),
+  }),
   z.strictObject({ type: z.literal("save"), version }),
   z.strictObject({ type: z.literal("run"), version }),
   z.strictObject({
@@ -88,6 +94,14 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     running: z.boolean(),
     canRun: z.boolean(),
     save: z.enum(["saved", "unsaved", "failed", "over-limit", "unavailable"]),
+  }),
+  // constraint: 前の版の記事はこの type を知らずに捨てる。state に項目を足すと、前の版の記事は state を丸ごと捨てる
+  z.strictObject({
+    type: z.literal("install-state"),
+    version,
+    project: embedIdSchema,
+    /** `npm install` の途中なら true */
+    installing: z.boolean(),
   }),
   // constraint: 記事はこれを受けるまでバーの「保存」と「実行」を残すので、place-actions を知らない枠でも操作できる
   z.strictObject({

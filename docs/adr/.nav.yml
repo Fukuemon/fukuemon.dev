@@ -11,6 +11,9 @@ nav:
   - apps/docs-site:
       - 索引: apps/docs-site/index.md
       - "apps/docs-site/*.md"
+  - apps/admin:
+      - 索引: apps/admin/index.md
+      - "apps/admin/*.md"
   - packages/ui:
       - 索引: packages/ui/index.md
       - "packages/ui/*.md"

@@ -18,6 +18,7 @@ import {
   barRun,
   barSave,
   codeBlocks,
+  codeOpen,
   discardConfirm,
   discardDialog,
   sectionSwitch,
@@ -45,6 +46,7 @@ import {
   realFrameElement,
 } from "../../selectors/real-frame";
 import { siteHeaderThemeItem, siteHeaderThemeReady } from "../../selectors/site-header";
+import { isRaisedAndStill } from "../../widgets/waits/raised-sheet";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
 const SERVER = "article-detail-playground-open-node-server";
@@ -121,7 +123,7 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
       await page.keyboard.press("Enter");
     });
     await check(page, "ならば 本文へ戻る", async () => {
-      await expect(barPane(page, "article")).toHaveAttribute("aria-pressed", "true");
+      await expect(barPane(page, "article")).toBeHidden();
       await expect(articlePane(page)).toBeHidden();
       await expect(page.getByTestId(SERVER)).toBeInViewport();
       await expect(page.getByTestId(SERVER)).toBeFocused();
@@ -185,6 +187,10 @@ test.describe("実際の枠をつないだ記事（指の操作、幅 390）", (
     const frame = realFrame(page);
     await page.getByTestId(SERVER).click();
     await waitForEditor(page);
+    // constraint: 接続の前に押すと、枠は expand を送らない
+    await expect(barPane(page, "terminal")).toBeVisible();
+    // constraint: 面が動いている間に枠の中を押すと、クリックが外れることがある
+    await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
     await editorContent(frame).click();
     await page.keyboard.press("ControlOrMeta+Home");
     await page.keyboard.type(`// ${"long ".repeat(40)}`);
@@ -194,6 +200,9 @@ test.describe("実際の枠をつないだ記事（指の操作、幅 390）", (
     // constraint: 行頭に戻しても、エディタは数 px 送った位置に残ることがある
     await expect.poll(scrolled).toBeLessThan(10);
 
+    // constraint: コードを押すと面が全面へ広がるので、止まる前に測った座標は指を置くときにずれる
+    await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+    await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
     const line = await center(frameCodeLines(frame).first());
     const box = await realFrameElement(page).boundingBox();
     const from = { x: (box?.x ?? 0) + (box?.width ?? 0) - 60, y: line.y };
@@ -449,6 +458,27 @@ for (const [width, height, halfTop] of [
         await expect(frameSqlTopTab(frame, name)).toHaveAttribute("aria-selected", "true");
         await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
       }
+    });
+
+    test("「記事」で閉じて「コード」で開き直しても、選んでいたタブが残ること", async ({
+      page,
+      baseURL,
+    }) => {
+      await holdConnect(page);
+      await openArticle(page, baseURL ?? "", firstEmbedAsSql);
+      const tables = frameSqlTopTab(realFrame(page), "テーブル");
+      await press(page, SERVER);
+      await expect(sqlContent(realFrame(page))).toBeVisible();
+      // constraint: 面が動いている間に枠の中を押すと、クリックがタブから外れることがある
+      await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
+      await tables.click();
+      await expect(tables).toHaveAttribute("aria-selected", "true");
+
+      await barPane(page, "article").click();
+      await expect(articlePane(page)).toBeHidden();
+      await codeOpen(page).click();
+      await expect.poll(() => isRaisedAndStill(sheetPane(page))).toBe(true);
+      await expect(tables).toHaveAttribute("aria-selected", "true");
     });
   });
 }

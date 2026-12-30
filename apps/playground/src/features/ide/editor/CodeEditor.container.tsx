@@ -2,12 +2,14 @@ import { Compartment, EditorState, type Extension, Transaction } from "@codemirr
 import { EditorView } from "@codemirror/view";
 import { use, useEffect, useLayoutEffect, useRef } from "react";
 
+import { EmbeddedEditorContext } from "../../../shared/code-editor/carried-focus";
 import {
   EditorStatesContext,
   keepState,
   restoreState,
 } from "../../../shared/code-editor/editor-states";
 import { codeEditorExtensions } from "../../../shared/code-editor/extensions";
+import { scrollCursorLine } from "../../../shared/code-editor/keep-cursor-visible";
 import { firstDiffPosition, setShowRemoved } from "../../../shared/code-editor/line-diff-extension";
 import styles from "./CodeEditor.module.css";
 
@@ -46,11 +48,11 @@ type CodeEditorProps = {
   stateKey?: string;
   /** 元のコードから消えた行を並べて出すか。extensions に lineDiffExtension を渡したときだけ効く。 */
   showRemoved?: boolean;
-  /** 作ったときに入力欄へフォーカスを移す。関数は、エディタを作るときに呼ぶ。 */
+  /** 作ったときに入力欄へフォーカスを移し、カーソルの行まで縦だけを送る。関数は、エディタを作るときに呼ぶ。 */
   focusOnMount?: boolean | (() => boolean);
   /** true を返すと、connect が読み終える前から入力を受け付ける。保った状態に、これから読む中身があるときに使う。 */
   editableOnMount?: (() => boolean) | undefined;
-  /** 入力欄にフォーカスがあるまま、画面から外すときに呼ぶ。 */
+  /** 入力欄にフォーカスがあるまま、画面から外すときに呼ぶ。記事の側にフォーカスがあるときは呼ばない。 */
   onRemoveFocused?: (() => void) | undefined;
 };
 
@@ -86,6 +88,7 @@ export function CodeEditor({
     focusOnMount,
     editableOnMount,
   });
+  const embeddedRef = useRef(use(EmbeddedEditorContext));
   const removeFocusedRef = useRef(onRemoveFocused);
   useLayoutEffect(() => {
     removeFocusedRef.current = onRemoveFocused;
@@ -93,8 +96,11 @@ export function CodeEditor({
   // constraint: フォーカスは、DOM から外す前にしか読めないので、レイアウトの Effect の後始末で読む
   useLayoutEffect(() => {
     const parent = parentRef.current;
+    const embedded = embeddedRef.current;
     return () => {
-      if (parent?.contains(document.activeElement)) removeFocusedRef.current?.();
+      // constraint: 枠では記事の側にフォーカスがあるときも activeElement が残るので呼ばない。単独の画面の hasFocus() は、窓が非アクティブなだけで false になるので見ない
+      if ((!embedded || document.hasFocus()) && parent?.contains(document.activeElement))
+        removeFocusedRef.current?.();
     };
   }, []);
 
@@ -131,7 +137,10 @@ export function CodeEditor({
           : restoreState(saved, stateKey, initialText, editorExtensions),
     });
     viewRef.current = view;
-    if (typeof focusOnMount === "function" ? focusOnMount() : focusOnMount) view.focus();
+    if (typeof focusOnMount === "function" ? focusOnMount() : focusOnMount) {
+      view.focus();
+      scrollCursorLine(view);
+    }
     connection = connect?.({
       read: () => view.state.doc.toString(),
       replace: (text, options = {}) => {

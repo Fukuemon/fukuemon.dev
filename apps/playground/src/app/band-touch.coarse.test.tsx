@@ -6,7 +6,7 @@ import {
   fakeRuntime,
   fakeRuntimeFiles,
   fakeShellTerminal,
-  fakeSqlDatabase,
+  fakeWorkerSqlDatabase,
 } from "../features/ide/session/fake-session.adapter";
 import { createStore } from "../shared/store/store";
 import { nodeSession, renderNode } from "./notices-harness";
@@ -76,7 +76,7 @@ describe("触る端末の上の帯とエディタのタブの帯", () => {
     "%d×%d で、DB を使う教材の下のタブの 5 つのボタンは 44px 以上を押せる",
     async (width, height) => {
       await page.viewport(width, height);
-      await renderNode({ session: nodeSession({ database: fakeSqlDatabase() }), sql: true });
+      await renderNode({ session: nodeSession({ database: fakeWorkerSqlDatabase() }), sql: true });
       const list = await screen.findByTestId("playground-code-mobile-tabs");
       await document.fonts.ready;
 

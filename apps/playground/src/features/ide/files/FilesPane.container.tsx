@@ -14,7 +14,14 @@ import {
   MOVE_DIALOG_MARKS,
   MOVE_DIALOG_TEST_IDS,
 } from "../session/messages.logic";
-import { canMoveInto, projectEntries, toTreeNodes } from "../state/tree.logic";
+import {
+  ancestorDirectories,
+  canMoveInto,
+  projectEntries,
+  toTreeNodes,
+  TRAILING_IDS,
+  trailingLast,
+} from "../state/tree.logic";
 import { useFileOperations } from "./useFileOperations";
 import styles from "./FilesPane.module.css";
 
@@ -95,7 +102,9 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
         </div>
       )}
       <FileTree
-        items={toTreeNodes(entries)}
+        items={toTreeNodes(trailingLast(entries))}
+        mutedIds={TRAILING_IDS}
+        defaultExpandedIds={ancestorDirectories(project.open)}
         marks={MOVE_DIALOG_MARKS}
         sidebar={sidebar}
         testIds={MOVE_DIALOG_TEST_IDS}

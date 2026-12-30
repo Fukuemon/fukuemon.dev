@@ -8,21 +8,22 @@ import {
   stubConnectedPlayground,
   stubPlayground,
 } from "../../fixtures/stub-playground";
+import { present } from "../../fixtures/present";
 import {
   articlePane,
-  barCodeName,
   barPane,
   barPaneIcon,
   barPaneLabel,
   barRun,
   barSave,
   codeBlocks,
+  codeOpen,
+  mainLastText,
   paneDismiss,
   paneReason,
   discardCancel,
   discardConfirm,
   discardDialog,
-  dock,
   embedReceivedMessages,
   frameCode,
   frameReceived,
@@ -51,6 +52,21 @@ const frameUrls = (page: Page) => () =>
 /** 利用者のスクロールとして、次の節のコードを読んでいる位置まで送る */
 const readOauthSection = (page: Page) =>
   page.getByTestId(OAUTH).evaluate((button) => button.scrollIntoView({ block: "start" }));
+
+const THIRD = "article-detail-playground-open-third-code";
+
+/** 公開の記事は教材が 2 つなので、3 つ目を足した HTML にする。CSP が style 属性を止めるので、間は改行で空ける */
+function withThirdCode(html: string): string {
+  const found =
+    /(<div class="playground-embed"[^>]*oauth-code-flow[^>]*>.*?<\/div>).*?<\/noscript><\/div>/s.exec(
+      html,
+    );
+  const [block, embed] = found ?? [];
+  if (!block || !embed) throw new Error("2 つ目の埋め込みが無い");
+  const gap = "<br>".repeat(60);
+  const third = embed.replaceAll("oauth-code-flow", "third-code");
+  return html.replace(block, () => `${block}${gap}${third}${gap}`);
+}
 
 const boot = async (page: Page) => {
   const frame = page.frames().find((candidate) => candidate.url().includes("play.fukuemon.dev"));
@@ -172,8 +188,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
     await discardCancel(page).click();
     await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
-    // constraint: 取り消すと、閉じた後に届く close で面が開き、枠へフォーカスが移る。移る前の操作は枠に当たる
-    await expect(playgroundEmbedFrame(page)).toBeFocused();
+    await expect(page.getByTestId(OAUTH)).toBeFocused();
     await page.getByTestId(OAUTH).press("Enter");
     await discardConfirm(page).click();
     await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
@@ -219,7 +234,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
-  test("本文の保存のキーはブラウザに渡し、バーにあるときは枠に保存を求めること", async ({
+  test("本文の保存のキーはブラウザに渡し、記事の操作にあるときは枠に保存を求めること", async ({
     page,
   }) => {
     await stubConnectedPlayground(page);
@@ -247,12 +262,12 @@ test.describe("接続した記事の面（幅 390）", () => {
       expect(await prevented()).toBe(false);
       await expect(frameReceived(page, "save")).toHaveCount(0);
     });
-    await barPane(page, "article").focus();
+    await codeOpen(page).focus();
     await page.keyboard.press("Control+s");
-    await check(page, "ならば バーでは枠へ送る", async () => {
+    await check(page, "ならば 「コード」のボタンでは枠へ送る", async () => {
       await expect(frameReceived(page, "save")).toHaveCount(1);
     });
-    await barPane(page, "editor").click();
+    await codeOpen(page).click();
     await page.getByTestId("article-detail-sheet-height").focus();
     await page.keyboard.press("Control+s");
     await check(page, "ならば 面の帯でも枠へ送る", async () => {
@@ -260,22 +275,115 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
-  test("読み進めるとバーが縮み、戻ると広がること", async ({ page }) => {
+  test("読み進めても、「コード」のボタンの形と位置が変わらないこと", async ({ page }) => {
     await stubPlayground(page);
     await page.goto(ARTICLE);
-    // constraint: 本文の高さが定まる前に送ると、スクロールの量が足りない
-    await expect(barPane(page, "article")).toBeVisible();
+    await expect(codeOpen(page)).toBeVisible();
+    const before = present(await codeOpen(page).boundingBox());
     await step(page, "もし 下へ読み進める", async () => {
       await page.mouse.wheel(0, 600);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40);
     });
-    await check(page, "ならば バーが縮む", async () => {
-      await expect(dock(page)).toHaveAttribute("data-small", "");
+    await check(page, "ならば 形と位置が同じ", async () => {
+      await expect(codeOpen(page)).toBeVisible();
+      // constraint: 動きはスクロールの後の描画で始まるので、2 フレーム進めてから終わりを待つ
+      await codeOpen(page).evaluate(async (button) => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await Promise.all(button.getAnimations({ subtree: true }).map((a) => a.finished));
+      });
+      expect(present(await codeOpen(page).boundingBox())).toStrictEqual(before);
     });
-    await step(page, "もし 上へ戻る", async () => {
-      await page.mouse.wheel(0, -200);
+  });
+
+  test("エディタでないペインを選んで閉じ、「コード」を押すと、エディタが出ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await barPane(page, "terminal").click();
+    await barPane(page, "article").click();
+    await codeOpen(page).click();
+    await check(page, "ならば エディタが出る", async () => {
+      await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane").last()).toContainText('"pane":"editor"');
     });
-    await check(page, "ならば バーが広がる", async () => {
-      await expect(dock(page)).not.toHaveAttribute("data-small");
+  });
+
+  test("起動した後は、別の節まで読んで「コード」を押しても、開いていた教材が開くこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await expect(sectionSwitch(page)).toBeVisible();
+    await expect(codeOpen(page)).toHaveAccessibleName("コード node-server");
+    await codeOpen(page).click();
+    await check(page, "ならば 開いていた教材のまま", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+  });
+
+  test("面を閉じている間の「コードへ」は、「コード」のボタンに重ならず、押すと切り替わること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await check(page, "ならば 両方が重ならずに出る", async () => {
+      await expect(sectionSwitch(page)).toBeVisible();
+      const offer = await sectionSwitch(page).boundingBox();
+      const button = await codeOpen(page).boundingBox();
+      expect((offer?.y ?? Number.NaN) + (offer?.height ?? Number.NaN)).toBeLessThanOrEqual(
+        button?.y ?? Number.NaN,
+      );
+    });
+    await sectionSwitch(page).click();
+    await check(page, "ならば 節の教材に切り替わる", async () => {
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+      await expect(articlePane(page)).toBeVisible();
+    });
+  });
+
+  test("自動の切り替えが止まっている間は、「コード」で開いていた教材を開き、「コードへ」で切り替えられること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { switchAnswer: "confirm" });
+    await openConnected(page);
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await expect(sectionSwitch(page)).toBeVisible();
+    await codeOpen(page).click();
+    await check(page, "ならば 開いていた教材が開く", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+    await sectionSwitch(page).click();
+    await discardConfirm(page).click();
+    await check(page, "ならば 節の教材に切り替わる", async () => {
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+    });
+  });
+
+  test("記事の末尾では、最後の行が「コード」のボタンに隠れないこと", async ({ page }) => {
+    await stubPlayground(page);
+    await page.goto(ARTICLE);
+    await expect(codeOpen(page)).toBeVisible();
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await check(page, "ならば 最後の行はボタンより上にある", async () => {
+      await expect(async () => {
+        const last = await mainLastText(page).boundingBox();
+        const button = await codeOpen(page).boundingBox();
+        expect((last?.y ?? Number.NaN) + (last?.height ?? Number.NaN)).toBeLessThanOrEqual(
+          button?.y ?? Number.NaN,
+        );
+      }).toPass();
     });
   });
 
@@ -296,6 +404,70 @@ test.describe("接続した記事の面（幅 390）", () => {
     await check(page, "ならば 開いたボタンに戻る", async () => {
       await expect(articlePane(page)).toBeHidden();
       await expect(page.getByTestId(SERVER)).toBeFocused();
+    });
+  });
+
+  for (const [how, leave] of [
+    ["「コードの面を閉じる」", (page: Page) => paneDismiss(page).press("Enter")],
+    ["Esc", (page: Page) => paneDismiss(page).press("Escape")],
+    ["ブラウザの「戻る」", async (page: Page) => void (await page.goBack())],
+  ] as const) {
+    test(`「コード」で開いて幅を広げ、${how}で閉じると、本文の「エディタで開く」に移ること`, async ({
+      page,
+    }) => {
+      await stubConnectedPlayground(page);
+      await page.goto(ARTICLE);
+      await codeOpen(page).press("Enter");
+      await expect(barPane(page, "terminal")).toBeVisible();
+      await page.setViewportSize({ width: 844, height: 390 });
+      await paneDismiss(page).focus();
+      await step(page, `もし ${how}で閉じる`, async () => {
+        await leave(page);
+      });
+      await check(page, "ならば 開いている教材の本文のボタンに移る", async () => {
+        await expect(articlePane(page)).toBeHidden();
+        await expect(page.getByTestId(SERVER)).toBeFocused();
+      });
+    });
+  }
+
+  test("幅を広げた後に教材が替わってから閉じると、替わった先の本文の「エディタで開く」に移ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await codeOpen(page).press("Enter");
+    await expect(barPane(page, "terminal")).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await step(page, "もし 次の節まで読み進めて、面を閉じる", async () => {
+      // constraint: 大きさを変えた後の最初のスクロールでは節を判定しないので、切り替わるまで送り直す
+      await expect(async () => {
+        await page.evaluate(() => scrollBy(0, -1));
+        await readOauthSection(page);
+        expect(frameUrls(page)()).toContain("oauth-code-flow");
+      }).toPass();
+      await paneDismiss(page).press("Enter");
+    });
+    await check(page, "ならば 切り替わった先の本文のボタンに移る", async () => {
+      await expect(page.getByTestId(OAUTH)).toBeFocused();
+    });
+  });
+
+  test("「エディタで開く」が画面の外にある位置で、幅を広げて閉じると、スクロールせずに移ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await codeOpen(page).press("Enter");
+    await expect(barPane(page, "terminal")).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(page.getByTestId(SERVER)).not.toBeInViewport();
+    await paneDismiss(page).press("Enter");
+    await check(page, "ならば 本文のボタンに移り、ページは動かない", async () => {
+      await expect(page.getByTestId(SERVER)).toBeFocused();
+      await expect(page.getByTestId(SERVER)).not.toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
     });
   });
 
@@ -373,23 +545,155 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
-  for (const switchAnswer of ["confirm", "blocked"] as const) {
-    test(`切り替えの応答が ${switchAnswer} で切り替えないときは、見ていたペインを変えないこと`, async ({
+  test("切り替えの応答が blocked で切り替えないときは、見ていたペインを変えないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { switchAnswer: "blocked" });
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "terminal").click();
+    await barPane(page, "article").click();
+    await page.getByTestId(OAUTH).click();
+    await check(page, "ならば 「ターミナル」のまま", async () => {
+      await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+    });
+  });
+
+  for (const switchAnswer of ["confirm", "silent"] as const) {
+    test(`面を閉じて ${switchAnswer} の確認を取り消すと、面を開かず、押したボタンに戻ること`, async ({
       page,
     }) => {
+      await page.clock.install();
+      await stubConnectedPlayground(page, { switchAnswer });
+      await openConnected(page);
+      await boot(page);
+      await barPane(page, "article").click();
+      // constraint: Safari はクリックでボタンにフォーカスを移さないので、フォーカスを移さない click で再現する
+      await page.getByTestId(OAUTH).dispatchEvent("click");
+      if (switchAnswer === "silent") await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+      await discardCancel(page).click();
+      await check(page, "ならば 面は閉じたままで、押したボタンに戻る", async () => {
+        await expect(articlePane(page)).toBeHidden();
+        await expect(page.getByTestId(OAUTH)).toBeFocused();
+        await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+      });
+    });
+
+    test(`面を開いて ${switchAnswer} の確認を取り消すと、開いたまま、押したボタンに戻ること`, async ({
+      page,
+    }) => {
+      await page.clock.install();
       await stubConnectedPlayground(page, { switchAnswer });
       await openConnected(page);
       await boot(page);
       await barPane(page, "terminal").click();
-      await barPane(page, "article").click();
       await page.getByTestId(OAUTH).click();
-      if (switchAnswer === "confirm") await discardCancel(page).click();
-      await check(page, "ならば 「ターミナル」のまま", async () => {
+      if (switchAnswer === "silent") await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+      await discardCancel(page).click();
+      await check(page, "ならば 面は開いたままで、押したボタンに戻る", async () => {
+        await expect(page.getByTestId(OAUTH)).toBeFocused();
+        await expect(articlePane(page)).toBeVisible();
+      });
+      await check(page, "ならば 「ターミナル」と教材は変わらない", async () => {
         await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
         await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+        await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
       });
     });
   }
+
+  test("「コードへ」の確認を取り消すと、押した「コードへ」に戻ること", async ({ page }) => {
+    await stubConnectedPlayground(page, { switchAnswer: "confirm" });
+    await openConnected(page);
+    await boot(page);
+    await readOauthSection(page);
+    await sectionSwitch(page).click();
+    await discardCancel(page).click();
+    await check(page, "ならば 押したボタンに戻る", async () => {
+      await expect(sectionSwitch(page)).toBeFocused();
+    });
+  });
+
+  test("「コードへ」が消えてから確認を取り消すと、本文の「エディタで開く」に移ること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await stubConnectedPlayground(page, { switchAnswer: "silent" });
+    await openConnected(page);
+    await boot(page);
+    await barPane(page, "terminal").click();
+    await readOauthSection(page);
+    await sectionSwitch(page).click();
+    await step(page, "もし 応答を待つ間に、開いている教材の節まで戻る", async () => {
+      await page.getByTestId(SERVER).evaluate((button) => button.scrollIntoView({ block: "end" }));
+      await expect(sectionSwitch(page)).toBeHidden();
+    });
+    const scrollY = await page.evaluate(() => window.scrollY);
+    await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+    await discardCancel(page).click();
+    await check(page, "ならば 本文のボタンに移り、ページは動かない", async () => {
+      await expect(page.getByTestId(OAUTH)).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    });
+    await check(page, "ならば 面と教材は変わらない", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(barPane(page, "terminal")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameReceived(page, "show-pane")).toHaveCount(2);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+  });
+
+  test("「コードへ」が別の教材に替わってから確認を取り消すと、押したときの教材の本文のボタンに移ること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await stubConnectedPlayground(page, { switchAnswer: "silent" });
+    await page.route(`**${ARTICLE}`, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: withThirdCode(await response.text()) });
+    });
+    await openConnected(page);
+    await boot(page);
+    await readOauthSection(page);
+    await expect(sectionSwitch(page)).toHaveText("「oauth-code-flow」のコードへ");
+    await sectionSwitch(page).click();
+    await step(page, "もし 応答を待つ間に、3 つ目の教材の節まで読み進める", async () => {
+      await page.getByTestId(THIRD).evaluate((button) => button.scrollIntoView({ block: "start" }));
+      await expect(sectionSwitch(page)).toHaveText("「third-code」のコードへ");
+    });
+    const scrollY = await page.evaluate(() => window.scrollY);
+    await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+    await discardCancel(page).click();
+    await check(page, "ならば 押したときの教材の本文のボタンに移り、ページは動かない", async () => {
+      await expect(page.getByTestId(OAUTH)).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+      await expect(codeOpen(page)).toHaveAttribute("aria-label", "コード node-server");
+    });
+  });
+
+  test("応答を待つ間に全面にしてから確認を取り消すと、面の取っ手に移ること", async ({ page }) => {
+    await page.clock.install();
+    await stubConnectedPlayground(page, { switchAnswer: "silent" });
+    await openConnected(page);
+    await boot(page);
+    await readOauthSection(page);
+    await sectionSwitch(page).click();
+    await step(page, "もし 応答を待つ間に、取っ手を押して全面にする", async () => {
+      // constraint: Safari はクリックでボタンにフォーカスを移さない。移るとダイアログが取っ手に戻すので、移さない click で再現する
+      await sheetGrab(page).dispatchEvent("click");
+      await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+    });
+    await page.clock.fastForward(SWITCH_TIMEOUT_MS);
+    await discardCancel(page).click();
+    await check(page, "ならば 取っ手に移り、面は全面のまま、教材は変わらない", async () => {
+      await expect(sheetGrab(page)).toBeFocused();
+      await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
+      await expect(codeOpen(page)).toHaveAttribute("aria-label", "コード node-server");
+      await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
+    });
+  });
 
   test("面を開いている間の切り替えのボタンは、取っ手に重ならないこと", async ({ page }) => {
     await stubConnectedPlayground(page);
@@ -437,7 +741,7 @@ test.describe("接続した記事の面（幅 390）", () => {
       await page.goto(ARTICLE);
       await page.getByTestId(SERVER).click();
       await expect(barPane(page, "sql")).toBeVisible();
-      // constraint: 開くときに縮んだバーが広がる途中は幅が定まらないので、収まるまで測り直す
+      // constraint: 開く動きの途中は幅が定まらないので、収まるまで測り直す
       await expect(async () => {
         const bar = (await paneBar(page).boundingBox()) ?? { x: 0, width: 0 };
         let previousRight = Math.max(0, bar.x);
@@ -458,27 +762,34 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   }
 
-  test("面を閉じた状態、半分、全面で、axe の違反が無いこと", async ({ page }) => {
-    await stubConnectedPlayground(page);
-    await page.goto(ARTICLE);
-    expect(await violations(page)).toEqual([]);
-    await page.getByTestId(SERVER).click();
-    await expect(barSave(page)).toBeVisible();
-    expect(await violations(page)).toEqual([]);
-    await page.getByTestId("article-detail-sheet-height").click();
-    await expect(mainIncludingHidden(page)).toHaveAttribute("inert", "");
-    expect(await violations(page)).toEqual([]);
-  });
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`面を閉じた状態、半分、全面で、axe の違反が無いこと（${colorScheme}）`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await stubConnectedPlayground(page);
+      await page.goto(ARTICLE);
+      await expect(codeOpen(page)).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.getByTestId(SERVER).click();
+      await expect(barSave(page)).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.getByTestId("article-detail-sheet-height").click();
+      await expect(mainIncludingHidden(page)).toHaveAttribute("inert", "");
+      expect(await violations(page)).toEqual([]);
+    });
+  }
 
-  test("埋め込みの無い記事では、バーを出さないこと", async ({ page }) => {
+  test("埋め込みの無い記事では、「コード」のボタンもバーも出さないこと", async ({ page }) => {
     await page.goto(PLAIN_ARTICLE);
+    await expect(codeOpen(page)).toBeHidden();
     await expect(barPane(page, "article")).toBeHidden();
   });
 
   test("接続できないときは、面の開閉だけを出すこと", async ({ page }) => {
     await stubPlayground(page);
     await page.goto(ARTICLE);
-    await page.getByTestId(SERVER).click();
+    await codeOpen(page).click();
     await expect.poll(frameUrls(page)).toContain("node-server");
     await check(page, "ならば ペインと「保存」「実行」は出ない", async () => {
       await expect(barPane(page, "article")).toBeVisible();
@@ -489,6 +800,12 @@ test.describe("接続した記事の面（幅 390）", () => {
       await expect(barSave(page)).toBeHidden();
       await expect(barRun(page)).toBeHidden();
     });
+    await barPane(page, "article").click();
+    await check(page, "ならば 面が閉じ、「コード」のボタンに戻る", async () => {
+      await expect(articlePane(page)).toBeHidden();
+      await expect(codeOpen(page)).toBeVisible();
+      await expect(barPane(page, "article")).toBeHidden();
+    });
   });
 });
 
@@ -498,6 +815,7 @@ test.describe("接続した記事の面（幅 1280）", () => {
   test("バーを出さず、枠のタブで操作する指定で接続し、axe の違反が無いこと", async ({ page }) => {
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
+    await expect(codeOpen(page)).toBeHidden();
     await page.getByTestId(SERVER).click();
     await check(page, "ならば 枠に controlsPanes: false を送る", async () => {
       await expect(frameReceived(page, "connect")).toContainText(['"controlsPanes":false']);
@@ -687,35 +1005,6 @@ for (const [width, height] of [
   });
 }
 
-test.describe("縮んだバー（幅 320）", () => {
-  test.use({ viewport: { width: 320, height: 568 } });
-
-  test("長い教材の名前は、省略記号で切ること", async ({ page }) => {
-    await stubConnectedPlayground(page);
-    await page.goto(ARTICLE);
-    await page.getByTestId(SERVER).click();
-    await expect(barPane(page, "terminal")).toBeVisible();
-    await barPane(page, "article").click();
-    await page.mouse.wheel(0, 600);
-    await expect(dock(page)).toHaveAttribute("data-small", "");
-    await barCodeName(page).evaluate((element) => {
-      element.textContent = "a-very-long-code-name-that-does-not-fit-in-the-bar";
-    });
-
-    await expect(barCodeName(page)).toHaveCSS("text-overflow", "ellipsis");
-    await expect
-      .poll(() =>
-        barCodeName(page).evaluate((element) => ({
-          clipped: element.scrollWidth > element.clientWidth,
-          inside:
-            element.getBoundingClientRect().right <=
-            (element.parentElement?.getBoundingClientRect().right ?? 0),
-        })),
-      )
-      .toStrictEqual({ clipped: true, inside: true });
-  });
-});
-
 test.describe("下のバーの印と字の残り（幅 320）", () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
@@ -723,14 +1012,16 @@ test.describe("下のバーの印と字の残り（幅 320）", () => {
     await page.emulateMedia({ forcedColors: "active" });
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);
+    await codeOpen(page).click();
 
-    await expect(barPane(page, "article")).toHaveCSS("border-top-width", "1px");
-    await expect(barPane(page, "editor")).toHaveCSS("border-top-width", "0px");
+    await expect(barPane(page, "editor")).toHaveCSS("border-top-width", "1px");
+    await expect(barPane(page, "article")).toHaveCSS("border-top-width", "0px");
   });
 
   test("枠とつながる前は、「記事」と「コード」に印と名前を出すこと", async ({ page }) => {
     await stubPlayground(page);
     await page.goto(ARTICLE);
+    await codeOpen(page).click();
 
     for (const [pane, name] of [
       ["article", "記事"],
@@ -740,5 +1031,123 @@ test.describe("下のバーの印と字の残り（幅 320）", () => {
       await expect(barPaneIcon(page, pane)).toBeVisible();
       await expect(barPaneIcon(page, pane)).toHaveAttribute("aria-hidden", "true");
     }
+  });
+});
+
+for (const width of [1280, 390]) {
+  test.describe(`記事のウィンドウの高さの知らせ（幅 ${width}）`, () => {
+    test.use({ viewport: { width, height: 500 } });
+
+    test("接続の後と、500px の境目を越えたときに送ること", async ({ page }) => {
+      await stubConnectedPlayground(page);
+      await page.goto(ARTICLE);
+      await page.getByTestId(SERVER).click();
+      const received = frameReceived(page, "set-window-height");
+      await expect(received).toContainText(['"low":false']);
+
+      await page.setViewportSize({ width, height: 499 });
+      await expect(received).toContainText(['"low":false', '"low":true']);
+    });
+  });
+}
+
+/** 接続を止めたスタブの枠で、応答を返す */
+const releaseReady = async (page: Page, project = "oauth-code-flow") => {
+  const frame = page.frames().find((candidate) => candidate.url().includes(project));
+  await frame?.evaluate("window.stubReady()");
+};
+
+test.describe("接続し直しの間の「コード」（幅 390）", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** 1 つ目の教材でペインを選んで面を閉じ、2 つ目の節へ読み進めて、接続の前で止める */
+  async function switchUnconnected(page: Page, pane: "terminal" | "preview") {
+    await stubConnectedPlayground(page, { holdReady: true, focusEditor: true });
+    await page.goto(ARTICLE);
+    await page.getByTestId(SERVER).click();
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+    await page.frames().at(-1)?.evaluate("window.stubReady()");
+    await barPane(page, pane).click();
+    await barPane(page, "article").click();
+    await readOauthSection(page);
+    await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+  }
+
+  for (const pane of ["terminal", "preview"] as const) {
+    test(`${pane} を選んで閉じ、接続の前に「コード」を押すと、接続の後にエディタへ移ること`, async ({
+      page,
+    }) => {
+      await switchUnconnected(page, pane);
+      await step(page, "もし 接続の前に「コード」を押す", async () => {
+        await codeOpen(page).click();
+        await releaseReady(page);
+      });
+      await check(page, "ならば エディタが出て、フォーカスがある", async () => {
+        await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+        await expect(frameReceived(page, "show-pane")).toContainText([
+          '"pane":"editor","focus":true',
+        ]);
+        await expect(frameCode(page)).toBeFocused();
+      });
+    });
+  }
+
+  test("切り替えの接続の後に「コード」を押すと、エディタへ移ること", async ({ page }) => {
+    await switchUnconnected(page, "terminal");
+    await releaseReady(page);
+    await expect(frameReceived(page, "show-pane")).toHaveCount(1);
+    await codeOpen(page).click();
+    await check(page, "ならば エディタが出て、フォーカスがある", async () => {
+      await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
+      await expect(frameCode(page)).toBeFocused();
+    });
+  });
+
+  test("接続の前に「コード」を押して面を閉じると、接続の後もフォーカスを移さないこと", async ({
+    page,
+  }) => {
+    await switchUnconnected(page, "terminal");
+    await codeOpen(page).click();
+    await barPane(page, "article").click();
+    await releaseReady(page);
+    await check(page, "ならば 面は閉じたままで、枠にフォーカスが移らない", async () => {
+      await expect(frameReceived(page, "show-pane")).toContainText([
+        '"pane":"editor","focus":false',
+      ]);
+      await expect(articlePane(page)).toBeHidden();
+      await expect(codeOpen(page)).toBeFocused();
+    });
+  });
+
+  test("最初の枠を「コード」で作り、接続の前に面を閉じると、接続の後もフォーカスを移さないこと", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page, { holdReady: true, focusEditor: true });
+    await page.goto(ARTICLE);
+    await codeOpen(page).click();
+    await expect(frameReceived(page, "connect")).toHaveCount(1);
+    await barPane(page, "article").click();
+    await releaseReady(page, "node-server");
+    await check(page, "ならば 面は閉じたままで、枠にフォーカスが移らない", async () => {
+      await expect(frameReceived(page, "show-pane")).toContainText([
+        '"pane":"editor","focus":false',
+      ]);
+      await expect(articlePane(page)).toBeHidden();
+      await expect(codeOpen(page)).toBeFocused();
+    });
+  });
+
+  test("枠と接続できないまま閉じて「コード」を押しても、枠のペインを指定しないこと", async ({
+    page,
+  }) => {
+    await switchUnconnected(page, "terminal");
+    await codeOpen(page).click();
+    await barPane(page, "article").click();
+    await codeOpen(page).click();
+    await check(page, "ならば 面が開き、枠のタブは変えない", async () => {
+      await expect(articlePane(page)).toBeVisible();
+      await expect(frameReceived(page, "show-pane")).toHaveCount(0);
+    });
   });
 });

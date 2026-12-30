@@ -78,7 +78,7 @@ export const fakeShellTerminal = (overrides: Partial<ShellTerminal> = {}): Shell
  * @param overrides - 差し替えるメンバー
  * @returns 既定値に overrides を重ねた DB
  */
-export const fakeSqlDatabase = (overrides: Partial<SqlDatabase> = {}): SqlDatabase => ({
+const fakeSqlDatabase = (overrides: Partial<SqlDatabase> = {}): SqlDatabase => ({
   status: createStore({ kind: "ready" }),
   run: async () => ({ results: [], ms: 0 }),
   ...overrides,

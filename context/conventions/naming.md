@@ -50,5 +50,6 @@ verified_commit: 356ef733
 | `get`   | 1 件が必ずある。無ければ失敗する            |
 
 - 外部のライブラリが決めた名前（Astro の `getStaticPaths`、React の `getSnapshot`、端末バッファーの `getLine` など）は改名しない。
-- `apps/playground/src/domain/samples/` のサンプルのコードは訪問者に見せる文字列で、この表の点検の対象にしない。
-  訪問者に見せるサンプルを実行環境の実コードへ移すときに見直す。
+- `apps/playground/src/domain/samples/` に文字列で持つサンプルのコードは訪問者に見せる文字列で、この表の点検の対象にしない。
+  Hono のサンプルは `materials/samples/hono/` にファイルとして置く。
+  文字列で持つサンプルをファイルへ移すときに見直す。

@@ -5,7 +5,6 @@ import {
   type Store,
 } from "@fukuemon/node-runtime";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
-import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 import type { LoadFailed, ProjectLoad } from "../../../infrastructure/project/project";
@@ -120,7 +119,7 @@ export type NodeSession = {
   /** 今の実行環境の起動の進み。実行のボタンは、起動に失敗していなければ、idle、waiting-run、started のときに押せる。訪問者がログで打った npm install は、この値を変えない。 */
   startup: Store<Startup>;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。起動し直しても同じものを使い、初期の状態に戻すと中身を作り直す。 */
-  database?: SqlDatabase;
+  database?: WorkerSqlDatabase;
   /**
    * SQL のペインか Node のコードが DB を変えたか。取り消されずに確定したときに true に、初期の状態に戻すと false になる。起動し直しでは変えない。
    * DB を使わないプロジェクトでは、いつも false である。

@@ -249,6 +249,7 @@ const MAGIC_NUMBER_EXCLUDED = [
   `${ARTICLE_SOURCES}/articles/**/playground/**`,
   "**/vendor/**",
   "**/*.d.ts",
+  "materials/samples/**",
 ];
 
 // constraint: 座標、3D、墨絵、OGP の描画の数値は、形を決める値の並びで、名前を付けても意味が増えない (context/conventions/checks.md)

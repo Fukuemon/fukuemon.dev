@@ -47,6 +47,8 @@ export type ProjectSave = {
   hidden: boolean;
   pending: boolean;
   failed: boolean;
+  /** `npm install` の途中は true である。起動に失敗した後は false である。 */
+  installing: boolean;
   /** 保存の通知の題と本文。ある間は、保存の状態を画面に並べない。 */
   alert: { title: string; message: string } | undefined;
   statusLabel: string;
@@ -157,7 +159,9 @@ export function ProjectSaveProvider({
   });
   return createElement(
     ProjectSaveContext,
-    { value: { save, done, hidden, pending, failed: saveFailed, alert, statusLabel } },
+    {
+      value: { save, done, hidden, pending, failed: saveFailed, installing, alert, statusLabel },
+    },
     children,
   );
 }

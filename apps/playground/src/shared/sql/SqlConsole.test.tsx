@@ -79,6 +79,7 @@ describe("SqlConsole", () => {
     const html = render();
     expect(html).not.toContain("<table");
     expect(html).toContain("まだ実行していません");
+    expect(html).toContain("「SQL を実行」を押すと、ここに結果が出ます。");
   });
 
   it("行を省略した結果は、見出しに表示した行数と全体の行数を出す", () => {

@@ -57,6 +57,8 @@ const frameMessages = [
     save,
   })),
   { type: "actions-placed", version, project, request: 2 },
+  { type: "install-state", version, project, installing: true },
+  { type: "install-state", version, project, installing: false },
   { type: "expand", version },
   { type: "switch-result", version, requestId: "a", result: "ready" },
   { type: "switch-result", version, requestId: "a", result: "confirm", reason: "消える" },
@@ -164,5 +166,15 @@ describe("値の境界", () => {
     [".. を含む ready の project", { ...ready, project: "a/.." }],
   ])("%s を捨てる", (_, data) => {
     expect(accepts(data)).toBe(false);
+  });
+});
+
+describe("set-window-height", () => {
+  it.each([
+    ["low を持つ", { type: "set-window-height", version: 1, low: true }, true],
+    ["low が無い", { type: "set-window-height", version: 1 }, false],
+    ["知らないキーを持つ", { type: "set-window-height", version: 1, low: true, height: 1 }, false],
+  ])("%s", (_, data, accepted) => {
+    expect(parseArticleMessage(data) !== undefined).toBe(accepted);
   });
 });

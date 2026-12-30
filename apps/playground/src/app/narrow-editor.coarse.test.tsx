@@ -105,3 +105,16 @@ describe("狭いエディタのペインのファイルのタブ", () => {
     expect(isOneRow(screen.getByRole("tablist", { name: "結果、ER 図" }))).toBe(true);
   });
 });
+
+describe("狭いエディタの高さの下限", () => {
+  it.each([
+    { name: "単独の画面", embedded: false, minHeight: "192px" },
+    { name: "記事に埋め込んだ枠", embedded: true, minHeight: "0px" },
+  ])("$name は $minHeight にする", async ({ embedded, minHeight }) => {
+    await page.viewport(320, 568);
+    await renderNode({ session: editedSession(), embedded });
+    const editor = await waitFor(() => byId("editor"));
+
+    expect(getComputedStyle(editor).minHeight).toBe(minHeight);
+  });
+});

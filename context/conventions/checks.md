@@ -99,13 +99,16 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `screens-panel/` にコピーした 13 ファイルは screens 0.5.2 の配布元を元にしており、そのうち 2 ファイルが配布元と異なる。`manager.tsx` では Oxlint の `typescript/no-unsafe-return` に合わせるため、1 か所に戻り値の型 `(): unknown` を書いた。`panel-style.mts` は、ブラウザのデフォルトの色では明暗とも背景とのコントラスト比が 4.5 に届かないため、絞り込み欄のプレースホルダーに色を指定する。`playwright/element-locators.mts` は screens 0.5.2 の配布元と同じである。
 - knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
 - knip の `ignoreIssues`: `lint/design-system-rule.mjs` の `unlisted` だけを外す。JSDoc の `@import` が参照する `@typescript-eslint/utils` を導入せずに、Oxlint で規則を動かすため。
+- knip の `ignoreIssues`: `materials/samples/**` の `unlisted` だけを外す。
+  依存は各教材の `package.json` が持ち、pnpm の workspace の package ではないため。
 - Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
-- Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
+- Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の系統を外す。
   - apm 配置ファイル: 次回 `apm install` で差分が出る。
   - トークン生成物（`packages/ui/src/tokens/*.gen.*` と、`docs/stylesheets/` の `app.gen.css` と `app-dark.css` のシンボリックリンク）: 生成の `--check` と食い違う。
   - モック HTML（`docs/screens/*/mocks/*.html`）: 旧形式の画面仕様書を削除するまで、モック表示用に一時維持している。
   - `wasm_exec.js`: Go 本体の写しと比較する。
   - `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式の画面仕様書を削除するまでモック表示用に一時維持する。
+  - プレイグラウンドのサンプル（`materials/samples/`）: 訪問者に渡すファイルそのもので、整形すると中身が変わる。
 - `packages/e2e/lint/tsconfig.json` は `noUncheckedIndexedAccess` を外す。
   - `lint/` はスキル setup-e2e-lint の写しで、`find-duplicate-mocks.ts` が添字参照の値をそのまま使う。直すと、取り込み直すときの差分が増えるためである。
   - ほかの厳格フラグは当て、`toSorted` を使うので `lib` を `ES2023` にする。
@@ -180,6 +183,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - Storybook: `**/*.stories.*`、`**/.storybook/**`
 - 設定と固定のデータ: `**/*.config.*`、`**/fixtures/**`、`**/fixtures.{ts,tsx}`
 - 記事のサンプル、vendor、型の宣言: `apps/web/src/content/articles/**/playground/**`、`**/vendor/**`、`**/*.d.ts`
+- プレイグラウンドのサンプル: `materials/samples/**`。
+  訪問者に渡すファイルそのもので、値そのものを読ませるため。
+  ほかの Oxlint の規則は当てる。
 
 座標、3D、墨絵、OGP の描画のファイルも外す。
 数値は形を決める値の並びで、名前を付けても意味が増えないためである。

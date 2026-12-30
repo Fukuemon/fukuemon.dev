@@ -30,6 +30,10 @@ export type StubFrame = {
   placesActions?: boolean | "manual";
   /** ログを使えるペインにする */
   logAvailable?: boolean;
+  /** `connect` に応答せず、window.stubReady() で `ready` を返す */
+  holdReady?: boolean;
+  /** `focus` が true の `show-pane` で、入力欄にフォーカスを移す */
+  focusEditor?: boolean;
 };
 
 /** 切り替えの確認の理由 */
@@ -44,6 +48,8 @@ const connectedBody = ({
   stateOnPrepare = false,
   placesActions = false,
   logAvailable = false,
+  holdReady = false,
+  focusEditor = false,
 }: StubFrame) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
 <div><h1>スタブの枠</h1><textarea aria-label="コード"></textarea><ul></ul></div>
 <script>
@@ -57,27 +63,33 @@ window.stubSend = send;
 window.stubRequests = [];
 window.stubPlaced = (request) => send({ type: "actions-placed", project, request });
 window.stubBoot = (value) => { boot = value; state(); };
+const ready = () => {
+  send({ type: "ready", project, panes: [
+    { id: "editor", available: true },
+    { id: "preview", available: true },
+    ${logAvailable ? '{ id: "log", available: true }' : '{ id: "log", available: false, reason: "' + STUB_LOG_REASON + '" }'},
+    { id: "terminal", available: true },
+    ...(${sql} ? [{ id: "sql", available: true }] : []),
+  ] });
+  state();
+};
+window.stubReady = ready;
 addEventListener("message", (event) => {
   article = event;
   const { type, requestId } = event.data;
   const item = document.createElement("li");
   item.textContent = JSON.stringify(event.data);
   document.querySelector("ul").append(item);
-  if (type === "connect") {
-    send({ type: "ready", project, panes: [
-      { id: "editor", available: true },
-      { id: "preview", available: true },
-      ${logAvailable ? '{ id: "log", available: true }' : '{ id: "log", available: false, reason: "' + STUB_LOG_REASON + '" }'},
-      { id: "terminal", available: true },
-      ...(${sql} ? [{ id: "sql", available: true }] : []),
-    ] });
-    state();
-  }
+  if (type === "connect" && !${holdReady}) ready();
   if (type === "place-actions" && event.data.inFrame) {
     window.stubRequests.push(event.data.request);
     if (${placesActions === true}) send({ type: "actions-placed", project, request: event.data.request });
   }
-  if (type === "show-pane") { pane = event.data.pane; state(); }
+  if (type === "show-pane") {
+    pane = event.data.pane;
+    if (${focusEditor} && event.data.focus) document.querySelector("textarea").focus();
+    state();
+  }
   if (type === "run") { boot = "ready"; state(); }
   if (type === "prepare-switch" && ${stateOnPrepare}) state();
   if (type === "prepare-switch" && "${answer}" !== "silent") {

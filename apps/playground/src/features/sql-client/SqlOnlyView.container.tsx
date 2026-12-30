@@ -7,9 +7,15 @@ import { useLayoutMode, useNarrowWidth } from "../../shared/layout/useLayoutMode
 import { useShortcuts } from "../../shared/lib/useShortcuts";
 import { useManualSave } from "../../shared/notices/useManualSave";
 import { SaveButton } from "../../shared/page-header/SaveButton";
+import { RUN_LABEL } from "../../shared/page-header/RunButton";
 import { SaveStatus } from "../../shared/page-header/SaveStatus";
 import { ShortcutsButton } from "../../shared/page-header/ShortcutsButton";
 import { ShortcutsDialog } from "../../shared/page-header/ShortcutsDialog";
+import {
+  CarriedSqlFocusContext,
+  createCarriedFocus,
+  EmbeddedEditorContext,
+} from "../../shared/code-editor/carried-focus";
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql/tables/ErDiagram";
 import { FloatingNoticeButton } from "../../shared/notices/FloatingNoticeButton";
@@ -30,7 +36,7 @@ import {
 } from "./messages.logic";
 import { prepareSqlSwitch } from "./prepare-switch.adapter";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
-import { progressLabel } from "./progress.logic";
+import { progressLabel } from "../../shared/sql/progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
 import { useSqlOnlyNotices } from "./SqlOnlyNotices.container";
 import { SqlPanels } from "./SqlPanels.view";
@@ -116,6 +122,8 @@ export function SqlOnlyView({
   const [panel, setPanel] = useState<"result" | "er">("result");
   const [openTables, toggleTable] = useOpenTables();
   const [editorStates] = useState<EditorStates>(() => new Map());
+  // constraint: 配置が替わると SQL の入力欄が作り直されるので、フォーカスの引き継ぎはここで持つ
+  const [carriedFocus] = useState(createCarriedFocus);
   const connection = useStore(articleLink.connection);
   const connected = projectId !== undefined && connection !== undefined;
   const controlled = connected && connection.controlsPanes;
@@ -243,6 +251,7 @@ export function SqlOnlyView({
   }, [session]);
 
   const narrow = controlled || (!stacked && mode !== "wide");
+  const hasRunRow = embedded && !controlled;
   // constraint: 記事の枠の「保存」と保存の状態は、記事と接続した枠にだけ置く。保存の通知がある間は、状態を通知に任せる
   const saveStatus = (!embedded || connected) &&
     !noticeKinds.includes("save-failed") &&
@@ -289,93 +298,99 @@ export function SqlOnlyView({
 
   // constraint: PaneTabs は選んでいないタブも描いたまま隠すので、テーブルの一覧と ER 図は選んだときだけ渡し、出している間だけ DB から読む
   const sqlConsole = (
-    <SqlConsole
-      actions={
-        embedded &&
-        !controlled &&
-        reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
-      }
-      footer={
-        statusRow ? (
-          <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
-            {saveStatus}
-          </StatusBarFrame>
-        ) : (
-          <FloatingNoticeButton />
-        )
-      }
-      inputActions={
-        !keyBarShown &&
-        (!embedded || (connected && (!controlled || actionsInFrame))) && (
-          <SaveButton {...saveButton} />
-        )
-      }
-      editorStates={editorStates}
-      embedded={embedded}
-      shown={{ value: shown }}
-      onChange={session.setQuery}
-      onRun={(sql) => {
-        setPanel("result");
-        setItem("result");
-        return session.execute(sql);
-      }}
-      renderWideResults={(parts) =>
-        stacked ? (
-          <SqlSwitch
-            bottom
-            selected={item}
-            onSelect={selectItem}
-            results={parts.results}
-            tables={tableList}
-            er={erDiagram}
-          />
-        ) : (
-          <SqlPanels {...parts} er={erDiagram} onSelect={setPanel} selected={panel} />
-        )
-      }
-      controlled={controlled}
-      stacked={stacked}
-      {...(controlled && {
-        renderNarrowResults: (results) => (
-          <SqlSwitch
-            selected={item}
-            onSelect={selectItem}
-            results={results}
-            tables={tableList}
-            er={erDiagram}
-          />
-        ),
-      })}
-      panes={{
-        // constraint: 記事がペインを切り替える間は、結果の面を 1 つのタブとして扱い、面の中の選択を変えない
-        selected: controlled && !onInput ? "result" : pane,
-        onSelect: controlled ? (id) => setOnInput(id === "input") : setPane,
-        extra: controlled
-          ? []
-          : [
-              {
-                id: "tables",
-                label: "テーブル",
-                icon: TABLE_ICON,
-                content: pane === "tables" && (
-                  <div className={styles["tablesPane"]}>{tableList}</div>
-                ),
-              },
-              { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
-            ],
-      }}
-      progress={progressLabel(phase, running)}
-      resets={resets + commits}
-      pending={pendingQuery !== undefined}
-      running={running}
-      handleRef={consoleRef}
-      runButton={embedded && !controlled}
-      runButtonRef={runRef}
-      fileName={session.fileName}
-      status={session.status}
-      stoppedHint={stoppedHint}
-      value={pendingQuery ?? query}
-    />
+    <EmbeddedEditorContext value={embedded}>
+      <CarriedSqlFocusContext value={carriedFocus}>
+        <SqlConsole
+          actions={
+            embedded &&
+            !controlled &&
+            reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
+          }
+          footer={
+            statusRow ? (
+              <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
+                {saveStatus}
+              </StatusBarFrame>
+            ) : (
+              <FloatingNoticeButton />
+            )
+          }
+          inputActions={
+            !keyBarShown &&
+            (!embedded || (connected && (!controlled || actionsInFrame))) && (
+              <SaveButton {...saveButton} />
+            )
+          }
+          editorStates={editorStates}
+          embedded={embedded}
+          shown={{ value: shown }}
+          onChange={session.setQuery}
+          onRun={(sql) => {
+            setPanel("result");
+            setItem("result");
+            return session.execute(sql);
+          }}
+          renderWideResults={(parts) =>
+            stacked ? (
+              <SqlSwitch
+                bottom
+                selected={item}
+                onSelect={selectItem}
+                results={parts.results}
+                tables={tableList}
+                er={erDiagram}
+              />
+            ) : (
+              <SqlPanels {...parts} er={erDiagram} onSelect={setPanel} selected={panel} />
+            )
+          }
+          controlled={controlled}
+          stacked={stacked}
+          {...(controlled && {
+            renderNarrowResults: (results) => (
+              <SqlSwitch
+                selected={item}
+                onSelect={selectItem}
+                results={results}
+                tables={tableList}
+                er={erDiagram}
+              />
+            ),
+          })}
+          panes={{
+            // constraint: 記事がペインを切り替える間は、結果の面を 1 つのタブとして扱い、面の中の選択を変えない
+            selected: controlled && !onInput ? "result" : pane,
+            onSelect: controlled ? (id) => setOnInput(id === "input") : setPane,
+            extra: controlled
+              ? []
+              : [
+                  {
+                    id: "tables",
+                    label: "テーブル",
+                    icon: TABLE_ICON,
+                    content: pane === "tables" && (
+                      <div className={styles["tablesPane"]}>{tableList}</div>
+                    ),
+                  },
+                  { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
+                ],
+          }}
+          progress={progressLabel(phase, running)}
+          resets={resets + commits}
+          pending={pendingQuery !== undefined}
+          running={running}
+          handleRef={consoleRef}
+          runButton={hasRunRow}
+          // constraint: 実行の行が無い画面で押すボタンは、ヘッダ、記事の帯、記事のバーの「実行」である
+          {...(!hasRunRow && { runLabel: RUN_LABEL })}
+          runButtonRef={runRef}
+          fileName={session.fileName}
+          status={session.status}
+          stoppedHint={stoppedHint}
+          value={pendingQuery ?? query}
+        />
+      </CarriedSqlFocusContext>
+    </EmbeddedEditorContext>
   );
 
   return (

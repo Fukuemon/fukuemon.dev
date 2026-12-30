@@ -25,5 +25,7 @@
     "scripts/read-docs-site-config.mts",
     "scripts/check-docs-site-protection.mts",
     "docs/javascripts/table-labels.js",
+    // constraint: プレイグラウンドのサンプルは訪問者に渡すファイルそのもので、整形すると中身が変わる
+    "materials/samples/",
   ],
 }

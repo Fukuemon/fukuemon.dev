@@ -64,7 +64,7 @@ const SAVE_LABELS: Record<FrameReport["save"], string> = {
 type Elements = {
   root: HTMLElement;
   slot: HTMLElement;
-  codeName: HTMLElement;
+  openCode: HTMLButtonElement;
   paneButtons: HTMLButtonElement[];
   actions: HTMLElement;
   save: HTMLButtonElement;
@@ -74,6 +74,7 @@ type Elements = {
   why: HTMLElement;
   dialog: HTMLDialogElement;
   discardReason: HTMLElement;
+  grab: HTMLButtonElement;
 };
 
 type Link = {
@@ -82,6 +83,8 @@ type Link = {
   reading: Code;
   ready: Ready | undefined;
   report: FrameReport | undefined;
+  /** 枠が `npm install` の途中だと知らせたか */
+  installing: boolean;
   /** 起動を一度でも始めたか */
   started: boolean;
   /** 保存を確かめられなかったので、読み進めによる切り替えを止めたか */
@@ -123,7 +126,7 @@ function find<T extends Element>(root: ParentNode, selector: string): T {
 const readElements = (root: HTMLElement): Elements => ({
   root,
   slot: find(root, "[data-frame-slot]"),
-  codeName: find(root, "[data-code-name]"),
+  openCode: find(root, "[data-open-code]"),
   paneButtons: [...root.querySelectorAll<HTMLButtonElement>("[data-bar-pane]")],
   actions: find(root, "[data-actions-bar]"),
   save: find(root, "[data-save]"),
@@ -133,7 +136,12 @@ const readElements = (root: HTMLElement): Elements => ({
   why: find(root, "[data-why]"),
   dialog: find(root, "[data-discard]"),
   discardReason: find(root, "[data-discard-reason]"),
+  grab: find(root, "[data-grab]"),
 });
+
+/** 本文の埋め込みの「エディタで開く」 */
+const bodyButton = (code: Code) =>
+  code.element.querySelector<HTMLElement>(".playground-embed-open");
 
 const themedSrc = (code: Code) =>
   withThemeParam(code.src, readThemeChoice(document.documentElement));
@@ -152,6 +160,14 @@ function sendTheme(context: Context): void {
 function invalidatePlacement({ link }: Context): void {
   link.actionsRequest += 1;
   link.framePlaced = false;
+}
+
+// constraint: 枠の 500px 未満の配置の境にそろえる（apps/playground の useLayoutMode）
+const LOW_WINDOW = "(max-height: 499.98px)";
+
+function sendWindowHeight(context: Context): void {
+  const low = matchMedia(LOW_WINDOW).matches;
+  send(context, { type: "set-window-height", version: 1, low });
 }
 
 function sendPlaceActions(context: Context): void {
@@ -181,6 +197,7 @@ function sendConnect(context: Context): void {
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
   context.host.rerender();
   sendPlaceActions(context);
+  sendWindowHeight(context);
 }
 
 function frameState({ link }: Context): FrameState {
@@ -241,7 +258,8 @@ function renderConnection(context: Context): void {
   const canRun = !!link.report?.canRun && !link.report.running;
   if (canRun) elements.run.removeAttribute("aria-disabled");
   else elements.run.setAttribute("aria-disabled", "true");
-  elements.codeName.textContent = link.frame ? link.shown.name : link.reading.name;
+  const opens = link.frame ? link.shown : link.reading;
+  elements.openCode.setAttribute("aria-label", `コード ${opens.name}`);
   if (!link.ready) hideWhy(context);
   renderOffer(context);
 }
@@ -251,7 +269,9 @@ function renderSaveState({ link, elements }: Context): void {
   const state = link.report?.save;
   if (state) elements.save.dataset["state"] = state;
   else delete elements.save.dataset["state"];
-  elements.saveStatus.textContent = state ? SAVE_LABELS[state] : "";
+  // constraint: 文を選ぶ順は枠の状態の行に合わせ、保存できないことを npm install の途中より先に出す
+  const loading = link.installing && state !== "unavailable";
+  elements.saveStatus.textContent = state ? (loading ? "読み込み中" : SAVE_LABELS[state]) : "";
 }
 
 function preferredPane(ready: Ready, wanted: PaneId | undefined): PaneId {
@@ -265,12 +285,15 @@ function onReady(context: Context, message: Ready): void {
   const { wanted } = link;
   link.wanted = undefined;
   link.ready = message;
+  // constraint: 枠は ready の後、途中のときだけ install-state を送り直す
+  link.installing = false;
   if (link.typing.typing) sendTyping(context);
+  const focus = link.focusOnReady && host.isOpen();
+  link.focusOnReady = false;
   if (!link.paneSent && !host.isWide()) {
     link.paneSent = true;
     link.pane = preferredPane(message, wanted ?? link.pane);
-    send(context, { type: "show-pane", version: 1, pane: link.pane, focus: link.focusOnReady });
-    link.focusOnReady = false;
+    send(context, { type: "show-pane", version: 1, pane: link.pane, focus });
   }
   host.rerender();
 }
@@ -288,6 +311,7 @@ function onMessage(context: Context, message: FrameMessage): void {
   if (message.type === "switch-result") context.switches.settle(message);
   else if (message.type === "expand") context.host.expand();
   else if (message.type === "actions-placed") onPlaced(context, message);
+  else if (message.type === "install-state") onInstallState(context, message);
   else onFrameStatus(context, message);
 }
 
@@ -296,6 +320,14 @@ type Placed = Extract<FrameMessage, { type: "actions-placed" }>;
 function onPlaced({ link, host }: Context, { project, request }: Placed): void {
   if (project !== link.shown.id || request !== link.actionsRequest) return;
   link.framePlaced = true;
+  host.rerender();
+}
+
+type InstallState = Extract<FrameMessage, { type: "install-state" }>;
+
+function onInstallState({ link, host }: Context, { project, installing }: InstallState): void {
+  if (project !== link.shown.id) return;
+  link.installing = installing;
   host.rerender();
 }
 
@@ -351,6 +383,7 @@ function loadCode(context: Context, code: Code): void {
   const { link } = context;
   link.shown = code;
   link.wanted = undefined;
+  link.focusOnReady = false;
   if (!link.frame) {
     link.frame = createFrame(context, code);
     return;
@@ -384,14 +417,21 @@ function cancelFollowing(context: Context): void {
   context.switches.cancel();
 }
 
-/** 保存を終えるか確認を取ってから切り替えてよいかを返す */
-async function mayLeave(context: Context, action: "prepare" | "confirm"): Promise<boolean> {
-  if (action === "confirm") return confirmDiscard(context, UNCONFIRMED);
+/** 切り替える、訪問者が確認を取り消した、確認を出さずに切り替えない、のどれか */
+type Leaving = "leave" | "cancelled" | "stay";
+
+async function askLeaving(context: Context, reason: string): Promise<Leaving> {
+  return (await confirmDiscard(context, reason)) ? "leave" : "cancelled";
+}
+
+/** 保存を終えるか確認を取ってから、切り替えてよいかを返す */
+async function mayLeave(context: Context, action: "prepare" | "confirm"): Promise<Leaving> {
+  if (action === "confirm") return askLeaving(context, UNCONFIRMED);
   const answer = await prepare(context);
-  if (answer.result === "ready") return true;
-  if (answer.result === "confirm") return confirmDiscard(context, answer.reason);
-  if (answer.result === "timeout") return confirmDiscard(context, UNCONFIRMED);
-  return false;
+  if (answer.result === "ready") return "leave";
+  if (answer.result === "confirm") return askLeaving(context, answer.reason);
+  if (answer.result === "timeout") return askLeaving(context, UNCONFIRMED);
+  return "stay";
 }
 
 /** 読み進めによる切り替えを取り消し、選んだ教材への切り替え方を返す */
@@ -405,10 +445,10 @@ function decideSwitch(context: Context, code: Code): ReturnType<typeof requestSw
   });
 }
 
-/** 指定のペインを出す。接続していないときは、`ready` の後に送る */
-function requestPane(context: Context, wanted: PaneId): void {
+/** 指定のペインを出す。接続していないときは、`ready` の後に送る。`focus` は、そのときにペインへフォーカスを移すか */
+function requestPane(context: Context, wanted: PaneId, focus: boolean): void {
   const { link } = context;
-  link.focusOnReady = false;
+  link.focusOnReady = !link.ready && focus;
   if (!link.ready) {
     link.wanted = wanted;
     return;
@@ -417,10 +457,18 @@ function requestPane(context: Context, wanted: PaneId): void {
   send(context, { type: "show-pane", version: 1, pane: link.pane, focus: false });
 }
 
-type Opening = { code: Code; opener: HTMLElement; wanted?: PaneId | undefined };
+type Opening = {
+  code: Code;
+  opener: HTMLElement;
+  /** 訪問者が押したボタンが `opener` と違うときのボタン */
+  pressed?: HTMLElement;
+  wanted?: PaneId | undefined;
+  /** 接続の後に `wanted` のペインへフォーカスを移すか */
+  focusOnReady?: boolean;
+};
 
-function revealCode(context: Context, { opener, wanted }: Opening): void {
-  if (wanted) requestPane(context, wanted);
+function revealCode(context: Context, { opener, wanted, focusOnReady = false }: Opening): void {
+  if (wanted) requestPane(context, wanted, focusOnReady);
   context.host.show(opener);
 }
 
@@ -436,7 +484,16 @@ async function openCode(context: Context, opening: Opening): Promise<void> {
     const leaving = await mayLeave(context, action).finally(() => {
       link.choosing -= 1;
     });
-    if (!leaving) {
+    if (leaving === "cancelled") {
+      // constraint: Safari はクリックでボタンにフォーカスを移さず、ダイアログを閉じても戻らないので、移す
+      // constraint: 確認を待つ間のスクロールで「コードへ」が消えるか別の教材に替わるので、そのときは本文のボタンに移す
+      const kept = link.reading.id === code.id && opening.pressed?.getClientRects().length;
+      // constraint: 全面の面の背後の本文は inert でフォーカスを受けないので、面の上端の取っ手に移す
+      const body = opener.closest("[inert]") ? context.elements.grab : opener;
+      ((kept ? opening.pressed : undefined) ?? body).focus({ preventScroll: true });
+      return;
+    }
+    if (leaving === "stay") {
       // constraint: blocked は枠が自分の確認を出しているので、面を開いて見えるようにする
       if (action === "prepare" && !link.following) host.show(opener);
       return;
@@ -491,8 +548,8 @@ function pressPane(context: Context, button: HTMLButtonElement): void {
   hideWhy(context);
   if (!link.ready) {
     if (host.isOpen()) return;
-    link.focusOnReady = !link.frame;
-    void openCode(context, { code: link.frame ? link.shown : link.reading, opener: button });
+    const code = link.frame ? link.shown : link.reading;
+    void openCode(context, { code, opener: button, wanted: "editor", focusOnReady: true });
     return;
   }
   link.wanted = undefined;
@@ -503,6 +560,7 @@ function pressPane(context: Context, button: HTMLButtonElement): void {
 
 function watchPaneButtons(context: Context): void {
   const { elements } = context;
+  elements.openCode.addEventListener("click", () => pressPane(context, elements.openCode));
   for (const button of elements.paneButtons) {
     button.addEventListener("click", () => pressPane(context, button));
     button.addEventListener("focus", () => {
@@ -537,16 +595,17 @@ function watchActions(context: Context): void {
   });
   elements.offer.addEventListener("click", () => {
     const target = codes.find((code) => code.id === link.reading.id) ?? link.reading;
-    const opener = target.element.querySelector<HTMLElement>(".playground-embed-open");
-    void openCode(context, { code: target, opener: opener ?? elements.offer }).then(() =>
-      host.rerender(),
-    );
+    const opener = bodyButton(target);
+    const opening = { code: target, opener: opener ?? elements.offer, pressed: elements.offer };
+    void openCode(context, opening).then(() => host.rerender());
   });
 }
 
 /** 面の側から使う操作 */
 export type Connection = {
   frame: () => HTMLIFrameElement | undefined;
+  /** 開いている教材の、本文の「エディタで開く」 */
+  shownButton: () => HTMLElement | null;
   open: (code: Code, opener: HTMLElement) => void;
   follow: (reading: Code) => void;
   render: () => void;
@@ -582,6 +641,7 @@ export function createConnection(
       reading: first,
       ready: undefined,
       report: undefined,
+      installing: false,
       started: false,
       held: false,
       pane: undefined,
@@ -599,12 +659,14 @@ export function createConnection(
   watchSaveKey(context);
   watchActions(context);
   document.documentElement.addEventListener(THEME_CHANGE, () => sendTheme(context));
+  matchMedia(LOW_WINDOW).addEventListener("change", () => sendWindowHeight(context));
   matchMedia(LOW_NARROW).addEventListener("change", () => {
     sendPlaceActions(context);
     host.rerender();
   });
   return {
     frame: () => context.link.frame,
+    shownButton: () => bodyButton(context.link.shown),
     open: (code, opener) =>
       void openCode(context, { code, opener, wanted: host.isWide() ? undefined : "editor" }),
     follow: (reading) => follow(context, reading),

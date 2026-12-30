@@ -24,10 +24,14 @@ describe("progressLabel", () => {
     },
   );
 
-  it.each([{ kind: "ready" } as const, failed])(
-    "%o で実行している間は、SQL を実行しています と出す",
+  it.each([{ kind: "idle" } as const, failed])(
+    "%o で実行している間は、DB の読み込みから始まるので、DB を読み込んでいます と出す",
     (phase) => {
-      expect(progressLabel(phase, true)).toBe("SQL を実行しています");
+      expect(progressLabel(phase, true)).toBe("DB を読み込んでいます");
     },
   );
+
+  it("読み込んだ後（ready）に実行している間は、SQL を実行しています と出す", () => {
+    expect(progressLabel({ kind: "ready" }, true)).toBe("SQL を実行しています");
+  });
 });

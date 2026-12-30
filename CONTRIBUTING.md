@@ -122,6 +122,8 @@ GitHub Actions で次の主なワークフローを実行する。
 - `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
   - 画面仕様書の点検、構成要素の表の確認、`check:unit-adr-links`、ドキュメントサイトのビルド確認も行う。
 - `E2E`（`.github/workflows/e2e.yml`）: pull request でサイトとカタログの E2E テストを実行する。
+- `article-gate`（`.github/workflows/article-gate.yml`）: `main` と `develop` への pull request で、記事だけの変更か、および `main` の変更の取り込みを確認する。
+  - 詳しい条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
 - `Spec residue check`（`.github/workflows/spec-residue.yml`）: `develop` への `push` 時と毎週月曜に実行する。
   - `check-specs-residue.sh` で完了済み Issue に残った spec を点検する。
 - `issue-tree`（`.github/workflows/issue-tree.yml`）: 毎週月曜と手動実行で、`check-issue-tree.mts --check-specs` を実行する。
@@ -151,6 +153,14 @@ GitHub Actions で次の主なワークフローを実行する。
 作業用のブランチは、pull request を通して `develop` にマージする。
 マージしたブランチは、GitHub の `delete_branch_on_merge` の設定で自動的に削除される。
 
+記事だけの変更は、次の手順で `main` へ直接出せる。
+詳しい条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
+
+1. `main` から `article/<contentId>` のブランチを切る。
+2. 記事、記事の画像、教材のファイルだけを変更する。
+3. `main` への pull request を出し、検査が通ったらマージする。
+4. `main` の変更を、`sync/` で始まるブランチから `develop` への pull request で、squash にせずマージコミットを作る形でマージする。
+
 新しい要求は、要求ブランチと統合 PR で進められる。
 進行中の要求 #460 から #462 は、これまでのブランチの運用のまま進める。
 
@@ -173,6 +183,7 @@ gitGraph
 ## Issues and Pull Requests
 
 - 作業は Issue から始める。pull request は 1 つの Issue に対応させる。
+  - 例外として、`article/<contentId>` のブランチから `main` への記事だけの pull request は、Issue なしで出せる。
   - Issue は、Issue テンプレートの要求、調査、不具合と、設計、プロトタイプ、実装、検証、ドキュメントの 5 つのタスクから選ぶ。
   - 要求と調査は、テンプレートの「種別」で、`agent-harness.json` の `workflow.presets` の種別を 1 つ選ぶ。種別で、子のタスクの種類と承認ポイントが決まる。
 - 種類のラベルは、テンプレートが付ける。

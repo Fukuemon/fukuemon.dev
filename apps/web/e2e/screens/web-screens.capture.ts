@@ -85,7 +85,10 @@ const resizeSettled = async (page: Page) => {
 const LIVE_REGION = "読み上げ通知領域";
 
 const BOTTOM_BAR = ["下のバー", "下のバー「記事」", "下のバー「プレイグラウンド」"];
+/** 下のバーを出すページで、幅 48rem 未満のヘッダーに出ないリンク */
+const HEADER_NAV = ["ヘッダーナビ「記事」", "ヘッダーナビ「プレイグラウンド」"];
 const BAR = ["バーのペインボタン"];
+const OPEN_CODE = "「コード」ボタン";
 /** 面の中の操作。閉じた面と、幅 48rem 以上では見えない */
 const SHEET = ["面の高さを変えるボタン"];
 /** 面を閉じる操作。面を開き、幅が 48rem 以上のときだけ出る */
@@ -110,7 +113,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto("/404");
     },
-    absent: (viewport) => (viewport === "desktop" ? BOTTOM_BAR : []),
+    absent: (viewport) => (viewport === "desktop" ? BOTTOM_BAR : HEADER_NAV),
   },
   {
     screenId: "not-found",
@@ -154,6 +157,7 @@ const TARGETS: Target[] = [
       ...unbuiltNames("article-detail"),
       "実行環境の埋め込み枠",
       "実行環境を開く操作",
+      OPEN_CODE,
       ...BAR,
       ...SHEET,
       CLOSE,
@@ -171,7 +175,8 @@ const TARGETS: Target[] = [
     },
     absent: (viewport) => [
       ...unbuiltNames("article-detail"),
-      ...(viewport === "desktop" ? BAR : []),
+      ...(viewport === "desktop" ? [OPEN_CODE] : []),
+      ...BAR,
       ...SHEET,
       CLOSE,
       ...CONNECTED,
@@ -195,6 +200,7 @@ const TARGETS: Target[] = [
     absent: (viewport) => [
       ...unbuiltNames("article-detail"),
       ...(viewport === "desktop" ? [...BAR, ...SHEET] : [CLOSE]),
+      OPEN_CODE,
       ...CONNECTED,
       "「次の記事」リンク",
     ],
