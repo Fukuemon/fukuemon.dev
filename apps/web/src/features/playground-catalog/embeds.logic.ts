@@ -20,10 +20,23 @@ export function parseArticleMarkdown(source: string): Readonly<{
   return { frontmatter, content };
 }
 
+const parseCodeBlocks = (markdown: string): Code[] =>
+  codeBlocks(unified().use(remarkParse).parse(markdown));
+
+/** 記事の Markdown のコードブロックの言語と、開始の行の番号。行は frontmatter を含む原稿の先頭から数える。 */
+export function listCodeBlocks(source: string): Readonly<{ lang: string | null; line: number }>[] {
+  const { content } = parseArticleMarkdown(source);
+  const skipped = source.slice(0, source.length - content.length).split("\n").length - 1;
+  return parseCodeBlocks(content).map((code) => ({
+    lang: code.lang ?? null,
+    line: skipped + (code.position?.start.line ?? 1),
+  }));
+}
+
 /** 記事の Markdown の、`playground` のコードフェンスに書いた埋め込みの名前 */
 export function listEmbedNames(markdown: string): string[] {
   if (!markdown.includes(PLAYGROUND_LANG)) return [];
-  return codeBlocks(unified().use(remarkParse).parse(markdown))
+  return parseCodeBlocks(markdown)
     .filter((code) => code.lang === PLAYGROUND_LANG)
     .map((code) => code.value.trim());
 }

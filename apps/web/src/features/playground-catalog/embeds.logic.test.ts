@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { listEmbedNames, parseArticleMarkdown } from "./embeds.logic";
+import { listCodeBlocks, listEmbedNames, parseArticleMarkdown } from "./embeds.logic";
+
+describe("原稿のコードブロック", () => {
+  it("言語と、frontmatter を含む原稿の行の番号を返す", () => {
+    const md =
+      '---\ncontentId: post-a\n---\n\n本文\n\n> ```ts title="a.ts"\n> 1\n> ```\n\n```\n```\n';
+    expect(listCodeBlocks(md)).toStrictEqual([
+      { lang: "ts", line: 7 },
+      { lang: null, line: 11 },
+    ]);
+  });
+});
 
 describe("原稿の埋め込みの名前", () => {
   it("playground のフェンスの中身を、書いた順に返す", () => {
