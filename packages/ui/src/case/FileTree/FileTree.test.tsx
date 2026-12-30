@@ -1,13 +1,13 @@
 import { composeStories } from "@storybook/react-vite";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 import { useState } from "react";
 
 import type { TreeNode } from "../../base/TreeView/TreeView";
 import { FileTree } from "./FileTree";
 import { dragAndDrop, fireDrag } from "../../test/drag";
-import { tokenColor } from "../../test/token-color";
+import { backgroundOf, tokenColor } from "../../test/token-color";
 import * as stories from "./FileTree.stories";
 import { htmlElement, present } from "../../test/present";
 
@@ -1078,6 +1078,108 @@ describe("FileTree", () => {
 });
 
 const FILE_ITEMS = stories.default.args.items;
+
+/** 色の文字列を、canvas に塗って sRGB の相対輝度にする。computed の色の形式に依らず読むためである。 */
+const luminance = (color: string) => {
+  const context = present(document.createElement("canvas").getContext("2d"));
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0] = [...context.getImageData(0, 0, 1, 1).data]
+    .slice(0, 3)
+    .map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: string, b: string) => {
+  const [low = 0, high = 0] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+};
+
+describe("FileTree の薄い項目", () => {
+  const items: TreeNode[] = [
+    { id: "index.js", label: "index.js" },
+    {
+      id: "node_modules",
+      label: "node_modules",
+      children: [{ id: "node_modules/cookie", label: "cookie", children: [] }],
+    },
+    { id: "package-lock.json", label: "package-lock.json" },
+  ];
+  const muted = ["node_modules", "package-lock.json"];
+  const nameColor = (row: HTMLElement) =>
+    getComputedStyle(row.querySelector("[class*=muted]") ?? row).color;
+  const row = (name: string) => screen.getByRole("treeitem", { name });
+
+  afterEach(() => document.documentElement.removeAttribute("data-theme"));
+
+  it("渡した項目の名前だけを薄くし、中の項目とアイコンの色は変えない", () => {
+    render(
+      <FileTree
+        defaultExpandedIds={["node_modules"]}
+        items={items}
+        mutedIds={muted}
+        onSelect={() => undefined}
+      />,
+    );
+    const secondary = tokenColor("text-secondary");
+    expect(secondary).not.toBe(tokenColor("text"));
+    expect(nameColor(row("node_modules"))).toBe(secondary);
+    expect(nameColor(row("package-lock.json"))).toBe(secondary);
+    expect(nameColor(row("cookie"))).toBe(tokenColor("text"));
+    expect(nameColor(row("index.js"))).toBe(tokenColor("text"));
+    const iconColors = (name: string) =>
+      [...row(name).querySelectorAll("svg")].map((svg) => getComputedStyle(svg).color);
+    const plain = iconColors("package-lock.json");
+    cleanup();
+    render(<FileTree items={items} onSelect={() => undefined} />);
+    expect(iconColors("package-lock.json")).toStrictEqual(plain);
+  });
+
+  it.each(["light", "dark"])(
+    "%s で、薄い名前は選んでも薄いままで、面とのコントラスト比が 4.5:1 以上ある",
+    async (theme) => {
+      document.documentElement.setAttribute("data-theme", theme);
+      for (const state of [
+        {},
+        { selectedId: "package-lock.json" },
+        { currentId: "package-lock.json" },
+      ]) {
+        for (const sidebar of [false, true]) {
+          render(
+            <FileTree
+              items={items}
+              mutedIds={muted}
+              onSelect={() => undefined}
+              sidebar={sidebar}
+              {...state}
+            />,
+          );
+          const target = row("package-lock.json");
+          expect(nameColor(target)).toBe(tokenColor("text-secondary"));
+          for (const hovered of [false, true]) {
+            if (hovered) await userEvent.hover(target);
+            await Promise.all(target.getAnimations().map((animation) => animation.finished));
+            expect(contrast(nameColor(target), backgroundOf(target))).toBeGreaterThanOrEqual(4.5);
+          }
+          await userEvent.unhover(target);
+          cleanup();
+        }
+      }
+    },
+  );
+
+  it("薄い項目にも、印を今と同じ形で出す", () => {
+    render(
+      <FileTree
+        fileStates={new Map([["package-lock.json", { unsaved: true }]])}
+        items={items}
+        mutedIds={muted}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(row("package-lock.json 、未保存")).toBeInTheDocument();
+  });
+});
 
 describe("FileTree の印と開いたファイル", () => {
   const items: TreeNode[] = [

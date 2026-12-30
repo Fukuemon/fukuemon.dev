@@ -3,11 +3,13 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { nodeDefaultProject } from "../domain/project/defaults";
 import {
   fakeRuntime,
   fakeRuntimeFiles,
   fakeShellTerminal,
 } from "../features/ide/session/fake-session.adapter";
+import type { WorkspaceState } from "../features/ide/session/session-state.logic";
 import { createStore } from "../shared/store/store";
 import { nodeSession, renderNode } from "./notices-harness";
 
@@ -97,6 +99,71 @@ describe("ファイルの一覧", () => {
       expanded: toggle.getAttribute("aria-expanded"),
       width: pane?.getBoundingClientRect().width,
     }).toStrictEqual({ expanded: "true", width: 200 });
+  });
+
+  it("起動の前も後も、始めに開くファイルのディレクトリを開き、node_modules と package-lock.json を末尾に薄く出す", async () => {
+    await page.viewport(1280, 800);
+    const project = {
+      ...nodeDefaultProject,
+      open: "src/routes/books.js",
+      files: {
+        "package-lock.json": "{}",
+        "package.json": "{}",
+        "server/app.js": "",
+        "src/routes/books.js": "",
+      },
+    };
+    const booting = createStore<readonly FileEntry[]>([
+      { path: "node_modules", kind: "directory" },
+      { path: "node_modules/cookie", kind: "directory" },
+      { path: "server", kind: "directory" },
+      { path: "server/app.js", kind: "file" },
+      { path: "src", kind: "directory" },
+      { path: "src/routes", kind: "directory" },
+      { path: "src/routes/books.js", kind: "file" },
+      { path: "package-lock.json", kind: "file" },
+      { path: "package.json", kind: "file" },
+    ]);
+    const rows = () =>
+      screen.getAllByRole("treeitem").map((row) => ({
+        name: (row.querySelector("[class^=_name_]") ?? row.lastChild)?.textContent,
+        muted: row.querySelector("[class*=muted]") !== null,
+        open: row.getAttribute("aria-expanded"),
+      }));
+    const before = [
+      { name: "server", muted: false, open: "false" },
+      { name: "src", muted: false, open: "true" },
+      { name: "routes", muted: false, open: "true" },
+      { name: "books.js", muted: false, open: null },
+      { name: "package.json", muted: false, open: null },
+      { name: "package-lock.json", muted: true, open: null },
+    ];
+    const workspace = createStore<WorkspaceState>({
+      log: createStore([]),
+      terminal: fakeShellTerminal(),
+    });
+    await renderNode({ embedded: true, session: nodeSession({ project, workspace }) });
+    await item("books.js");
+
+    expect(rows()).toStrictEqual(before);
+
+    const files = fakeRuntimeFiles({ tree: booting });
+    act(() =>
+      workspace.set({
+        runtime: fakeRuntime({ files }),
+        files,
+        editorFiles: files,
+        log: createStore([]),
+        terminal: fakeShellTerminal(),
+      }),
+    );
+    await item("node_modules");
+
+    expect(rows()).toStrictEqual([
+      ...before.slice(0, -1),
+      { name: "node_modules", muted: true, open: "false" },
+      { name: "package-lock.json", muted: true, open: null },
+    ]);
   });
 
   it("開いているファイルと同じ名前のディレクトリは、開いているファイルとして示さない", async () => {

@@ -54,6 +54,13 @@ import * as Stories from "./FileTree.stories";
 
 <Canvas of={Stories.MoveError} story={{ autoplay: true }} />
 
+### 薄い項目がある
+
+`mutedIds` に渡した項目は、名前だけを薄い色で出す。  
+選んでも開いていても薄いままで、アイコンとディレクトリの中の項目の色は変えない。
+
+<Canvas of={Stories.Muted} />
+
 ### 操作なし
 
 <Canvas of={Stories.ReadOnly} />
