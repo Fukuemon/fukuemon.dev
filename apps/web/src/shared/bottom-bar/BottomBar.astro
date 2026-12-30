@@ -1,11 +1,13 @@
 ---
-// 幅 48rem 未満で、画面の下に固定して出すサイトの中の移動。出すページは SiteLayout の bottomBar で選ぶ。
+// 幅 48rem 未満で、画面の下に固定して出すサイトの中の移動と「表示」。出すページは SiteLayout の bottomBar で選ぶ。
 import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
 import { PANE_ICON_PATHS } from "@fukuemon/ui/pane-icons";
 import { SITE_NAV, ariaCurrent } from "../site-header/site-nav";
+import ViewSheet from "./ViewSheet.astro";
 import styles from "./BottomBar.module.css";
 
 const { pathname } = Astro.url;
+const VIEW_SHEET_ID = "view-sheet";
 
 const ICON_PATHS: Record<(typeof SITE_NAV)[number]["id"], string> = {
   articles: PANE_ICON_PATHS.article,
@@ -31,5 +33,20 @@ const ICON_PATHS: Record<(typeof SITE_NAV)[number]["id"], string> = {
         </a>
       ))
     }
+    <button
+      type="button"
+      class:list={[styles["item"], styles["view"]]}
+      data-focus-ring="inset"
+      aria-haspopup="dialog"
+      data-sheet-opener={VIEW_SHEET_ID}
+      data-ready="false"
+      data-element="下のバー「表示」" data-kind="操作" data-testid="bottom-bar-view"
+    >
+      <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M3 6.5h7M14 6.5h3M12 4.5v4M3 13.5h3M10 13.5h7M8 11.5v4"></path>
+      </svg>
+      <span>表示</span>
+    </button>
   </div>
 </nav>
+<ViewSheet id={VIEW_SHEET_ID} />

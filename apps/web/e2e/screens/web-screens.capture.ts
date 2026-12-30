@@ -82,7 +82,22 @@ const resizeSettled = async (page: Page) => {
 
 const LIVE_REGION = "読み上げ通知領域";
 
-const BOTTOM_BAR = ["下のバー", "下のバー「記事」", "下のバー「プレイグラウンド」"];
+const BOTTOM_BAR = [
+  "下のバー",
+  "下のバー「記事」",
+  "下のバー「プレイグラウンド」",
+  "下のバー「表示」",
+];
+/** 下のバーを出すページで、幅 48rem 未満のヘッダーに出ない構成要素 */
+const HEADER_END = ["ヘッダーナビ「記事」", "ヘッダーナビ「プレイグラウンド」", "明るさの切り替え"];
+/** 閉じた「表示」の面の中の構成要素 */
+const VIEW_SHEET = [
+  "「表示」の面",
+  "「表示」の面の「閉じる」ボタン",
+  "明るさの選択グループ",
+  "明るさの選択ボタン",
+  "「表示」の面の「アニメーション」スイッチ",
+];
 const BAR = ["バーのペインボタン"];
 /** 面の中の操作。閉じた面と、幅 48rem 以上では見えない */
 const SHEET = ["面の高さを変えるボタン"];
@@ -108,7 +123,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto("/404");
     },
-    absent: (viewport) => (viewport === "desktop" ? BOTTOM_BAR : []),
+    absent: (viewport) => [...VIEW_SHEET, ...(viewport === "desktop" ? BOTTOM_BAR : HEADER_END)],
   },
   {
     screenId: "not-found",

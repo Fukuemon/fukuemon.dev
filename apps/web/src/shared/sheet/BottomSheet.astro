@@ -1,0 +1,49 @@
+---
+// 下から出る面の枠。開くボタンは data-sheet-opener にこの面の id を書く。中身は slot に置く。
+import styles from "./BottomSheet.module.css";
+
+type Props = {
+  id: string;
+  title: string;
+};
+
+const { id, title } = Astro.props;
+---
+
+<dialog
+  id={id}
+  class={styles["sheet"]}
+  aria-labelledby={`${id}-title`}
+  data-bottom-sheet
+  data-element={`「${title}」の面`} data-testid={id}
+>
+  <div class={styles["body"]}>
+    <div class={styles["head"]} data-sheet-handle data-testid={`${id}-handle`}>
+      <h2 class={styles["title"]} id={`${id}-title`}>{title}</h2>
+      <button
+        type="button"
+        class={styles["close"]}
+        data-focus-ring="outer"
+        aria-label="閉じる"
+        data-sheet-close
+        data-element={`「${title}」の面の「閉じる」ボタン`} data-kind="操作" data-testid={`${id}-close`}
+      >
+        <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15"></path>
+        </svg>
+      </button>
+    </div>
+    <slot />
+  </div>
+</dialog>
+
+<script>
+  import { setupSheet } from "./sheet.adapter";
+
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>("[data-bottom-sheet]")) {
+    const opener = document.querySelector<HTMLButtonElement>(`[data-sheet-opener="${dialog.id}"]`);
+    const handle = dialog.querySelector<HTMLElement>("[data-sheet-handle]");
+    const closeButton = dialog.querySelector<HTMLButtonElement>("[data-sheet-close]");
+    if (opener && handle && closeButton) setupSheet({ dialog, opener, handle, closeButton });
+  }
+</script>

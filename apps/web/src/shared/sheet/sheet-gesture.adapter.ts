@@ -1,7 +1,7 @@
 /**
- * 取っ手と下のバーの指の動きを 1 回ずつ読む。向きの判定は sheet-gesture.logic.ts が持ち、面と画面の切り替えは呼ぶ側が持つ。
+ * 面を引く指の動きを 1 回ずつ読む。向きの判定は drag.logic.ts が持ち、面と画面の切り替えは呼ぶ側が持つ。
  */
-import { type Axis, dragAxis, startsAtEdge } from "./sheet-gesture.logic";
+import { type Axis, dragAxis, startsAtEdge } from "./drag.logic";
 
 /** 離した速さを測る時間の幅 */
 const VELOCITY_WINDOW_MS = 90;

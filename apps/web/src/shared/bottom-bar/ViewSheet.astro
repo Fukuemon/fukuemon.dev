@@ -1,0 +1,65 @@
+---
+// 下のバーの「表示」から開く面。値の保存先は、ヘッダーの明るさのボタンとトップの「表示の設定」と同じにする。
+import { Switch } from "@fukuemon/ui";
+import { THEME_CHOICES } from "@fukuemon/ui/color-theme";
+import BottomSheet from "../sheet/BottomSheet.astro";
+import styles from "./ViewSheet.module.css";
+
+type Props = {
+  id: string;
+};
+
+const { id } = Astro.props;
+---
+
+<BottomSheet id={id} title="表示">
+  <div class={styles["row"]}>
+    <span id={`${id}-theme-label`}>明るさ</span>
+    <div
+      class={styles["choices"]}
+      role="group"
+      aria-labelledby={`${id}-theme-label`}
+      data-element="明るさの選択グループ" data-testid={`${id}-theme`}
+    >
+      {
+        THEME_CHOICES.map(({ value, label }) => (
+          <button type="button" class={styles["choice"]} data-focus-ring="inset" aria-pressed="false" data-theme-choice={value} data-element="明るさの選択ボタン" data-kind="操作" data-repeat={`${id}-theme-{value}`} data-testid={`${id}-theme-${value}`}>
+            {label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <div class={styles["switchRow"]}>
+    <Switch label="アニメーション" data-view-motion data-element="「表示」の面の「アニメーション」スイッチ" data-kind="操作" data-testid={`${id}-motion`} />
+  </div>
+</BottomSheet>
+
+<script>
+  import { changeTheme, parseThemeChoice, readThemeChoice, THEME_CHANGE } from "@fukuemon/ui/color-theme";
+  import { changeSetting, SETTINGS_CHANGE } from "../site-settings/settings";
+
+  const root = document.documentElement;
+  const choices = [...document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]")];
+  const motion = document.querySelector<HTMLButtonElement>("[data-view-motion]");
+
+  const sync = () => {
+    const theme = readThemeChoice(root) ?? "auto";
+    for (const b of choices) b.setAttribute("aria-pressed", String(b.dataset["themeChoice"] === theme));
+    motion?.setAttribute("aria-checked", String(root.dataset["motion"] === "on"));
+  };
+
+  for (const b of choices) {
+    b.addEventListener("click", () => {
+      const choice = parseThemeChoice(b.dataset["themeChoice"]);
+      if (choice !== undefined) changeTheme(root, () => localStorage, choice);
+    });
+  }
+  motion?.addEventListener("click", () => {
+    changeSetting(root, () => localStorage, { name: "motion", on: root.dataset["motion"] !== "on" });
+  });
+  root.addEventListener(THEME_CHANGE, sync);
+  root.addEventListener(SETTINGS_CHANGE, sync);
+  addEventListener("pageshow", sync);
+  sync();
+</script>

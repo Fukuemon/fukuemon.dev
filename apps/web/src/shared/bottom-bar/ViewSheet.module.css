@@ -1,0 +1,55 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-xs) var(--app-space-md);
+  padding-block: var(--app-space-md);
+  border-block-start: 1px solid var(--app-color-border);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+/* constraint: Switch はつまみの右に見出しを置くので、見本の「左に見出し、右端につまみ」に並べ替える */
+.switchRow {
+  composes: row;
+}
+
+.switchRow > label {
+  flex: 1;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+.choices {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+}
+
+.choice {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--app-space-md);
+  border: 0;
+  background: none;
+  color: var(--app-color-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--app-text-label-size);
+  line-height: var(--app-text-label-line-height);
+  white-space: nowrap;
+}
+
+.choice[aria-pressed="true"] {
+  background-color: var(--app-color-primary-surface);
+  color: var(--app-color-primary);
+  font-weight: var(--app-text-label-weight);
+}
+
+@media (forced-colors: active) {
+  .choice[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}

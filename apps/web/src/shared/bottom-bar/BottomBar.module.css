@@ -31,12 +31,29 @@
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
   border-radius: var(--app-radius-pill);
+  background: none;
   color: var(--app-color-text);
   font-size: var(--app-text-compact-size);
   font-weight: var(--app-text-label-weight);
   line-height: 1.3;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.view {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* constraint: 押せるようになる前は場所を空けて隠す。visibility は読み上げとキーボードの対象からも外す */
+.view[data-ready="false"] {
+  visibility: hidden;
+}
+
+/* constraint: data-motion は head のスクリプトが描く前に書くので、無いときは JavaScript が無効である */
+:global(html:not([data-motion])) .view {
+  display: none;
 }
 
 .item[aria-current] {

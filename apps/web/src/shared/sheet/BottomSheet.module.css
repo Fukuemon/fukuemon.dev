@@ -1,0 +1,127 @@
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 画面の上に、記事の面の全面と同じ 14px を残す */
+  max-block-size: calc(100% - 0.875rem);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-start-start-radius: var(--app-radius-sheet-mobile);
+  border-start-end-radius: var(--app-radius-sheet-mobile);
+  background-color: var(--app-color-surface-glass-solid);
+  box-shadow: 0 0 0 1px var(--app-color-border);
+  color: var(--app-color-text);
+  translate: 0 100%;
+  transition:
+    translate var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    overlay var(--app-motion-duration-stroke) allow-discrete,
+    display var(--app-motion-duration-stroke) allow-discrete;
+}
+
+.sheet[open] {
+  translate: 0 0;
+}
+
+.sheet::backdrop {
+  background-color: var(--app-color-overlay);
+  opacity: 0;
+  transition:
+    opacity var(--app-motion-duration-stroke) var(--app-motion-ease-out-strong),
+    overlay var(--app-motion-duration-stroke) allow-discrete,
+    display var(--app-motion-duration-stroke) allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .sheet[open] {
+    translate: 0 100%;
+  }
+
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.sheet[data-dragging] {
+  transition: none;
+}
+
+/* constraint: 面の後ろの画面を送れると、「戻る」で閉じたときに読んでいた位置がずれる */
+:global(html:has([data-bottom-sheet][open])) {
+  overflow: hidden;
+}
+
+.body {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 段の余白に、端末の下の安全な領域を足す */
+  padding: 0 var(--app-space-lg) calc(var(--app-space-xl) + env(safe-area-inset-bottom));
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 3.75rem;
+  padding-block-start: var(--app-space-md);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.head::before {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--app-space-sm);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 線の中央を面の中央に合わせる */
+  inset-inline-start: calc(50% - 1.125rem);
+  inline-size: 2.25rem;
+  block-size: 0.3125rem;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-border-field);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-sm-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-sm-line-height);
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-pill);
+  background: none;
+  color: var(--app-color-text);
+  cursor: pointer;
+}
+
+.icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+@media (forced-colors: active) {
+  .sheet {
+    border-block-start: 1px solid CanvasText;
+  }
+
+  .head::before {
+    background-color: CanvasText;
+  }
+}

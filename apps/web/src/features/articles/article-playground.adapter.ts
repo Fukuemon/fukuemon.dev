@@ -20,7 +20,7 @@ import {
   type SheetStop,
 } from "./pane-size.logic";
 import { readingSection } from "./section-switch.logic";
-import { type Release, watchGesture } from "./sheet-gesture.adapter";
+import { type Release, watchGesture } from "../../shared/sheet/sheet-gesture.adapter";
 import {
   LOW_NARROW,
   openedStop,

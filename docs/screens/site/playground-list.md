@@ -43,7 +43,7 @@ viewports: [desktop, mobile]
 
 <!-- prettier-ignore-start -->
 <!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
-共通レイアウト（サイトヘッダー、下のバー）は [site-layout サイトの共通レイアウト](site-layout.md) に書き、この表から省く。
+共通レイアウト（サイトヘッダー、下のバー、「表示」の面）は [site-layout サイトの共通レイアウト](site-layout.md) に書き、この表から省く。
 
 | 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
 | --- | --- | --- | --- |

@@ -47,6 +47,12 @@ viewports: [desktop, mobile]
 | 2 | 下のバー | 表示 | `bottom-bar` |
 | 2-1 | 下のバー「記事」 | 操作 | `bottom-bar-nav-articles` |
 | 2-2 | 下のバー「プレイグラウンド」 | 操作 | `bottom-bar-nav-playground` |
+| 2-3 | 下のバー「表示」 | 操作 | `bottom-bar-view` |
+| 3 | 「表示」の面 | 表示 | `view-sheet` |
+| 3-1 | 「表示」の面の「閉じる」ボタン | 操作 | `view-sheet-close` |
+| 3-2 | 明るさの選択グループ | 表示 | `view-sheet-theme` |
+| 3-3 | 明るさの選択ボタン | 操作 | `view-sheet-theme-{value}` |
+| 3-4 | 「表示」の面の「アニメーション」スイッチ | 操作 | `view-sheet-motion` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 

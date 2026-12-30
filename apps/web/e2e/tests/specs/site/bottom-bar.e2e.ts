@@ -10,6 +10,7 @@ import {
   lastMainListItem,
   notFoundHeading,
   seriesTitle,
+  viewButton,
 } from "../../selectors/bottom-bar";
 import { htmlElement } from "../../selectors/garden";
 import { bodyElement } from "../../selectors/ink-background";
@@ -103,6 +104,20 @@ test.describe("下のバー", () => {
         .toBe((before?.y ?? 0) - 34);
     });
 
+    test("端末の下端に安全な領域がある場合、本文の下の余白もその分だけ増えること", async ({
+      page,
+    }) => {
+      await page.goto("/articles");
+      const paddings = () =>
+        page.evaluate(() => [
+          Number.parseFloat(getComputedStyle(document.body).paddingBottom),
+          Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),
+        ]);
+      const [body = 0, scroll = 0] = await paddings();
+      await setBottomSafeArea(page, 34);
+      await expect.poll(paddings).toStrictEqual([body + 34, scroll + 34]);
+    });
+
     for (const colorScheme of ["light", "dark"] as const) {
       for (const path of BAR_PAGES) {
         test(`${path} を ${colorScheme} で開いた場合、axe の違反が 0 件であること`, async ({
@@ -170,7 +185,8 @@ test.describe("下のバー", () => {
     test("各リンクが 44px 以上で、文字が切れず、横にはみ出さないこと", async ({ page }) => {
       await page.goto("/articles");
       await expect(bottomBarLinks(page)).toHaveCount(2);
-      for (const link of await bottomBarLinks(page).all()) {
+      await expect(viewButton(page)).toBeVisible();
+      for (const link of [...(await bottomBarLinks(page).all()), viewButton(page)]) {
         const box = await link.boundingBox();
         expect(box?.width).toBeGreaterThanOrEqual(44);
         expect(box?.height).toBeGreaterThanOrEqual(44);

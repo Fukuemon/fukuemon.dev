@@ -87,7 +87,7 @@ export type BuildResult =
     }>
   | Readonly<{ ok: false; errors: readonly string[] }>;
 
-const LAYOUT_ROOTS = ["サイトヘッダー", "下のバー"];
+const LAYOUT_ROOTS = ["サイトヘッダー", "下のバー", "「表示」の面"];
 const LAYOUT_SCREEN = "site-layout";
 
 const LAYOUT_PAGES = [

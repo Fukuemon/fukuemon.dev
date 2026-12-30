@@ -257,6 +257,13 @@
   }
 }
 
+/* constraint: 下のバーを出すページは、移動と明るさを下のバーに置くので、ヘッダーをロゴだけにする */
+@media not all and (min-width: 48rem) {
+  :global(html[data-bottom-bar-page]) .end {
+    display: none;
+  }
+}
+
 @media (forced-colors: active) {
   .nav {
     border-color: CanvasText !important;
