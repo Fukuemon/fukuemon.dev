@@ -610,10 +610,13 @@ test.describe("低い横向き", () => {
     await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
     await expect(barSave(page)).toHaveAttribute("data-state", "saved");
     await stubState(page, { save: "unsaved" });
+    await expect(barSave(page)).toHaveAttribute("data-state", "unsaved");
     await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
     await stubState(page, { save: "unavailable" });
     await expect(barSave(page)).toHaveAccessibleDescription("保存できません");
     await stubState(page, { save: "unsaved" });
+    await expect(barSave(page)).toHaveAttribute("data-state", "unsaved");
+    await expect(barSave(page)).toHaveAccessibleDescription("読み込み中");
     await stubInstalling(page, false);
     await expect(barSave(page)).toHaveAccessibleDescription("未保存");
   });
