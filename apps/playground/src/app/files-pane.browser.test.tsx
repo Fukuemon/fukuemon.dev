@@ -179,7 +179,7 @@ describe("ファイルの一覧", () => {
     });
     await renderNode({ embedded: true, session: nodeSession({ workspace }) });
     fireEvent.click(await screen.findByTestId("playground-code-files-toggle"));
-    await item("index.js");
+    await screen.findByRole("treeitem", { name: "index.js" });
 
     await act(() => files.write("index.js", "edited"));
 

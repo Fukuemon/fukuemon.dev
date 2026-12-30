@@ -1169,11 +1169,11 @@ describe("FileTree の薄い項目", () => {
   );
 
   it.each([
-    ["add", "+", "新しいファイル"],
-    ["change", "~", "変更あり"],
+    ["add", "+", "新しいファイル", "diff-add"],
+    ["change", "~", "変更あり", "diff-change"],
   ] as const)(
     "薄い項目にも、未保存の点と %s の記号を、薄くない項目と同じ見た目で出す",
-    (change, symbol, meaning) => {
+    (change, symbol, meaning, token) => {
       const state = { unsaved: true, change };
       render(
         <FileTree
@@ -1195,11 +1195,17 @@ describe("FileTree の薄い項目", () => {
         expect(dot).toBeVisible();
         expect(sign).toBeVisible();
         const { width, height } = dot.getBoundingClientRect();
-        const { borderWidth, borderStyle } = getComputedStyle(dot);
-        return { width, height, borderWidth, borderStyle, color: getComputedStyle(sign).color };
+        const { borderWidth, borderStyle, borderColor } = getComputedStyle(dot);
+        const { color } = getComputedStyle(sign);
+        return { width, height, borderWidth, borderStyle, borderColor, color };
       };
 
-      expect(marks("package-lock.json")).toStrictEqual(marks("index.js"));
+      const plain = marks("index.js");
+      expect(plain.width).toBeGreaterThan(0);
+      expect(plain.height).toBeGreaterThan(0);
+      expect(plain.borderColor).toBe(tokenColor("text"));
+      expect(plain.color).toBe(tokenColor(token));
+      expect(marks("package-lock.json")).toStrictEqual(plain);
     },
   );
 });
