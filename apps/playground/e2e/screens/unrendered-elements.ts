@@ -169,6 +169,17 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
       "プロジェクトを読み込めなかったことの文",
     ],
   ]),
+  ...notCaptured(CODE, "画面のキーボードによる入力中の状態を撮らない", [
+    ["キーの列", "操作", `${CODE}-key-bar`, "読み込み直しの知らせ"],
+    ["キーの列の「実行」ボタン", "操作", `${CODE}-key-run`, "キーの列", "キーの列"],
+    [
+      "「キーボードを閉じる」ボタン",
+      "操作",
+      `${CODE}-key-dismiss`,
+      "キーの列の「実行」ボタン",
+      "キーの列",
+    ],
+  ]),
 ];
 
 const LICENSES_ELEMENTS: readonly UnbuiltElement[] = [

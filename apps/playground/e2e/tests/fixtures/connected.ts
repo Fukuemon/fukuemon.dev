@@ -24,11 +24,19 @@ const SQL_PROJECT = {
  * 記事の教材を開いた枠を、記事のサイトの origin の親に入れて開く。
  * `received` は、親が枠から受けたメッセージを返す。
  */
-export const openProjectFrame = async (page: Page, baseURL: string, tool: "node" | "sql") => {
+export const openProjectFrame = async (
+  page: Page,
+  baseURL: string,
+  tool: "node" | "node-db" | "sql",
+) => {
   await page.context().route(`**/playground-projects/${PROJECT_ID}.json`, (route) =>
     route.fulfill({
       headers: { "Access-Control-Allow-Origin": "*" },
-      json: tool === "node" ? NODE_PROJECT : SQL_PROJECT,
+      json: {
+        node: NODE_PROJECT,
+        "node-db": { ...NODE_PROJECT, database: true },
+        sql: SQL_PROJECT,
+      }[tool],
     }),
   );
   await page.addInitScript(() => {
@@ -36,7 +44,7 @@ export const openProjectFrame = async (page: Page, baseURL: string, tool: "node"
     Object.assign(window, { __received: received });
     window.addEventListener("message", (event) => received.push(event.data));
   });
-  const runtimes = tool === "node" ? "node" : "sql";
+  const runtimes = { node: "node", "node-db": "node,sql", sql: "sql" }[tool];
   const { frame, send } = await openArticleFrame(
     page,
     `${baseURL}/code/?project=${PROJECT_ID}&runtimes=${runtimes}`,

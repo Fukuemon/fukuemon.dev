@@ -468,3 +468,26 @@ for (const [from, to] of [
     });
   });
 }
+
+test.describe("拡大中にキーボードが閉じたと決めるまでの待ち（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("最後の知らせから 500ms 後に、入力中でなくなること", async ({ page, baseURL }) => {
+    await page.clock.install();
+    await openCode(page, baseURL ?? "");
+    await typeAtEnd(page);
+    await openKeyboard(page, 300);
+    await openKeyboard(page, 300, { scale: 2 });
+    const root = articlePlaygroundRoot(page);
+    await expect(root).toHaveAttribute("data-typing");
+    await page.clock.pauseAt(Date.now() + 60_000);
+
+    await openKeyboard(page, 0, { scale: 2 });
+    await page.clock.runFor(400);
+    await page.evaluate(() => window.visualViewport?.dispatchEvent(new Event("scroll")));
+    await page.clock.runFor(499);
+    await expect(root).toHaveAttribute("data-typing");
+    await page.clock.runFor(1);
+    await expect(root).not.toHaveAttribute("data-typing");
+  });
+});

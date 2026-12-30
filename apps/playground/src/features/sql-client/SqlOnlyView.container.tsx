@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { KeyBar } from "../../shared/key-bar/KeyBar";
+import { useKeyBarShown } from "../../shared/key-bar/key-bar-store";
 import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
 import { useLayoutMode, useNarrowWidth } from "../../shared/layout/useLayoutMode";
 import { useShortcuts } from "../../shared/lib/useShortcuts";
@@ -208,6 +210,7 @@ export function SqlOnlyView({
   const compact = narrowWidth && !stacked;
   // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」を帯に持たない間は、状態の行を残す
   const statusRow = !narrowWidth || (connected && !actionsInFrame);
+  const keyBarShown = useKeyBarShown();
   const statusLabel = saveStatusLabel({
     canSave: session.canSave,
     installing: false,
@@ -241,6 +244,14 @@ export function SqlOnlyView({
     !noticeKinds.includes("cannot-save") && (
       <SaveStatus label={statusLabel} pending={queryUnsaved} />
     );
+
+  const saveButton = {
+    done,
+    failed: saveFailed,
+    onSave: save,
+    pending: queryUnsaved,
+    status: statusLabel,
+  };
 
   const tableList = (
     <TableList
@@ -289,14 +300,9 @@ export function SqlOnlyView({
         )
       }
       inputActions={
+        !keyBarShown &&
         (!embedded || (connected && (!controlled || actionsInFrame))) && (
-          <SaveButton
-            done={done}
-            failed={saveFailed}
-            onSave={save}
-            pending={queryUnsaved}
-            status={statusLabel}
-          />
+          <SaveButton {...saveButton} />
         )
       }
       editorStates={editorStates}
@@ -424,6 +430,8 @@ export function SqlOnlyView({
           <div className={styles["main"]}>{sqlConsole}</div>
         </div>
       )}
+      {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
+      <KeyBar embedded={embedded} enabled={!embedded || connected} save={saveButton} />
       {!narrow && (
         <div className={styles["statusBar"]}>
           <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>

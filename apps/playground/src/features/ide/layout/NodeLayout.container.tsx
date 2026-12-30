@@ -33,6 +33,7 @@ import {
 } from "../state/selection.logic";
 import type { NodeSession } from "../session/session.adapter";
 import { ProjectSaveProvider } from "../state/useProjectSave";
+import { NodeKeyBar } from "../controls/NodeKeyBar.container";
 import { StatusBar } from "../controls/StatusBar.container";
 import { projectEntries } from "../state/tree.logic";
 import { Toolbar } from "../controls/Toolbar.container";
@@ -248,6 +249,8 @@ export function NodeLayout({
               {(wide || stacked) && (
                 <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
               )}
+              {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
+              <NodeKeyBar embedded={embedded} enabled={!embedded || connected} />
             </EditorStatusContext>
           </EditorStatesContext>
         </SelectionContext>

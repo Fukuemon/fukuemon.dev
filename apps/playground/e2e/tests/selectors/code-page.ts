@@ -1,4 +1,4 @@
-import type { FrameLocator, Page } from "@playwright/test";
+import type { FrameLocator, Locator, Page } from "@playwright/test";
 
 /** エディタの本文。CodeMirror が作る要素には testid を付けられない。 */
 export const editorContent = (page: Page | FrameLocator) =>
@@ -91,3 +91,78 @@ export const treeItem = (page: Page, name: string) => page.getByRole("treeitem",
 /** 開いているファイルの、最初のタブ。 */
 export const firstFileTab = (page: Page) =>
   page.getByTestId("playground-code-file-tabs").getByRole("tab").first();
+
+/** エディタのキーの列の、name のキー。 */
+export const keyBarButton = (bar: Locator, name: string) =>
+  bar.getByRole("button", { name, exact: true });
+
+/** エディタのキーの列の、横に送るキーの全部。 */
+export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
+
+/** 読み上げの status のうち、text を含むもの。 */
+export const statusWith = (page: Page, text: string) =>
+  page.getByRole("status").filter({ hasText: text });
+
+/** 検索パネルの検索の欄。CodeMirror のパネルなので testid を付けない。 */
+export const searchInput = (page: Page) => page.getByRole("textbox", { name: "検索" });
+
+/** ファイルの一覧の「新しいファイル」。 */
+export const newFileButton = (page: Page) => page.getByRole("button", { name: "新しいファイル" });
+
+/** フォーカスのある入力欄。 */
+export const focusedInput = (page: Page) => page.locator("input:focus");
+
+/** 下のタブの「ターミナル」。 */
+export const paneTerminalTab = (page: Page) =>
+  paneTabs(page).getByRole("tab", { name: "ターミナル" });
+
+/** 結果の表の、name のセル。 */
+export const resultCell = (page: Page | FrameLocator, name: string) =>
+  page.getByRole("cell", { name });
+
+/** 結果の表の、キーボードで横に送れる領域。 */
+export const resultScroller = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-result").locator('[tabindex="0"]').first();
+
+/** フォーカスのある要素。 */
+export const focused = (page: Page | FrameLocator) => page.locator(":focus");
+
+/** name のファイルのタブを閉じるボタン。 */
+export const closeFileButton = (page: Page, name: string) => page.getByLabel(`${name} を閉じる`);
+
+/** 「SQL の切り替え」の、name のタブ。 */
+export const sqlSwitchTab = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId("playground-code-sql-switch").getByRole("tab", { name });
+
+/** SQL だけの画面の、「エディタ」のタブ。 */
+export const sqlEditorTab = (page: Page) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "エディタ" });
+
+/** 開いているメニューの、index 番目の教材。 */
+export const sampleOption = (page: Page, index: number) =>
+  page.getByRole("menu").locator('[role^="menuitem"]').nth(index);
+
+/** 帯の中の、ページの題。 */
+export const headingInBand = (page: Page) =>
+  page.locator("header").getByTestId("playground-code-heading");
+
+/** 読み上げに出る、段 1 の見出し。 */
+export const levelOneHeadings = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** 下のタブの「プレビュー」。 */
+export const panePreviewTab = (page: Page) =>
+  paneTabs(page).getByRole("tab", { name: "プレビュー" });
+
+/** テストが親の記事に置く、「記事の欄」の入力欄。 */
+export const articleField = (page: Page) => page.getByLabel("記事の欄");
+
+/** 見えている面の全体。 */
+export const shownPane = (page: Page | FrameLocator) =>
+  page.locator("[data-pane]:not([hidden])").first();
+
+/** scope の中の、フォーカスのある要素。 */
+export const focusedIn = (scope: Locator) => scope.locator(":focus");
+
+/** 単独の SQL の画面の「結果」のタブ。 */
+export const sqlResultTab = (page: Page) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "結果" });

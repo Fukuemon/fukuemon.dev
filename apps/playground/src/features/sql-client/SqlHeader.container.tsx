@@ -54,31 +54,35 @@ export function SqlHeader({
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const { typing } = useTyping();
   return (
-    <header className={band.header} data-toast-avoid="top" hidden={typing}>
-      <ListBackLink />
-      {title}
-      <div className={bandStyles["course"]}>
-        {sampleMenu ? (
-          <SampleMenu
-            currentId={sampleMenu.sample.id}
-            needsConfirm={sampleMenu.needsConfirm}
-            beforeSwitch={sampleMenu.beforeSwitch}
-            options={SAMPLE_OPTIONS}
-            projectName={projectName}
+    <>
+      {/* constraint: 入力中は帯を隠すので、題を帯の外に置く。帯の中のままだと、h1 が読み上げからも消える */}
+      {typing && title}
+      <header className={band.header} data-toast-avoid="top" hidden={typing}>
+        <ListBackLink />
+        {!typing && title}
+        <div className={bandStyles["course"]}>
+          {sampleMenu ? (
+            <SampleMenu
+              currentId={sampleMenu.sample.id}
+              needsConfirm={sampleMenu.needsConfirm}
+              beforeSwitch={sampleMenu.beforeSwitch}
+              options={SAMPLE_OPTIONS}
+              projectName={projectName}
+            />
+          ) : (
+            <ProjectName name={projectName} />
+          )}
+        </div>
+        <div className={bandStyles["actions"]}>
+          <RunButton isLoading={running} narrow={narrow} onClick={onRun} ref={runButtonRef} />
+          <MenuWithHelp
+            hasHelp
+            helpLines={SQL_SAVE_HELP_LINES}
+            items={[saveMenuItem(onSave), shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
           />
-        ) : (
-          <ProjectName name={projectName} />
-        )}
-      </div>
-      <div className={bandStyles["actions"]}>
-        <RunButton isLoading={running} narrow={narrow} onClick={onRun} ref={runButtonRef} />
-        <MenuWithHelp
-          hasHelp
-          helpLines={SQL_SAVE_HELP_LINES}
-          items={[saveMenuItem(onSave), shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
-        />
-        {narrow && <ThemeButton density="compact" />}
-      </div>
-    </header>
+          {narrow && <ThemeButton density="compact" />}
+        </div>
+      </header>
+    </>
   );
 }
