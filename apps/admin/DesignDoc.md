@@ -73,12 +73,15 @@ Worker は、ブラウザと同一 origin 上で API を提供し、GitHub App �
 API が担う操作は次のとおり。
 
 - 公開済みの記事と下書きの一覧および本文の取得
-- 下書きリポジトリの `drafts/<contentId>/` 配下（`index.md`、`meta.json`、`images/`）への保存
-- 公開操作（アプリ専用のブランチの作成、公開先の記事 `.md` と SVG を除く画像の追加と更新、`main` 向け pull request の作成、Checks の進み具合の取得）
+- 下書きリポジトリの `drafts/<contentId>/` への本文、画像、公開先の情報の保存（ファイル構成の例: `index.md`、`meta.json`、`images/`）
+- 公開操作（アプリ専用のブランチの作成、公開先の記事 `.md` と SVG を除く画像の追加と更新、`main` 向け pull request の作成）
+- 検査と配信の進み具合の取得（対象のコミットの Checks から読む）
+  - 出典: [List check runs for a Git reference](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference)
 - 公開後の下書き削除（公開リポジトリの `main` へマージされたことを確認してから `drafts/<contentId>/` を削除）
 
-次の図は、下書きの保存で衝突が起きたときに処理を止めて競合の選択画面へ返し、衝突がないときに保存して公開へ進む流れを示す。  
-ブラウザが取得時のファイル SHA を付けて保存を送り、Worker が検証後に GitHub API へ書き込む。
+次の図は、下書きの保存で衝突が起きたときに処理を止めて競合の選択画面へ返し、衝突がないときに保存して公開と進み具合の取得へ進む流れを示す。  
+ブラウザが取得時のファイル SHA を付けて保存を送り、Worker が検証後に GitHub API へ書き込む。  
+pull request の作成後、ブラウザは別のリクエストで進み具合を尋ね、Worker が対象のコミットの Checks を取得して返す。
 
 ```mermaid
 sequenceDiagram
@@ -105,9 +108,18 @@ sequenceDiagram
     W->>P: 専用ブランチ作成と記事・画像の更新
     activate P
     W->>P: main 向け pull request を作成
-    P-->>W: 201 pull request と Checks の状態
+    P-->>W: 201 pull request
     deactivate P
-    W-->>B: 201 進み具合を返却
+    W-->>B: 201 pull request
+    deactivate W
+    B->>W: 検査と配信の進み具合の取得
+    activate W
+    W->>W: Access JWT を検証
+    W->>P: 対象のコミットの Checks を取得
+    activate P
+    P-->>W: 200 Checks の状態
+    deactivate P
+    W-->>B: 200 進み具合
     deactivate W
 ```
 
@@ -164,8 +176,9 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
   - セッションの有効期限は 24 時間とし、Access の画面から既存セッションをいつでも無効化できる。
   - 出典: [Cloudflare as identity provider](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/cloudflare/)
   - 出典: [Session management](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
-- 下書きリポジトリの `drafts/<contentId>/` には、`index.md`（本文）、`meta.json`（公開先のパスと書き始め時点の公開記事のバージョン）、`images/`（画像）を置く。
-  - 公開記事のバージョンを `meta.json` に持つことで、編集中に公開済みの記事が先に変わったことに公開前に気づける。
+- 下書きリポジトリの `drafts/<contentId>/` には、本文、画像、公開先の情報をまとめる。
+  - ファイル構成の例は、`index.md`（本文）、`meta.json`（公開先のパスと書き始め時点の公開記事のバージョン）、`images/`（画像）。
+  - 書き始め時点の公開記事のバージョンを公開先の情報に持つことで、編集中に公開済みの記事が先に変わったことに公開前に気づける。
 - GitHub Contents API でファイルの更新と削除を並列に送ると競合エラー（409）になるため、本文と画像の複数ファイルの保存や削除も Worker から 1 件ずつ順に送る。
   - 書き込みリクエストのレート制限はおおむね 1 分に 80 回、1 時間に 500 回である。
   - 出典: [REST API endpoints for repository contents](https://docs.github.com/en/rest/repos/contents)
@@ -180,7 +193,8 @@ Worker は、すべての API リクエストで次を検証し、条件を満�
 
 決めたブランチ保護とルールセットのもとで、漏れた鍵ごとに書かれるおそれのある範囲は次のとおり。
 
-- 本番の GitHub App の秘密鍵: 公開リポジトリのアプリ専用のブランチ（必須の検査を通る記事と画像の追加と更新）と、下書きリポジトリ（`fukuemon.dev-drafts`）の読み書き。
+- 本番の GitHub App の秘密鍵: 公開リポジトリのアプリ専用のブランチと、下書きリポジトリ（`fukuemon.dev-drafts`）の読み書き。
+  - 記事の `.md` と SVG を除く画像の追加と更新に限る条件は、`main` へマージするときに必須の検査で確認する。
 - 開発用の GitHub App の秘密鍵: 試験用の非公開リポジトリの範囲だけ。公開リポジトリには届かない。
 - Cloudflare Access のセッション Cookie: 有効期限（最長 24 時間）のあいだ、執筆アプリの画面から行える下書きの読み書きと記事の公開。
 - Cloudflare の配信用トークン: 執筆アプリの Worker と、それが持つ GitHub App の秘密鍵に影響が及ぶ。
