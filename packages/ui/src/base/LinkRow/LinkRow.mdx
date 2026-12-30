@@ -1,0 +1,41 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { LinkRow } from "./LinkRow";
+import * as Stories from "./LinkRow.stories";
+
+<Meta of={Stories} />
+
+# LinkRow
+
+一覧から別の画面を開く、下の罫で区切る行。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「LinkRow」
+- 押せる領域の大きさ: `packages/ui/DESIGN.md` の `TARGET-SIZE`
+
+## 状態
+
+### デフォルト
+
+<Canvas of={Stories.Default} />
+
+### hover
+
+<Canvas of={Stories.Hover} />
+
+### フォーカス
+
+<Canvas of={Stories.Focus} />
+
+### 並べたとき
+
+幅 56.25rem 未満は 1 列、幅 56.25rem 以上は 2 列に並べる。技術の名前は名前の右に置き、入りきらないときは名前の下へ折り返す。
+
+<Canvas of={Stories.Grid} />
+
+## props
+
+<ArgTypes of={LinkRow} />

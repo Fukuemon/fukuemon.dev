@@ -1,4 +1,4 @@
-// プレイグラウンドの一覧に並ぶサンプル。apps/web/src/pages/playground/index.astro の並びと同じ順にする
+/** プレイグラウンドの一覧に並ぶサンプル。apps/web/src/pages/playground/index.astro の並びと同じ順にする。 */
 export const PLAYGROUND_TOOLS = [
   {
     name: "React（Vite）",

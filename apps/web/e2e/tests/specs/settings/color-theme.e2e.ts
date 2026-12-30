@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { stubPlayground } from "../../fixtures/stub-playground";
+import { stubPlayground, stubPlaygroundReceiver } from "../../fixtures/stub-playground";
 import { firstCodeBlock, inkVeil, pageBody } from "../../selectors/color-theme";
 import {
   articlesNavLink,
@@ -12,7 +12,7 @@ import {
   siteHeaderThemeReady,
 } from "../../selectors/site-header";
 import { htmlElement } from "../../selectors/garden";
-import { playgroundEmbedFrame } from "../../selectors/article-body";
+import { embedReceivedMessages, playgroundEmbedFrame } from "../../selectors/article-body";
 import { presetTheme } from "../../widgets/actions/preset-theme";
 
 const ARTICLE = "/articles/article-elements/playground-node/";
@@ -264,6 +264,20 @@ test.describe("ライトとダークの切り替え", () => {
       );
     });
   }
+
+  test("記事の埋め込みを開いた後に値を選び直した場合、枠に選んだ値が送られること", async ({
+    page,
+  }) => {
+    await stubPlaygroundReceiver(page);
+    await presetTheme(page, "light");
+    await openEmbed(page);
+    const sent = (theme: string) => JSON.stringify({ type: "set-theme", version: 1, theme });
+    const connect = JSON.stringify({ type: "connect", version: 1, controlsPanes: false });
+    await expect(embedReceivedMessages(page)).toHaveText([sent("light"), connect]);
+    await openMenu(page);
+    await themeItem(page, "dark").click();
+    await expect(embedReceivedMessages(page)).toHaveText([sent("light"), connect, sent("dark")]);
+  });
 
   test("theme の付いた URL で開いて値を選び直した場合、ほかの引数とハッシュを残して theme を消し、読み込み直しても選んだ値になること", async ({
     page,

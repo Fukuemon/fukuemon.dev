@@ -18,6 +18,7 @@ export type SplitPaneOrientation = "horizontal" | "vertical";
 /** 仕切りの値の単位。percent は全体に対する左か上の領域の割合、px は左か上の領域の幅か高さである。 */
 type SplitPaneUnit = "percent" | "px";
 
+/** 仕切りで大きさを変えられる 2 つの領域の props。大きさは SplitPane が持つ。 */
 export type SplitPaneProps = {
   /** 仕切りの読み上げる名前。 */
   label: string;
@@ -27,6 +28,10 @@ export type SplitPaneProps = {
   orientation?: SplitPaneOrientation;
   defaultSize?: number;
   unit?: SplitPaneUnit;
+  /** true のときは、左か上の領域と仕切りを隠す。要素は残すので、中身の状態と大きさは保たれ、secondary は作り直されない。 */
+  isPrimaryHidden?: boolean;
+  /** 左か上の領域の要素の id。領域を開閉するボタンが `aria-controls` で指すときに渡す。 */
+  primaryId?: string | undefined;
 };
 
 const RANGES: Record<SplitPaneUnit, { min: number; max: number; step: number; initial: number }> = {
@@ -40,6 +45,13 @@ const RANGES: Record<SplitPaneUnit, { min: number; max: number; step: number; in
  * 割合のときは 20〜80% を 5% ずつ、px のときは 160〜480px を 16px ずつ動く。
  * 領域の間を空けず、1px の罫を引いて仕切る。押せる幅は 8px で、罫の上に重ね、両側の領域に 4px ずつかかる。触る端末では、押せる幅を 44px にし、両側の領域に重ねずに場所を取る。
  * マウスを載せたときは、罫を 2px の濃い線にする（packages/ui/design/components.md）。
+ *
+ * @param props - 仕切りの名前、2 つの領域の中身と、大きさの指定
+ * @returns 2 つの領域と仕切りを持つ `<div>` 要素
+ * @example
+ * ```tsx
+ * <SplitPane label="エディタと端末の境目" primary={editor} secondary={terminal} />
+ * ```
  */
 export function SplitPane({
   label,
@@ -48,10 +60,13 @@ export function SplitPane({
   orientation = "horizontal",
   defaultSize,
   unit = "percent",
+  isPrimaryHidden = false,
+  primaryId: givenPrimaryId,
 }: SplitPaneProps) {
   const range = RANGES[unit];
   const clamp = (value: number) => Math.min(range.max, Math.max(range.min, value));
-  const primaryId = useId();
+  const ownPrimaryId = useId();
+  const primaryId = givenPrimaryId ?? ownPrimaryId;
   const rootRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const [size, setSize] = useState(() => clamp(defaultSize ?? range.initial));
@@ -86,6 +101,7 @@ export function SplitPane({
     <div className={clsx(styles["root"], !isHorizontal && styles["vertical"])} ref={rootRef}>
       <div
         className={clsx(styles["primary"], unit === "px" && styles["primaryPx"])}
+        hidden={isPrimaryHidden}
         id={primaryId}
         // 大きさは決まった段を持たないので、style で渡す
         style={{ flexBasis: unit === "px" ? `${size}px` : `${size}%` }}
@@ -104,6 +120,7 @@ export function SplitPane({
           isHorizontal ? styles["separatorHorizontal"] : styles["separatorVertical"],
         )}
         data-focus-ring="inset"
+        hidden={isPrimaryHidden}
         onKeyDown={handleKeyDown}
         onPointerDown={(event) => {
           isDraggingRef.current = true;

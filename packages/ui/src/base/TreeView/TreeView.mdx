@@ -54,8 +54,9 @@ Enter と Space のキーで、枝を開閉する。
 ### 13px の詰めた項目（compact、body-compact）
 
 ファイルの木に使う。  
-項目の高さは 24px、文字は 13px である（apps/playground/adr/dense-text-and-targets.md）。  
-選んだ項目は太字にせず、面の色と左の 2px の主の色の罫で示す。
+文字は 13px で、項目の高さは既定の見た目で 24px、ファイルの木で `appearance="outline"` を付けたときはマウスで操作する端末（`pointer: fine`）で 26px になる（apps/playground/adr/dense-text-and-targets.md）。  
+既定の見た目では選んだ項目は太字にせず、面の色と左の 2px の主の色の罫で示す。  
+`appearance="outline"` では選んだ項目を灰色の面で示し、`currentId` で渡した開いている項目を主の色の薄い面と左の 2px の主の色の罫で示す。
 
 <Canvas of={Stories.CompactBody} />
 

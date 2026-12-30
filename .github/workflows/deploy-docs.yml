@@ -3,7 +3,7 @@ name: Deploy Docs
 # docs/ の Zensical の出力、packages/ui の Storybook のカタログ、画面仕様書の 3 ペインビューアーを 1 つの出力に並べ、docs.fukuemon.dev (prod) と dev-docs.fukuemon.dev (dev) の Worker へ配信する (apps/docs-site/adr/zensical-with-catalog.md / docs/adr/two-environments-dev-and-prod.md)。
 # develop の check が成功すると dev 環境へ、main の check が成功すると prod 環境へ配信する。
 # custom domain は Terraform の管轄で、この workflow は触らない (docs/adr/terraform-wrangler-boundary.md)。
-# 初回の配信と出し直しは、対象のブランチからの workflow_dispatch で行う。
+# 出し直しは、対象のブランチからの workflow_dispatch で行う。
 on:
   workflow_run:
     workflows: [Check]

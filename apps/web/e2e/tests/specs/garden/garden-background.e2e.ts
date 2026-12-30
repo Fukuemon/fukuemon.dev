@@ -148,10 +148,7 @@ test.describe("薄墨の背景の絵", () => {
     });
   });
 
-  for (const { name, path } of [
-    { name: "記事の一覧", path: "/articles/" },
-    { name: "プレイグラウンドの一覧", path: "/playground/" },
-  ]) {
+  for (const { name, path } of [{ name: "記事の一覧", path: "/articles/" }]) {
     test.describe(name, () => {
       test("背景を出すこと", async ({ page }) => {
         await page.goto(path);
@@ -185,24 +182,27 @@ test.describe("薄墨の背景の絵", () => {
     });
   }
 
-  test.describe("背景を出さないページ（記事の本文）", () => {
-    const article = "/articles/article-elements/body-and-figure/";
+  for (const { name, path } of [
+    { name: "記事の本文", path: "/articles/article-elements/body-and-figure/" },
+    { name: "プレイグラウンドの一覧", path: "/playground/" },
+  ]) {
+    test.describe(`背景を出さないページ（${name}）`, () => {
+      test("背景の要素を置かないこと", async ({ page }) => {
+        await page.goto(path);
+        await expect(background(page)).toHaveCount(0);
+      });
 
-    test("背景の要素を置かないこと", async ({ page }) => {
-      await page.goto(article);
-      await expect(background(page)).toHaveCount(0);
-    });
+      test("墨の絵の SVG を取得しないこと", async ({ page }) => {
+        const responses = inkResponses(page);
+        await page.goto(path);
+        await page.waitForLoadState("load");
+        expect(responses).toStrictEqual([]);
+      });
 
-    test("墨の絵の SVG を取得しないこと", async ({ page }) => {
-      const responses = inkResponses(page);
-      await page.goto(article);
-      await page.waitForLoadState("load");
-      expect(responses).toStrictEqual([]);
+      test("html に背景を出すページの印を付けないこと", async ({ page }) => {
+        await page.goto(path);
+        await expect(htmlElement(page)).not.toHaveAttribute("data-ink-background");
+      });
     });
-
-    test("html に背景を出すページの印を付けないこと", async ({ page }) => {
-      await page.goto(article);
-      await expect(htmlElement(page)).not.toHaveAttribute("data-ink-background");
-    });
-  });
+  }
 });

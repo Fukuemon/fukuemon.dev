@@ -38,25 +38,27 @@ describe("StatusBadge", () => {
     };
   };
 
-  it("dark で compact の neutral の面を surface-pane-subtle にし、ペインの面と違う色にする（packages/ui/design/tokens.md）", () => {
-    document.documentElement.dataset["theme"] = "dark";
-    try {
-      const { badge, background, pane, paneSubtle } = renderNeutralOnPane("compact");
-      expect(getComputedStyle(badge).backgroundColor).toBe(paneSubtle);
-      expect({
-        isToken: background === paneSubtle,
-        differsFromPane: background !== pane,
-      }).toStrictEqual({
-        isToken: true,
-        differsFromPane: true,
-      });
-    } finally {
-      delete document.documentElement.dataset["theme"];
-    }
-  });
+  it.each(["dark", "light"])(
+    "%s で compact の neutral の面を surface-pane-subtle にし、ペインの面と違う色にする（packages/ui/design/tokens.md）",
+    (theme) => {
+      document.documentElement.dataset["theme"] = theme;
+      try {
+        const { badge, background, pane, paneSubtle } = renderNeutralOnPane("compact");
+        expect(getComputedStyle(badge).backgroundColor).toBe(paneSubtle);
+        expect({
+          isToken: background === paneSubtle,
+          differsFromPane: background !== pane,
+        }).toStrictEqual({
+          isToken: true,
+          differsFromPane: true,
+        });
+      } finally {
+        delete document.documentElement.dataset["theme"];
+      }
+    },
+  );
 
   it.each([
-    { theme: "light", density: "compact" },
     { theme: "dark", density: "default" },
     { theme: "light", density: "default" },
   ] as const)(

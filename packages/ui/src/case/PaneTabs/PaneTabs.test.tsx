@@ -25,6 +25,27 @@ describe("PaneTabs", () => {
     expect(screen.getByTestId("tabs")).toBe(screen.getByRole("tablist", { name: "ペイン" }));
   });
 
+  it("footer は、置き場が下のときはタブの並びの直上に置き、タブを切り替えても作り直さない", () => {
+    const view = (selectedId: string) => (
+      <div style={{ height: "24rem", width: "22.5rem" }}>
+        <PaneTabs
+          footer={<div data-testid="footer">状態</div>}
+          items={["editor", "log"].map((id) => ({ id, label: id, icon: null, content: id }))}
+          label="ペイン"
+          onSelect={() => undefined}
+          placement="bottom"
+          selectedId={selectedId}
+        />
+      </div>
+    );
+    const { rerender } = render(view("editor"));
+    const footer = screen.getByTestId("footer");
+    const bar = screen.getByRole("tablist").getBoundingClientRect();
+    expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(bar.top + 1);
+    rerender(view("log"));
+    expect(screen.getByTestId("footer")).toBe(footer);
+  });
+
   it("下の帯に 5 つのタブを並べても、幅 360 px ではどのラベルも 1 行に収める", () => {
     const labels = ["エディタ", "端末", "プレビュー", "SQL", "通信"];
     render(
@@ -164,6 +185,69 @@ describe("PaneTabs", () => {
       }
       unmount();
     }
+  });
+
+  it("面にフォーカスがあるまま別の面に切り替えて戻ると、帯のある面はフォーカスを受けられない", async () => {
+    const view = (selectedId: string) => (
+      <PaneTabs
+        items={["editor", "log"].map((id) => ({ id, label: id, icon: null, content: id }))}
+        label="ペイン"
+        onSelect={() => undefined}
+        placement="bottom"
+        selectedId={selectedId}
+      />
+    );
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    const { rerender } = render(view("editor"));
+    const pane = screen.getByRole("tabpanel");
+    pane.tabIndex = -1;
+    pane.focus();
+    expect(pane).toHaveFocus();
+    // constraint: フォーカスの状態が描き直される前に切り替えると、呼ぶ側が付けた tabindex が React の管理に入らない
+    await nextFrame();
+
+    rerender(view("log"));
+    await nextFrame();
+    await nextFrame();
+    rerender(view("editor"));
+
+    expect(pane).not.toHaveAttribute("tabindex");
+  });
+
+  it("帯が無いときは、パネルの輪をパネルを囲む要素の内側に引く", () => {
+    const { container } = render(
+      <div style={{ height: "24rem" }}>
+        <PaneTabs
+          items={[{ id: "editor", label: "エディタ", icon: null, content: "中身" }]}
+          label="ペイン"
+          onSelect={() => undefined}
+          placement="none"
+          selectedId="editor"
+        />
+      </div>,
+    );
+    const panel = screen.getByRole("region", { name: "エディタ" });
+    panel.focus();
+    const around = htmlElement(panel.parentElement);
+    const ring = getComputedStyle(around, "::after");
+
+    expect({
+      focusVisible: panel.matches(":focus-visible"),
+      panelOutline: getComputedStyle(panel).outlineStyle,
+      ringStyle: ring.outlineStyle,
+      ringOffset: ring.outlineOffset,
+      ringWidth: ring.width,
+      insideFrame:
+        around.getBoundingClientRect().right <= container.getBoundingClientRect().right &&
+        around.getBoundingClientRect().left >= container.getBoundingClientRect().left,
+    }).toStrictEqual({
+      focusVisible: true,
+      panelOutline: "none",
+      ringStyle: "solid",
+      ringOffset: "-2px",
+      ringWidth: `${around.getBoundingClientRect().width}px`,
+      insideFrame: true,
+    });
   });
 
   it("中のペインの題を読み上げだけに残し、面の角を丸めない", () => {

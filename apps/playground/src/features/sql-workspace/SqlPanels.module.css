@@ -1,6 +1,0 @@
-.content {
-  display: flex;
-  min-inline-size: 0;
-  flex-direction: column;
-  padding-block-start: var(--app-space-lg);
-}

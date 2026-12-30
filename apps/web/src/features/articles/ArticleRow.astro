@@ -1,7 +1,7 @@
 ---
 import type { ContentRef } from "@fukuemon/content-model";
 import { Link } from "@fukuemon/ui";
-import type { SeriesLink } from "../../domain/article-list";
+import { listRowSubline, type SeriesLink } from "../../domain/article-list";
 import styles from "./ArticleRow.module.css";
 
 const ISO_DATE_LENGTH = 10;
@@ -10,7 +10,7 @@ type Props = {
   article: ContentRef;
   /** 画面 ID。`data-testid` の接頭辞に使う */
   screenId: "article-list" | "series-detail";
-  /** 一覧で、記事が入るシリーズ。シリーズのページでは渡さない */
+  /** 一覧で、記事が入るシリーズ。あれば 2 行目にタグの代わりに名前を出す。シリーズのページでは渡さない */
   series?: SeriesLink | undefined;
   /** シリーズのページで、読む順の番号。1 から数える */
   position?: number;
@@ -19,38 +19,50 @@ const { article, screenId, series, position } = Astro.props;
 const date = article.date.toISOString().slice(0, ISO_DATE_LENGTH);
 ---
 
-<li
-  class={styles["row"]}
-  data-element="記事の行" data-repeat={`${screenId}-row-{contentId}`} data-testid={`${screenId}-row-${article.contentId}`}
->
-  <div class={styles["main"]}>
-    <div class={styles["head"]}>
-      {
-        position !== undefined && (
-          <span class={styles["caption"]}>{position} 本目</span>
-        )
-      }
-      <Link
+{
+  screenId === "article-list" ? (
+    <li
+      class={styles["listRow"]}
+      data-element="記事の行" data-repeat={`${screenId}-row-{contentId}`} data-testid={`${screenId}-row-${article.contentId}`}
+    >
+      <a
+        class={styles["listLink"]}
         href={article.href}
-        isStandalone
+        data-focus-ring="outer"
         data-element="記事タイトル" data-kind="操作" data-repeat={`${screenId}-open-{contentId}`} data-testid={`${screenId}-open-${article.contentId}`}
       >
-        {article.title}
-      </Link>
-    </div>
-    <p class={styles["meta"]}>
-      {
-        series && (
-          <span>
-            シリーズ
-            <Link href={series.href} data-element="シリーズへの導線" data-kind="操作" data-repeat={`${screenId}-series-{contentId}`} data-testid={`${screenId}-series-${article.contentId}`}>
-              {series.title}
-            </Link>
-          </span>
-        )
-      }
-      <span>{article.tags.join("、")}</span>
-    </p>
-  </div>
-  <time class={styles["date"]} datetime={date}>{date}</time>
-</li>
+        <span class={styles["listHead"]}>
+          <span class={styles["listTitle"]}>{article.title}</span>
+          <time class={styles["date"]} datetime={date}>{date}</time>
+        </span>
+        <span class={styles["listMeta"]}>{listRowSubline(article, series)}</span>
+      </a>
+    </li>
+  ) : (
+    <li
+      class={styles["row"]}
+      data-element="記事の行" data-repeat={`${screenId}-row-{contentId}`} data-testid={`${screenId}-row-${article.contentId}`}
+    >
+      <div class={styles["main"]}>
+        <div class={styles["head"]}>
+          {
+            position !== undefined && (
+              <span class={styles["caption"]}>{position} 本目</span>
+            )
+          }
+          <Link
+            href={article.href}
+            isStandalone
+            data-element="記事タイトル" data-kind="操作" data-repeat={`${screenId}-open-{contentId}`} data-testid={`${screenId}-open-${article.contentId}`}
+          >
+            {article.title}
+          </Link>
+        </div>
+        <p class={styles["meta"]}>
+          <span>{article.tags.join("、")}</span>
+        </p>
+      </div>
+      <time class={styles["date"]} datetime={date}>{date}</time>
+    </li>
+  )
+}

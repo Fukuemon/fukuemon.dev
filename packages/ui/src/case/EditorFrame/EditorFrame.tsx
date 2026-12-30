@@ -10,6 +10,7 @@ import styles from "./EditorFrame.module.css";
 /** 開いたファイルの 1 つ。 */
 export type EditorFile = Pick<TabItem, "id" | "label">;
 
+/** ファイルのタブとエディタのエンジンを置く枠の props。選んでいるファイルは呼ぶ側が持つ。 */
 export type EditorFrameProps = {
   title?: string | undefined;
   files: readonly EditorFile[];
@@ -19,8 +20,14 @@ export type EditorFrameProps = {
   onClose?: ((id: string) => void) | undefined;
   /** 渡すと、エディタの下の帯に出す（カーソルの位置、言語）。 */
   status?: ReactNode | undefined;
-  /** ファイルのタブの並びの右に置く操作（操作の説明の `HelpButton`）。タブがあるときだけ出す。 */
+  /** ファイルのタブの並びの右に置く操作（「差分」ボタン、操作の説明の `HelpButton`）。keepActions を渡さないときは、タブがあるときだけ出す。 */
   actions?: ReactNode | undefined;
+  /** true のときは、開いたファイルが無くても帯を残し、actions を置く。state を渡したときは出さない。 */
+  keepActions?: boolean | undefined;
+  /** ファイルのタブの並びの左に置く操作。ファイルが無いときも、帯を残して出す。state を渡している間は出さない。 */
+  start?: ReactNode | undefined;
+  /** true のときは、ファイルのタブの帯を隠す。エンジンは作り直さない。低い画面で入力している間に使う。 */
+  hideTabs?: boolean | undefined;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName | undefined;
   /** 渡すと、エンジンの代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
@@ -47,6 +54,15 @@ export type EditorFrameProps = {
 /**
  * ファイルのタブと、エディタのエンジンを置く枠。エンジンは持たず、ペインの面と等幅の文字の中に children を描く。
  * CSS の変数を読めるエンジンは面の色をそのまま継ぎ、色の値を求めるエンジンは children が受け取るテーマを使う（packages/ui/adr/code-colors-from-tokens.md）。
+ *
+ * @param props - ファイルのタブ、選んでいるファイルと、エンジンを描く関数
+ * @returns エディタの領域の `<section>` 要素。state を渡したときと files が空のときは、タブとエンジンを描かない
+ * @example
+ * ```tsx
+ * <EditorFrame files={[{ id: "server.js", label: "server.js" }]} onSelect={select}>
+ *   {(theme, file) => <Editor theme={theme} path={file.id} />}
+ * </EditorFrame>
+ * ```
  */
 export function EditorFrame({
   title = "エディタ",
@@ -56,6 +72,9 @@ export function EditorFrame({
   onClose,
   status,
   actions,
+  keepActions = false,
+  start,
+  hideTabs = false,
   themeName = "light",
   state,
   minBodyHeight = "default",
@@ -67,13 +86,26 @@ export function EditorFrame({
   children,
 }: EditorFrameProps) {
   const selected = files.find((file) => file.id === selectedId) ?? files[0];
+  const hasStart = start !== undefined && start !== null && start !== false;
+  const bare = selected === undefined && state === undefined && (keepActions || hasStart);
   const paneState: ToolPaneState =
     state ??
-    (selected === undefined ? { kind: "empty", message: emptyMessage } : { kind: "ready" });
+    (selected === undefined && !bare
+      ? { kind: "empty", message: emptyMessage }
+      : { kind: "ready" });
   const theme = toVsCodeTheme(themeName);
 
   return (
     <ToolPane footer={status} state={paneState} title={title}>
+      {bare && (
+        <>
+          <div className={styles["emptyBar"]} hidden={hideTabs}>
+            {start}
+            {keepActions && <div className={styles["emptyActions"]}>{actions}</div>}
+          </div>
+          <p className={styles["empty"]}>{emptyMessage}</p>
+        </>
+      )}
       {selected !== undefined && (
         <Tabs
           items={files.map((file) => ({
@@ -94,6 +126,8 @@ export function EditorFrame({
           band="subtle"
           density="compact"
           end={actions}
+          hideBar={hideTabs}
+          start={start}
           label="開いたファイル"
           labelFont="code"
           onClose={onClose}

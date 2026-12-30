@@ -12,7 +12,15 @@ import {
 import * as stories from "./Button.stories";
 import { present } from "../../test/present";
 
-const { Primary, PrimaryDisabled, Loading, Small } = composeStories(stories);
+const { Primary, PrimaryDisabled, Loading, Small, ExtraSmall, ExtraSmallPressed } =
+  composeStories(stories);
+
+const fill = (ui: React.ReactElement) => {
+  const { unmount } = render(ui);
+  const color = style(screen.getByRole("button")).backgroundColor;
+  unmount();
+  return color;
+};
 
 const frame = (ui: React.ReactElement) => {
   const { unmount } = render(ui);
@@ -33,6 +41,10 @@ describe("Button の forced-colors: active", () => {
       disabledWidth: disabled.width,
       colorDiffers: disabled.color !== enabled.color,
     }).toStrictEqual({ enabledWidth: "1px", disabledWidth: "1px", colorDiffers: true });
+  });
+
+  it("押された状態は、押していない状態と違う色で塗られる", () => {
+    expect(fill(<ExtraSmallPressed />)).not.toBe(fill(<ExtraSmall />));
   });
 
   it("読み込み中の 3 つの点が、背景と違う色で塗られる", () => {

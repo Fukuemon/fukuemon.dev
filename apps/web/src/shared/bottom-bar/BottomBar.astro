@@ -1,0 +1,35 @@
+---
+// 幅 48rem 未満で、画面の下に固定して出すサイトの中の移動。出すページは SiteLayout の bottomBar で選ぶ。
+import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
+import { PANE_ICON_PATHS } from "@fukuemon/ui/pane-icons";
+import { SITE_NAV, ariaCurrent } from "../site-header/site-nav";
+import styles from "./BottomBar.module.css";
+
+const { pathname } = Astro.url;
+
+const ICON_PATHS: Record<(typeof SITE_NAV)[number]["id"], string> = {
+  articles: PANE_ICON_PATHS.article,
+  playground: "M3.5 3.5h5.5v5.5H3.5zM11 3.5h5.5v5.5H11zM3.5 11h5.5v5.5H3.5zM11 11h5.5v5.5H11z",
+};
+---
+
+<nav class={styles["dock"]} aria-label="下のバー" data-bottom-bar data-element="下のバー" data-testid="bottom-bar">
+  <div class:list={[styles["bar"], glassSurfaceClassName({ shape: "pill" })]}>
+    {
+      SITE_NAV.map(({ id, label, href }) => (
+        <a
+          class={styles["item"]}
+          data-focus-ring="inset"
+          href={href}
+          data-element={`下のバー「${label}」`} data-kind="操作" data-testid={`bottom-bar-nav-${id}`}
+          aria-current={ariaCurrent(pathname, href)}
+        >
+          <svg class={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+            <path d={ICON_PATHS[id]}></path>
+          </svg>
+          <span>{label}</span>
+        </a>
+      ))
+    }
+  </div>
+</nav>

@@ -1,0 +1,20 @@
+.anchor {
+  position: relative;
+  block-size: 0;
+}
+
+.float {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: var(--app-space-md);
+  inset-inline-end: var(--app-space-md);
+  display: flex;
+}
+
+.float > button {
+  box-shadow: var(--app-shadow-raised);
+}
+
+.anchor[hidden] {
+  display: none;
+}

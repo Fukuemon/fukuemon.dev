@@ -26,35 +26,37 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![確認中（desktop）](../_snapshots/playground-code-sample-switch-dialog/confirming.desktop.png)
+        ![確認中（desktop）](../_snapshots/playground-code-sample-switch-dialog/confirming.desktop.marked.png)
 
     === "mobile"
 
-        ![確認中（mobile）](../_snapshots/playground-code-sample-switch-dialog/confirming.mobile.png)
+        ![確認中（mobile）](../_snapshots/playground-code-sample-switch-dialog/confirming.mobile.marked.png)
 
 === "切り替え中"
 
     === "desktop"
 
-        ![切り替え中（desktop）](../_snapshots/playground-code-sample-switch-dialog/switching.desktop.png)
+        ![切り替え中（desktop）](../_snapshots/playground-code-sample-switch-dialog/switching.desktop.marked.png)
 
     === "mobile"
 
-        ![切り替え中（mobile）](../_snapshots/playground-code-sample-switch-dialog/switching.mobile.png)
+        ![切り替え中（mobile）](../_snapshots/playground-code-sample-switch-dialog/switching.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素             | 種別 | 要素 ID（data-testid）                        |
-| -------------------- | ---- | --------------------------------------------- |
-| ダイアログ本体       | 表示 | `playground-code-sample-switch-dialog`        |
-| ダイアログ見出し     | 表示 | `playground-code-sample-switch-dialog-title`  |
-| 確認の説明           | 表示 | `playground-code-sample-switch-dialog-body`   |
-| 「やめる」ボタン     | 操作 | `playground-code-sample-switch-dialog-cancel` |
-| 「切り替える」ボタン | 操作 | `playground-code-sample-switch-dialog-submit` |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ダイアログ本体 | 表示 | `playground-code-sample-switch-dialog` |
+| 1-1 | ダイアログ見出し | 表示 | `playground-code-sample-switch-dialog-title` |
+| 1-2 | 確認の説明 | 表示 | `playground-code-sample-switch-dialog-body` |
+| 1-3 | 「やめる」ボタン | 操作 | `playground-code-sample-switch-dialog-cancel` |
+| 1-4 | 「切り替える」ボタン | 操作 | `playground-code-sample-switch-dialog-submit` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 

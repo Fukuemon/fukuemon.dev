@@ -1,0 +1,172 @@
+import type { FrameLocator, Locator, Page } from "@playwright/test";
+
+/** エディタの本文。CodeMirror が作る要素には testid を付けられない。 */
+export const editorContent = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-editor").locator(".cm-content");
+
+/** SQL の入力欄の本文。 */
+export const sqlContent = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-content");
+
+/** SQL の入力欄の、補完の一覧。CodeMirror が作る要素には testid を付けられない。 */
+export const sqlCompletionList = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-tooltip-autocomplete");
+
+/** 端末の入力を受ける要素。xterm が作る。 */
+export const terminalInput = (page: Page) =>
+  page.getByTestId("playground-code-terminal").locator("textarea");
+
+/** 下のパネルの「ターミナル」のタブ。 */
+export const terminalTab = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ターミナル" });
+
+/** 下のパネルの「ログ」のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+export const logTab = (page: Page) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ログ" }).first();
+
+/** ログの中で、出力の文字が text の最初の並び。色は並びごとの要素が持つ。 */
+export const logText = (page: Page, text: string) =>
+  logLines(page).getByText(text, { exact: true }).first();
+
+/** 端末の文字の面。xterm が作り、文字の色を持つ。 */
+export const terminalRows = (page: Page) =>
+  page.getByTestId("playground-code-terminal").locator(".xterm-rows");
+
+/** ログの行の面。 */
+export const logLines = (page: Page) => page.getByTestId("playground-code-log-lines");
+
+/** ファイルの一覧の、最初の項目。 */
+export const firstTreeItem = (page: Page) =>
+  page.getByTestId("playground-code-files").getByRole("treeitem").first();
+
+/** 通知と状態の行を含むページ全体。 */
+export const pageBody = (page: Page) => page.locator("body");
+
+/** 「…」を持つページのヘッダ。ページのヘッダには testid が無い。 */
+export const pageHeader = (page: Page) =>
+  page.locator("header").filter({ has: page.getByTestId("playground-code-menu") });
+
+/** 埋め込みの iframe の本文。 */
+export const embeddedBody = (frame: FrameLocator) => frame.locator("body");
+
+/** 埋め込みの iframe の中で、フォーカスのある要素。 */
+export const embeddedFocus = (frame: FrameLocator) => frame.locator(":focus");
+
+/** html の要素。選んだ配色の属性を持つ。 */
+export const rootElement = (page: Page | FrameLocator) => page.locator(":root");
+
+/** エディタの面。CodeMirror が作る要素には testid を付けられない。 */
+export const editorSurface = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-editor");
+
+/** 端末の面。xterm が作る。 */
+export const terminalSurface = (page: Page) =>
+  page.getByTestId("playground-code-terminal").locator(".xterm-scrollable-element");
+
+/** 狭い配置の、ペインを切り替えるタブの並び。 */
+export const paneTabs = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-mobile-tabs");
+
+/** 端末のペイン。 */
+const terminalPane = (page: Page | FrameLocator) => page.getByTestId("playground-code-terminal");
+
+/** 端末の入力を受ける要素。枠の中でも読む。 */
+export const terminalTextarea = (page: Page | FrameLocator) =>
+  terminalPane(page).locator("textarea");
+
+/** 下の縦か横のタブの「ログ」。 */
+export const paneLogTab = (page: Page | FrameLocator) =>
+  paneTabs(page).getByRole("tab", { name: "ログ" });
+
+/** ページの本文の地。テストの都合で testid を付けない。 */
+export const mainRegion = (page: Page) => page.locator("main");
+
+/** 下のパネルのタブの並びの、name のタブ。「ログ」の中にも同じ名前のタブがあるので、先頭を取る。 */
+export const panelTab = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name }).first();
+
+/** エディタのカーソルの行。 */
+export const editorActiveLine = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-activeLine");
+
+/** ファイルの一覧の、name の項目。 */
+export const treeItem = (page: Page, name: string) => page.getByRole("treeitem", { name });
+
+/** 開いているファイルの、最初のタブ。 */
+export const firstFileTab = (page: Page) =>
+  page.getByTestId("playground-code-file-tabs").getByRole("tab").first();
+
+/** エディタのキーの列の、name のキー。 */
+export const keyBarButton = (bar: Locator, name: string) =>
+  bar.getByRole("button", { name, exact: true });
+
+/** エディタのキーの列の、横に送るキーの全部。 */
+export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
+
+/** 読み上げの status のうち、text を含むもの。 */
+export const statusWith = (page: Page, text: string) =>
+  page.getByRole("status").filter({ hasText: text });
+
+/** 検索パネルの検索の欄。CodeMirror のパネルなので testid を付けない。 */
+export const searchInput = (page: Page) => page.getByRole("textbox", { name: "検索" });
+
+/** ファイルの一覧の「新しいファイル」。 */
+export const newFileButton = (page: Page) => page.getByRole("button", { name: "新しいファイル" });
+
+/** フォーカスのある入力欄。 */
+export const focusedInput = (page: Page) => page.locator("input:focus");
+
+/** 下のタブの「ターミナル」。 */
+export const paneTerminalTab = (page: Page) =>
+  paneTabs(page).getByRole("tab", { name: "ターミナル" });
+
+/** 結果の表の、name のセル。 */
+export const resultCell = (page: Page | FrameLocator, name: string) =>
+  page.getByRole("cell", { name });
+
+/** 結果の表の、キーボードで横に送れる領域。 */
+export const resultScroller = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-result").locator('[tabindex="0"]').first();
+
+/** フォーカスのある要素。 */
+export const focused = (page: Page | FrameLocator) => page.locator(":focus");
+
+/** name のファイルのタブを閉じるボタン。 */
+export const closeFileButton = (page: Page, name: string) => page.getByLabel(`${name} を閉じる`);
+
+/** 「SQL の切り替え」の、name のタブ。 */
+export const sqlSwitchTab = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId("playground-code-sql-switch").getByRole("tab", { name });
+
+/** SQL だけの画面の、「エディタ」のタブ。 */
+export const sqlEditorTab = (page: Page) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "エディタ" });
+
+/** 開いているメニューの、index 番目の教材。 */
+export const sampleOption = (page: Page, index: number) =>
+  page.getByRole("menu").locator('[role^="menuitem"]').nth(index);
+
+/** 帯の中の、ページの題。 */
+export const headingInBand = (page: Page) =>
+  page.locator("header").getByTestId("playground-code-heading");
+
+/** 読み上げに出る、段 1 の見出し。 */
+export const levelOneHeadings = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** 下のタブの「プレビュー」。 */
+export const panePreviewTab = (page: Page) =>
+  paneTabs(page).getByRole("tab", { name: "プレビュー" });
+
+/** テストが親の記事に置く、「記事の欄」の入力欄。 */
+export const articleField = (page: Page) => page.getByLabel("記事の欄");
+
+/** 見えている面の全体。 */
+export const shownPane = (page: Page | FrameLocator) =>
+  page.locator("[data-pane]:not([hidden])").first();
+
+/** scope の中の、フォーカスのある要素。 */
+export const focusedIn = (scope: Locator) => scope.locator(":focus");
+
+/** 単独の SQL の画面の「結果」のタブ。 */
+export const sqlResultTab = (page: Page) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name: "結果" });

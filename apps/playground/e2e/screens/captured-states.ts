@@ -37,6 +37,7 @@ const dialog = (
   states,
 });
 
+/** コードの画面とそのダイアログ、一覧、ライセンスの画面の撮る状態。画面仕様書の 1 ファイルが 1 件に当たる。 */
 export const PLAYGROUND_SCREENS: readonly PlaygroundScreen[] = [
   {
     screenId: "playground-code",
@@ -46,6 +47,7 @@ export const PLAYGROUND_SCREENS: readonly PlaygroundScreen[] = [
       ...both(
         "booting",
         "ready",
+        "terminal",
         "waiting-run",
         "install-failed",
         "boot-failed",
@@ -63,14 +65,14 @@ export const PLAYGROUND_SCREENS: readonly PlaygroundScreen[] = [
       ...both("reload-notice", "project-not-found"),
     ],
   },
-  dialog("reset", "features/node-workspace/Toolbar.container.tsx", both("confirming", "resetting")),
+  dialog("reset", "features/ide/controls/Toolbar.container.tsx", both("confirming", "resetting")),
   dialog("sample-switch", "shared/page-header/SampleMenu.tsx", both("confirming", "switching")),
-  dialog("file-move", "features/node-workspace/FilesPane.container.tsx", [
+  dialog("file-move", "features/ide/files/FilesPane.container.tsx", [
     { stateId: "selecting", viewports: ["desktop"] },
     { stateId: "error", viewports: ["desktop"] },
   ]),
-  dialog("db-reset", "features/sql-workspace/SqlResetControl.container.tsx", []),
-  dialog("disk-clear", "features/node-workspace/Toolbar.container.tsx", []),
+  dialog("db-reset", "features/sql-client/SqlResetControl.container.tsx", []),
+  dialog("disk-clear", "features/ide/controls/Toolbar.container.tsx", []),
   {
     screenId: "playground-licenses",
     markdown: "docs/screens/playground/playground-licenses.md",

@@ -55,6 +55,8 @@ export type { ToastOptions } from "./toast-queue";
 export type SetNoticeOptions = {
   /** `true` のときは Toast も一緒に出す。省くと件数の更新と読み上げだけを行う。 */
   toast?: boolean | undefined;
+  /** `true` のときは、失敗の Toast にも `item.action` のボタンを置く。`toast` が `true` の失敗の通知だけで働く。 */
+  toastAction?: boolean | undefined;
 };
 
 /** `useToast` が返す操作。 */
@@ -107,12 +109,15 @@ export type NoticeCenterState = {
   closePanel: (restoreFocus?: boolean) => void;
   /** 「お知らせ」の面を切り替える。 */
   togglePanel: (trigger?: HTMLElement | null) => void;
-  /** 件数のボタンをフォーカス復帰先として登録する。 */
-  registerCountButton: (element: HTMLElement | null) => void;
+  /**
+   * 件数のボタンをフォーカス復帰先として登録する。
+   * ボタンが `ToastProvider` と別の一覧を表示するときは、その件数を `itemCount` に渡す。
+   */
+  registerCountButton: (element: HTMLElement | null, itemCount?: number) => void;
 };
 
 type ToastControl = ToastApi & {
-  /** 知らせを隠す数を 1 つ増やし、戻す関数を返す。詳細や面を開いている間、知らせを重ねず時間も止める。 */
+  /** 知らせを隠す数を 1 つ増やし、戻す関数を返す。「お知らせ」の面を開いている間、知らせを重ねず時間も止める。 */
   retreat: () => () => void;
 };
 
@@ -163,6 +168,7 @@ const toNoticeKind = (tone: ToastTone | undefined): NoticeKind | undefined => {
   return resolved === "success" ? undefined : resolved;
 };
 
+/** ToastProvider の props。formatTimestamp を省くと、履歴の時刻は現地時刻の HH:MM になる。 */
 export type ToastProviderProps = {
   children: ReactNode;
   /**
@@ -185,6 +191,14 @@ export type ToastProviderProps = {
  *
  * @param props - 子要素、既定のフォーカス復帰先、時刻整形関数
  * @returns Context と常設の `LiveRegion` を含む要素
+ *
+ * @example
+ * ```tsx
+ * <ToastProvider>
+ *   <App />
+ *   <ToastViewport />
+ * </ToastProvider>
+ * ```
  */
 export function ToastProvider({
   children,
@@ -205,6 +219,7 @@ export function ToastProvider({
   const originRef = useRef<HTMLElement | null>(null);
   const noticeOriginRef = useRef<HTMLElement | null>(null);
   const countButtonRef = useRef<HTMLElement | null>(null);
+  const countButtonItemCountRef = useRef<number | undefined>(undefined);
   const panelTriggerRef = useRef<HTMLElement | null>(null);
   const fallbackFocusRefLatest = useRef(fallbackFocusRef);
   const formatTimestampRef = useRef(formatTimestamp);
@@ -258,8 +273,13 @@ export function ToastProvider({
     }
   }, []);
 
+  const isCountButtonDisappearing = useCallback(
+    () => (countButtonItemCountRef.current ?? noticesRef.current.length) === 0,
+    [],
+  );
+
   const restoreFocusAfterToast = useCallback((): boolean => {
-    const countDisappearing = noticesRef.current.length === 0;
+    const countDisappearing = isCountButtonDisappearing();
     const countButton = countButtonRef.current;
     if (!countDisappearing && focusIfAvailable(countButton)) return true;
     if (focusIfAvailable(fallbackFocusRefLatest.current?.current)) return true;
@@ -276,7 +296,7 @@ export function ToastProvider({
       return true;
     }
     return false;
-  }, []);
+  }, [isCountButtonDisappearing]);
 
   const recordToastHistory = useCallback((entry: ShownToast) => {
     if (entry.options.undo !== undefined) return;
@@ -334,6 +354,9 @@ export function ToastProvider({
         activeElement.closest("[data-toast-viewport]") !== null;
       const hasFocusOnButtonInToast = hasFocusInToast && activeElement.closest("button") !== null;
 
+      const hasFocusOnAction =
+        hasFocusInToast && activeElement.closest("[data-toast-action]") !== null;
+
       const transition = transitionToastQueue(queueStateRef.current, event);
       queueStateRef.current = transition.state;
       const nextToast = activeToastOf(transition.state);
@@ -353,7 +376,8 @@ export function ToastProvider({
       const shouldRestoreFocus =
         transition.focus === "restore-always" ||
         (transition.focus === "restore-if-in-toast" && hasFocusInToast) ||
-        (transition.focus === "restore-if-button-in-toast" && hasFocusOnButtonInToast);
+        (transition.focus === "restore-if-button-in-toast" && hasFocusOnButtonInToast) ||
+        (transition.focus === "restore-if-action-in-toast" && hasFocusOnAction);
       if (shouldRestoreFocus) {
         focusInsideRef.current = false;
         const restored = restoreFocusAfterToast();
@@ -413,7 +437,10 @@ export function ToastProvider({
   const show = useCallback(
     (options: ToastOptions) => {
       const active = document.activeElement;
-      if (active instanceof HTMLElement && !active.closest("[data-toast-viewport]")) {
+      if (
+        active instanceof HTMLElement &&
+        !active.closest("[data-toast-viewport], [data-notice-panel]")
+      ) {
         originRef.current = active;
         rememberExternalOrigin(active);
       }
@@ -518,7 +545,7 @@ export function ToastProvider({
       panelRetreatReleaseRef.current?.();
       panelRetreatReleaseRef.current = undefined;
       if (restoreFocus) {
-        const countDisappearing = noticesRef.current.length === 0;
+        const countDisappearing = isCountButtonDisappearing();
         const countButton = countButtonRef.current;
         const trigger = panelTriggerRef.current;
         const triggerAvailable = !(countDisappearing && trigger === countButton);
@@ -527,7 +554,7 @@ export function ToastProvider({
         }
       }
     },
-    [restoreFocusAfterToast],
+    [isCountButtonDisappearing, restoreFocusAfterToast],
   );
 
   const toggleNoticePanel = useCallback(
@@ -587,13 +614,12 @@ export function ToastProvider({
 
       const urgency: LiveUrgency = item.kind === "danger" ? "alert" : "status";
       if (options?.toast) {
-        show({
-          id: item.id,
-          tone: item.kind,
-          title: item.title,
-          message: item.message,
-          urgency,
-        });
+        const content = { id: item.id, title: item.title, message: item.message, urgency };
+        show(
+          item.kind === "danger" && options.toastAction
+            ? { ...content, tone: item.kind, action: item.action }
+            : { ...content, tone: item.kind },
+        );
       } else if (
         existing === undefined ||
         existing.title !== item.title ||
@@ -608,8 +634,9 @@ export function ToastProvider({
     [announce, rememberExternalOrigin, removeNotice, show],
   );
 
-  const registerCountButton = useCallback((element: HTMLElement | null) => {
+  const registerCountButton = useCallback((element: HTMLElement | null, itemCount?: number) => {
     countButtonRef.current = element;
+    countButtonItemCountRef.current = itemCount;
   }, []);
 
   useEffect(() => {
@@ -748,6 +775,12 @@ export function ToastProvider({
  * 通知を出す操作を返す。`ToastProvider` の外で呼ぶと例外を投げる。
  *
  * @returns Toast と継続する通知・面の操作 API
+ *
+ * @example
+ * ```tsx
+ * const { show } = useToast();
+ * const onSaved = () => show({ title: "保存しました", tone: "success", urgency: "status" });
+ * ```
  */
 export function useToast(): ToastApi {
   const control = use(ControlContext);
@@ -759,13 +792,19 @@ export function useToast(): ToastApi {
  * 「お知らせ」の件数・履歴・面の開閉状態を返す。`ToastProvider` の外では `undefined` を返す。
  *
  * @returns お知らせの状態と操作、またはプロバイダ外なら `undefined`
+ *
+ * @example
+ * ```tsx
+ * const center = useNoticeCenter();
+ * const count = center?.items.length ?? 0;
+ * ```
  */
 export function useNoticeCenter(): NoticeCenterState | undefined {
   return use(NoticeCenterContext);
 }
 
 /**
- * 詳細や「お知らせ」の面を開いている間に知らせを隠し時間計測を止める関数を返す。
+ * 「お知らせ」の面を開いている間に知らせを隠し時間計測を止める関数を返す。
  * `ToastProvider` の外では `undefined` を返す。
  *
  * @returns 隠す開始関数、またはプロバイダ外なら `undefined`
@@ -774,6 +813,7 @@ export function useToastRetreat(): (() => () => void) | undefined {
   return use(ControlContext)?.retreat;
 }
 
+/** ToastViewport の props。avoidBottom などを省いても、data-toast-avoid に bottom、top、interactive を指定した要素を、避ける対象として集める。 */
 export type ToastViewportProps = {
   /** 知らせの枠、閉じるボタン、取り消すボタンの `data-testid`。 */
   testIds?: ToastTestIds | undefined;
@@ -794,6 +834,11 @@ export type ToastViewportProps = {
  *
  * @param props - テスト ID、基準領域、避ける要素の指定
  * @returns 表示中の Toast 要素、または非表示時は `null`
+ *
+ * @example
+ * ```tsx
+ * <ToastViewport avoidBottom={['[data-testid="status-bar"]']} />
+ * ```
  */
 export function ToastViewport({
   testIds,
@@ -928,6 +973,9 @@ export function ToastViewport({
     >
       <div className={styles["toast"]} data-testid={toast.options.testId} {...toast.options.mark}>
         <Toast
+          {...(toast.options.action === undefined
+            ? { undo: undoAction }
+            : { action: toast.options.action })}
           message={toast.options.message}
           onBlur={onBlur}
           onClose={isShort ? undefined : closeByUser}
@@ -937,7 +985,6 @@ export function ToastViewport({
           testIds={testIds}
           title={toast.options.title}
           tone={toast.options.tone}
-          undo={undoAction}
         />
       </div>
     </div>

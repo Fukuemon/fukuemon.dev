@@ -1,0 +1,6 @@
+.root {
+  min-block-size: 0;
+  flex: 1;
+  /* constraint: 下のパネルは 12rem より低くなることがあり、端末の下限を残すと補助のキーが下で切れる */
+  --terminal-frame-min-block-size: 3rem;
+}

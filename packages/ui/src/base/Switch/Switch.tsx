@@ -2,6 +2,7 @@ import { type ComponentPropsWithRef, useId, useState } from "react";
 
 import styles from "./Switch.module.css";
 
+/** オンとオフを切り替えるスイッチの props。`checked` を渡すかどうかで、状態を持つ側が決まる。 */
 export type SwitchProps = Omit<
   ComponentPropsWithRef<"button">,
   | "className"
@@ -33,6 +34,13 @@ export type SwitchProps = Omit<
  * 状態は色のほかに、つまみの位置（右がオン）と、つまみの中の印で示す。
  * 無効のときは `aria-disabled` で表し、フォーカスを受けたまま、切り替えと `onClick` を止める。
  * フォームの値としては送らない。`checked` を渡すかどうかは、途中で切り替えない。
+ *
+ * @param props - 見出しと、オンとオフの状態
+ * @returns `role="switch"` のボタンと見出しを包む `<label>` 要素
+ * @example
+ * ```tsx
+ * <Switch label="動きを減らす" checked={isReduced} onCheckedChange={setReduced} />
+ * ```
  */
 export function Switch({
   label,

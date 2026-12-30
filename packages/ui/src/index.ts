@@ -25,8 +25,8 @@ export { IconButton } from "./base/IconButton/IconButton";
 export type { IconButtonProps } from "./base/IconButton/IconButton";
 export { Link } from "./base/Link/Link";
 export type { LinkProps } from "./base/Link/Link";
-export { LinkCard } from "./base/LinkCard/LinkCard";
-export type { LinkCardProps } from "./base/LinkCard/LinkCard";
+export { LinkRow } from "./base/LinkRow/LinkRow";
+export type { LinkRowProps } from "./base/LinkRow/LinkRow";
 export { LiveRegion } from "./base/LiveRegion/LiveRegion";
 export type { LiveAnnouncement, LiveRegionProps, LiveUrgency } from "./base/LiveRegion/LiveRegion";
 export { Loading } from "./base/Loading/Loading";
@@ -55,14 +55,15 @@ export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";
 export type { TextFieldProps } from "./base/TextField/TextField";
 export { Toast } from "./base/Toast/Toast";
-export type { ToastProps, ToastTestIds, ToastTone, ToastUndoAction } from "./base/Toast/Toast";
+export type {
+  ToastFailureAction,
+  ToastProps,
+  ToastTestIds,
+  ToastTone,
+  ToastUndoAction,
+} from "./base/Toast/Toast";
 export { TreeView } from "./base/TreeView/TreeView";
 export type { TreeEditor, TreeNode, TreeViewProps } from "./base/TreeView/TreeView";
-export { AnchoredStatusBadge } from "./case/AnchoredStatusBadge/AnchoredStatusBadge";
-export type {
-  AnchoredStatusBadgeProps,
-  AnchoredStatusTone,
-} from "./case/AnchoredStatusBadge/AnchoredStatusBadge";
 export { ConfirmDialog } from "./case/ConfirmDialog/ConfirmDialog";
 export type { ConfirmDialogProps } from "./case/ConfirmDialog/ConfirmDialog";
 export { ConsoleEntryList } from "./case/ConsoleEntryList/ConsoleEntryList";
@@ -78,10 +79,17 @@ export type {
 } from "./case/ConsoleEntryList/ConsoleValue";
 export { EditorFrame } from "./case/EditorFrame/EditorFrame";
 export type { EditorFile, EditorFrameProps } from "./case/EditorFrame/EditorFrame";
+export { EditorKeyBar } from "./case/EditorKeyBar/EditorKeyBar";
+export type { EditorKey, EditorKeyBarProps } from "./case/EditorKeyBar/EditorKeyBar";
 export { FileTree } from "./case/FileTree/FileTree";
 export { FileDrawer } from "./case/FileDrawer/FileDrawer";
 export type { FileDrawerProps } from "./case/FileDrawer/FileDrawer";
-export type { FileTreeOutcome, FileTreeProps, FileTreeResult } from "./case/FileTree/FileTree";
+export type {
+  FileTreeOutcome,
+  FileTreeProps,
+  FileTreeResult,
+  FileTreeState,
+} from "./case/FileTree/FileTree";
 export { HttpExchangeDetail } from "./case/HttpExchangeDetail/HttpExchangeDetail";
 export type { HttpExchangeDetailProps } from "./case/HttpExchangeDetail/HttpExchangeDetail";
 export { HttpExchangeList } from "./case/HttpExchangeList/HttpExchangeList";

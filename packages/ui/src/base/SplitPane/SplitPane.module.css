@@ -8,6 +8,11 @@
   flex-direction: column;
 }
 
+.primary[hidden],
+.separator[hidden] {
+  display: none;
+}
+
 .primary {
   min-width: 0;
   min-height: 0;

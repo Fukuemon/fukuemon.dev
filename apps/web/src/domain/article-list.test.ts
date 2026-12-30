@@ -3,6 +3,7 @@ import {
   type ArticleListSource,
   type SeriesSource,
   listArticles,
+  listRowSubline,
   planSeriesPages,
 } from "./article-list";
 
@@ -122,6 +123,20 @@ describe("listArticles", () => {
     expect(() =>
       listArticles([article("unknown/a", "2026-11-01", { order: 1 })], [RDBMS], false),
     ).toThrow("シリーズの題が無い: unknown");
+  });
+});
+
+describe("listRowSubline", () => {
+  const tags = ["検証", "DB"];
+
+  it("シリーズに入る記事では、シリーズの名前だけを返し、タグを出さない", () => {
+    expect(listRowSubline({ tags }, { title: "RDBMS を手で追う", href: "/series/rdbms" })).toBe(
+      "シリーズ RDBMS を手で追う",
+    );
+  });
+
+  it("シリーズに入らない記事では、タグを読点でつないで返す", () => {
+    expect(listRowSubline({ tags })).toBe("検証、DB");
   });
 });
 

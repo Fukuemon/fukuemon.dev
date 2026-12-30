@@ -1,19 +1,24 @@
 import type { LiveUrgency } from "../../base/LiveRegion/LiveRegion";
-import type { ToastTone, ToastUndoAction } from "../../base/Toast/Toast";
+import type { ToastFailureAction, ToastTone, ToastUndoAction } from "../../base/Toast/Toast";
 import type { ElementMark } from "../../base/element-mark";
 
+/**
+ * 知らせの種類と操作ボタンの組み合わせ。復帰の操作（action）は、閉じるまで残る失敗の知らせだけに置ける。
+ * 「取り消す」（undo）は、付くと 5 秒で消え、消えるまで別の通知で置き換えない。
+ */
+type ToastKind =
+  | { tone?: ToastTone | undefined; undo?: ToastUndoAction | undefined; action?: undefined }
+  | { tone: "danger"; action?: ToastFailureAction | undefined; undo?: undefined };
+
 /** `show` に渡す知らせ。urgency は読み上げの緊急度で、失敗は alert、それ以外は status にする。 */
-export type ToastOptions = {
+export type ToastOptions = ToastKind & {
   title: string;
   message?: string | undefined;
-  tone?: ToastTone | undefined;
   urgency: LiveUrgency;
   /** 知らせの枠を囲む要素の `data-testid`。 */
   testId?: string | undefined;
   /** `testId` と同じ要素に付ける、画面仕様書の構成要素の目印。「お知らせ」の面には付かない。 */
   mark?: ElementMark | undefined;
-  /** 「取り消す」の操作。付くと 5 秒で消え、消えるまで別の通知で置き換えない。 */
-  undo?: ToastUndoAction | undefined;
   /** 自動消去の時間が経過して消えたときに呼ぶ。 */
   onExpire?: (() => void) | undefined;
   /** 履歴や継続する状態との対応に使う任意の ID。 */
@@ -69,6 +74,7 @@ type ToastFocusEffect =
   | "none"
   | "restore-if-in-toast"
   | "restore-if-button-in-toast"
+  | "restore-if-action-in-toast"
   | "restore-always";
 
 /** 1 回の状態遷移の結果と、状態・タイマー・フォーカスの更新後に実行する作用。 */
@@ -241,7 +247,11 @@ export function transitionToastQueue(
         state: { active: applied.active, queue: state.queue },
         currentChanged: true,
         timer: timerEffectForActive(applied.active),
-        focus: removesCloseButton ? "restore-if-button-in-toast" : "none",
+        focus: removesCloseButton
+          ? "restore-if-button-in-toast"
+          : event.entry.options.action === undefined
+            ? "restore-if-action-in-toast"
+            : "none",
         recordHistory: applied.replacedPersistent !== undefined ? [applied.replacedPersistent] : [],
         callback: undefined,
       };

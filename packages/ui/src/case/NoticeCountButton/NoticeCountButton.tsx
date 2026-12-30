@@ -10,6 +10,7 @@ import {
 import { useNoticeCenter } from "../ToastProvider/ToastProvider";
 import styles from "./NoticeCountButton.module.css";
 
+/** 「今の状態」の件数を出すボタンの props。省いた値は `ToastProvider` から取る。 */
 export type NoticeCountButtonProps = {
   /** 表示する「今の状態」。省くと `ToastProvider` の状態を使う。`items` を渡すときは `onClick` も渡す。 */
   items?: readonly NoticeItem[] | undefined;
@@ -40,6 +41,11 @@ const iconToneClass: Readonly<Record<NoticeKind, string | undefined>> = {
  *
  * @param props - 通知の一覧、開閉状態、クリック処理、テスト ID
  * @returns 件数のボタン要素、または 0 件のときは `null`
+ *
+ * @example
+ * ```tsx
+ * <NoticeCountButton />
+ * ```
  */
 export function NoticeCountButton({
   items: itemsProp,
@@ -52,12 +58,13 @@ export function NoticeCountButton({
   const center = useNoticeCenter();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
+  const ownItemCount = itemsProp?.length;
   const setRef = useCallback(
     (node: HTMLButtonElement | null) => {
       buttonRef.current = node;
-      center?.registerCountButton(node);
+      center?.registerCountButton(node, ownItemCount);
     },
-    [center],
+    [center, ownItemCount],
   );
 
   const items = itemsProp !== undefined ? sortNoticesByKind(itemsProp) : (center?.items ?? []);

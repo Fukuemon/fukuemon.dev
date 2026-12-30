@@ -37,11 +37,13 @@ test.describe("記事の一覧", () => {
     });
   });
 
-  test("シリーズ詳細から記事詳細と記事一覧へ移動できること", async ({ page }) => {
-    await page.goto("/articles");
-    const firstSeries = page.getByTestId(/^article-list-series-/).first();
-    await expect(firstSeries).toHaveAttribute("href", /^\/series\/.+/);
-    await firstSeries.click();
+  test("記事の終わりのシリーズの名前からシリーズ詳細へ移り、記事詳細と記事一覧へ移動できること", async ({
+    page,
+  }) => {
+    await page.goto("/articles/article-elements/playground-node/");
+    const seriesLink = page.getByTestId("article-detail-series-link");
+    await expect(seriesLink).toHaveAttribute("href", "/series/article-elements");
+    await seriesLink.click();
 
     await expect(page).toHaveURL(/\/series\/.+/);
     await expect(page.getByTestId("series-detail-breadcrumb")).toBeVisible();

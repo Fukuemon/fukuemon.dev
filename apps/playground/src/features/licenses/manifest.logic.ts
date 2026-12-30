@@ -5,6 +5,7 @@ const MATERIAL_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const SEGMENT = /^[A-Za-z0-9]+(?:[._+~-][A-Za-z0-9]+)*$/;
 
 const UNKERNEL_SOURCE = "https://github.com/pithings/unkernel/tree/v";
+/** Alpine の aports のリポジトリ。ライセンスのページで、ソースの入手先として示す。 */
 export const ALPINE_SOURCE_URL = "https://gitlab.alpinelinux.org/alpine/aports";
 
 /** URL の `material` が、教材の ID の形か。 */

@@ -1,0 +1,67 @@
+.root {
+  min-block-size: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--app-space-xs);
+  user-select: text;
+}
+
+.line {
+  border-bottom: 1px solid color-mix(in srgb, var(--app-color-border) 55%, transparent);
+  padding-block: var(--app-space-xs);
+  --log-gutter: calc(var(--app-space-sm) + 12ch);
+
+  padding-inline: var(--log-gutter) var(--app-space-md);
+  text-indent: -12ch;
+  white-space: nowrap;
+}
+
+/* constraint: flex の子にすると、コピーした文字が子ごとに改行される。inline-block と字下げで桁をそろえる */
+.time,
+.mark {
+  display: inline-block;
+  vertical-align: top;
+  text-indent: 0;
+  user-select: none;
+}
+
+.time {
+  inline-size: 9ch;
+  color: var(--app-color-text-secondary);
+}
+
+/* constraint: 時刻の字を小さくしても、桁の幅（9ch）は行の字の大きさで決める */
+.clock {
+  font-size: var(--app-text-compact-size);
+}
+
+.mark {
+  inline-size: 3ch;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mark svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.text [data-bold] {
+  font-weight: 700;
+}
+
+.line:where([data-kind-of-line="command"]) {
+  background-color: var(--app-color-surface-pane-subtle);
+  font-weight: 700;
+}
+
+.line:where([data-kind-of-line="error"]) {
+  box-shadow: inset 3px 0 var(--app-color-danger);
+  color: var(--app-color-danger);
+}

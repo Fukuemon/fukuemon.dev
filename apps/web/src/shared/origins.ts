@@ -1,7 +1,9 @@
 /** 本番の origin。環境変数が無いときの値で、`public/_headers` と `src/styles/site.css` に書いた値でもある */
 export const PROD_SITE_ORIGIN = "https://fukuemon.dev";
+/** 本番のプレイグラウンドの origin。環境変数が無いときの値である。 */
 export const PROD_PLAYGROUND_ORIGIN = "https://play.fukuemon.dev";
 
+/** ビルドで使う、記事のサイトとプレイグラウンドの origin。末尾のスラッシュは持たない。 */
 export type Origins = { site: string; playground: string };
 
 /** 環境変数の origin 文字列を検証する。末尾のスラッシュ、パス、改行、空白、非 HTTP スキームなどを拒否する */

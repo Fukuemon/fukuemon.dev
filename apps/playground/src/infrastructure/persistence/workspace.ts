@@ -16,6 +16,7 @@ type Listenable<T> = {
   set: (value: T) => void;
 };
 
+/** ブラウザに残す 1 件のレコードの読み書き。 */
 export type Workspace<T> = {
   /** 保存してあるレコードの形は確かめないので、呼ぶ側が確かめる。 */
   load: () => Promise<WorkspaceLoad<unknown>>;
@@ -98,6 +99,8 @@ export type Saver<T> = {
   save: (record: T) => void;
   /** 待っているレコードを捨て、途中の保存が終わってから、保存してあるレコードを消す。 */
   clear: () => Promise<void>;
+  /** 列に並べた保存が、成功か失敗で終わるまで待つ。 */
+  settled: () => Promise<void>;
   /** 最後の保存が失敗したときは true である。次の保存が通ると false に戻る。 */
   failed: { subscribe: (onChange: () => void) => () => void; getSnapshot: () => boolean };
 };
@@ -142,6 +145,7 @@ export function createSaver<T>(workspace: Workspace<T>): Saver<T> {
       tail = cleared.catch(() => undefined);
       return cleared;
     },
+    settled: () => tail,
     failed,
   };
 }

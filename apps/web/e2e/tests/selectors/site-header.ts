@@ -39,3 +39,10 @@ export const siteHeaderThemeMenu = (page: Page) => siteHeader(page).getByRole("m
 
 /** 庭の上で帯が出る前に、明るさのボタンの後ろに敷くガラスの面 */
 export const siteHeaderThemeSurface = (page: Page) => page.getByTestId("site-header-theme-surface");
+
+/** ヘッダーの全ての操作（ロゴ、移動のリンク、ボタン）。 */
+export const siteHeaderOperations = (page: Page) => siteHeader(page).locator("a, button");
+
+/** 明るさのメニューの項目。 */
+export const siteHeaderThemeItem = (page: Page, value: string) =>
+  page.getByTestId(`site-header-theme-${value}`);

@@ -1,0 +1,70 @@
+.root {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: var(--app-space-2xs) var(--app-space-md);
+  padding: var(--app-space-sm) var(--app-space-xs);
+  border-block-end: 1px solid var(--app-color-border);
+  color: var(--app-color-text);
+}
+
+@media (hover: hover) {
+  .root:hover .title {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: var(--app-space-xs);
+  }
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--app-color-link);
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-course-title-size);
+  font-weight: var(--app-text-course-title-weight);
+  line-height: var(--app-text-course-title-line-height);
+}
+
+/* constraint: 読み上げの順は名前、説明、技術の名前のまま、見た目だけ技術の名前を名前の右に置く */
+.description {
+  order: 1;
+  flex-basis: 100%;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-notice-panel-line-height);
+  word-break: auto-phrase;
+}
+
+.technologies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-sm);
+  margin-inline-start: auto;
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* constraint: ハイコントラストでも行の区切りが見えるように、罫を CanvasText にする */
+@media (forced-colors: active) {
+  .root {
+    border-block-end-color: CanvasText;
+  }
+}

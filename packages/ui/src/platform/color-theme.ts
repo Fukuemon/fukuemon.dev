@@ -13,7 +13,16 @@ export const THEME_CHANGE = "fd-theme-change";
 
 type ThemeRoot = Pick<HTMLElement, "dataset">;
 
-/** 値が選べる値なら返し、ほかは `undefined` を返す */
+/**
+ * 値が選べる値なら返し、ほかは `undefined` を返す
+ *
+ * @param value - 保存した値や URL の値
+ * @returns value が選べる値ならその値、ほかは `undefined`
+ * @example
+ * ```tsx
+ * parseThemeChoice("dark"); // "dark"
+ * ```
+ */
 export function parseThemeChoice(value: unknown): ThemeChoice | undefined {
   return THEME_CHOICES.find((choice) => choice.value === value)?.value;
 }
@@ -29,6 +38,14 @@ export function parseThemeChoice(value: unknown): ThemeChoice | undefined {
  * {@link themeScript} が文字列にして `head` に埋め込むので、この関数の外の名前を参照しない。
  *
  * @returns URL の値を保存できたら `true`、保存できなかったら `false`、URL に選べる値が無ければ `undefined`
+ *
+ * @param root - `html` の要素
+ * @param storage - 保存先を返す関数。読み書きで例外を投げてもよい
+ * @param search - ページの URL のクエリ
+ * @example
+ * ```tsx
+ * applyTheme(document.documentElement, () => localStorage, location.search);
+ * ```
  */
 export function applyTheme(
   root: ThemeRoot,
@@ -66,6 +83,13 @@ export function applyTheme(
  * URL のクエリから、`theme` を値に依らず全て除く。ほかの引数は文字を変えずに残す。
  *
  * {@link themeScript} が文字列にして `head` に埋め込むので、この関数の外の名前を参照しない。
+ *
+ * @param search - `?` で始まるクエリか、空の文字
+ * @returns `theme` を除いた `?` で始まるクエリ。引数が残らないときは空の文字
+ * @example
+ * ```tsx
+ * withoutThemeParam("?theme=dark&tab=1"); // "?tab=1"
+ * ```
  */
 export function withoutThemeParam(search: string): string {
   const rest = search
@@ -82,6 +106,13 @@ export function withoutThemeParam(search: string): string {
  * URL の値を保存できなかったときは URL に残し、読み込み直しても URL の値になるようにする。その後にメニューで選び直した値を保存できたら、その時点で URL から除く。
  * 戻る操作でブラウザがページを復元したときは、ほかのページで選んだ値を当て直し、{@link THEME_CHANGE} を送る。このページの値を保存できていないときは、このページの値を残す。
  * 強制色が始まるときと解けるときは、このページの値から `data-theme` を付け直し、{@link THEME_CHANGE} を送る。
+ *
+ * @returns `<script>` の中身にする、すぐに実行する JavaScript の文字列
+ * @example
+ * Astro のページの `head` に置く。
+ * ```astro
+ * <script is:inline set:html={themeScript()} />
+ * ```
  */
 export function themeScript(): string {
   return `(function(apply,strip){
@@ -109,7 +140,16 @@ notify()
 })(${applyTheme.toString()},${withoutThemeParam.toString()})`;
 }
 
-/** `html` に書いた、選んだ値を返す。まだ選んでいないときは `undefined` を返す */
+/**
+ * `html` に書いた、選んだ値を返す。まだ選んでいないときは `undefined` を返す
+ *
+ * @param root - `html` の要素
+ * @returns `data-theme-setting` が選べる値ならその値、ほかは `undefined`
+ * @example
+ * ```tsx
+ * const choice = readThemeChoice(document.documentElement) ?? "auto";
+ * ```
+ */
 export function readThemeChoice(root: ThemeRoot): ThemeChoice | undefined {
   return parseThemeChoice(root.dataset["themeSetting"]);
 }
@@ -118,6 +158,14 @@ export function readThemeChoice(root: ThemeRoot): ThemeChoice | undefined {
  * 選んだ値を `html` に書き、保存し、`html` の要素に {@link THEME_CHANGE} を送る。
  * 保存できない端末でも、開いているページには当てる。保存できたかは、イベントの `detail.saved` に載せる。
  * 強制色の間は `data-theme` を書かない。
+ *
+ * @param root - `html` の要素
+ * @param storage - 保存先を返す関数
+ * @param choice - 選んだ値
+ * @example
+ * ```tsx
+ * changeTheme(document.documentElement, () => localStorage, "dark");
+ * ```
  */
 export function changeTheme(
   root: ThemeRoot & Pick<EventTarget, "dispatchEvent">,
@@ -138,6 +186,14 @@ export function changeTheme(
 /**
  * URL の引数 `theme` に、選んだ値を付ける。既にある `theme` は置き換え、ほかの引数とハッシュは文字を変えずに残す。
  * まだ選んでいないときは、URL を変えない。
+ *
+ * @param url - 行き先の URL
+ * @param choice - 選んだ値。undefined のときは URL を変えない
+ * @returns `theme` を付けた URL。choice が undefined のときは url のまま
+ * @example
+ * ```tsx
+ * withThemeParam("https://play.fukuemon.dev/code/", "dark"); // "https://play.fukuemon.dev/code/?theme=dark"
+ * ```
  */
 export function withThemeParam(url: string, choice: ThemeChoice | undefined): string {
   if (choice === undefined) return url;

@@ -11,11 +11,20 @@
       "paper-0": {
         "$value": "#ffffff"
       },
+      "paper-25": {
+        "$value": "#fefefc"
+      },
       "paper-50": {
         "$value": "#fbfbf8"
       },
+      "paper-75": {
+        "$value": "#f5f5f1"
+      },
       "paper-100": {
         "$value": "#f2f3ee"
+      },
+      "paper-125": {
+        "$value": "#eeeee9"
       },
       "paper-150": {
         "$value": "#e8e9e4"
@@ -70,6 +79,9 @@
       },
       "slate-900": {
         "$value": "#1a202b"
+      },
+      "slate-950": {
+        "$value": "#151a23"
       },
       "pine-100": {
         "$value": "#dce8e2"

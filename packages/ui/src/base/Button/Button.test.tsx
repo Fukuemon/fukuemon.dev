@@ -16,9 +16,20 @@ const {
   DangerLoading,
   Small,
   ExtraSmall,
+  ExtraSmallPressed,
 } = composeStories(stories);
 
 describe("Button", () => {
+  it("押された状態の secondary は、字の色の面に面の色の字を載せる", () => {
+    render(<ExtraSmallPressed />);
+    const button = screen.getByRole("button", { name: "差分", pressed: true });
+    const { backgroundColor, color } = getComputedStyle(button);
+    expect({ backgroundColor, color }).toStrictEqual({
+      backgroundColor: tokenColor("text"),
+      color: tokenColor("surface"),
+    });
+  });
+
   it("押すと onClick を呼ぶ。Enter と Space でも押せる", async () => {
     const onClick = fn();
     render(<Primary onClick={onClick} />);

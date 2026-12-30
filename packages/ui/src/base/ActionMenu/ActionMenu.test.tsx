@@ -112,6 +112,22 @@ describe("ActionMenu", () => {
       }
     },
   );
+  it.each([
+    ["フォーカスのある項目が消えると、閉じて開くボタンへ戻す", ["paste"], false],
+    ["ほかの項目が消えても、開いたままにする", ["copy"], true],
+    ["同じ項目で並びだけが変わっても、開いたままにする", ["paste", "copy"], true],
+  ])("開いている間に%s", async (_, nextIds, stays) => {
+    const items = (ids: string[]) => ids.map((id) => ({ id, label: id, onSelect: fn() }));
+    const { rerender } = render(<Closed items={items(["copy", "paste"])} />);
+    const button = screen.getByRole("button", { name: "記録の操作" });
+    await userEvent.click(button);
+    rerender(<Closed items={items(nextIds)} />);
+    expect({
+      open: screen.queryByRole("menu") !== null,
+      onButton: document.activeElement === button,
+    }).toStrictEqual({ open: stays, onButton: !stays });
+  });
+
   it("buttonText を渡すと、開くボタンの名前は見える文字になる", () => {
     render(<TextButton />);
     expect(screen.getByRole("button", { name: "Node の HTTP サーバー" })).toBeVisible();

@@ -25,6 +25,7 @@ type OpenedProject<T extends PlaygroundTool> = {
  */
 export type LoadFailed = { kind: "failed"; embedId: string; reason: "not-found" | "unavailable" };
 
+/** プロジェクトを開いた結果。開けなかったときは LoadFailed になる。 */
 export type ProjectLoad<T extends PlaygroundTool> =
   | ({ kind: "opened" } & OpenedProject<T>)
   | LoadFailed;
@@ -32,6 +33,7 @@ export type ProjectLoad<T extends PlaygroundTool> =
 /** 形に合う埋め込みの ID か。合わない ID は、取得せず、画面にも出さない。 */
 export { isEmbedId };
 
+/** 記事のサイトが配る、埋め込みの ID のプロジェクトの JSON の URL。ID の形は確かめないので、呼ぶ側が `isEmbedId` で確かめる。 */
 export const projectUrl = (embedId: string) => `${SITE_ORIGIN}/playground-projects/${embedId}.json`;
 
 /** 埋め込みの ID のプロジェクトの JSON を取得し、schema を確かめる。ツールの種類は問わない。画面が、runtimes と合わせて開けるかを決める。 */

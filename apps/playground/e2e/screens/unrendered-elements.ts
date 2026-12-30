@@ -4,8 +4,9 @@ import type { ElementKind, UnbuiltElement } from "@fukuemon/e2e/screens/elements
 export const SKIPPED_PARENTS: readonly string[] = [
   "ツールバー",
   "パネルのタブ",
-  "ターミナルの切り替え",
+  "ログの切り替え",
   "SQL の切り替え",
+  "サイトヘッダー",
 ];
 
 const CODE = "playground-code";
@@ -84,35 +85,32 @@ const licenseLink = (name: string, id: string, after: string): Row => [
 
 /** 表の順に並べる。`after` は、先に差し込んだ要素を指す必要がある。 */
 const CODE_ELEMENTS: readonly UnbuiltElement[] = [
-  ...unimplemented(CODE, "#622、#623", [
+  ...notCaptured(CODE, "プロジェクトの名前の全文を開いた状態を撮らない", [
+    ["プロジェクトの名前の全文", "表示", `${CODE}-project-name-full`, "記事のプロジェクトの名前"],
+  ]),
+  ...notCaptured(CODE, "SQL だけの埋め込みで、保存した SQL か DB の書き換えがある状態を撮らない", [
+    ["「初期の状態に戻す」ボタン", "操作", `${CODE}-reset`, "サンプルのメニューの項目"],
+  ]),
+  ...notCaptured(CODE, "「取り消す」の付いた通知が出ている状態を撮らない", [
     ["「取り消す」ボタン", "操作", `${CODE}-undo`, "「初期の状態に戻す」ボタン"],
   ]),
-  ...unimplemented(CODE, "#619", [
-    ["「保存」ボタン", "操作", `${CODE}-save`, "「取り消す」ボタン"],
-  ]),
-  ...unimplemented(CODE, "#619、#623", [
-    ["キーの一覧", "操作", `${CODE}-shortcuts`, "「実行」ボタン"],
-  ]),
-  ...notCaptured(CODE, "狭い配置の「…」メニューを開いた状態を撮らない", [
-    ["メニューの「実行環境を起動し直す」", "操作", `${CODE}-menu-restart`, "「…」メニューボタン"],
+  ...notCaptured(CODE, "「…」メニューを開いた状態を撮らない", [
+    ["メニューの「保存」", "操作", `${CODE}-menu-save`, "「…」メニューボタン"],
+    ["メニューの「実行環境を起動し直す」", "操作", `${CODE}-menu-restart`, "メニューの「保存」"],
     [
-      "メニューの「初期の状態に戻す」",
+      "メニューの「キーの一覧」",
       "操作",
-      `${CODE}-menu-reset`,
+      `${CODE}-menu-shortcuts`,
       "メニューの「実行環境を起動し直す」",
     ],
-    [
-      "メニューの「保存の状態について」",
-      "操作",
-      `${CODE}-menu-help`,
-      "メニューの「初期の状態に戻す」",
-    ],
+    ["メニューの「保存の状態について」", "操作", `${CODE}-menu-help`, "メニューの「キーの一覧」"],
     [
       "メニューの「ライセンス」",
       "操作",
       `${CODE}-menu-licenses`,
       "メニューの「保存の状態について」",
     ],
+    ["メニューの「初期の状態に戻す」", "操作", `${CODE}-menu-reset`, "メニューの「ライセンス」"],
   ]),
   ...notCaptured(CODE, "ファイルの一覧のドロワーを開いた状態を撮らない", [
     ["ファイルの一覧のドロワー", "表示", `${CODE}-file-drawer`, "ファイルを選ぶボタン"],
@@ -124,10 +122,6 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
       "ファイルの一覧のドロワー",
     ],
   ]),
-  ...unimplemented(CODE, "#621", [["「差分」ボタン", "操作", `${CODE}-diff`, "パンくず"]]),
-  ...unimplemented(CODE, "#620", [
-    ["ターミナル", "入力", `${CODE}-terminal`, "ターミナルの切り替え"],
-  ]),
   ...notCaptured(CODE, "install の前の注意が出る状態を撮らない", [
     ["install の前の注意", "表示", `${CODE}-install-warning`, "ログ"],
   ]),
@@ -135,15 +129,15 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
     ["ビルドのエラー", "表示", `${CODE}-build-error`, "install の前の注意"],
   ]),
   ...notCaptured(CODE, "触る端末で、文字の面を開く前の状態を撮らない", [
-    ["補助のキーの行", "操作", `${CODE}-terminal-keys`, "ビルドのエラー", "ログ"],
-    ["「選択」ボタン", "操作", `${CODE}-terminal-key-select`, "補助のキーの行", "ログ"],
-    ["「貼り付け」ボタン", "操作", `${CODE}-terminal-key-paste`, "「選択」ボタン", "ログ"],
-    ["「Ctrl」ボタン", "操作", `${CODE}-terminal-key-ctrl`, "「貼り付け」ボタン", "ログ"],
-    ["「Alt」ボタン", "操作", `${CODE}-terminal-key-alt`, "「Ctrl」ボタン", "ログ"],
-    ["「Shift」ボタン", "操作", `${CODE}-terminal-key-shift`, "「Alt」ボタン", "ログ"],
+    ["補助のキーの行", "操作", `${CODE}-terminal-keys`, "ターミナル", "ターミナル"],
+    ["「選択」ボタン", "操作", `${CODE}-terminal-key-select`, "補助のキーの行", "ターミナル"],
+    ["「貼り付け」ボタン", "操作", `${CODE}-terminal-key-paste`, "「選択」ボタン", "ターミナル"],
+    ["「Ctrl」ボタン", "操作", `${CODE}-terminal-key-ctrl`, "「貼り付け」ボタン", "ターミナル"],
+    ["「Alt」ボタン", "操作", `${CODE}-terminal-key-alt`, "「Ctrl」ボタン", "ターミナル"],
+    ["「Shift」ボタン", "操作", `${CODE}-terminal-key-shift`, "「Alt」ボタン", "ターミナル"],
   ]),
   ...notCaptured(CODE, "貼り付けの失敗を起こす状態を撮らない", [
-    ["貼り付けの失敗の文", "表示", `${CODE}-terminal-paste-error`, "「Shift」ボタン", "ログ"],
+    ["貼り付けの失敗の文", "表示", `${CODE}-terminal-paste-error`, "「Shift」ボタン", "ターミナル"],
   ]),
   ...unimplemented(CODE, "#395", [
     ["「DB を初期の状態に戻す」ボタン", "操作", `${CODE}-db-reset`, "「SQL を実行」ボタン"],
@@ -173,6 +167,17 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
       `${CODE}-load-retry`,
       "プロジェクトを読み込めなかったことの文",
       "プロジェクトを読み込めなかったことの文",
+    ],
+  ]),
+  ...notCaptured(CODE, "画面のキーボードによる入力中の状態を撮らない", [
+    ["キーの列", "操作", `${CODE}-key-bar`, "読み込み直しの知らせ"],
+    ["キーの列の「実行」ボタン", "操作", `${CODE}-key-run`, "キーの列", "キーの列"],
+    [
+      "「キーボードを閉じる」ボタン",
+      "操作",
+      `${CODE}-key-dismiss`,
+      "キーの列の「実行」ボタン",
+      "キーの列",
     ],
   ]),
 ];

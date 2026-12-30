@@ -1,0 +1,14 @@
+.list {
+  display: grid;
+  width: 100%;
+  max-width: 68rem;
+  grid-template-columns: 1fr;
+  column-gap: var(--app-space-xl);
+  border-block-start: 1px solid var(--app-color-border);
+}
+
+@media (min-width: 56.25rem) {
+  .list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -10,7 +10,9 @@ governs:
   - apps/web/e2e/playwright.screens.config.ts
   - apps/web/e2e/oxlint.e2e.json
   - apps/web/package.json
+  - apps/playground/e2e/playwright.config.ts
   - apps/playground/e2e/playwright.screens.config.ts
+  - apps/playground/e2e/oxlint.e2e.json
   - apps/playground/package.json
   - packages/e2e/oxlint.e2e.json
   - packages/e2e/config.ts
@@ -30,7 +32,8 @@ verified_commit: a5f74b50
 E2E は Playwright（`@playwright/test`）で書く。  
 `agent-harness.json` の `e2e.dir` は `apps/web/e2e` である。  
 層ディレクトリ（`specs/`・`selectors/`・`widgets/`・`fixtures/`）は `apps/web/e2e/tests/` 配下に置く。  
-カタログの E2E は `packages/ui/e2e/` に置き、E2E lint は当てないが spec 名は同じく `*.e2e.ts` にする。
+カタログの E2E は `packages/ui/e2e/` に置き、E2E lint は当てないが spec 名は同じく `*.e2e.ts` にする。  
+プレイグラウンドの E2E と axe（`@axe-core/playwright`）のテストは `apps/playground/e2e/tests/` に置き、spec 名は同じく `*.e2e.ts` にする。
 
 - 要素は testid（`getByTestId`）で拾い、確認は `expect(locator)` の自動待ちに任せる。
 - 画面の文字を定数で比べるときは `apps/web/e2e/tests/fixtures/` の定数（プレイグラウンドは `playground.ts`、活動は `profile.ts`）を確認の両側に渡し、DOM から値を読んで比べない。
@@ -44,7 +47,8 @@ E2E は Playwright（`@playwright/test`）で書く。
   - 付与先は `apps/web/src/shared/site-header/SiteHeader.astro` である。
   - ヘッダーの「記事」と「プレイグラウンド」は、リンクの役割と表示名も確認するため `selectors/site-header.ts` の関数で指す。
 - 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。
-  - 行は `<画面 ID>-row-<contentId>`、題のリンクは `<画面 ID>-open-<contentId>`、シリーズは `<画面 ID>-series-<contentId>` である。
+  - 行には `<画面 ID>-row-<contentId>`、リンクには `<画面 ID>-open-<contentId>` を付ける。記事一覧では行の全体のリンクに、シリーズの詳細では題のリンクに付ける。
+  - 記事の詳細の終わりにあるシリーズのページへのリンクには `article-detail-series-link` を付ける。
   - `@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
 - 記事本文の実行環境の埋め込みは、`rehype-playground.adapter.ts`（`apps/web/src/features/playground-catalog/`）が付ける。
   - 枠は `article-detail-embed-<name>`、起動のボタンは `article-detail-playground-open-<name>` である。
@@ -61,19 +65,22 @@ E2E は Playwright（`@playwright/test`）で書く。
 
 規則本体は `packages/e2e/lint/e2e-authoring-rule.mjs` にあり、`oxlint-plugin.mjs` が Oxlint プラグインとして包む。  
 どちらもスキル `setup-e2e-lint` 由来である。  
-Oxlint の設定は、サイト、ドキュメントサイト、共有層の `oxlint.e2e.json`（`apps/web/e2e/`、`apps/docs-site/e2e/`、`packages/e2e/`）にある。それぞれ `tests/**/*.ts` だけに当てる。
+Oxlint の設定 `oxlint.e2e.json` は、`apps/web/e2e/`、`apps/docs-site/e2e/`、`apps/playground/e2e/`、`packages/e2e/` にある。それぞれ `tests/**/*.ts` だけに当てる。
 
 - 設定ファイル名を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子設定として読み込み、E2E ファイルへルート `oxlint.config.ts` の規則が当たらなくなるため。
 - 規則へ渡すオプションは `testsDir` と `fixedWaitAllowedFiles` である。
   - `apps/web`: `testsDir` は `"e2e/tests"`、`fixedWaitAllowedFiles` は `["e2e/tests/fixtures/delay-response.ts"]`。
   - `apps/docs-site`: `testsDir` は `"e2e/tests"`。
+  - `apps/playground`: `testsDir` は `"e2e/tests"`。
   - `packages/e2e`: `testsDir` は `"tests"`、`fixedWaitAllowedFiles` は `["tests/fixtures/caption.ts"]`。
 - 規則は `*.e2e.ts` のファイル名で spec を判別するため、spec はこの名前にそろえる。
 - 複数 spec 間の重複モック関数は `packages/e2e/lint/find-duplicate-mocks.ts` で検出する。`apps/web/package.json` の `lint:e2e` では `--mock-function` に次の 3 件を渡す。
   - `stubPlayground`（`apps/web/e2e/tests/fixtures/stub-playground.ts`）
   - `stubActivityPages`（`apps/web/e2e/tests/fixtures/profile.ts`）
   - `delayResponse`（`apps/web/e2e/tests/fixtures/delay-response.ts`）
-- 実行コマンドは `pnpm run lint:e2e` であり、`pnpm run check` も同じ lint を実行する。
+- `apps/playground/package.json` の `lint:e2e` では、`--mock-function` に次を渡す。
+  - `fakeRuntimeBackend`（`apps/playground/e2e/tests/fixtures/code-page.ts`）
+- 実行コマンドは `pnpm run lint:e2e`（`apps/web`、`apps/docs-site`、`apps/playground`、`packages/e2e` が対象）であり、`pnpm run check` も同じ lint を実行する。
 
 ## Running Tests
 
@@ -84,11 +91,24 @@ pnpm --filter @fukuemon/web run build
 pnpm --filter @fukuemon/web e2e
 ```
 
-- 配信ポートは実行ごとに空きポートを自動選択し、`PREVIEW_PORT` で固定できる。`BASE_URL` を渡したときは配信を立てない。
-- `apps/web/e2e/playwright.config.ts` は `chromium` と `garden` の 2 project を持つ。`pnpm --filter @fukuemon/web e2e` は `chromium`（`tests/specs/garden/` 以外）だけを実行し、`garden` は [トップの庭の E2E](e2e-garden.md) のコマンドで実行する。
+- サイトの配信ポートは実行ごとに空きポートを自動選択し、`PREVIEW_PORT` で固定できる。
+  - `BASE_URL` を渡したときはサイトの配信を立てない。
+  - `apps/web/e2e/playwright.config.ts` の `webServer` は、`apps/playground` の `vp dev` も起動する。  
+    `BASE_URL` を渡したときも起動する。
+- `apps/web/e2e/playwright.config.ts` は `chromium`、`real-frame`、`garden` の project を持つ。
+  - `chromium` は `tests/specs/garden/` と `*-real-frame.e2e.ts` を除く spec を実行する。
+  - `real-frame` は `*-real-frame.e2e.ts` を実行し、`apps/web/e2e/tests/fixtures/real-playground.ts` の `connectRealPlayground` を使う。
+    - サイトの origin は `BASE_URL` の指定先（指定が無ければローカル環境の `astro preview`）につなぐ。
+    - 枠の origin はローカル環境の `apps/playground` の `vp dev` につなぐ。
+  - `pnpm --filter @fukuemon/web e2e` は `chromium` と `real-frame` を実行する。
+  - `garden` は [トップの庭の E2E](e2e-garden.md) のコマンドで実行する。
 - E2E の型チェックは `pnpm --filter @fukuemon/web typecheck`（`astro check` の後に `tsc -p e2e/tsconfig.json`）で行う。
-- ルートの `pnpm run test:e2e` はサイトの E2E の後にカタログの Show code と仕様パネルの E2E（`pnpm --filter @fukuemon/ui e2e`）を実行する。カタログ側は Storybook をビルドしてポート 6126 で配信するため、ポート使用中は起動に失敗する。
-- CI は `.github/workflows/e2e.yml` が pull request のみで `pnpm run test:e2e` を実行する（`develop` への push では流さない）。`pnpm run check` は `lint:e2e` と `test:garden` だけを実行する。
+- ルートの `pnpm run test:e2e` はサイト、カタログ（`@fukuemon/ui`）、プレイグラウンド（`@fukuemon/playground`）の E2E を順に実行する。カタログ側は Storybook をビルドしてポート 6126 で配信するため、ポート使用中は起動に失敗する。
+- プレイグラウンドの E2E（`pnpm --filter @fukuemon/playground e2e`）は `apps/playground/e2e/playwright.config.ts` で実行する。
+  - Node の実行環境を `apps/playground/e2e/tests/fixtures/` の偽物（`fakeRuntimeBackend`）に差し替えるため、モジュールごとに配信する `vp dev` を起動する。
+  - 配信ポートは実行ごとに空きポートを選び、`PREVIEW_PORT` で固定できる。`BASE_URL` を渡したときは配信を立てない。
+  - 型チェックは `pnpm --filter @fukuemon/playground typecheck`（`tsc --noEmit` の後に `tsc -p e2e/tsconfig.json`）で行う。
+- CI は `.github/workflows/e2e.yml` が pull request のみでサイト、カタログ、プレイグラウンドの E2E を実行する（`develop` への push では流さない）。`pnpm run check` は `lint:e2e` と `test:garden` だけを実行する。
 - サイト撮影の設定は `apps/web/e2e/playwright.capture.config.ts`（`captureConfig`）にある。字幕関数は `packages/e2e/tests/fixtures/caption.ts`、出力先は `apps/web/e2e/tests/evidence/`（Git 非追跡）である。
 
   ```sh
@@ -197,17 +217,24 @@ pnpm --filter @fukuemon/web e2e
    node apps/playground/e2e/screens/check-elements.mts
    ```
 
-出力先と仕様書の更新は次のとおり。
+出力先と、画像と表をコミットするときの順は次のとおり。
 
 - 画像をコミットしないときは、手順 6 に `SCREENS_SNAPSHOTS_DIR=<絶対パス>` を足す。相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
-- 画像をコミットするときは、`SCREENS_SNAPSHOTS_DIR` を指定せずに撮り、`pnpm run build:screens:snapshots` で仕様書の `## 画面` を生成し直す。
+- 画像と表をコミットするときは、`SCREENS_SNAPSHOTS_DIR` を指定せずに、次の順で実行する。
+  1. 手順 6 のコマンドで撮影する。
+  2. 手順 7 の `check-elements.mts` で表と照合する。この時点の表は前に生成したものなので、構成要素を足すか変えると、`check-elements.mts` は差を出して終了コード 1 で終わる。差が意図した変更だけなら、表の生成に進む。
+  3. `pnpm run build:screens:elements` で構成要素の表を生成する。
+  4. 手順 6 のコマンドでもう一度撮影する。番号付きの画像（`.marked.png`）の番号は、生成した表から読むため。
+  5. 手順 7 の `check-elements.mts` で表と照合し直し、差が無いことを確認する。
+  6. `pnpm run build:screens:snapshots` で仕様書の `## 画面` を生成し直す。
 
-`apps/playground` の撮影では、画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。
+`apps/playground` の撮影では、画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。  
+プレイグラウンドの 7 画面とも、構成要素の表は出力した JSON と `unrendered-elements.ts` から生成する。
 
 - 撮る画面と状態は `apps/playground/e2e/screens/captured-states.ts` に並べる。撮影コードの状態とずれると、撮影が失敗する。
 - 撮れない構成要素と親にしない構成要素は `apps/playground/e2e/screens/unrendered-elements.ts` に書く。撮れない構成要素は、未実装のものと撮る状態に出ないものを指す。
   - コードの目印の内側にある要素の行には、`parent` を書く。
-- 出力した JSON は Git で追跡しないため、CI では `check-elements.mts` を実行しない。ただし、撮る画面の一覧の確認は CI の `check:screens:elements`（`apps/web/e2e/screens/screen-map.ts` の `main`）でも動く。
+- 出力した JSON（`captured-elements/`）はコミットする。CI は `check-elements.mts` を実行せず、`check:screens:elements` がコミットした JSON から表を組んで仕様書の表と照らす。撮る画面の一覧の確認も `check:screens:elements`（`apps/web/e2e/screens/screen-map.ts` の `main`）で動く。
 - `check-elements.mts` は次の場合にも失敗する。判定は `packages/e2e/screens/captured-elements.ts` の `checkScreenList`・`buildCapturedScreen`・`compareWithTable` が行う。
   - 撮る画面の一覧（`captured-states.ts`）が空、または `docs/screens/playground/*.md` の画面と過不足や重複がある。
   - 撮れない構成要素の一覧（`unrendered-elements.ts`）に対象外の画面がある。
@@ -219,10 +246,15 @@ pnpm --filter @fukuemon/web e2e
 
 公開静的サイトのためログイン機能はない。  
 画面検証の定数と外部 URL スタブは `apps/web/e2e/tests/fixtures/` に集約する。  
-プレイグラウンドは `playground.ts`・`stub-playground.ts`、活動は `profile.ts`、庭の時刻は `garden-time.ts`、遅延は `delay-response.ts` に置く。
+プレイグラウンドは `playground.ts`・`stub-playground.ts`・`real-playground.ts` に置く。  
+活動は `profile.ts`、庭の時刻は `garden-time.ts`、遅延は `delay-response.ts` に置く。
 
 ## Timeouts
 
 project `chromium` は Playwright デフォルトの待ち時間を使い、固定の待ちは E2E lint で禁止する（`fixedWaitAllowedFiles` の 2 ファイルのみ例外）。  
+プレイグラウンドの E2E では、DB の準備を待つ箇所だけ 20 秒まで待つ。  
+定数は `apps/playground/e2e/tests/fixtures/timeouts.ts`、待機は `apps/playground/e2e/tests/specs/code/steps.ts` にある。  
+DB の準備を待つ 2 件の spec（`accessibility.e2e.ts`、`save.e2e.ts`）は、段階ごとの時間を `[db-timing]` の行として標準出力に出す。  
+記録には `apps/playground/e2e/tests/fixtures/database-timing.ts` の `recordDatabaseTiming` を使う。  
 project `garden` のタイムアウト特例は [トップの庭の E2E](e2e-garden.md#実行と-swiftshader-の特例) にある。  
 CI で E2E が失敗したときのテスト結果は `.github/workflows/e2e.yml` が `e2e-test-results` artifact（保持 7 日）として保存する。

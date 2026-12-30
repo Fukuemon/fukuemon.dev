@@ -21,11 +21,13 @@ import {
 import { useNoticeCenter, useToastRetreat } from "../ToastProvider/ToastProvider";
 import styles from "./NoticePanel.module.css";
 
+/** 「お知らせ」の面と閉じるボタンの `data-testid`。 */
 export type NoticePanelTestIds = {
   panel?: string | undefined;
   close?: string | undefined;
 };
 
+/** 「お知らせ」の面の props。省いた値は `ToastProvider` から取る。 */
 export type NoticePanelProps = {
   /** 開いているか。省くと `ToastProvider` の開閉状態を使う。 */
   isOpen?: boolean | undefined;
@@ -136,6 +138,11 @@ function computeAnchoredPosition(
  *
  * @param props - 開閉状態、今の状態、これまでの通知、配置方法、閉じる処理
  * @returns 開いているときの dialog 要素、または閉じているときは `null`
+ *
+ * @example
+ * ```tsx
+ * <NoticePanel />
+ * ```
  */
 export function NoticePanel({
   isOpen: isOpenProp,

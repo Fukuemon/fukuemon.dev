@@ -47,12 +47,12 @@ export async function listArticlePaths() {
   });
 }
 
-/** 記事の本文を描くコンポーネントを返す */
+/** 記事の本文を描くコンポーネントと、原稿の本文を返す */
 export async function renderArticle(id: string) {
   const entry = await getEntry("articles", id);
   if (!entry) throw new Error(`記事が見つからない: ${id}`);
   const { Content } = await render(entry);
-  return Content;
+  return { Content, body: entry.body ?? "" };
 }
 
 /** 記事の一覧と RSS に載せる記事を、新しい順に返す */

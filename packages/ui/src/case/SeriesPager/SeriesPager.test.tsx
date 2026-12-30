@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./SeriesPager.stories";
 
-const { Middle, First, Last, LongTitle } = composeStories(stories);
+const { Middle, First, Last, LongTitle, WithSeriesLink } = composeStories(stories);
 
 describe("SeriesPager", () => {
   it("静的に描いた HTML に、シリーズの位置と前後の記事へのリンクがある", () => {
@@ -31,6 +31,40 @@ describe("SeriesPager", () => {
       expect(rect.width).toBeGreaterThanOrEqual(44);
       expect(rect.height).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  it("seriesHref を渡すと、シリーズの名前をシリーズのページへのリンクにする", () => {
+    render(<WithSeriesLink testIds={{ seriesLink: "series-link" }} />);
+    const link = screen.getByRole("link", { name: "OAuth を手で追う" });
+    expect(link).toHaveAttribute("href", "#series");
+    expect(link).toHaveAttribute("data-testid", "series-link");
+  });
+
+  it("シリーズの名前のリンクは、高さ 24 px 以上で押せる", () => {
+    render(<WithSeriesLink />);
+    const link = screen.getByRole("link", { name: "OAuth を手で追う" });
+    expect(link.getClientRects()).toHaveLength(1);
+    expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+  });
+
+  it("幅 320 で折り返したシリーズの名前のリンクは、どの行も高さ 24 px 以上で押せ、次の記事のリンクに重ならない", () => {
+    const name = "認可と認証の仕組みを最初から手を動かして一つずつ追いかける";
+    render(
+      <div style={{ width: 320 }}>
+        <WithSeriesLink series={name} />
+      </div>,
+    );
+    const rects = [...screen.getByRole("link", { name }).getClientRects()];
+    expect(rects.length).toBeGreaterThan(1);
+    for (const rect of rects) expect(rect.height).toBeGreaterThanOrEqual(24);
+    const below = screen.getByRole("link", { name: /前の記事/ }).getBoundingClientRect();
+    expect(Math.max(...rects.map((rect) => rect.bottom))).toBeLessThanOrEqual(below.top);
+  });
+
+  it("seriesHref を渡さないと、シリーズの名前を文字だけで描く", () => {
+    render(<Middle />);
+    expect(screen.queryByRole("link", { name: "OAuth を手で追う" })).toBeNull();
+    expect(screen.getByText(/シリーズ「OAuth を手で追う」/)).toBeInTheDocument();
   });
 
   it("最初の記事では前の記事の側を描かない", () => {

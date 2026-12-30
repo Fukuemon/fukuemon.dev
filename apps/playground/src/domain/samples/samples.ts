@@ -18,6 +18,7 @@ export type Sample = {
   | { id: string; project: Exclude<PlaygroundProject, { tool: "node" }> }
 );
 
+/** React（Vite）のサンプル。storageScope を持ち、ほかのサンプルと保存先を分ける。 */
 export const reactViteSample: Sample = {
   id: "react-vite",
   name: "React（Vite）",
@@ -26,6 +27,7 @@ export const reactViteSample: Sample = {
   storageScope: "sample:react-vite",
 };
 
+/** React の画面と Hono の API を同じ開発サーバーで動かすサンプル。 */
 export const reactHonoSample: Sample = {
   id: "react-hono",
   name: "React と Hono",
@@ -33,6 +35,7 @@ export const reactHonoSample: Sample = {
   storageScope: "sample:react-hono",
 };
 
+/** Hono の API サーバーのサンプル。storageScope を持ち、ほかのサンプルと保存先を分ける。 */
 export const honoSample: Sample = {
   id: "hono",
   name: "Hono",
@@ -40,12 +43,14 @@ export const honoSample: Sample = {
   storageScope: "sample:hono",
 };
 
+/** Node の HTTP サーバーのサンプル。storageScope を持たず、サンプルを足す前と同じ固定のキーに保存する。 */
 export const nodeHttpSample: Sample = {
   id: "node-http",
   name: "Node の HTTP サーバー",
   project: nodeDefaultProject,
 };
 
+/** SQL だけを動かすサンプル。storageScope を持たない。 */
 export const postgresqlSample: Sample = {
   id: "postgresql",
   name: "PostgreSQL",

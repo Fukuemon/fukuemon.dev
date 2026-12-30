@@ -1,0 +1,70 @@
+.root {
+  min-block-size: 0;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.input {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--app-space-md);
+  background-color: var(--app-color-surface-pane);
+  padding: var(--app-space-sm);
+}
+
+.resultPane {
+  position: relative;
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.resultHeader {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  min-block-size: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-xs) var(--app-space-md);
+  background-color: var(--app-color-surface-pane);
+  padding-block: var(--app-space-xs);
+  padding-inline: var(--app-space-sm);
+}
+
+@media (pointer: coarse) {
+  .resultHeader {
+    min-block-size: 2.75rem;
+  }
+}
+
+.resultSummary {
+  min-inline-size: 0;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-summary-line-height);
+}
+
+.result {
+  min-block-size: 0;
+  flex: 1;
+  overflow: auto;
+  background-color: var(--app-color-surface-pane);
+  padding: var(--app-space-sm);
+  --app-scroll-fade-bg: var(--app-color-surface-pane);
+}
+
+/* constraint: 教材名の帯とファイルのタブの帯をつなぐため、面の余白は入力欄の下の要素にだけ残す */
+@media (width < 48rem) {
+  :where([data-narrow-layout]) .input {
+    padding: 0 0 var(--app-space-sm);
+  }
+
+  :where([data-narrow-layout]) .input > :not(:first-child) {
+    margin-inline: var(--app-space-sm);
+  }
+}

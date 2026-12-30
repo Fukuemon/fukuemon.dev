@@ -6,6 +6,7 @@ const SECOND_MULTIPLIER = 61;
 const LAST_SHIFT = 14;
 const UINT32_RANGE = 4_294_967_296;
 
+/** 呼ぶたびに、0 以上 1 未満の次の値を返す乱数。 */
 export type Rng = () => number;
 
 /** 種から、0 以上 1 未満の値を決まった順に返す乱数（mulberry32）を作る。 */

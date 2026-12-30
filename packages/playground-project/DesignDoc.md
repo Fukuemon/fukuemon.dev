@@ -57,7 +57,10 @@ JSON は、次の値を持つ。
 
 - `start` は、`{ command, args, name }` の配列である。読む側は、1 つの要素を 1 回のプロセスの起動に渡し、コマンドの文字列を引数に分けない。
 - `playground.json` は、JSON から `version` と `files` を除いた形である。`initialSql` には SQL のファイルのパスを書き、ビルドが中身に置き換える。
-- 記事のバーと埋め込み枠が `postMessage` で受け渡すメッセージの型、バージョン、検証の schema もこのパッケージに置く（未実装）。両アプリが送信元の origin と window を確認した後に、同じ schema でデータを検証する。
+- 記事のバーと埋め込み枠の `postMessage` メッセージの型、バージョン（`MESSAGE_VERSION = 1`）、検証の schema を `src/messages.ts` に置く。両アプリが送信元の origin と window を確認した後に、`parseArticleMessage` と `parseFrameMessage` で検証する。
+  - ペインの ID（`paneIdSchema`）は `editor`、`preview`、`log`、`terminal`、`sql` である。
+  - 記事から枠（`articleMessageSchema`）は `connect`、`show-pane`、`place-actions`、`set-typing`、`save`、`run`、`set-theme`、`prepare-switch` を持つ。`connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。`set-typing` は `typing` と `hideFileTabs`、`set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
+  - 枠から記事（`frameMessageSchema`）は `ready`（`project`、`panes`）、`state`、`actions-placed`、`expand`、`switch-result` を持つ。`state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。`actions-placed` は `project` と `request` を持つ。`switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
 
 ## Constraints
 
@@ -67,6 +70,4 @@ JSON は、次の値を持つ。
 
 ## Open Questions
 
-### 未実装
-
-- 記事のバーと埋め込み枠のメッセージの型、バージョン、検証の schema（[Structure and Flow](#structure-and-flow)）
+なし

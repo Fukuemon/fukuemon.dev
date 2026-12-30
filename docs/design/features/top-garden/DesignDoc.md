@@ -222,7 +222,7 @@ WebGL を使えないとき、描く途中で例外が起きたとき、WebGL �
 ### 庭を出さないときの背景
 
 `ink-gate` の `ink-background.logic.ts` は、イントロの墨の絵の SVG から、色を持たない背景の SVG を作る。  
-庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧は、`shared/ink-background/` の表示のコンポーネントで、この SVG を CSS の mask として画面全体に敷く。  
+庭を出さないときのトップと、記事の一覧は、`shared/ink-background/` の表示のコンポーネントで、この SVG を CSS の mask として画面全体に敷く。  
 ハイコントラスト（`forced-colors: active`）では、背景を出さない。  
 背景の絵は装飾であるためである。  
 シリーズのページと 404 のページには出さない。  

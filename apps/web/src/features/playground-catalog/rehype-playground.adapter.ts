@@ -33,7 +33,7 @@ type Options = {
 };
 
 /**
- * `playground` のコードフェンスを、押すと実行環境の iframe を作るボタンに置き換える。
+ * `playground` のコードフェンスを、最初に開くファイルの全文と、押すと実行環境の面を開くボタンに置き換える。
  * フェンスの中身は埋め込みの名前で、プロジェクトは記事の Markdown があるディレクトリの `playground/<名前>/` に置く。
  * コードの実行環境を埋め込む記事に、別の origin の画像と埋め込みがあると、ビルドを失敗させる。
  * Expressive Code より前に動かし、素の `<pre><code>` のまま拾う。
@@ -53,7 +53,8 @@ function transform(
   replaceFences(tree, PLAYGROUND_LANG, (source) => {
     const embed = resolveEmbed(file, source.trim(), embeds, read);
     embeds.push(embed);
-    return embedElement(embed.project.tool, embedUrl(origin, embed.project, embed.id), embed.name);
+    const src = embedUrl(origin, embed.project, embed.id);
+    return codeWithEmbed(embed, embedElement(embed.project.tool, src, embed.name));
   });
   if (embeds.length > 0) assertIsolatable(tree, file.path);
 }
@@ -103,8 +104,40 @@ function embedElement(tool: PlaygroundTool, src: string, name: string): Element 
           dataKind: "操作",
           dataRepeat: "article-detail-playground-open-{name}",
         },
-        children: [{ type: "text", value: `${title}を開きます` }],
+        children: [{ type: "text", value: "エディタで開く" }],
       },
+    ],
+  };
+}
+
+/** 最初に開くファイルの全文、実行環境を開くボタン、JavaScript が無効なときの案内を、1 つの要素にまとめる */
+function codeWithEmbed({ project }: Embed, embed: Element): Element {
+  const path = project.open;
+  const content = project.files[path];
+  if (content === undefined) throw new Error(`最初に開くファイルが無い: ${path}`);
+  const extension = /\.([^./]+)$/.exec(path)?.[1] ?? "txt";
+  const code: Element = {
+    type: "element",
+    tagName: "code",
+    properties: { className: [`language-${extension}`] },
+    children: [{ type: "text", value: content }],
+  };
+  // constraint: Expressive Code は title が無いと、1 行目のコメントをファイル名として抜き出す
+  Object.assign(code, { data: { meta: `title="${path}"` } });
+  const notice: Element = {
+    type: "element",
+    tagName: "p",
+    properties: {},
+    children: [{ type: "text", value: "コードを書き換えて動かすには、JavaScript が必要です。" }],
+  };
+  return {
+    type: "element",
+    tagName: "div",
+    properties: { className: ["playground-code"] },
+    children: [
+      { type: "element", tagName: "pre", properties: {}, children: [code] },
+      embed,
+      { type: "element", tagName: "noscript", properties: {}, children: [notice] },
     ],
   };
 }
