@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { codeFrame, scriptNotice } from "../../selectors/article-body";
+import { articlePageBody, codeFrame, scriptNotice } from "../../selectors/article-body";
 
 // constraint: test.use の javaScriptEnabled: false は HTML の読み方を変えず noscript の中身が要素にならないので、ブラウザの設定で止める
 test.use({ launchOptions: { args: ["--blink-settings=scriptEnabled=false"] } });
@@ -15,6 +15,11 @@ test.describe("JavaScript が動かない記事", () => {
     );
     await expect(page.getByTestId("article-detail-playground-open-node-server")).toBeHidden();
     await expect(page.getByTestId("article-detail-bar-pane-editor")).toBeHidden();
+  });
+
+  test("開いた場合、面とバーのための余白を末尾に取らないこと", async ({ page }) => {
+    await page.goto("/articles/article-elements/playground-node/");
+    await expect(articlePageBody(page)).toHaveCSS("padding-bottom", "0px");
   });
 
   test("記事の一覧を読んで記事を開き、記事の終わりからシリーズのページへ移れること", async ({

@@ -154,3 +154,6 @@ export const sheetGrabLine = (page: Page): Locator => sheetGrab(page).locator("s
 
 /** バーの「保存」の読み上げの説明。 */
 export const barSaveStatus = (page: Page): Locator => page.locator("[data-save-status]");
+
+/** 記事のページの body。末尾に取る余白の確認に使う。 */
+export const articlePageBody = (page: Page): Locator => page.locator("body");
