@@ -60,6 +60,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -89,15 +93,9 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
-      "ancestors": ["パネルのタブ"]
-    },
-    {
       "name": "ログ",
       "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
+      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ステータスバー",
@@ -222,6 +220,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "URL の入力欄",
       "kind": "入力",
       "testid": "playground-code-url",
@@ -237,12 +239,6 @@
       "kind": "操作",
       "testid": "playground-code-panel-tabs",
       "ancestors": []
-    },
-    {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
-      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ステータスバー",
@@ -371,6 +367,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -417,21 +417,15 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
-      "ancestors": ["パネルのタブ"]
-    },
-    {
       "name": "ログレベルの絞り込み",
       "kind": "操作",
       "testid": "playground-code-console-levels",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
+      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "コンソール",
       "testid": "playground-code-console",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
+      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ステータスバー",
@@ -524,6 +518,10 @@
       "ancestors": ["ツールバー"]
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルの一覧の開閉ボタン",
       "kind": "操作",
       "testid": "playground-code-files-toggle",
@@ -570,19 +568,13 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
+      "name": "ログ",
+      "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
     },
     {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
-    },
-    {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+      "ancestors": ["パネルのタブ", "ログ"]
     },
     {
       "name": "ステータスバー",
@@ -708,6 +700,10 @@
       "name": "ファイルの一覧",
       "kind": "操作",
       "testid": "playground-code-files",
+      "ancestors": []
+    },
+    {
+      "testid": "playground-code-editor-area",
       "ancestors": []
     },
     {
@@ -888,6 +884,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -928,19 +928,13 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
+      "name": "ログ",
+      "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
     },
     {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
-    },
-    {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+      "ancestors": ["パネルのタブ", "ログ"]
     },
     {
       "name": "ステータスバー",
@@ -1096,6 +1090,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -1142,21 +1140,15 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
-      "ancestors": ["パネルのタブ"]
-    },
-    {
       "name": "HTTP のやり取りの一覧",
       "kind": "操作",
       "testid": "playground-code-http-list",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
+      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "HTTP のやり取りの詳細",
       "testid": "playground-code-http-detail",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
+      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ステータスバー",
@@ -1356,6 +1348,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -1402,19 +1398,13 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
+      "name": "ログ",
+      "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
     },
     {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
-    },
-    {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+      "ancestors": ["パネルのタブ", "ログ"]
     },
     {
       "name": "ステータスバー",
@@ -1547,6 +1537,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -1593,19 +1587,13 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
+      "name": "ログ",
+      "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
     },
     {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
-    },
-    {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+      "ancestors": ["パネルのタブ", "ログ"]
     },
     {
       "name": "ステータスバー",
@@ -1808,6 +1796,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -1854,19 +1846,13 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
+      "name": "ログ",
+      "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
     },
     {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
-    },
-    {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+      "ancestors": ["パネルのタブ", "ログ"]
     },
     {
       "name": "ステータスバー",
@@ -2048,6 +2034,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -2094,19 +2084,13 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
+      "name": "ログ",
+      "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
     },
     {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
-    },
-    {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+      "ancestors": ["パネルのタブ", "ログ"]
     },
     {
       "name": "ステータスバー",
@@ -2600,6 +2584,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -2862,6 +2850,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -3043,6 +3035,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-editor-area",
+      "ancestors": []
+    },
+    {
       "name": "ファイルのタブ",
       "kind": "操作",
       "testid": "playground-code-file-tabs",
@@ -3089,19 +3085,13 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
+      "name": "ログ",
+      "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
     },
     {
-      "name": "ログ",
-      "testid": "playground-code-log",
-      "ancestors": ["パネルのタブ", "ログの切り替え"]
-    },
-    {
       "testid": "playground-code-log-lines",
-      "ancestors": ["パネルのタブ", "ログの切り替え", "ログ"]
+      "ancestors": ["パネルのタブ", "ログ"]
     },
     {
       "name": "ステータスバー",
