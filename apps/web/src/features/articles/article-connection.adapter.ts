@@ -139,6 +139,10 @@ const readElements = (root: HTMLElement): Elements => ({
   grab: find(root, "[data-grab]"),
 });
 
+/** 本文の埋め込みの「エディタで開く」 */
+const bodyButton = (code: Code) =>
+  code.element.querySelector<HTMLElement>(".playground-embed-open");
+
 const themedSrc = (code: Code) =>
   withThemeParam(code.src, readThemeChoice(document.documentElement));
 
@@ -587,7 +591,7 @@ function watchActions(context: Context): void {
   });
   elements.offer.addEventListener("click", () => {
     const target = codes.find((code) => code.id === link.reading.id) ?? link.reading;
-    const opener = target.element.querySelector<HTMLElement>(".playground-embed-open");
+    const opener = bodyButton(target);
     const opening = { code: target, opener: opener ?? elements.offer, pressed: elements.offer };
     void openCode(context, opening).then(() => host.rerender());
   });
@@ -596,6 +600,8 @@ function watchActions(context: Context): void {
 /** 面の側から使う操作 */
 export type Connection = {
   frame: () => HTMLIFrameElement | undefined;
+  /** 開いている教材の、本文の「エディタで開く」 */
+  shownButton: () => HTMLElement | null;
   open: (code: Code, opener: HTMLElement) => void;
   follow: (reading: Code) => void;
   render: () => void;
@@ -656,6 +662,7 @@ export function createConnection(
   });
   return {
     frame: () => context.link.frame,
+    shownButton: () => bodyButton(context.link.shown),
     open: (code, opener) =>
       void openCode(context, { code, opener, wanted: host.isWide() ? undefined : "editor" }),
     follow: (reading) => follow(context, reading),

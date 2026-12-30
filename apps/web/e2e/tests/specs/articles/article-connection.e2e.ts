@@ -407,6 +407,70 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
+  for (const [how, leave] of [
+    ["「コードの面を閉じる」", (page: Page) => paneDismiss(page).press("Enter")],
+    ["Esc", (page: Page) => paneDismiss(page).press("Escape")],
+    ["ブラウザの「戻る」", async (page: Page) => void (await page.goBack())],
+  ] as const) {
+    test(`「コード」で開いて幅を広げ、${how}で閉じると、本文の「エディタで開く」に移ること`, async ({
+      page,
+    }) => {
+      await stubConnectedPlayground(page);
+      await page.goto(ARTICLE);
+      await codeOpen(page).press("Enter");
+      await expect(barPane(page, "terminal")).toBeVisible();
+      await page.setViewportSize({ width: 844, height: 390 });
+      await paneDismiss(page).focus();
+      await step(page, `もし ${how}で閉じる`, async () => {
+        await leave(page);
+      });
+      await check(page, "ならば 開いている教材の本文のボタンに移る", async () => {
+        await expect(articlePane(page)).toBeHidden();
+        await expect(page.getByTestId(SERVER)).toBeFocused();
+      });
+    });
+  }
+
+  test("幅を広げた後に教材が替わってから閉じると、替わった先の本文の「エディタで開く」に移ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await codeOpen(page).press("Enter");
+    await expect(barPane(page, "terminal")).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await step(page, "もし 次の節まで読み進めて、面を閉じる", async () => {
+      // constraint: 大きさを変えた後の最初のスクロールでは節を判定しないので、切り替わるまで送り直す
+      await expect(async () => {
+        await page.evaluate(() => scrollBy(0, -1));
+        await readOauthSection(page);
+        expect(frameUrls(page)()).toContain("oauth-code-flow");
+      }).toPass();
+      await paneDismiss(page).press("Enter");
+    });
+    await check(page, "ならば 切り替わった先の本文のボタンに移る", async () => {
+      await expect(page.getByTestId(OAUTH)).toBeFocused();
+    });
+  });
+
+  test("「エディタで開く」が画面の外にある位置で、幅を広げて閉じると、スクロールせずに移ること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await page.goto(ARTICLE);
+    await codeOpen(page).press("Enter");
+    await expect(barPane(page, "terminal")).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(page.getByTestId(SERVER)).not.toBeInViewport();
+    await paneDismiss(page).press("Enter");
+    await check(page, "ならば 本文のボタンに移り、ページは動かない", async () => {
+      await expect(page.getByTestId(SERVER)).toBeFocused();
+      await expect(page.getByTestId(SERVER)).not.toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+  });
+
   test("枠がコードに触れたと伝えると、面が全面になり、背後の本文を操作できないこと", async ({
     page,
   }) => {
