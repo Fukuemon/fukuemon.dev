@@ -1,6 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
+import { Activity } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CarriedSqlFocusContext, createCarriedFocus } from "../../code-editor/carried-focus";
@@ -56,5 +57,28 @@ describe("SqlEditor の作り直し", () => {
     const { view } = await show(false);
     expect(view.hasFocus).toBe(false);
     expect(view.scrollDOM.scrollTop).toBe(0);
+  });
+
+  it("フォーカスを持ったまま隠して、後で出し直しても、フォーカスを移さない", async () => {
+    const focus = createCarriedFocus();
+    const tree = (mode: "visible" | "hidden") => (
+      <CarriedSqlFocusContext value={focus}>
+        <Activity mode={mode}>
+          <SqlEditor onChange={() => {}} onRun={() => {}} value="SELECT 1;" />
+        </Activity>
+      </CarriedSqlFocusContext>
+    );
+    const { container, rerender } = render(tree("visible"));
+    const content = () => container.querySelector<HTMLElement>(".cm-content");
+    act(() => content()?.focus());
+    expect(document.activeElement).toBe(content());
+
+    rerender(tree("hidden"));
+    await nextFrames();
+    rerender(tree("visible"));
+    await nextFrames();
+
+    expect(content()).not.toBeNull();
+    expect(document.activeElement).not.toBe(content());
   });
 });

@@ -51,7 +51,7 @@ type CodeEditorProps = {
   focusOnMount?: boolean | (() => boolean);
   /** true を返すと、connect が読み終える前から入力を受け付ける。保った状態に、これから読む中身があるときに使う。 */
   editableOnMount?: (() => boolean) | undefined;
-  /** 入力欄にフォーカスがあるまま、画面から外すときに呼ぶ。 */
+  /** 入力欄にフォーカスがあるまま、画面から外すときに呼ぶ。記事の側にフォーカスがあるときは呼ばない。 */
   onRemoveFocused?: (() => void) | undefined;
 };
 
@@ -95,7 +95,9 @@ export function CodeEditor({
   useLayoutEffect(() => {
     const parent = parentRef.current;
     return () => {
-      if (parent?.contains(document.activeElement)) removeFocusedRef.current?.();
+      // constraint: 記事の側にフォーカスがあるときも activeElement はエディタのままなので、呼ばない
+      if (document.hasFocus() && parent?.contains(document.activeElement))
+        removeFocusedRef.current?.();
     };
   }, []);
 

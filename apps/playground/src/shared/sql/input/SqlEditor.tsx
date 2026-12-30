@@ -67,7 +67,8 @@ export function SqlEditor({
     const parent = parentRef.current;
     const carried = carriedRef.current;
     return () => {
-      if (parent?.contains(document.activeElement)) carried?.set(true);
+      // constraint: 記事の側にフォーカスがあるときも activeElement は入力欄のままなので、引き継がない
+      if (document.hasFocus() && parent?.contains(document.activeElement)) carried?.set(true);
     };
   }, []);
 
@@ -97,13 +98,18 @@ export function SqlEditor({
       ),
     });
     viewRef.current = view;
+    const carried = carriedRef.current;
     // constraint: 使った印はここで下ろす。残すと、後で作る入力欄がフォーカスを奪う
-    if (carriedRef.current?.get()) {
-      carriedRef.current.set(false);
+    if (carried?.get()) {
+      carried.set(false);
       view.focus();
       scrollCursorLine(view);
     }
-    return () => view.destroy();
+    return () => {
+      // constraint: 引き継ぎは、同じ描画で作る入力欄にだけ使う。マイクロタスクは、同じ描画の Effect の後に動く
+      queueMicrotask(() => carried?.set(false));
+      view.destroy();
+    };
   }, []);
 
   useEffect(() => {
