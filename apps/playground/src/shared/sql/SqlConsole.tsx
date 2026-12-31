@@ -3,8 +3,10 @@ import { SplitPane } from "@fukuemon/ui";
 import {
   type ReactNode,
   type Ref,
+  useContext,
   useId,
   useImperativeHandle,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -12,6 +14,7 @@ import {
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useKeyBarRun } from "../key-bar/key-bar-store";
+import { EmbeddedFrameContext } from "../layout/embedded-frame";
 import { useTyping } from "../layout/typing";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import { formatResultSummary, formatTruncatedSummary } from "./result/result";
@@ -19,6 +22,7 @@ import { SqlConsoleTabs } from "./SqlConsoleTabs";
 import { SqlInput } from "./input/SqlInput";
 import { SqlResults } from "./result/SqlResults";
 import { SqlHelpButton, SqlRunHint, SqlRunRow } from "./input/SqlRunRow";
+import { type SqlTabBand, useTypingFit } from "./useTypingFit";
 import { type SqlConsolePanes, useSqlPanes } from "./useSqlPanes";
 import { type ShownResult, useSqlRun } from "./useSqlRun";
 import styles from "./SqlConsole.module.css";
@@ -71,6 +75,8 @@ export type SqlConsoleProps = {
   handleRef?: Ref<SqlConsoleHandle>;
   /** 実行のボタンへの ref。呼ぶ側が、操作の後にフォーカスをボタンへ移すために使う。 */
   runButtonRef?: Ref<HTMLButtonElement>;
+  /** 入力欄の上にあるタブの帯。`dense` の単独の画面の入力中に、高さが足りないと隠す。 */
+  tabBand?: SqlTabBand | undefined;
   /**
    * 入力欄の元に戻す履歴とカーソルを保つ入れ物。呼ぶ側の配置が替わってこのコンポーネントを作り直しても、履歴を残すときに渡す。
    * 渡さないときは、このコンポーネントが持ち、作り直すと履歴が消える。結果の表は、どちらでも作り直すと消える。
@@ -131,6 +137,7 @@ export function SqlConsole({
   runButton = true,
   handleRef,
   runButtonRef,
+  tabBand,
   editorStates: givenStates,
   resets,
   pending,
@@ -145,7 +152,14 @@ export function SqlConsole({
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
   const hintId = useId();
   const layout = useLayoutMode();
-  const { hideFileTabs } = useTyping();
+  const { typing, hideFileTabs } = useTyping();
+  const embeddedFrame = useContext(EmbeddedFrameContext);
+  const denseRef = useRef<HTMLDivElement>(null);
+  const runRowHidden = useTypingFit(
+    denseRef,
+    dense && runButton && typing && !embeddedFrame,
+    tabBand,
+  );
   const bare = fileName === undefined;
   const mode = stacked ? "wide" : controlled && layout === "wide" ? "narrow" : layout;
   const { panes, rootRef, showResult } = useSqlPanes(givenPanes);
@@ -194,6 +208,7 @@ export function SqlConsole({
       runButtonRef={runButtonRef}
       runLabel={runLabel}
       runVariant={runVariant}
+      hidden={runRowHidden}
       hintId={hintId}
       actions={actions}
       {...(bare && !hideFileTabs && { help: <SqlHelpButton placement="top" /> })}
@@ -214,7 +229,7 @@ export function SqlConsole({
 
   if (dense) {
     return (
-      <div className={styles["dense"]}>
+      <div className={styles["dense"]} ref={denseRef}>
         <div
           className={
             bare && !hideFileTabs
@@ -224,7 +239,11 @@ export function SqlConsole({
         >
           {editor}
         </div>
-        <div className={styles["denseBody"]}>
+        <div
+          className={
+            runRowHidden ? `${styles["denseBody"]} ${styles["runRowHidden"]}` : styles["denseBody"]
+          }
+        >
           {runRow}
           {results}
         </div>

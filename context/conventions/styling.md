@@ -68,7 +68,9 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
   - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有しない。
     使う `*.module.css` に書く。
     対象の部品は、`LiveRegion`、`TextField`、`Link`、`LinkRow`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
-    `apps/playground` では、`titles`、`EditorPane`、`RowsTable`、`SqlRunRow`、`TableList` で扱う。
+    `Toast`、`EditorKeyBar`、`FileTree`、`NoticeCountButton` も対象である。
+    `apps/playground` では、`titles`、`EditorPane`、`RowsTable`、`SqlRunRow`、`TableList`、`SaveButton`、`band`、`RunButton` で扱う。
+    `apps/web` では、`ArticlePlayground`、`GardenStage` で扱う。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
     例外として、下線と筆の線を引く hover の装飾は囲まない。対象は `Link`、`Breadcrumb`、`SeriesPager`、`TableOfContents` と、記事本文と庭のプロフィールのリンクの罫である。タップした後に線が残っても、リンクの操作を妨げないためである。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
