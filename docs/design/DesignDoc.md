@@ -96,7 +96,7 @@ flowchart TD
 | `@fukuemon/runtime-bridge`     | 実行環境の間の要求のブリッジ                                                                                                                                     | 画面と、React への依存                                                                                                                                                                  | [実行環境のブリッジ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録するインターフェース、DB の中継の行の形式                                       |
 | `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                                            | 無い                                                                                                                                                                                    | [共有の設定](../../packages/config/DesignDoc.md): 共有の tsconfig                                                                                               |
 | `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                                                   | E2E のテストと、アプリのコードへの依存                                                                                                                                                  | [E2E の共有の層](../../packages/e2e/DesignDoc.md): Playwright の設定の関数、字幕の関数、E2E の lint の規則                                                      |
-| `infra/`                       | Zone、Workers の custom domain、Terraform の state と実行環境のイメージを置く R2 のバケット                                                                      | Worker の script と静的なアセット                                                                                                                                                       | [基盤](../../infra/DesignDoc.md): Terraform の構成、state backend、deploy と apply の流れ                                                                       |
+| `infra/`                       | Zone、Workers の custom domain、Terraform の state と実行環境のイメージを置く R2 のバケット                                                                      | Worker の script と静的なアセット                                                                                                                                                       | [基盤](../../infra/DesignDoc.md): Terraform の構成、state backend                                                                                               |
 
 機能ごとの設計は次の文書にある。
 
@@ -110,13 +110,14 @@ flowchart TD
 ### インフラ構成
 
 各アプリは、アプリごとの Cloudflare Worker から配信する。  
+環境ごとの構成とホスト名を分けた理由は [インフラの構成](../guide/infrastructure.md#インフラ構成) にある。  
 ビルドから配信までの構成は [Architecture](#architecture) の図に、割り当てるホスト名とアクセスできる人は [ホスト名](#ホスト名) にある。
 
 ### リソースの管理方法
 
 基盤のリソースを Terraform が、deploy を Wrangler が管理する。  
 ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)  
-詳細は [基盤の Design Doc](../../infra/DesignDoc.md) にある。
+配信と apply の流れは [インフラの構成](../guide/infrastructure.md#リソースの管理方法) に、Terraform の設計と制約は [基盤の Design Doc](../../infra/DesignDoc.md) にある。
 
 ## Design
 
