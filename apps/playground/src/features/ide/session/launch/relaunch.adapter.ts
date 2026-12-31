@@ -226,8 +226,8 @@ const restartEmbedded = async (
 
 /**
  * 起動し直す直前の変更も残すため、待っている書き込みを READ_TIMEOUT_MS まで待ち、作業ディレクトリを読んで保存してから、読んだファイルを返す。読めないときは、最後に読めたファイルか前に起動したときのファイルを返す。
- * 書き込みが上限で終わらないときは、読めても読めなかった案内を出す。
- * 読めなかった案内は読み始めるときに消し、続けて読めなかったときも出し直す。
+ * 読めたが書き込みが上限で終わらないときは write-unfinished の案内を、読めないときは read-failed の案内を出す。
+ * 案内は読み始めるときに消し、続けて同じ案内になるときも出し直す。
  */
 const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared> => {
   const { recordSaver, restartWarning } = state;

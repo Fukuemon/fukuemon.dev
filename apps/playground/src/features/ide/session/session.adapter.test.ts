@@ -1499,7 +1499,7 @@ describe("restart", () => {
     }).toStrictEqual({ booted: savedRecord.files, readFailed: "read-failed" });
   });
 
-  it("作業ディレクトリの読み込みが失敗したときは、前に起動したときのファイルで起動し直し、restartReadFailed を立てる", async () => {
+  it("作業ディレクトリの読み込みが失敗したときは、前に起動したときのファイルで起動し直し、read-failed の案内を出す", async () => {
     const { session, booted, latest } = setup({ kind: "saved", record: savedRecord });
     await settle(session);
     latest().readAll.mockRejectedValueOnce(new Error("EIO"));
@@ -1510,7 +1510,7 @@ describe("restart", () => {
     }).toStrictEqual({ booted: savedRecord.files, readFailed: "read-failed" });
   });
 
-  it("続けて読めなかったときは、restartReadFailed を false に戻してから、もう 1 度立てる", async () => {
+  it("続けて読めなかったときは、案内を消してから、もう 1 度 read-failed の案内を出す", async () => {
     const { session, latest } = setup({ kind: "saved", record: savedRecord });
     await settle(session);
     const values: unknown[] = [];
@@ -1524,7 +1524,7 @@ describe("restart", () => {
     expect(values).toStrictEqual(["read-failed", undefined, "read-failed"]);
   });
 
-  it("作業ディレクトリを読めて起動し直すと、restartReadFailed を false に戻す", async () => {
+  it("作業ディレクトリを読めて起動し直すと、read-failed の案内を消す", async () => {
     const { session, latest } = setup({ kind: "saved", record: savedRecord });
     await settle(session);
     latest().readAll.mockReturnValueOnce(new Promise(() => undefined));
@@ -1535,7 +1535,7 @@ describe("restart", () => {
     expect(session.restartWarning.getSnapshot()).toBeUndefined();
   });
 
-  it("初期の状態に戻すと、restartReadFailed を false に戻す", async () => {
+  it("初期の状態に戻すと、read-failed の案内を消す", async () => {
     const { session, latest } = setup({ kind: "saved", record: savedRecord });
     await settle(session);
     latest().readAll.mockReturnValueOnce(new Promise(() => undefined));
@@ -3247,7 +3247,7 @@ describe("単独の画面の開き直しと失敗の印", () => {
     return { ...page, ef, v, fake, hold, open };
   };
 
-  it("打った直後に開き直すと、書き込みの後に読んで最新の中身を出し、後の書き込みと起動し直しは読み込みを待たない", async () => {
+  it("打った直後に開き直すと、書き込みの後に読んで最新の中身を出す", async () => {
     const p = await prepare();
     const release = p.hold("write");
     const first = p.open("index.js");
@@ -3263,7 +3263,7 @@ describe("単独の画面の開き直しと失敗の印", () => {
     expect([readsWhileWriting, reopened.shown()]).toStrictEqual([0, "typed"]);
   });
 
-  it("書き込みを待つ読み込みは、後の書き込み、手動の保存、起動し直しに待たせない", async () => {
+  it("終わらない読み込みは、後の書き込み、手動の保存、起動し直しを待たせない", async () => {
     const p = await prepare();
     vi.mocked(p.fake.runtime.files.read).mockImplementationOnce(() => new Promise(() => undefined));
     void p.ef.read("index.js");
@@ -4492,7 +4492,7 @@ describe("記事の埋め込み（embedded）", () => {
     expect([observed1, vi.mocked(workspace2.save).mock.calls]).toStrictEqual([[], []]);
   });
 
-  it("読み込みに失敗した起動し直しで、残っている中身を保存し restartReadFailed を出す", async () => {
+  it("読み込みに失敗した起動し直しで、残っている中身を保存し read-failed の案内を出す", async () => {
     let rejectRead: (error: Error) => void = () => undefined;
     const { session, saves } = setupEmbedded(
       { kind: "empty" },
@@ -5389,7 +5389,7 @@ describe("記事の埋め込み（embedded）", () => {
     ]);
   });
 
-  it("T9: 読み中に mkdir や rename があり 2 回目の読み込みが 5 秒を超えたら、1 回目の内容と操作を新しい実行環境と保存に入れ、restartReadFailed を立てない", async () => {
+  it("T9: 読み中に mkdir や rename があり 2 回目の読み込みが 5 秒を超えたら、1 回目の内容と操作を新しい実行環境と保存に入れ、read-failed の案内を出さない", async () => {
     let finishRename: () => void = () => undefined;
     let finishMkdir: () => void = () => undefined;
     let releaseFirstRead: () => void = () => undefined;
@@ -5470,7 +5470,7 @@ describe("記事の埋め込み（embedded）", () => {
     ]);
   });
 
-  it("読み直しが合計 5 秒の上限を超えたときは打ち切り、最後に成功した読み込みへ操作を重ね、restartReadFailed を立てない", async () => {
+  it("読み直しが合計 5 秒の上限を超えたときは打ち切り、最後に成功した読み込みへ操作を重ね、read-failed の案内を出さない", async () => {
     let finishMkdir: () => void = () => undefined;
     const releaseReads: (() => void)[] = [];
     let readCount = 0;

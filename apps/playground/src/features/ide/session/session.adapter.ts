@@ -99,7 +99,7 @@ export type NodeSession = {
   save: () => Promise<ManualSave>;
   /** save と同じく待っている保存を実行し、コードは実行し直さない。確定待ちは確定しないので、呼ぶ前に終わらせる。 */
   saveForSwitch: () => Promise<ManualSaveResult>;
-  /** 最後に起動し直したときに作業ディレクトリを読めず、前に読んだときのファイルで起動したときは true である。起動し直しを始めるときと、初期の状態に戻したときに false に戻る。 */
+  /** 最後に起動し直したときの案内。作業ディレクトリを読めず、最後に読めたファイルか前に起動したときのファイルで起動したときは read-failed、読めたが待っていた書き込みが上限までに終わらなかったときは write-unfinished、案内が無いときは undefined である。作業ディレクトリを読む起動し直しを始めるとき、記事の枠の起動し直し、初期の状態に戻したときに undefined に戻る。 */
   restartWarning: Store<RestartWarning | undefined>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
   bootFailed: Store<boolean>;
