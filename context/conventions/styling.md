@@ -22,14 +22,14 @@ verified_commit: d1ef8411
 # スタイリングの規約
 
 `packages/ui` のコンポーネントと、`packages/ui` で組む画面は [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) とそこから指す 3 文書に従う。  
-この文書には `apps/web` と `apps/playground` のスタイリング規則と除外理由を置く。トークンの層は [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md#トークンの層) に、層の順と、CSS Modules への移行方針は [css-modules-and-stylelint](../../docs/adr/css-modules-and-stylelint.md) にある。
+トークンの層は [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md#トークンの層) に、層の順と、CSS Modules への移行方針は [css-modules-and-stylelint](../../docs/adr/css-modules-and-stylelint.md) にある。  
 `apps/web`、`apps/playground`、`packages/ui`（Storybook を含む）は CSS Modules で書き、Tailwind CSS は使わない。
 
 ## サイトの共通の CSS
 
 - サイトの共通 CSS は `apps/web/src/styles/site.css` に置き、`layouts/SiteLayout.astro` が読み込む。
 - `site.css` は `@fukuemon/ui` の `fonts.css`、`app.gen.css`、`app-dark.css`、`base.css`、`pele.css` を読む。
-  - ADR: [スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する](../../docs/adr/css-modules-and-stylelint.md)
+  - ADR: [css-modules-and-stylelint](../../docs/adr/css-modules-and-stylelint.md)
 - `.astro` のスタイルは、同じディレクトリの `*.module.css` に書く。`<style>` に書く例外は `InkBackground.astro`、`InkVeil.astro`、`InkGate.astro` の 3 つで、根拠は [packages/ui/DESIGN.md の「画面を作るときの原則」](../../packages/ui/DESIGN.md#画面を作るときの原則) にある。
   - 色と余白と文字は `var(--app-…)` で書く。ページの外枠など複数のページが使う規則は `layouts/Page.module.css` に置く。
   - 複数の部品が使うボタングループは `shared/band/band.module.css` に置く。
@@ -44,7 +44,7 @@ verified_commit: d1ef8411
 - コードブロックは Expressive Code が描く `pre` を横スクロールさせる。`.prose` の中の `pre` に、枠と同じ薄い色を付け、背景 `code-surface` の色にする。
   - Expressive Code のコピーのボタンとコードブロックの輪は、要素に `data-focus-ring` を付けられないので、`site.css` が共有の輪と同じ形で上書きする。
 - Expressive Code の `styleOverrides` と Pele の図の色は、`var(--app-…)` で書く。Pele の図の色は `@fukuemon/ui/pele.css` が Pele の CSS 変数（`--pele-fg` など）にトークンを割り当てて決める。
-  - apps/web の ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/mermaid-with-pele.md)
+  - apps/web の ADR: [mermaid-with-pele](../../apps/web/adr/mermaid-with-pele.md)
 - 記事に埋め込む実行環境の開くボタンは、Node で動く rehype（`rehype-playground.adapter.ts`）が素の `<button>` として書く。Node は `*.module.css` を読めないので、`buttonClassName` を import せず、`Prose.module.css` が `packages/ui` の `Button`（secondary、M）と同じ見た目を描く。
   - Astro のページが素の `<button>` に Button の見た目を付けるときは、`@fukuemon/ui/button-class-name` の `buttonClassName` を使う。
     要素には `data-focus-ring="outer"` を付ける。
@@ -66,15 +66,15 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
   - 読み込み中の罫の動き（`--app-motion-animation-loading`）と、横に送る枠の右端の薄い色の `@keyframes` も `effects.css` に置く。
   - 薄い色の背景は `--app-scroll-fade-bg` で渡し、未設定なら `surface` になる。緩急は `--app-scroll-fade-ease` で、動きを減らす設定では `step-end` になる。
   - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有しない。
-    使う `*.module.css` が持つ。
-    持つ部品は、`LiveRegion`、`TextField`、`Link`、`LinkRow`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
-    `apps/playground` では、`titles`、`EditorPane`、`RowsTable`、`SqlRunRow`、`TableList` が持つ。
+    使う `*.module.css` に書く。
+    対象の部品は、`LiveRegion`、`TextField`、`Link`、`LinkRow`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
+    `apps/playground` では、`titles`、`EditorPane`、`RowsTable`、`SqlRunRow`、`TableList` で扱う。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
     例外として、下線と筆の線を引く hover の装飾は囲まない。対象は `Link`、`Breadcrumb`、`SeriesPager`、`TableOfContents` と、記事本文と庭のプロフィールのリンクの罫である。タップした後に線が残っても、リンクの操作を妨げないためである。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
 - 共有の `packages/ui/src/base.css` は初期化と、`focus.css` と `effects.css` の読み込みと、フォーカスの表示を `@layer base` に持つ。
   - 読み込むのは、画面のエントリー（`apps/web` の `site.css`、`apps/playground` の `playground.css`、Storybook の `preview.css`）である。
-  - 初期化は、次の 7 つを受ける。
+  - 初期化は次のとおり。
     - リンクの `text-decoration: inherit`
     - `img` と `video` の `height: auto`
     - `iframe` の `border: 0`
@@ -119,7 +119,7 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
 例外（`Link`、コードを動かす画面のマウス操作など）とテスト方法は [packages/ui/DESIGN.md の「アクセシビリティ」](../../packages/ui/DESIGN.md#アクセシビリティ) にある。
 
 - 触る端末だけで寸法を変えるときは、`apps/web` と `apps/playground` では `@media (pointer: coarse)` で書く。
-- 押せる範囲を疑似要素で広げる CSS はサイト共通 CSS に持たず、`packages/ui` のコンポーネントが持つ。
+- 押せる範囲を疑似要素で広げる CSS はサイト共通 CSS に持たず、`packages/ui` のコンポーネントで扱う。
 
 ## DESIGN.md と check:raw-values の除外理由
 

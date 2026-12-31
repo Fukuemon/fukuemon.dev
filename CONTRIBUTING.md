@@ -160,10 +160,9 @@ GitHub Actions で次の主なワークフローを実行する。
   - 捨てるときは、結果を Issue のコメントに書いて Issue を閉じ、ブランチを削除する。
 - `develop` へは pull request を通してマージし、直接はコミットしない。
   - lefthook のフックが `develop` への直接のコミットと push を止める。
-- `develop` にマージしたときに本番へ配信するかは、[context/operations/deploy.md](context/operations/deploy.md#deployment-conditions) の条件で決まる。
+- `develop` にマージして `Check` が成功すると、`dev` へ配信する。条件は [context/operations/deploy.md](context/operations/deploy.md#deployment-conditions) にある。
 - バージョンとタグは付けない。
 
-作業用ブランチは、pull request を通して `develop` にマージする。  
 マージしたブランチは、GitHub の `delete_branch_on_merge` の設定で自動的に削除される。
 
 記事だけの変更は、次の手順で `main` へ直接出せる。  

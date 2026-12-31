@@ -21,7 +21,7 @@ verified_commit: 84353119
 - 共有の設定は、tsconfig を `@fukuemon/config` に、Oxlint の設定をルートの `oxlint.config.ts` に、vitest の設定を各 package に置く。
 - `infra/` はどこからも import されないため、`packages/` に入れず workspace の package にもしない。
 - `apps/` には 1 つの Worker に deploy するアプリを 1 つずつ置く（`apps/web`、`apps/playground`、`apps/docs-site`、`apps/runtime-images`、`apps/preview`）。
-  - ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../../docs/adr/subdomains-and-workers.md)
+  - ADR: [subdomains-and-workers](../../docs/adr/subdomains-and-workers.md)
 - ドキュメントサイトの `zensical.toml` と Python の依存（`pyproject.toml`、`uv.lock`）はルートに置く。Zensical が設定ファイル外の `docs/` を読まないため。
 - ルートの `scripts/` が使い、テストで検証する処理は、`src/` の外の `apps/web/scripts/` に置く（`lighthouse-judge.ts`）。ルートの `scripts/` には Vitest がないため。
 
@@ -31,7 +31,7 @@ verified_commit: 84353119
 Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` に置く。  
 entry を追加するときの注意は [共有設定とチェックの規約](../conventions/checks.md#shared-configuration) にある。
 
-- packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/astro-independence.md)
+- packages/content-model の ADR: [astro-independence](../../packages/content-model/adr/astro-independence.md)
 
 各規約は次のとおり。
 
@@ -75,7 +75,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `packages/ui` のコンポーネントは Base（`src/base/`）と Case（`src/case/`）だけを持つ。コンポーネントのほか、トークン（`src/tokens/`）、挿絵（`src/art/`）、署名の SVG（`src/sign/`）、非 React の関数（`src/platform/`）などを置く。
   - Domain のコンポーネントは `packages/ui` に置かず、`apps/web/src/features/<機能>/` または `apps/playground/src/` の関心ごとのディレクトリに置く。
   - ブラウザ判定と設定の非 React 関数は `src/platform/` に、署名の SVG と変換関数は `src/sign/` に置き、サブパス export で提供する。ページ読み込み初期のスクリプトや Astro のページが、React コンポーネントを読まずに呼べるようにするため。
-  - カタログの Worker 設定とヘッダは `apps/docs-site/` が持つ。
+  - カタログの Worker 設定とヘッダは `apps/docs-site/` で扱う。
 - `@fukuemon/node-runtime`、`@fukuemon/sql-runtime`、`@fukuemon/go-runtime` は、workspace の他 package にも React にも依存しない。
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。
 - `node-runtime`: `unkernel` に依存するのは `@fukuemon/node-runtime` だけにする。
@@ -89,26 +89,26 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - SQL / PGlite: `@fukuemon/sql-runtime` はページの Web Worker に PGlite を 1 つだけ動かす。
   - SQL ペインと Go 実行環境は `SqlDatabase` 経由で直接共有し、Node 実行環境は `@fukuemon/runtime-bridge` の Unix ドメインソケット経由で共有する。
   - WebKit の COEP 要件のため、Worker 出力はチャンク分割せず単一ファイル（`pglite-worker-<hash>.js`）にする。
-  - ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
+  - ADR: [shared-pglite](../../docs/adr/shared-pglite.md)
 
 ## State Ownership
 
 - 訪問者のデータをサーバーに保存しない。
-  - ADR: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../../docs/adr/no-reader-identity.md)
-  - ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../../docs/adr/terraform-wrangler-boundary.md)
+  - ADR: [no-reader-identity](../../docs/adr/no-reader-identity.md)
+  - ADR: [terraform-wrangler-boundary](../../docs/adr/terraform-wrangler-boundary.md)
 - `apps/web`、`apps/playground`、`apps/docs-site` の Worker は `main` を持たず、ビルド済みの静的アセットだけを配信する。
 - `apps/runtime-images` と `apps/preview` の Worker は `src/index.ts` の処理を持つが、訪問者のデータは保存しない。
   - `apps/runtime-images` は、R2 バケット（`IMAGES`）に置いた unkernel のイメージと関連ファイルを、許可する形のパスに対して返す。  
     `Range` や `ALLOWED_ORIGIN` に応じた CORS ヘッダも処理する。
-    - ADR: [シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す](../../docs/adr/shell-pane-with-unkernel.md)
+    - ADR: [shell-pane-with-unkernel](../../docs/adr/shell-pane-with-unkernel.md)
   - `apps/preview` は中継ページ（`/__relay/<port>`）と `ASSETS` のスクリプトを返す。Service Worker のスコープの外へ出たリクエストは、ポートを特定できるときだけ `/__uk/<port>/` の下へ戻し、特定できないときは 404 を返す。
-    - packages/node-runtime の ADR: [unkernel のプレビューを、ツールのページと同じサイトの別の origin に置き、その origin の Service Worker で受ける](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
+    - packages/node-runtime の ADR: [preview-on-sibling-origin](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
 - クライアント側の状態は訪問者のブラウザにだけ置く。プレイグラウンドのファイルは IndexedDB に保存する（形は [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) にある）。
 - サイトの表示設定は `localStorage` の `fd-motion`、`fd-garden`、`fd-season`、`fd-time` に記録する（仕様は [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md#表示の設定) にある）。
   - 読むのは全ページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に反映する。画面とトップの場面は `html` の属性を読む。
   - 書くのは `apps/web/src/features/site-settings/SiteSettingsPopover.astro` だけにする。型と読み書き関数は `apps/web/src/shared/site-settings/settings.ts` に置く。例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - ライトとダークから選んだ値は `localStorage` の `fd-theme` に記録する。
-  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
+  - ADR: [theme-passed-by-url](../../docs/adr/theme-passed-by-url.md)
   - `packages/ui/src/platform/color-theme.ts` が読み書きする。  
     例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - トップ（`/`）の初回訪問判定は `localStorage` の `fd-top-seen` に記録し、`head` の inline script だけが読み書きする。場面は `html` の class `intro` を読む。
