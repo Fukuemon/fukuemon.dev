@@ -138,7 +138,9 @@ Service Worker は、同じ origin の全てのタブで 1 つである。
 
 ### メッセージ
 
-リクエストとレスポンスの型は `apps/preview/src/protocol.ts` にある。 WebSocket のメッセージを含むツールページ側の処理は `packages/node-runtime/src/unkernel/preview.ts` にある。
+リクエストとレスポンスの型は `apps/preview/src/protocol.ts` にある。  
+WebSocket のメッセージの形は、`packages/node-runtime/src/unkernel/preview.ts` と `apps/preview/src/client/ws-shim.ts` の実装にある。  
+ツールページ側の処理は `packages/node-runtime/src/unkernel/preview.ts` にある。  
 ツールページは、送信元の中継ページの `contentWindow` でポートを識別する。
 
 - `body` は Transferable として渡す。
@@ -170,5 +172,7 @@ Service Worker は、同じ origin の全てのタブで 1 つである。
 
 ## Open Questions
 
-- `apps/preview` の実装は、ローカル環境の http の 2 つの origin と Playwright の Chromium、Firefox、WebKit で、中継と遷移の動作を確認した。ツールページ側は実装済みである。ツールページと組み合わせた動作は、https、実際の証明書の別 origin、記事の埋め込み、製品版の Chrome・Safari・Firefox で未確認。[Structure and Flow](#structure-and-flow)（確認項目は [README の未確認の項目](README.md#未確認の項目) にある）
+- `apps/preview` の実装は、ローカル環境の http の 2 つの origin と Playwright の Chromium、Firefox、WebKit で、模擬のツールページを使って中継と遷移の動作を確認した。  
+  ツールページ側は実装済みだが、組み合わせた動作は未確認である。  
+  https、実際の証明書の別 origin、記事の埋め込み、製品版の Chrome・Safari・Firefox での動作も未確認である。[Structure and Flow](#structure-and-flow)（確認項目は [README の未確認の項目](README.md#未確認の項目) にある）
 - Service Worker の停止後に元の中継ページへ届くことは、ローカル環境の Chromium と Firefox で確認した。WebKit で停止させた後の動作は未確認。[ポートと中継ページの選び方](#ポートと中継ページの選び方)

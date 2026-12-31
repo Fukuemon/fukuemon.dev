@@ -72,9 +72,12 @@ SQL のペインと Node のコードから PGlite へのリクエストは、�
 
 ![起動の流れ。ページを開いてから、教材のサーバーが動きプレビューを開くまでの 8 つの段階](diagrams/playground-boot.drawio.svg)
 
+ページを開くと、プロジェクトの読み込み（記事のプロジェクトでは JSON の取得）と、IndexedDB に保存したファイルの読み込みを並行して行う。
+
 トップレベル（単独のページ）を開くと、`node` か `go`（ペインは未実装）を選んでいれば Node の実行環境を起動する。  
 SQL のパネルだけを出すときは Node を起動せず、PGlite を読み込んでテーブルの一覧と ER 図を読む。  
-Node と併用するときの PGlite は、SQL を実行するか Node のコードが初めて DB に接続したときに読み込む。
+Node と併用するときの PGlite は、SQL を実行するか Node のコードが初めて DB に接続したときに読み込む。  
+DB を新しく作ったときは、[初期データの SQL](../../packages/sql-runtime/DesignDoc.md) を実行する。
 
 - apps/playground の ADR: [pglite-load-timing](../../apps/playground/adr/pglite-load-timing.md)
 
