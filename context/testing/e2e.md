@@ -75,7 +75,7 @@ Oxlint の設定 `oxlint.e2e.json` は、`apps/web/e2e/`、`apps/docs-site/e2e/`
   - `apps/playground`: `testsDir` は `"e2e/tests"`。
   - `packages/e2e`: `testsDir` は `"tests"`、`fixedWaitAllowedFiles` は `["tests/fixtures/caption.ts"]`。
 - 規則は `*.e2e.ts` のファイル名で spec を判別するため、spec はこの名前にそろえる。
-- 複数 spec 間の重複モック関数は `packages/e2e/lint/find-duplicate-mocks.ts` で検出する。`apps/web/package.json` の `lint:e2e` では `--mock-function` に次の 3 件を渡す。
+- 複数 spec 間の重複モック関数は `packages/e2e/lint/find-duplicate-mocks.ts` で検出する。`apps/web/package.json` の `lint:e2e` では `--mock-function` に次を渡す。
   - `stubPlayground`（`apps/web/e2e/tests/fixtures/stub-playground.ts`）
   - `stubActivityPages`（`apps/web/e2e/tests/fixtures/profile.ts`）
   - `delayResponse`（`apps/web/e2e/tests/fixtures/delay-response.ts`）

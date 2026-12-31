@@ -8,14 +8,14 @@ import text from "./Text.stories.module.css";
 
 # 文字
 
-画面のコードで文字を書くときに使う `--app-text-…` の変数について、見本と使う場面を 1 段ずつ並べる。  
+画面のコードで文字を指定するときに使う `--app-text-…` の変数について、見本と使う場面を 1 段ずつ並べる。  
 各段は `--app-text-<段>-size` と `--app-text-<段>-line-height` を持つ。  
 見出しとラベルは `--app-text-heading-weight` と `--app-text-label-weight` も持つ。  
 例外として、`compact-summary` と `table-grid` は行高だけを持つ。  
 `font-playground` は例外として書体だけを持つ。
 
 - 使う場面と規則、DADS のスタイルとの対応: `packages/ui/design/tokens.md` の「文字」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `TEXT-MIN-SIZE`、`COLOR-TOKEN`
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `TEXT-MIN-SIZE`、`COLOR-TOKEN`
 - 値: `src/tokens/app.gen.css`
 
 ## 見出し
@@ -27,9 +27,9 @@ import text from "./Text.stories.module.css";
       ["display-sm", text.displaySm, "トップの名前の h1（狭い画面）"],
       ["section-lg", text.sectionLg, "トップのセクションの見出し（広い画面の縦書き）"],
       ["section-sm", text.sectionSm, "トップのセクションの見出し（狭い画面の横書き）"],
-      ["heading-lg", text.headingLg, "記事の題、一覧のページの題"],
+      ["heading-lg", text.headingLg, "記事のタイトル、一覧ページのタイトル"],
       ["heading-md", text.headingMd, "記事の見出し"],
-      ["heading-sm", text.headingSm, "記事の小見出し、ダイアログの題"],
+      ["heading-sm", text.headingSm, "記事の小見出し、ダイアログのタイトル"],
     ].map(([name, cls, use]) => (
       <div key={name} className={docs.row}>
         <p className={cls}>記事を読み、コードを動かす。Read the article.</p>
@@ -48,24 +48,24 @@ import text from "./Text.stories.module.css";
     {[
       ["body-lg", text.bodyLg, "トップの本文"],
       ["body", text.body, "記事の本文"],
-      ["body-dense", text.bodyDense, "表のセル、入力欄の値、木の行"],
+      ["body-dense", text.bodyDense, "表のセル、入力欄の値、ツリーの行"],
       ["label", text.label, "ボタン、タブ"],
       [
         "label-compact",
         text.labelCompact,
-        "コードを動かす画面の領域の題、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し（apps/playground/adr/dense-text-and-targets.md）",
+        "コードを動かす画面の領域のタイトル、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し（apps/playground/adr/dense-text-and-targets.md）",
       ],
       [
         "body-compact",
         text.bodyCompact,
-        "コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文（apps/playground/adr/dense-text-and-targets.md）",
+        "コードを動かす画面のファイルツリーの行、入力欄の値、表のセル、メニュー項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文（apps/playground/adr/dense-text-and-targets.md）",
       ],
       ["caption", text.caption, "補足、図の説明、時刻"],
-      ["course-title", text.courseTitle, "プレイグラウンドの教材の名前。狭い画面は size-mobile"],
+      ["course-title", text.courseTitle, "プレイグラウンドの教材名。狭い画面では size-mobile"],
       ["notice", text.notice, "プレイグラウンドの通知"],
       ["compact-summary", text.compactSummary, "コードを動かす画面の結果の見出し"],
       ["table-grid", text.tableGrid, "SQL の結果の表の行"],
-      ["font-playground", text.playground, "プレイグラウンドの部品の書体"],
+      ["font-playground", text.playground, "プレイグラウンドのコンポーネントの書体"],
     ].map(([name, cls, use]) => (
       <div key={name} className={docs.row}>
         <p className={cls}>記事を読み、コードを動かす。Read the article.</p>
@@ -92,13 +92,13 @@ import text from "./Text.stories.module.css";
       [
         "compact",
         text.compact,
-        "コードを動かす画面のコンソールの値、時刻、出力元、行の数、下の状態の帯、HTTP の流れの通信する者と状態コード、入力欄の補足と誤りの文（apps/playground/adr/dense-text-and-targets.md）",
+        "コードを動かす画面のコンソールの値、時刻、出力元、行数、下部のステータスバー、HTTP の流れの通信する者とステータスコード、入力欄の補足とエラーメッセージ（apps/playground/adr/dense-text-and-targets.md）",
         "10:00:00.120 server.js",
       ],
       [
         "code-compact",
         text.codeCompact,
-        "コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文（apps/playground/adr/dense-text-and-targets.md）",
+        "コードを動かす画面のエディタ、ターミナル、HTTP のメソッド、URL、ヘッダ、本文（apps/playground/adr/dense-text-and-targets.md）",
         'const 値 = fetch("/api");',
       ],
     ].map(([name, cls, use, sample]) => (
@@ -112,6 +112,6 @@ import text from "./Text.stories.module.css";
   </div>
 </Unstyled>
 
-## story の見本
+## Story の見本
 
 <Canvas of={Stories.Overview} />
