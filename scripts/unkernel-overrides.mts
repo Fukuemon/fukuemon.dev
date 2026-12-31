@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256Hex } from "./unkernel-images.mts";
 import type { Component } from "./unkernel-images.mts";
-import type { ComponentEvidence, LicenseFile } from "./unkernel-licenses.mts";
+import type { ComponentEvidence, LicenseFile, UpstreamSource } from "./unkernel-licenses.mts";
 
 /** overrides.json の文書の 1 件。`path` は overrides のディレクトリからの相対パス。 */
 type OverrideFile = Readonly<{ name: string; path: string; url: string; sha256: string }>;
@@ -30,6 +30,8 @@ type OverrideEntry = Readonly<{
   incomplete?: boolean;
   /** ソースの入手先の aports を、このコミットに固定する。 */
   aportsCommit?: string;
+  /** 配布の tarball にコンパイル前のソースが無い部品の、上流の入手先。 */
+  upstreamSource?: UpstreamSource;
   files?: readonly OverrideFile[];
 }>;
 
@@ -101,6 +103,7 @@ export function supplementEvidence(
         : undefined;
     result.set(component.purl, {
       ...own,
+      ...(override.upstreamSource ? { upstreamSource: override.upstreamSource } : {}),
       ...(from ? { [override.representative ? "representative" : "copyrightSource"]: from } : {}),
       copyrights: own.copyrights.length > 0 ? own.copyrights : (override.copyrights ?? []),
       files: useFiles ? override.files : own.files,

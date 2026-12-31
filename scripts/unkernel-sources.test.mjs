@@ -126,6 +126,35 @@ void describe("控えの一覧", () => {
     );
   });
 
+  void test("tarball にソースが無い部品は、版が合うときだけ、上流のタグを先頭の案内の次に載せる", () => {
+    const render = (version) => {
+      const components = ["lightningcss", "lightningcss-linux-arm64-musl"].map((name) => ({
+        origin: "npm",
+        name,
+        version,
+        license: "MPL-2.0",
+        sources: ["https://example.com/"],
+        purl: `pkg:npm/${name}@${version}`,
+      }));
+      const result = renderNoticeFile(
+        { title: "t", id: "i", sourceNotes: ["first", "last"] },
+        components,
+        supplementEvidence(components, new Map(), overrides, VERSION),
+        new Map([["MPL-2.0", "text"]]),
+        { groups, unkernelVersion: VERSION },
+      );
+      assert.equal(result.ok, true, result.error);
+      return result.value;
+    };
+    const repository = "https://github.com/parcel-bundler/lightningcss";
+    assert.ok(
+      render("1.33.0").includes(
+        `- first\n- lightningcss 1.33.0、lightningcss-linux-arm64-musl 1.33.0 の npm の tarball には、コンパイル前のソースが無い。ソースは上流のリポジトリ <${repository}> のタグ [v1.33.0](${repository}/tree/v1.33.0)（コミット \`c6a0c3cebf3395635e61075d2c81a96a710d4910\`）にある。\n- last\n`,
+      ),
+    );
+    assert.ok(!render("1.34.0").includes(repository));
+  });
+
   void test("代表のファイルの表示は、取得元と控えのリンクと一緒に載せる", () => {
     assert.equal(REPRESENTATIVE.length, 9);
     for (const purl of REPRESENTATIVE) {

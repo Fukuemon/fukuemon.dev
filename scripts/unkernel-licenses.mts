@@ -27,7 +27,12 @@ export type ComponentEvidence = Readonly<{
   representative?: Readonly<{ file: string; ref: string }>;
   /** 全部の表示を、同梱しないファイルから補ったときの、そのファイル名と版。 */
   copyrightSource?: Readonly<{ file: string; ref: string }>;
+  /** 配布の tarball にコンパイル前のソースが無い部品の、上流の入手先。 */
+  upstreamSource?: UpstreamSource;
 }>;
+
+/** 上流のリポジトリの、版に対応するタグとコミット。 */
+export type UpstreamSource = Readonly<{ repository: string; tag: string; commit: string }>;
 
 /** 共通の全文のうち、別の識別子の本文を使うもの。 */
 const TEXT_ALIASES: ReadonlyMap<string, string> = new Map([["GPL-2.0-or-later", "GPL-2.0-only"]]);

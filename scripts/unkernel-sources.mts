@@ -6,7 +6,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { isCopyleft, renderNotice, sha256Hex } from "./unkernel-images.mts";
+import { isCopyleft, renderNotice, sha256Hex, sortComponents } from "./unkernel-images.mts";
 import type { Component, NoticeSubject, Result } from "./unkernel-images.mts";
 import { renderLicenseSections } from "./unkernel-licenses.mts";
 import type { ComponentEvidence } from "./unkernel-licenses.mts";
@@ -209,6 +209,25 @@ function renderSourceSection(
   ].join("\n");
 }
 
+/** tarball にソースが無い部品の案内。同じ入手先の部品は 1 行にまとめる。 */
+function upstreamNotes(
+  components: readonly Component[],
+  evidence: ReadonlyMap<string, ComponentEvidence>,
+): readonly string[] {
+  const namesByPlace = new Map<string, string[]>();
+  for (const c of sortComponents(components)) {
+    const source = evidence.get(c.purl)?.upstreamSource;
+    if (source === undefined) continue;
+    const { repository, tag, commit } = source;
+    const place = `上流のリポジトリ <${repository}> のタグ [${tag}](${repository}/tree/${tag})（コミット \`${commit}\`）`;
+    namesByPlace.set(place, [...(namesByPlace.get(place) ?? []), `${c.name} ${c.version}`]);
+  }
+  return [...namesByPlace].map(
+    ([place, names]) =>
+      `${names.join("、")} の npm の tarball には、コンパイル前のソースが無い。ソースは${place}にある。`,
+  );
+}
+
 /**
  * NOTICE.md の全体を、部品の表、控えの節、部品ごとの節の順で作る。
  * GPL か LGPL（AGPL を含む）の部品に控えの組が無いと失敗にする。
@@ -235,8 +254,14 @@ export function renderNoticeFile(
     sourceLinks(groups, components, unkernelVersion),
   );
   if (!sections.ok) return sections;
+  const [first, ...rest] = subject.sourceNotes;
+  const sourceNotes = [
+    ...(first === undefined ? [] : [first]),
+    ...upstreamNotes(components, evidence),
+    ...rest,
+  ];
   const value =
-    renderNotice(subject, components) +
+    renderNotice({ ...subject, sourceNotes }, components) +
     renderSourceSection(groups, components, unkernelVersion) +
     sections.value;
   return { ok: true, value };
