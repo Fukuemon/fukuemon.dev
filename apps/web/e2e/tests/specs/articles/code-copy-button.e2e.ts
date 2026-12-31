@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 
-import { codeFrame, copyButton, copyFeedback } from "../../selectors/article-body";
+import { codeFrame, codeScroller, copyButton, copyFeedback } from "../../selectors/article-body";
 
 const FRAMES = [
   ["ファイル名の帯のある", "article-pages.ts"],
@@ -9,30 +9,31 @@ const FRAMES = [
   ["行が長い", "--devOutput"],
 ] as const;
 
+const scrollCode = (frame: Locator, position: "start" | "end") =>
+  codeScroller(frame).evaluate((pre, to) => {
+    pre.scrollLeft = to === "start" ? 0 : pre.scrollWidth;
+  }, position);
+
 // constraint: 長い行は pre の外にはみ出すので、pre で切った範囲の矩形で比べる
-const textUnderButton = (frame: Locator, scroll: "start" | "end") =>
-  frame.evaluate((el, position) => {
-    const found = (selector: string): Element => {
-      const node = el.querySelector(selector);
-      if (!node) throw new Error("比べる要素が無い");
-      return node;
-    };
-    const pre = found("pre");
-    pre.scrollLeft = position === "start" ? 0 : pre.scrollWidth;
-    const button = found(".copy button").getBoundingClientRect();
-    const view = pre.getBoundingClientRect();
-    return [...el.querySelectorAll(".ec-line .code")].some((line) => {
+async function textUnderButton(frame: Locator): Promise<boolean> {
+  return frame.evaluate((el) => {
+    const button = el.querySelector(".copy button")?.getBoundingClientRect();
+    const view = el.querySelector("pre")?.getBoundingClientRect();
+    if (!button || !view) throw new Error("比べる要素が無い");
+    for (const line of el.querySelectorAll(".ec-line .code")) {
       const range = document.createRange();
       range.selectNodeContents(line);
-      return [...range.getClientRects()].some(
-        (rect) =>
-          Math.max(rect.left, view.left) < Math.min(rect.right, button.right) &&
-          Math.min(rect.right, view.right) > button.left &&
-          rect.top < button.bottom &&
-          rect.bottom > button.top,
-      );
-    });
-  }, scroll);
+      for (const rect of range.getClientRects()) {
+        const width =
+          Math.min(rect.right, view.right, button.right) -
+          Math.max(rect.left, view.left, button.left);
+        const height = Math.min(rect.bottom, button.bottom) - Math.max(rect.top, button.top);
+        if (width > 0 && height > 0) return true;
+      }
+    }
+    return false;
+  });
+}
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -49,8 +50,10 @@ test.describe("記事のページ", () => {
         const frame = codeFrame(page, marker);
         await frame.scrollIntoViewIfNeeded();
 
-        expect(await textUnderButton(frame, "start")).toBe(false);
-        expect(await textUnderButton(frame, "end")).toBe(false);
+        await scrollCode(frame, "start");
+        expect(await textUnderButton(frame)).toBe(false);
+        await scrollCode(frame, "end");
+        expect(await textUnderButton(frame)).toBe(false);
       });
 
       test(`${name}コードブロックのコピーのボタンを押した場合、44px 四方以上の範囲で押せて、吹き出しが枠の中に出ること`, async ({

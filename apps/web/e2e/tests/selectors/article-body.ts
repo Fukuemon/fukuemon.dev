@@ -33,6 +33,9 @@ export const codeFrame = (page: Page, marker: string): Locator =>
 export const copyButton = (frame: Locator): Locator =>
   frame.getByRole("button", { name: "クリップボードにコピーします" });
 
+/** コードの枠の中の、横に送れる領域。 */
+export const codeScroller = (frame: Locator): Locator => frame.locator("pre");
+
 /** コピーの後に出る吹き出し。 */
 export const copyFeedback = (frame: Locator): Locator => frame.locator(".feedback");
 
