@@ -53,7 +53,7 @@ verified_commit: unverified
 ### bootstrap と本体
 
 `infra/bootstrap/` は state を置く R2 バケットとイメージのバケット（`r2_runtime_images.tf`）を作る。  
-`infra/bootstrap/` の state は運用者のローカル環境に置いて commit しない。  
+`infra/bootstrap/` の state は運営者のローカル環境に置いて commit しない。  
 `infra/cloudflare/` は zone と custom domain を管理し、state を bootstrap が作ったバケットに置く。  
 `dev` と `prod` の custom domain は、同じ state の同じ Terraform で管理する。  
 apply の token に R2 の権限を与えないため、バケットは `infra/cloudflare/` に置かない。  

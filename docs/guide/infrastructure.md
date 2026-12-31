@@ -38,12 +38,12 @@ custom domain の定義はまだ無い。
 
 開発環境では 5 つのアプリとも配信済みである。
 
-| 違い                | dev                       | prod                                        |
-| ------------------- | ------------------------- | ------------------------------------------- |
-| 配信元のブランチ    | `develop`                 | `main`                                      |
-| ホスト名            | `dev.` か `dev-` で始まる | 付けない                                    |
-| Worker と R2 の名前 | `-dev` で終わる           | 付けない                                    |
-| 検索結果            | 載せない（`noindex`）     | 記事は載せる（`docs` は両環境で `noindex`） |
+| 違い                                  | dev                                                                | prod                                        |
+| ------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
+| 配信元のブランチ                      | `develop`                                                          | `main`                                      |
+| ホスト名                              | `dev.` か `dev-` で始まる                                          | 付けない                                    |
+| Worker とイメージの R2 バケットの名前 | prod の名前の末尾に `-dev` を付ける（サイトは `fukuemon-dev-dev`） | そのまま（サイトは `fukuemon-dev`）         |
+| 検索結果                              | 載せない（`noindex`。`runtime-images` の応答には付いていない）     | 記事は載せる（`docs` は両環境で `noindex`） |
 
 - ADR: [two-environments-dev-and-prod](../adr/two-environments-dev-and-prod.md)
 
@@ -83,7 +83,8 @@ deploy の workflow は Worker ごとに 1 本、合わせて 5 本あり、手�
 deploy の workflow は environment の承認を挟まず、変更を止める手段を pull request のレビューと自動テストに頼る。  
 deploy の workflow は zone と custom domain を触らない。
 
-zone と custom domain の追加や変更は、運営者が `develop` ブランチから Terraform Apply の workflow を手動で起動して行う。  
+custom domain の追加と、zone と custom domain の変更は、運営者が `develop` ブランチから Terraform Apply の workflow を手動で起動して行う。  
+zone は Terraform で作らず、Cloudflare Registrar が作ったものを取り込んで管理する。  
 `plan` と `apply` を別々に起動し、両方で `infra` environment の承認を挟む。  
 apply は Terraform の state を R2 バケットに置く。
 
