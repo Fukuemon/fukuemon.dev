@@ -16,12 +16,12 @@ verified_commit: unverified
 SQL パネルと訪問者の Node コードは、ページに 1 つの PGlite を共有する。  
 ツールページのメインスレッドでは SQL を実行せず、PGlite を Web Worker で動かす。
 
-- packages/sql-runtime の ADR: [DB の記事の SQL を、ブラウザの中で動く PGlite で実行する](adr/pglite.md)
-- ルートの ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
+- packages/sql-runtime の ADR: [pglite](adr/pglite.md)
+- ルートの ADR: [shared-pglite](../../docs/adr/shared-pglite.md)
 
 ## Scope
 
-持つもの。
+対象。
 
 - `SqlDatabase`、`WireProtocolDatabase`、`Store` と、結果とエラーの型
 - PGlite で SQL を実行し、`SqlResponse` に変換する関数（`runSql`）
@@ -29,11 +29,11 @@ SQL パネルと訪問者の Node コードは、ページに 1 つの PGlite �
 - PGlite を Web Worker で動かす実装（`createBrowserDatabase`）と要求キュー
 - DB の中身の IndexedDB への保存と、初期状態に戻す処理
 
-持たないもの。
+対象外。
 
-- 結果の表示。`apps/playground` の `sql/` が持つ。
-- Node コードの接続を中継する処理。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) が持つ。
-- PGlite を読み込むタイミング。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) が持つ。
+- 結果の表示。`apps/playground` の `sql/` で扱う。
+- Node コードの接続を中継する処理。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) で扱う。
+- PGlite を読み込むタイミング。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) にある。
 
 ## Structure and Flow
 
@@ -62,7 +62,7 @@ SQL パネルと訪問者の Node コードは、ページに 1 つの PGlite �
 - 複数の文を渡したときは文ごとの結果を返す。Web Worker で動かす実装は、最後の文以外の結果の `rows` を空にしてから送る。
 - 1 つの文が失敗したときは、`ROLLBACK` を実行して全部を取り消す。SQL の中の `BEGIN` が失敗したまま残ると、次の SQL が全て失敗するため。`ROLLBACK` も失敗したときは元のエラーを返す。
 - 1 つの結果は先頭の 100,000 行までとし、`totalRows` と `truncated` で打ち切ったことを示す。
-  - apps/playground の ADR: [SQL の結果を 100,000 行まで全て返し、ページ送りで見られるようにする](../../apps/playground/adr/sql-result-rows.md)
+  - apps/playground の ADR: [sql-result-rows](../../apps/playground/adr/sql-result-rows.md)
 - `json` と `jsonb` のセルは `JSON.parse` せず、Postgres が返す文字列のまま保持する（`withLosslessJson`）。`JSON.parse` は安全な整数の範囲を超える値の桁を落とすため。
 
 ### readSchema のスキーマ取得

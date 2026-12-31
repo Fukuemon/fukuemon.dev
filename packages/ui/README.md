@@ -4,7 +4,7 @@ fukuemon.dev のデザインシステム。
 プリミティブトークン、セマンティックトークン、Base と Case の React コンポーネントを持つ。  
 Storybook をカタログにして、https://docs.fukuemon.dev/catalog/ で公開する。
 
-- ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/components-and-catalog.md)
+- ADR: [components-and-catalog](adr/components-and-catalog.md)
 
 ## Running
 
@@ -61,7 +61,7 @@ pnpm run build:tokens
 値を追加するときは、`packages/ui/src/tokens/base.tokens.json` の規則の名前で追加する。  
 `pnpm run build:tokens-css` で CSS を作り直し、`pnpm run check:contrast` で組み合わせを確認する。
 
-- ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
+- ADR: [tokens-of-fukuemon-dev](adr/tokens-of-fukuemon-dev.md)
 
 ## Tests and Checks
 

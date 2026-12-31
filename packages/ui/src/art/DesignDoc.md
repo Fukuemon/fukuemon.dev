@@ -17,28 +17,28 @@ verified_commit: unverified
 挿絵は版面に加える和の感じの絵で、情報を伝えない。  
 トップには、水墨の門の絵と立体の庭を置く。
 
-- apps/web の ADR: [トップの最初の訪問で水墨の門を描き、門をくぐった後は、縦のスクロールで進む立体の庭の前にプロフィールを出す](../../../../apps/web/adr/sumi-gate-and-garden.md)
+- apps/web の ADR: [sumi-gate-and-garden](../../../../apps/web/adr/sumi-gate-and-garden.md)
 
 庭を表示しないときのトップと記事一覧には、画面全体に薄墨の絵を敷く。  
 トークンの色で描く版画風の図柄はカタログだけに置き、サイトのページには置かない。
 
-- apps/web の ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../../../apps/web/adr/ink-background-as-css-mask.md)
+- apps/web の ADR: [ink-background-as-css-mask](../../../../apps/web/adr/ink-background-as-css-mask.md)
 
 サイトの全体像は [全体の Design Doc](../../../../docs/design/DesignDoc.md) に、画面のトークンとコンポーネントの全体は [デザインシステム（packages/ui）の Design Doc](../../DesignDoc.md) にある。
 
 ## Scope
 
-持つもの。
+対象。
 
 - 挿絵を配置する場所と配置しない場所
 - 版画風の図柄の SVG と、その生成器
 - 版画風の図柄を帯として描画する `ArtBand`
 
-持たないもの。
+対象外。
 
-- 水墨の門の絵、立体の庭、薄墨の絵を生成するコード。[トップの水墨の門と立体の庭の Design Doc](../../../../docs/design/features/top-garden/DesignDoc.md) が持つ。
-- 挿絵の濃さのトークン値。`packages/ui/src/tokens/app.tokens.json` と `app-dark.tokens.json` が持つ。
-- 動きの規則は [全体の Design Doc の「動き」](../../../../docs/design/DesignDoc.md#動き) が、トップの庭と背景の霞の例外は [サイト（apps/web）の Design Doc の「動きの規則の例外」](../../../../apps/web/DesignDoc.md#動きの規則の例外) が持つ。
+- 水墨の門の絵、立体の庭、薄墨の絵を生成するコード。[トップの水墨の門と立体の庭の Design Doc](../../../../docs/design/features/top-garden/DesignDoc.md) にある。
+- 挿絵の濃さのトークン値。`packages/ui/src/tokens/app.tokens.json` と `app-dark.tokens.json` にある。
+- 動きの規則は [全体の Design Doc の「動き」](../../../../docs/design/DesignDoc.md#動き) に、トップの庭と背景の霞の例外は [サイト（apps/web）の Design Doc の「動きの規則の例外」](../../../../apps/web/DesignDoc.md#動きの規則の例外) にある。
 
 ## Structure and Flow
 
@@ -57,7 +57,7 @@ flowchart LR
     catalog -->|"図柄と置き方を渡す"| band
 ```
 
-図柄は次の 3 つ。
+図柄は次のとおり。
 
 - 青海波（`seigaiha`）: 版の層だけを持つ。
 - 霞の山並み（`kasumi`）: 動きの層に霞の帯を持つ。
@@ -79,7 +79,7 @@ flowchart LR
   - 5 秒は WCAG 2.2.2 で停止手段を必要としない長さ。
 - 挿絵は装飾のため、`ArtBand` は `aria-hidden="true"` を持ち、SVG に読み上げの名前を付けない。
 - 挿絵は記事の本文、コードを動かす画面、フッターには置かない。
-  - apps/web の ADR: [トップの最初の訪問で水墨の門を描き、門をくぐった後は、縦のスクロールで進む立体の庭の前にプロフィールを出す](../../../../apps/web/adr/sumi-gate-and-garden.md)
+  - apps/web の ADR: [sumi-gate-and-garden](../../../../apps/web/adr/sumi-gate-and-garden.md)
 - `ArtBand` は子要素を受け取らないため、帯の中に文字を置けない。
   - 文字を重ねるときは、帯の外に霞と文字を重ねる。
 
