@@ -125,7 +125,9 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 そのため、`prod` の `fukuemon-dev-runtime-images` と `fukuemon-dev-preview` は、初回だけ `main` へのマージの前に次の順で作成する。  
 2 回目からは、ほかの Worker と同じく `main` の Check の成功で自動で配信する。
 
-1. 本番の R2 バケット（`fukuemon-dev-runtime-images`）にイメージを配置する。
+1. 本番の R2 バケット（`fukuemon-dev-runtime-images`）へ、`dev` のバケット（`fukuemon-dev-runtime-images-dev`）の中身を `rclone copy` でコピーする。  
+   コピー後に `rclone check --download` で一致を確認する。
+   - `wrangler r2 object` は、`get` がカーネルの Brotli を展開して保存し、そのまま置き直すと中身が変わるため使わない。
 2. 本番へ出すコミットをチェックアウトし、ローカル環境から 2 つの Worker を配信する。`apps/preview` の `deploy` はビルドを行わないため、配信の前にビルドする。
 
    ```sh
@@ -139,15 +141,24 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
    pnpm --filter @fukuemon/runtime-images exec wrangler logout
    ```
 
+   - コマンドが 1 つでも失敗したら、次のコマンドへ進まない。
    - 2 つの `deploy` に引数を追加しない。出力の Worker 名が `fukuemon-dev-runtime-images` と `fukuemon-dev-preview` であることを確認する。
 
 3. `infra/cloudflare/workers_domain.tf` に `runtime-images.<zone>` と `preview.<zone>` の custom domain の定義を追加し、`develop` へマージする。
-4. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動し、2 つの custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
+4. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動し、2 つの custom domain の作成だけであることを確認する。  
+   zone の `account.id` を sensitive として扱う差分だけが出る場合は、止めなくてよい。  
+   それ以外の差分があれば、`mode=apply` を起動せずに止める。
 5. `develop` ブランチから `mode=apply` で起動する。
+   - 手順 4 と手順 5 の間に、`infra/` の変更を `develop` へマージしない。  
+     `mode=apply` が plan を作り直すため。
 6. 次を確認する。
    - `https://runtime-images.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返す。`/` は配信対象外のパスなので、404 が正常である。
    - `https://preview.fukuemon.dev/__relay/5173` が HTTP 200 を返す。
+   - `https://preview.fukuemon.dev/` の `/__relay.js`、`/__uk/sw.js`、`/__uk/ws-shim.js` が HTTP 200 を返す。
+     - `/__relay/5173` は Worker のコードが返すため、ビルドしたスクリプトの欠けは分からない。
    - `pnpm run check:unkernel-manifests https://runtime-images.fukuemon.dev` が成功する。
+     - `main` へ出す `develop` の先頭をチェックアウトして実行する。  
+       教材の一覧をチェックアウトした原稿から作るため。
 7. `develop` から `main` への pull request をマージする。
 
 ### apps/runtime-images の R2 バケットと疎通確認

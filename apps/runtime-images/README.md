@@ -15,6 +15,8 @@ R2 バケットのイメージを Node のペインの unkernel に返す。
 
 - `prod` の custom domain（`runtime-images.fukuemon.dev`）は Terraform に定義が無い。
   - `prod` で公開するときは、Worker を配信した後に `infra/cloudflare/workers_domain.tf` へ定義を追加して apply する。
+  - `prod` の初回だけは `main` へのマージの前にローカル環境から配信する。  
+    手順は [context/operations/deploy.md](../../context/operations/deploy.md#本番の-runtime-images-と-preview-の初回作成) にある。
 
 ## 返すパス
 
