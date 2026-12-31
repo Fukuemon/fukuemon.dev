@@ -155,7 +155,7 @@ apps/playground/
       sql-client/      SQL のパネルだけの画面と、その状態
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
     infrastructure/
-      article-link/    記事との postMessage 通信、接続とペイン要求の状態、操作の登録、切り替えの判定
+      article-link/    記事との postMessage 通信、接続とペイン要求の状態、操作の登録、切り替えの判定、枠の状態を計算するフック（useArticleFrame）、枠の中にフォーカスを保つフック（useArticleFrameFocus）
       database/        DB の書き換えと未確定のトランザクションの監視
       project/         埋め込みの ID、プロジェクトの JSON の読み込み
       persistence/     訪問者のファイルの保存、保存するレコードの型、IndexedDB から読んだ値の検証
