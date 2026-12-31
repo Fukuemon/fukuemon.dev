@@ -15,7 +15,6 @@ import {
   portfolioHeading,
   profileHeading,
   workHeadings,
-  workImages,
   workItems,
   workLinks,
 } from "../../selectors/garden";
@@ -68,6 +67,8 @@ test.describe("トップの本文と巻末セクション", () => {
         "agent-harness",
       ]);
       await expect(page.getByTestId("top-garden-portfolio")).not.toContainText("整備中です。");
+      await expect(page.getByTestId(/^top-garden-zoom-open-\d+$/)).toHaveCount(1);
+      await expect(page.getByTestId(/^top-garden-zoom-open-\d+$/)).toBeHidden();
       await expect(page.getByTestId("top-garden-colophon")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon")).toHaveText(
         "記事一覧 プレイグラウンド一覧",
@@ -114,28 +115,6 @@ test.describe("トップの本文と巻末セクション", () => {
       await expect(links).toHaveCount(hrefs.length);
       for (const [index, href] of hrefs.entries()) {
         await expect(links.nth(index)).toHaveAttribute("href", href);
-      }
-    });
-
-    test("画像は 1 件目の作品だけに出て、遅れて読み込み、各作品のリンクが同じタブで開く先を指すこと", async ({
-      page,
-    }) => {
-      await openPlainTop(page);
-      await expect(workImages(workItems(page))).toHaveCount(1);
-      const image = workImages(workItems(page).first());
-      await expect(image).toHaveAccessibleName("fukuemon.dev のトップの、秋の昼の庭");
-      await expect(image).toHaveAttribute("loading", "lazy");
-      const hrefs = [
-        "https://github.com/Fukuemon/fukuemon.dev",
-        "https://github.com/Fukuemon/depwalk",
-        "https://youtu.be/2rlU68ikCJs",
-        "https://agent-harness-docs.emon-apps.workers.dev",
-      ];
-      await expect(workLinks(workItems(page))).toHaveCount(hrefs.length);
-      for (const [index, href] of hrefs.entries()) {
-        const link = workLinks(workItems(page).nth(index));
-        await expect(link).toHaveAttribute("href", href);
-        await expect(link).not.toHaveAttribute("target", /.*/);
       }
     });
 

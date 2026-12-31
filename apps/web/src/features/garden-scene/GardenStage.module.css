@@ -29,10 +29,11 @@
   z-index: 30;
 }
 
-/* 最初の訪問のイントロの間は、まだ見せていないヘッダーと本文のリンクと summary にフォーカスが移らないよう、文を出すまで隠す。本文は、h1 を読み上げから隠さないよう、リンクと summary だけを隠す。head の時点では要素が無く、場面のバンドルが動くまで効かないので、inert は使わない */
+/* constraint: 最初の訪問のイントロの間は、まだ見せていないヘッダーと本文のリンク、summary、ボタンにフォーカスが移らないよう、文を出すまで隠す。本文は、h1 を読み上げから隠さないよう、リンク、summary、ボタンだけを隠す。head の時点では要素が無く、場面のバンドルが動くまで効かないので、inert は使わない */
 :global(html.stage-on.intro:not(.garden-ready) [data-site-header]),
 :global(html.stage-on.intro:not(.garden-ready) [data-garden-card] a),
-:global(html.stage-on.intro:not(.garden-ready) [data-garden-card] summary) {
+:global(html.stage-on.intro:not(.garden-ready) [data-garden-card] summary),
+:global(html.stage-on.intro:not(.garden-ready) [data-garden-card] button) {
   visibility: hidden;
 }
 
