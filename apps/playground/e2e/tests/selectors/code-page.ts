@@ -365,4 +365,4 @@ export const panelNotice = (page: Page, name: string) =>
 
 /** name のタブの知らせの中の、起動に失敗したときに使えるブラウザを案内する文。 */
 export const panelNoticeBrowsers = (page: Page, name: string) =>
-  panelNotice(page, name).getByText("デスクトップの Chrome か Edge");
+  panelNotice(page, name).getByText("PC の Chrome か Edge");
