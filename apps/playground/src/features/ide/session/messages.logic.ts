@@ -8,18 +8,29 @@ import type { Startup } from "./session-state.logic";
 export const FILE_FAILURE_NOTICE_ID = "file-failed";
 
 /** 対応するブラウザの案内。実行環境を起動できなかったときと、プレビューが読み込めなかったときの文の後ろに付ける。 */
-export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
+export const SUPPORTED_BROWSERS =
+  "ブラウザと OS を最新版にするか、PC の Chrome か Edge で開いてください。";
 
 const REASONS: Record<BootFailureReason, string> = {
-  "not-isolated": "このブラウザでは、Node の実行環境を動かせません。",
-  "unsupported-engine": "このブラウザは、Node の実行環境に必要な機能（JSPI）に対応していません。",
-  timeout: "実行環境の起動が 30 秒で終わりませんでした。",
-  failed: "実行環境を起動できませんでした。",
+  "not-isolated": "このブラウザでは、Node の実行環境を動かせません",
+  "unsupported-engine": "このブラウザは、Node の実行環境に必要な機能（JSPI）に対応していません",
+  timeout: "実行環境の起動が 30 秒で終わりませんでした",
+  failed: "実行環境を起動できませんでした",
 };
 
 /** 実行環境を起動できなかった理由と、対応するブラウザの文。端末とプレビューのペインに出す。 */
 export const bootFailureMessage = (reason: BootFailureReason) =>
-  `${REASONS[reason]}${SUPPORTED_BROWSERS}`;
+  `${REASONS[reason]}。${SUPPORTED_BROWSERS}`;
+
+/** 実行環境を動かせないブラウザの通知の内容。起動の時間切れと失敗では undefined を返す。 */
+export const unsupportedNotice = (reason: BootFailureReason | undefined) =>
+  reason === "not-isolated" || reason === "unsupported-engine"
+    ? {
+        label: "このブラウザでは実行できません",
+        title: REASONS[reason],
+        message: SUPPORTED_BROWSERS,
+      }
+    : undefined;
 
 /** ファイルの一覧の、移す先を選ぶダイアログの testid。 */
 export const MOVE_DIALOG_TEST_IDS = {

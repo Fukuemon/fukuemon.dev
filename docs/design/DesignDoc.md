@@ -98,8 +98,8 @@ flowchart TD
 | `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                                                    | トークンとコンポーネントの定義                                                                                                                                                          | [サイト（apps/web）](../../apps/web/DesignDoc.md): ページとビルドの出力、表示の設定、動きの規則の例外                                                           |
 | `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み                           | 実行環境の処理と、`unkernel` への直接の依存                                                                                                                                             | [プレイグラウンド](../../apps/playground/DesignDoc.md): パスと runtimes、ディレクトリ、React のツリーと状態、プロジェクトの読み込み、保存、起動の流れ           |
 | `apps/docs-site`               | `docs/` をビルドしたドキュメントサイトの Worker の設定、レスポンスヘッダ、ビルドと配信の script                                                                  | 文書の原本と、Zensical の設定（ルートの `zensical.toml`）                                                                                                                               | [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信                                                                           |
-| `apps/runtime-images`          | 実行環境のイメージを R2 のバケットから返す Worker。Range リクエストと CORS の処理                                                                                | R2 のバケットの作成と、イメージのアップロード                                                                                                                                           | [イメージを配る Worker](../../apps/runtime-images/README.md): 環境、返すパス                                                                                    |
-| `apps/preview`                 | Node のプレビューの中継ページと Service Worker を配信する Worker                                                                                                 | ツールのページの側の中継の処理                                                                                                                                                          | [プレビューの Worker](../../apps/preview/README.md): 環境、配信するパス、ビルドと配信                                                                           |
+| `apps/runtime-images`          | 実行環境のイメージを R2 のバケットから返す Worker。Range リクエストと CORS の処理                                                                                | R2 のバケットの作成と、イメージのアップロード                                                                                                                                           | [実行環境のイメージの配信](../../apps/runtime-images/DesignDoc.md): 返すパスの中身、配信の制約                                                                  |
+| `apps/preview`                 | Node のプレビューの中継ページと Service Worker を配信する Worker                                                                                                 | ツールのページの側の中継の処理                                                                                                                                                          | [プレビューの中継](../../apps/preview/DesignDoc.md): 中継の流れ、メッセージ、制約                                                                               |
 | `apps/admin`（未実装）         | 運営者向けの執筆アプリ。記事と下書きの一覧、執筆画面、競合時の選択画面、認証とリクエストの検証、GitHub REST API を呼び出す Worker の API、レスポンスヘッダと CSP | 公開記事のビルドと配信、記事とシリーズの schema、基盤と Access の Terraform 定義、`article-gate` とブランチ保護、訪問者向けの認証、図・スライド・教材の編集、記事の削除と改名、予約公開 | [執筆アプリ（apps/admin）](../../apps/admin/DesignDoc.md): 運営者がブラウザで記事の下書きを編集し公開するアプリの画面、API、リクエストの検証、CSP、鍵の停止手順 |
 | `@fukuemon/ui`                 | トークン、Base と Case のコンポーネント、挿絵、コードの配色、カタログ                                                                                            | ページと原稿                                                                                                                                                                            | [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ                                                                                        |
 | `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                                            | Astro への依存                                                                                                                                                                          | [Content Model](../../packages/content-model/DesignDoc.md): schema、`contentId`、関係グラフ、`ContentRef` への正規化                                            |
@@ -115,9 +115,10 @@ flowchart TD
 機能ごとの設計は次の文書にある。
 
 - [トップの庭](features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
-- [プレイグラウンドのコードの実行環境](features/playground-code/DesignDoc.md): ペインと実行環境の対応、origin と配信、要求の流れ、起動と読み込みの順、状態とコードの置き場
 - [キャンバス](features/canvas/DesignDoc.md): ツールのパス、保存する図の形、図の一覧、記事の図の置き場と書き方
 - [スライド](features/slides/DesignDoc.md): エディタのパスと画面、テーマとテンプレート、`@fukuemon/slides` の関数、公開するスライドのビルドとページ送り
+
+プレイグラウンドの実行環境の全体像は [プレイグラウンドの仕組み](../guide/playground.md) にある。
 
 ## Deployment
 
@@ -150,7 +151,8 @@ ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)
       許可したホストへの HTTP 取得は未実装である。
     - `preview.fukuemon.dev` は、Node のプレビューの中継ページとスクリプトを配信する。
   - ADR: [no-reader-identity](../adr/no-reader-identity.md)
-- 記事のページでブラウザが動かす処理は、どれもブラウザの中で閉じ、サーバーへ問い合わせない。
+- 記事のページでブラウザが動かす処理は、どれもブラウザの中で閉じ、サーバーへ問い合わせない。  
+  記事に埋め込んだ実行環境が、実行に使うファイル（イメージ、中継ページ）を取得するときは除く。
 
 ### 記事と原稿
 

@@ -16,6 +16,7 @@ import {
   articlePlaygroundRoot,
   barPane,
   mainIncludingHidden,
+  sheetDialog,
   sheetGrab,
   sheetPane,
 } from "../../selectors/article-body";
@@ -107,16 +108,15 @@ const mainInert = (page: Page) =>
 async function expectModalWhileTyping(page: Page, keyboard: number) {
   await typeAtEnd(page);
   await openKeyboard(page, keyboard);
-  await expect(sheetPane(page)).toHaveAttribute("role", "dialog");
-  await expect(sheetPane(page)).toHaveAttribute("aria-modal", "true");
+  await expect(sheetDialog(page)).toHaveAttribute("aria-modal", "true");
   expect(await mainInert(page)).toBe(true);
   await expect(async () => {
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((violation) => violation.id)).toEqual([]);
   }).toPass();
   await closeKeyboard(page);
-  await expect(sheetPane(page)).toHaveAttribute("role", "complementary");
-  await expect(sheetPane(page)).not.toHaveAttribute("aria-modal");
+  await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("role");
+  await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("aria-modal");
   expect(await mainInert(page)).toBe(false);
 }
 
@@ -206,7 +206,7 @@ test.describe("入力中の記事の面（390×664）", () => {
     await openCode(page, baseURL ?? "");
     await typeAtEnd(page);
     await openKeyboard(page, 300);
-    await expect(sheetPane(page)).toHaveAttribute("role", "dialog");
+    await expect(sheetDialog(page)).toHaveAttribute("aria-modal", "true");
     await page.goBack();
     await expect(sheetPane(page)).toHaveAttribute("data-at", "closed");
     await expect(page.getByTestId(SERVER)).toBeFocused();

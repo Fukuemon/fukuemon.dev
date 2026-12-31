@@ -30,7 +30,7 @@
 
 - [レスポンスヘッダ](../../context/operations/headers.md)
 - [packages/node-runtime の preview-on-sibling-origin](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
-- [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [apps/playground/public/\_headers](../../apps/playground/public/_headers)
 - [apps/web/src/features/playground-catalog/isolation-headers.adapter.ts](../../apps/web/src/features/playground-catalog/isolation-headers.adapter.ts)
 - [playground-as-one-app](playground-as-one-app.md)

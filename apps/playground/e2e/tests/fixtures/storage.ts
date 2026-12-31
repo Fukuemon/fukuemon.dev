@@ -52,3 +52,60 @@ export const breakPreferences = (page: Page) =>
       throw new DOMException("broken", "QuotaExceededError");
     };
   });
+
+const deleteSavedFile = async ([recordKey, filePath]: readonly [string, string]) => {
+  const done = <T>(request: IDBRequest<T>) =>
+    new Promise<T>((resolve, reject) => {
+      request.addEventListener("success", () => resolve(request.result));
+      request.addEventListener("error", () => reject(request.error));
+    });
+  const database = await done(indexedDB.open("fukuemon-playground"));
+  const transaction = database.transaction("workspaces", "readwrite");
+  const committed = new Promise((resolve) => transaction.addEventListener("complete", resolve));
+  const store = transaction.objectStore("workspaces");
+  const record = await done<unknown>(store.get(recordKey));
+  const hasFiles = (value: unknown): value is { files: Record<string, string> } =>
+    typeof value === "object" && value !== null && "files" in value;
+  if (!hasFiles(record)) throw new Error("保存したレコードが無い");
+  delete record.files[filePath];
+  await done(store.put(record, recordKey));
+  await committed;
+  database.close();
+};
+
+/**
+ * key の保存したレコードから、path のファイルを消し、書き込みの確定を待つ。
+ * 開いたままの画面の保存に書き戻されないように、保存が済んでから呼ぶ。
+ */
+export const removeSavedFile = (page: Page, key: string, path: string) =>
+  page.evaluate(deleteSavedFile, [key, path] as const);
+
+/** key の保存したレコードの、ファイルのパスの一覧を返す。 */
+export const savedFilePaths = (page: Page, key: string) =>
+  page.evaluate(
+    (recordKey) =>
+      new Promise<string[]>((resolve, reject) => {
+        const opening = indexedDB.open("fukuemon-playground");
+        opening.addEventListener("error", () => reject(opening.error));
+        opening.addEventListener("success", () => {
+          const database = opening.result;
+          const request = database
+            .transaction("workspaces")
+            .objectStore("workspaces")
+            .get(recordKey);
+          request.addEventListener("error", () => reject(request.error));
+          request.addEventListener("success", () => {
+            database.close();
+            const record: unknown = request.result;
+            const hasFiles = (value: unknown): value is { files: Record<string, string> } =>
+              typeof value === "object" && value !== null && "files" in value;
+            if (!hasFiles(record)) {
+              reject(new Error("保存したレコードが無い"));
+              return;
+            }
+            resolve(Object.keys(record.files));
+          });
+        });
+      }),
+    key,
+  );

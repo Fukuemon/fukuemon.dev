@@ -30,5 +30,5 @@
 
 - [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md)
 - [実行環境のつなぎ](../../packages/runtime-bridge/DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [runtime-packages-and-bridge](runtime-packages-and-bridge.md)

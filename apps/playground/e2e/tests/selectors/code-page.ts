@@ -39,6 +39,10 @@ export const logLines = (page: Page) => page.getByTestId("playground-code-log-li
 export const firstTreeItem = (page: Page) =>
   page.getByTestId("playground-code-files").getByRole("treeitem").first();
 
+/** ファイルの一覧の、name の項目。 */
+export const treeItemNamed = (page: Page, name: string) =>
+  page.getByTestId("playground-code-files").getByRole("treeitem", { name });
+
 /** 通知と状態の行を含むページ全体。 */
 export const pageBody = (page: Page) => page.locator("body");
 
@@ -361,4 +365,4 @@ export const panelNotice = (page: Page, name: string) =>
 
 /** name のタブの知らせの中の、起動に失敗したときに使えるブラウザを案内する文。 */
 export const panelNoticeBrowsers = (page: Page, name: string) =>
-  panelNotice(page, name).getByText("デスクトップの Chrome か Edge");
+  panelNotice(page, name).getByText("PC の Chrome か Edge");

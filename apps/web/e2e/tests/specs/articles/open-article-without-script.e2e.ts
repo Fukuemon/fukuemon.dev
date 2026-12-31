@@ -3,7 +3,11 @@ import { expect, test } from "@playwright/test";
 import { articlePageBody, codeFrame, codeOpen, scriptNotice } from "../../selectors/article-body";
 
 // constraint: test.use の javaScriptEnabled: false は HTML の読み方を変えず noscript の中身が要素にならないので、ブラウザの設定で止める
-test.use({ launchOptions: { args: ["--blink-settings=scriptEnabled=false"] } });
+// constraint: 幅 48rem 以上は下のバーと「コード」を出さないので、出る幅で確認する
+test.use({
+  launchOptions: { args: ["--blink-settings=scriptEnabled=false"] },
+  viewport: { width: 390, height: 844 },
+});
 
 test.describe("JavaScript が動かない記事", () => {
   test("開いた場合、コードと案内が出て、開くボタン、「コード」のボタン、下のバーが出ないこと", async ({

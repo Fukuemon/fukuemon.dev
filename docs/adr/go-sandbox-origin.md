@@ -27,6 +27,6 @@
 ## 関連
 
 - [Go の実行環境](../../packages/go-runtime/DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [subdomains-and-workers](subdomains-and-workers.md)
 - [playground-as-one-app](playground-as-one-app.md)

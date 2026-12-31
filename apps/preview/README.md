@@ -2,7 +2,7 @@
 
 `preview.fukuemon.dev` の Worker である。  
 Node のペインの unkernel のプレビューを受ける、中継ページと Service Worker を配信する。  
-設計とメッセージの形は [packages/node-runtime/DesignDoc.md](../../packages/node-runtime/DesignDoc.md#プレビューの-origin) にある。
+設計とメッセージの形は [Design Doc](DesignDoc.md) にある。
 
 ## 環境
 

@@ -231,7 +231,8 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
   - 将来 Cloudflare Access を導入するときは、`deploy-docs.yml` へ `scripts/check-docs-site-protection.mts` の実行ステップを戻す。
 - `infra/` の書式と構文の検査は `pnpm run infra:check`（`scripts/check-infra.sh`）で行う。
   - `terraform fmt -check` と `init -backend=false`・`validate` を credential なしで実行する。CI の `Check` ワークフローが毎回実行する。
-- Terraform の apply は、運用者が `.github/workflows/apply.yml` を `workflow_dispatch` で手動起動したときだけ行う。
+- `infra/bootstrap/` を除き、Terraform の apply は、運用者が `.github/workflows/apply.yml` を `workflow_dispatch` で手動起動したときだけ行う。
+  - `infra/bootstrap/` は、運用者がローカル環境で apply する（[infra/README.md](../../infra/README.md) の手順 1）。
   - 起動には `infra` environment の protection rules の承認が必要。
   - 差分は `mode=plan` で起動して確認し、納得してから `mode=apply` で起動し直す。
   - plan と apply は 1 つの job に置き、plan file を artifact に上げない。public リポジトリの artifact から account ID と zone ID が漏れるため。

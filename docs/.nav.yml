@@ -4,10 +4,13 @@ nav:
   - PRD: PRD.md
   - 説明:
       - インフラの構成: guide/infrastructure.md
+      - プレイグラウンドの仕組み: guide/playground.md
   - Design Doc:
       - 全体: design/DesignDoc.md
       - 基盤: design/infra.md
       - プレイグラウンド: design/apps/playground.md
+      - 実行環境のイメージの配信: design/apps/runtime-images.md
+      - プレビューの中継: design/apps/preview.md
       - Node の実行環境: design/packages/node-runtime.md
       - SQL の実行環境: design/packages/sql-runtime.md
       - Go の実行環境: design/packages/go-runtime.md
@@ -21,7 +24,6 @@ nav:
       - キャンバス: design/features/canvas/DesignDoc.md
       - スライド: design/features/slides/DesignDoc.md
       - AI からの操作: design/features/ai-operations/DesignDoc.md
-      - プレイグラウンドのコードの実行環境: design/features/playground-code/DesignDoc.md
       - サイト（apps/web）: design/apps/web.md
       - トップの水墨の門と立体の庭: design/features/top-garden/DesignDoc.md
   - デザインシステム:
