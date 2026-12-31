@@ -92,11 +92,11 @@ fukuemon.dev はダークテーマを持つ。
 訪問者が本文とコードを長く読み、暗い部屋で読むこともあるため。  
 ダークテーマの値も fukuemon.dev が選ぶ。
 
-| テーマ               | 切り替える条件                                                      | コントラストのチェック                    |
-| -------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
-| ライト               | OS の設定がライトのときか、`[data-theme="light"]` のとき            | `pnpm run check:contrast` の 1 つ目の条件 |
-| ダーク（OS の設定）  | `prefers-color-scheme: dark` で、`[data-theme="light"]` が無いとき  | `pnpm run check:contrast` の 2 つ目の条件 |
-| ダーク（選んだ指定） | 訪問者か Storybook が「ダーク」を選び、`[data-theme="dark"]` のとき | `pnpm run check:contrast` の 3 つ目の条件 |
+| テーマ               | 切り替える条件                                                                        | コントラストのチェック                    |
+| -------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------- |
+| ライト               | OS の設定がライトで `[data-theme="dark"]` が無いときか、`[data-theme="light"]` のとき | `pnpm run check:contrast` の 1 つ目の条件 |
+| ダーク（OS の設定）  | `prefers-color-scheme: dark` で、`[data-theme="light"]` が無いとき                    | `pnpm run check:contrast` の 2 つ目の条件 |
+| ダーク（選んだ指定） | 訪問者か Storybook が「ダーク」を選び、`[data-theme="dark"]` のとき                   | `pnpm run check:contrast` の 3 つ目の条件 |
 
 - 画面とコンポーネントのコードに、テーマの条件（`dark:` の変種、`prefers-color-scheme`）を書かない。テーマはセマンティックトークンの参照先だけで切り替える。
   - 例外として、明暗で画像を切り替える条件は `ThemedImage` の CSS だけに書く。  
@@ -180,7 +180,7 @@ fukuemon.dev はダークテーマを持つ。
 | ブレークポイント | `@media (min-width: 48rem)`                                                                                                                                                 | 狭い画面と広い画面の切り替え。幅のブレークポイントは原則この 1 つだけにする（例外は下の箇条書き）                                                                                                                              |
 | ブレークポイント | `@media (max-height: 499.98px)`                                                                                                                                             | 高さが 500px 未満の画面。実装済みのコードを動かす画面と未実装の図・スライドのエディタの配置にだけ使う（[apps/playground の narrow-layout](../../../apps/playground/adr/narrow-layout.md)）                                     |
 | 押せる領域       | `@media (pointer: coarse)`                                                                                                                                                  | タッチ端末。実装済みのコードを動かす画面と未実装の図・スライドのエディタのコンポーネントの中で、ボタン、アイコンボタン、タブの閉じるボタンの見た目を 32px にして押せる領域を 44px に広げる                                     |
-| 区切り           | `border-block-end: 2px solid var(--app-color-text)`、`border-block-start` も同じ                                                                                            | 表の頭の上の墨の罫                                                                                                                                                                                                             |
+| 区切り           | `border-block-start: 2px solid var(--app-color-text)`                                                                                                                       | 表の頭の上の墨の罫。見出しの行の下は `1px solid var(--app-color-text)` にする                                                                                                                                                  |
 | 区切り           | `1px solid var(--app-color-border)`（向きは場所に合わせる）                                                                                                                 | ほかの区切り罫                                                                                                                                                                                                                 |
 | 角               | `border-radius: var(--app-radius-control)`                                                                                                                                  | 操作できる要素（`Button`、`IconButton`、`boxed` 入力欄、ツリーの行、開閉の要約、`Switch`、`Checkbox` など）と重なる面                                                                                                          |
 | 角               | `border-radius: var(--app-radius-control-compact)`                                                                                                                          | `density="compact"` のときの操作できる要素（`Button` は `size="XS"`）の角。実装済みのコードを動かす画面と未実装の図・スライドのエディタだけで使う                                                                              |
@@ -214,7 +214,7 @@ fukuemon.dev はダークテーマを持つ。
     ボタンと入力欄には付けない。
     - 例外として、内容の上に浮かべる件数ボタン（`NoticeCountButton` の `isFloating`）には `--app-shadow-raised` を付ける。
 - 動きの時間と緩急は `--app-motion-…` の変数だけで指定する。トークンを通らない時間の値は書かない（`MOTION-TOKEN`）。
-- 動きを付ける操作、長さ、付けない箇所は [Design Doc の「動き」](../DesignDoc.md#動き) にある。フォーカス表示、入力した文字、エラーメッセージには動きを付けない。
+- 動きを付ける操作、長さ、付けない箇所は [Design Doc の「動き」](../DesignDoc.md#動き) にある。フォーカス表示（検索欄の筆の線を除く）、入力した文字、エラーメッセージには動きを付けない。
 - 筆の線の形の SVG は `src/tokens/effects.css` の `--app-mask-brush` の 1 か所にある。
 - 動きを減らす設定での止め方は `src/base.css` の末尾の 1 か所にある（`MOTION-REDUCE`）。罫と筆の線を引く動きは、止めると全長の線が最初から表示される。  
   `src/tokens/effects.css` が `--app-scroll-fade-ease` を `step-end` に切り替える（動きを減らす設定と `data-motion="off"`）。
