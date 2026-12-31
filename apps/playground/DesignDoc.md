@@ -284,7 +284,8 @@ flowchart TB
   - 配置の切り替えで列の「実行」が入力欄の監視より先に外れても、入力欄が見えなくなっていれば `shared/key-bar/useKeyBarTarget.ts` は列にフォーカスがある状態を保ち、移し先へフォーカスを移す。
 - 「保存」と「実行」が記事のバーへ移るときのフォーカスの移し替えは `shared/layout/useFocusPaneWhenActionsLeave.ts` が持つ。
 - 上の帯の高さには触る端末だけの値を持たない。
-  - 単独の PC の帯は、高さ 24px の署名のロゴと一覧へ戻る矢印（「‹」）をナビゲーション領域「サイトの中の移動」に入れ、続けて教材の名前、「実行」、「…」の順に並べる（`shared/page-header/SiteRow.tsx`）。  
+  - 単独の PC の帯は、高さ 24px の署名のロゴと一覧へ戻る矢印（「‹」）をナビゲーション領域「サイト内ナビゲーション」に入れる（`shared/page-header/SiteRow.tsx`）。  
+    続けて教材の名前、「実行」、「…」の順に並べる。  
     単独の狭い配置の帯は、戻る矢印、教材の名前、「実行」、「…」、明るさのボタンの順に並べる。  
     記事に埋め込んだ Node の枠は、教材の名前、「実行」、「…」の順に並べ、`controlsPanes: false` で記事が `place-close`（`inFrame: true`）で求めたときは右端に「✕」を置く。
   - 全ての画面の「実行」は、高さ 32px、文字を `Button` の `XS`（13px）、三角を 16px、押せる範囲を 44×44px 以上にする。  
@@ -294,7 +295,7 @@ flowchart TB
     幅 374px 以下は文字を隠す。  
     キーの列を出している間はファイルのタブの帯と SQL だけの画面の入力欄のタブの帯に置かず、キーの列に置く。  
     入力中で `hideFileTabs` が真の間は、ファイルのタブの帯と SQL だけの画面の入力欄のタブの帯を隠す。
-  - 帯の「?」、ライセンスのリンク、下のパネル右端の「実行環境を起動し直す」は置かない。
+  - 帯の「?」、ライセンスのリンク、下のパネル右端の「実行環境を再起動」は置かない。
 - 通知はヘッダに出さず、件数のボタンに集める。状態の行は `shared/notices/StatusBarFrame.tsx`、浮かぶ件数のボタンは `shared/notices/FloatingNoticeButton.tsx` が描画する。
   - 下端に操作の行（`data-toast-avoid="bottom"`）があれば、浮かぶボタンはその行の上に置く（`shared/notices/useFloatAboveRows.ts`、`float-offset.logic.ts`）。
   - 保存の状態の読み上げは `shared/page-header/SaveButton.tsx`、通知が消えた後のフォーカスの戻し先は `shared/notices/return-focus.ts` が持つ。
@@ -626,7 +627,7 @@ sequenceDiagram
   - Node の画面で「初期の状態に戻す」によるエディタの作り直しでも、`focusOnMount` と `scrollCursorLine` を使う。
   - `document.hasFocus()` を見るのは記事の枠だけで、枠の中かどうかは `EmbeddedEditorContext` で渡す。
 
-- 起動できないときは理由と対応ブラウザを表示する。単独のページでは初期ファイルを読み取り専用で出し、記事では書き換えを画面と保存先に残す。起動に失敗した後は、コードに触れても起動せず、「実行環境を起動し直す」で起動する。
+- 起動できないときは理由と対応ブラウザを表示する。単独のページでは初期ファイルを読み取り専用で出し、記事では書き換えを画面と保存先に残す。起動に失敗した後は、コードに触れても起動せず、「実行環境を再起動」で起動する。
 - `session/launch/log-terminal.adapter.ts` は、`CommandLog`（起動コマンドと自動の `npm install` の行の並び）と `ShellTerminal`（シェルの出力と入力）を分けて持つ。
   - `CommandLog`（ログ）は `log-lines.logic.ts` が行を組み立て、`LogView`（`terminal/LogView.container.tsx`）が入力を受けない 1 行ずつの表示として描く。
     - 書き直しの途中の行と解析の状態はコマンドごとに持つ。同じ行を書き換える出力は最後の状態だけを出し始めの時刻で残し、バックスペースは 1 文字戻り、CR の後の行の消去は行を空にする。
@@ -641,7 +642,7 @@ sequenceDiagram
     - 文字の面を開いていない間は、端末の面の上に専用の行を常に空けて端末の中身には重ねず、フォーカスがある間だけ外へ移るキー（`Ctrl+M`、Mac では `Shift+Alt+M` のあと `Tab`）を案内する。
     - フォーカスが端末の外へ移ると、`Tab` で外へ移る指定を戻す。
   - 訪問者がシェルを終了したときは、同じ実行環境でシェルを起動し直し、最後の行で入力を続けられるようにする。
-  - `install` の前の注意はターミナルへの入力だけを対象にし、起動できないときはログとターミナルの両方に「端末を開けません」と理由を表示する。
+  - `install` の前の注意はターミナルへの入力だけを対象にし、起動できないときはログに「ログを開けません」、ターミナルに「ターミナルを開けません」と理由を表示する。
 - `src/features/ide/session/launch/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。\
   `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。\
   `package.json` に `overrides` か `workspaces` があるときは省かない。\
@@ -675,7 +676,7 @@ sequenceDiagram
   `replacing` は起動し直しか初期の状態に戻す操作を始めてから実行環境が替わるまで `true` にし、その間の前の実行環境のエラーを数えない。
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。2 秒で終了を待ち切れないときは、`log-terminal.adapter.ts` の `detach` で以後の出力をログに足さないようにする。自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
-- 「実行環境を起動し直す」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
+- 「実行環境を再起動」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
   - 単独の画面では、読む前に待っている書き込みが終わるのを、読み込みの 5 秒とは別に 5 秒まで待つ。  
     書き込みの待ちが上限を過ぎたときも、読み込みができれば読んだ中身で起動する。
   - 読めないときと、5 秒で読み終わらないときは、最後に読めた結果で起動する。  
@@ -696,7 +697,7 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
   - ファイルの一覧の印の判定は `features/ide/state/file-marks.logic.ts` に置く。
 - エディタは CodeMirror の keymap で、ほかの場所は Mantine の hook を使わずに枠の関数でキーを受ける。
   - `defaultPrevented` が真のときは処理しない。ただし `defaultPrevented` が真でも `?` は扱う。
-- 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を起動し直す」で起動し直す。
+- 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を再起動」で起動し直す。
 - `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
   - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。
