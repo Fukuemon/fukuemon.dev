@@ -367,7 +367,7 @@ flowchart TB
   ページを読み直すのは、実行環境をページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
   - 切り替えた先に保存したファイルがあるときは再訪として扱い、無いときは初回と同じに起動のコマンドを自動で実行する（[node-runtime-boot](adr/node-runtime-boot.md)）。
   - サンプルを切り替えるメニューは `src/shared/page-header/SampleMenu.tsx` が持つ。
-  - 確認は `ConfirmDialog` で出し、確認を出す条件は「保存」の節にある。
+  - 確認は `ConfirmDialog` で出し、確認を出す条件は [playground-code-sample-switch-dialog](../../docs/screens/playground/playground-code-sample-switch-dialog.md) にある。
 - React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。
 - Hono のサンプルは、`@hono/node-server` のサーバーを `node --watch` で 3000 番に動かす。
 - React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を足し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
@@ -394,6 +394,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 - 記事の枠では、起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。
 - 手動保存の結末（`src/shared/lib/manual-save.ts`）は `saved`、`failed`、`over-limit`、`unavailable` である。
 - Node の実行環境では `features/ide/session/save/manual-save.adapter.ts` の `saveManually` が待っている保存をすぐに実行する。
+  - ファイルの書き込みが 5 秒で終わらないときは、今の中身を保存し、保存の上限を超えていなければ `failed` を返す。どちらの場合も実行し直さない。
 - 保存したファイルが無い訪問では、訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
 - サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
   - `record-saver.adapter.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
@@ -638,6 +639,7 @@ sequenceDiagram
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。2 秒で終了を待ち切れないときは、`log-terminal.adapter.ts` の `detach` で以後の出力をログに足さないようにする。自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
 - 「実行環境を起動し直す」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
+  - 読めないときと、5 秒で読み終わらないときは、最後に読めた結果で起動する。最後に読めた結果が無ければ、前に起動したときのファイルで起動する。
   - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
 - 訪問者は、ターミナルで実行環境のシェルを制限なしで使う。
   - ADR: [訪問者に Node の実行環境のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
