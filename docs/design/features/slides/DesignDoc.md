@@ -579,6 +579,9 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が次の操
 
 ## Constraints
 
+- package の依存宣言と knip で次の 2 つを確認する。
+  - `@fukuemon/slides` が React、`@fukuemon/ui`、workspace のほかの package に依存しないこと
+  - `apps/playground` と `apps/web` が `@marp-team/marp-core` を直接 import しないこと
 - 次の import は Oxlint で止めず、レビューで確認する。
   - `documents/` から `@fukuemon/slides` への import
   - `code-editor/` からツールページのディレクトリと `documents/` への import

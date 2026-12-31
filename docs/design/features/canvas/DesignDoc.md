@@ -507,7 +507,9 @@ sequenceDiagram
 
 ## Constraints
 
-なし
+- Oxlint の `no-restricted-imports`: `apps/playground/src/features/excalidraw/` 以外からの `@excalidraw/excalidraw` の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground` 内の `src/shared/figures/` 以外からの `@fukuemon/figures` の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground/src/shared/` 内の `documents/` と `figures/` の間の import を止める。
 
 ## Open Questions
 
