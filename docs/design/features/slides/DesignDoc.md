@@ -235,7 +235,10 @@ declare function slidesAssets(): VitePlugin;
 
 ### エディタのページ
 
-上部バーと下端の状態の行の高さ、ボタンの大きさ、配置を切り替える幅と高さ、一覧へ戻る操作の形、保存状態の文と読み上げ、「キーの一覧」ダイアログの形は、コードの画面（[プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md#react-のツリーと状態)）にそろえる。  
+上部バーと下端の状態の行の高さ、ボタンの大きさ、配置を切り替える幅と高さ、一覧へ戻る操作の形、保存状態の文と読み上げ、「キーの一覧」ダイアログの形は、コードの画面にそろえる。
+
+そろえる内容は、[プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md#react-のツリーと状態) と [playground-code](../../../screens/playground/playground-code.md) にある。
+
 広い配置は幅 48rem 以上かつ高さ 500px 以上、狭い配置は幅 48rem 未満または高さ 500px 未満にする。
 
 次の図は、エディタページのコンポーネントツリーを示す。

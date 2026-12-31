@@ -342,6 +342,7 @@ flowchart TB
   - 記事と接続できない枠は `set-typing` を受けないため、教材名の帯やタブを残す。
   - 単独の画面では `shared/layout/standalone-typing.adapter.ts` が `@fukuemon/ui/keyboard` の `keyboardInsets` を使う。`innerHeight - visualViewport.height` が 120px を超えるときにキーボードが出ているとみなす。
   - 見えている領域の上端のずれ（`offsetTop`）は判定には使わず、`CodeMain.module.css` で画面の上端と高さを見えている領域に合わせるのに使う。
+  - 入力している途中に拡大したまま端末を回したときは、次のとおりに扱う。
     - 幅の判定には `document.documentElement.clientWidth` を使い、`window` の `resize` でも判定し直す。
     - 回す途中で直前の値を保つ間に、覆う高さが今の `innerHeight` から 120px を引いた値を超えるときは、エディタの高さが残るように `placedInsets` で置く値だけをそこまで抑え、下端だけを覆う値にする。
     - 置く値を抑えても、判定に使う直前の値は変えない。
