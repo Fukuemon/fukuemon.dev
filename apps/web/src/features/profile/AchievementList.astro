@@ -1,11 +1,11 @@
 ---
-// 経歴の年表の下に置く、登壇と運営か執筆の 1 つの一覧。新しい 4 件を出し、残りをたたむ
+// 経歴の年表の下に置く、執筆の一覧。新しい 4 件を出し、残りをたたむ
 import { splitAchievements, type Achievement } from "./achievements.logic";
 import styles from "./paper.module.css";
 
 type Props = {
   /** 見出しの id と、要素の testid に使う名前 */
-  readonly listId: "talks" | "writings";
+  readonly listId: "writings";
   readonly heading: string;
   readonly items: readonly Achievement[];
 };
@@ -22,36 +22,24 @@ const headingId = `achievements-${listId}`;
       if (group.length === 0) return null;
       const list = (
         <ul aria-labelledby={headingId}>
-          {group.map(({ date, kind, title, href, note, index }) => (
+          {group.map(({ date, kind, title, href, index }) => (
             <li
               class={styles["achItem"]}
-              data-element="登壇と執筆の項目"
+              data-element="執筆の項目"
               data-kind="操作"
               data-repeat="top-garden-achievement-{list}-{index}"
               data-testid={`top-garden-achievement-${listId}-${index}`}
             >
-              {href === undefined ? (
-                <p class={styles["achText"]}>
-                  <span class={styles["year"]}>
-                    {date}
-                    {"　"}
-                    {kind}
-                  </span>{" "}
-                  <span>{title}</span>
-                </p>
-              ) : (
-                <a class={styles["achLink"]} data-focus-ring="outer" href={href}>
-                  <span class={styles["year"]}>
-                    {date}
-                    {"　"}
-                    {kind}
-                  </span>{" "}
-                  <span>
-                    <span class={styles["rule"]}>{title}</span>
-                  </span>
-                </a>
-              )}
-              {note !== undefined && <p class={styles["achNote"]}>{note}</p>}
+              <a class={styles["achLink"]} data-focus-ring="outer" href={href}>
+                <span class={styles["year"]}>
+                  {date}
+                  {"　"}
+                  {kind}
+                </span>{" "}
+                <span>
+                  <span class={styles["rule"]}>{title}</span>
+                </span>
+              </a>
             </li>
           ))}
         </ul>

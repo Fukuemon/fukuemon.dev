@@ -89,7 +89,7 @@ viewports: [desktop, mobile]
 | 2-3 | 外部アカウントリンク | 操作 | `top-garden-social-{id}` |
 | 3 | 経歴セクション | 表示 | `top-garden-career` |
 | 3-1 | 経歴項目 | 操作 | `top-garden-career-item-{index}` |
-| 3-2 | 登壇と執筆の項目 | 操作 | `top-garden-achievement-{list}-{index}` |
+| 3-2 | 執筆の項目 | 操作 | `top-garden-achievement-{list}-{index}` |
 | 3-3 | 「ほかの N 件」 | 操作 | `top-garden-more-achievements-{list}` |
 | 4 | ポートフォリオセクション | 表示 | `top-garden-portfolio` |
 | 4-1 | 作品の項目 | 操作 | `top-garden-work-{index}` |
@@ -191,7 +191,7 @@ GitHub および X のプロフィールページへ移動するアイコンリ�
 
 - 押したとき、対象の経歴の詳細を開閉し、他の開いている経歴項目を閉じる。
 
-### 登壇と執筆の項目
+### 執筆の項目
 
 #### 概要
 

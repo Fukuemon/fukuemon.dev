@@ -71,12 +71,16 @@ export const profileText = (page: Page) =>
   page.getByTestId("top-garden-profile").locator("[data-garden-margin]").first();
 
 /** 経歴の中の、見出しと同じ名前の一覧の 1 件ずつ。見出しとの対応がアクセシビリティツリーに載ることを確かめるので、役割で拾う */
-export const achievementListItems = (page: Page, heading: "登壇と運営" | "執筆") =>
+export const achievementListItems = (page: Page, heading: "執筆") =>
   page.getByTestId("top-garden-career").getByRole("list", { name: heading }).getByRole("listitem");
+
+/** 経歴の中の一覧の見出し。一覧の見出しが増えていないことを確かめるので、役割で拾う */
+export const achievementHeadings = (page: Page) =>
+  page.getByTestId("top-garden-career").getByRole("heading", { level: 3 });
 
 /** 経歴の中の一覧の 1 件 */
 export const achievementItems = (page: Page) =>
-  page.getByTestId(/^top-garden-achievement-(talks|writings)-\d+$/);
+  page.getByTestId(/^top-garden-achievement-writings-\d+$/);
 
 /** 経歴の中の一覧の 1 件のリンク。1 件が 1 つのリンクになることを確かめるので、役割で拾う */
 export const achievementLinks = (items: Locator) => items.getByRole("link");
