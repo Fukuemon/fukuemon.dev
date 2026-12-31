@@ -19,13 +19,13 @@
 デザインシステムの文書は、この文書と、次の 3 つの文書でできている。  
 **画面とコンポーネントのコードを書く前に、この文書と 3 つの文書を全て読む。** この文書だけを読むと、トークンの使う場面と、コンポーネントの使い方と状態を知らないまま書くことになる。
 
-| 文書                                             | 持つ規則                                                                           |
+| 文書                                             | 対象                                                                               |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | [トークン](design/tokens.md)                     | セマンティックトークンの使う場面、テーマ、文字、レイアウト、区切り、重なり、動き   |
 | [コンポーネントとパターン](design/components.md) | コンポーネントごとの使う場面、変種、状態、内容の制約、キーボードの操作と、パターン |
 | [カタログ](design/catalog.md)                    | カタログのページ、題の決め方、カタログに載せてよいもの                             |
 
-## 知りたいことごとの参照先
+## 関連ドキュメント
 
 デザインシステムの文書には、使い方の規則だけを書き、値と振る舞いはコードを参照先にする。
 
@@ -37,7 +37,7 @@
 | 初期化とフォーカスの表示を 1 か所で持つ CSS                                                                       | `src/base.css`（`@layer base`）                                                                       |
 | エンジンに渡すコードの色                                                                                          | `src/tokens/code-theme.gen.json`（生成物）と、VS Code の形式のテーマを作る `src/tokens/code-theme.ts` |
 | コンポーネントの props と振る舞い                                                                                 | `src/base/`、`src/case/` のコードと、カタログのコンポーネントのページの「props」と「状態」            |
-| 構成の判断と、却下した案                                                                                          | `docs/adr/`                                                                                           |
+| 構成の判断と、却下した案                                                                                          | `adr/`                                                                                                |
 
 ## 元にしたデザインシステムとの関係
 
@@ -75,7 +75,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 - `STATE-NOT-COLOR-ONLY`: 状態を色だけで伝えない。エラーと注意には、文と印を色と一緒に出す。
   - 確認: レビューで、色を見分けられない人がエラーの場所と内容を読み取れるかを見る。
 - `TEXT-MIN-SIZE`: 14px より小さい文字を使わない。本文と操作の文字は 16px にし、14px は補足だけに使う。
-  - 例外: 実装済みのコードを動かす画面と、未実装の図（draw.io、Excalidraw）およびスライドのエディタのコンポーネントは、コンソールの値と補足を 12px まで小さくしてよい。コードと操作のラベル、ファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文は 13px まで小さくしてよい。SQL の結果の文（影響した行の数、ページの番号、実行計画のツリーと時間）も 13px まで小さくしてよい。公開するスライドと記事に埋め込んだスライドは対象に含めない。DevTools とコードエディタに近い密度で、多くの行を見渡すためである（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。
+  - 例外: 実装済みのコードを動かす画面と、未実装の図（draw.io、Excalidraw）およびスライドのエディタのコンポーネントは、コンソールの値と補足を 12px まで小さくしてよい。コードと操作のラベル、ファイルツリーの行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文は 13px まで小さくしてよい。SQL の結果の文（影響した行の数、ページの番号、実行計画のツリーと時間）も 13px まで小さくしてよい。公開するスライドと記事に埋め込んだスライドは対象に含めない。DevTools とコードエディタに近い密度で、多くの行を見渡すためである（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。
     - 使うトークンは、`text-compact`、`text-label-compact`、`text-body-compact`、`text-code-compact` の 4 つである。
     - apps/playground の ADR: [dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)
   - 例外: 一覧の行（`LinkRow`）の技術の名前は、`--app-text-compact-*`（12px）を使う。
@@ -103,7 +103,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 - `TARGET-SIZE`: 押せる領域は 44×44 CSS px 以上にする。WCAG 2.2 の AA（2.5.8）の 24×24 より厳しい、AAA（2.5.5）の値を選んでいる。見た目を小さくするときは、見た目の外に押せる領域を広げる。
   - 例外: `Link` は対象にせず、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。本文の中の文字のリンクを 44×44 CSS px にすると、行の高さが崩れるためである。
     - 文中に置かないリンクのうち、行の中身がリンクの文字だけの一覧のリンクは、`isLargeTarget` で 44×44 CSS px 以上にする。
-  - 例外: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタのコンポーネントは、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。コンソールの値の木の行と開閉の要約（`Disclosure`）は 24px、ファイルの木（`appearance="outline"` の `body-compact`）は 26px にする。ボタン、入力欄、タブは 28〜32px にする（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。公開するスライドと記事に埋め込んだスライドは対象に含めない。
+  - 例外: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタのコンポーネントは、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。コンソールの値の木の行と開閉の要約（`Disclosure`）は 24px、ファイルツリー（`appearance="outline"` の `body-compact`）は 26px にする。ボタン、入力欄、タブは 28〜32px にする（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。公開するスライドと記事に埋め込んだスライドは対象に含めない。
     - apps/playground の ADR: [dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)
     - 触る端末（`pointer: coarse`）では、実装済みのコードを動かす画面と未実装の図とスライドのエディタのコンポーネントも 44×44 CSS px 以上を押せるようにする。ボタン、アイコンボタン、タブの閉じるボタンは、見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる。
   - 例外: `FileIcon` の拡張子の印の文字は約 9px にする。印は読み上げから外した図で、ファイルの名前を同じ行に 13px の文字で並べる。
@@ -132,8 +132,13 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: スクロールに合わせた動きのうち、`scroll-fade-end` だけは残す。`scroll-fade-end` は右に続きがあることを知らせる印で、途中の濃さを出さず、右端まで送ったときに一度に消える。
   - 確認: レビューで、`src/base.css` の末尾の止め方を見る。
   - 確認: 動きを減らす設定で描画した画面を調べるテスト（`apps/web/e2e/tests/specs/`）は次のとおり。
+    - `articles/article-gestures.e2e.ts`
     - `articles/scroll-box-fade.e2e.ts`。記事 `article-elements/body-and-figure` を開くので、本文を変えるときは、spec が見る語を残す。
+    - `garden/garden-background.e2e.ts`
+    - `garden/garden-intro.e2e.ts`
     - `settings/site-settings.e2e.ts`
+    - `site-header/site-menu.e2e.ts`
+    - `site/compact-bar.e2e.ts`
 - `PLAYGROUND-ONLY`: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタだけの面、角丸、高さの条件を、それらの画面とそのコンポーネントの外で使わない。公開するスライドと記事に埋め込んだスライドは対象に含めない。対象は、`surface-ground`、`surface-pane`、`surface-pane-side`、`surface-pane-subtle`、`--app-radius-control-compact` である。高さが 500px 未満の `@media` も対象にする。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。
   - apps/playground の ADR: [narrow-layout](../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [flush-panes](../../apps/playground/adr/flush-panes.md)
