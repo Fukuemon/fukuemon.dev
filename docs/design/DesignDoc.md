@@ -47,17 +47,6 @@ ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)
 - 設計不変量のほかに、将来のために先に作っておくもの。
 - 実行環境の方式と、プレイグラウンドのツールの設計。実行環境の方式を決める ADR と、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md) にある。
 
-## Assumptions and Constraints
-
-### 動かせない条件
-
-- 運営者は 1 名である。レビューによる職務の分離が成り立たないので、規約は自動でチェックできる形にする。
-- サーバー側の永続的な状態を持たず、訪問者向けの動的な機能は、静的な生成とブラウザの中の処理で表せる範囲に限る。
-  - 運営者だけが使う執筆アプリ（`admin.fukuemon.dev`、未実装）は静的アセットの配信以外の処理を行う例外とし、記事と下書きの状態は GitHub が持つ。
-  - ADR: [no-reader-identity](../adr/no-reader-identity.md)
-- 日本語の技術文書を主とし、本文には Latin の技術用語が頻繁に現れる。
-- リポジトリは公開である。account ID と zone ID を、文書とコードに書かない。
-
 ## Architecture
 
 全体の L1 の図は [PRD の System Context](../PRD.md#system-context) にある。  
@@ -92,26 +81,68 @@ flowchart TD
     cfbase -.-> docsw
 ```
 
-記事のページでブラウザが動かす処理は、どれもブラウザの中で閉じ、サーバーへ問い合わせない。
+| 構成要素                       | 責務                                                                                                                                                             | 対象外                                                                                                                                                                                  | 設計の文書                                                                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                                                    | トークンとコンポーネントの定義                                                                                                                                                          | [サイト（apps/web）](../../apps/web/DesignDoc.md): ページとビルドの出力、表示の設定、動きの規則の例外                                                           |
+| `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み                           | 実行環境の処理と、`unkernel` への直接の依存                                                                                                                                             | [プレイグラウンド](../../apps/playground/DesignDoc.md): パスと runtimes、ディレクトリ、React のツリーと状態、プロジェクトの読み込み、保存、起動の流れ           |
+| `apps/docs-site`               | `docs/` をビルドしたドキュメントサイトの Worker の設定、レスポンスヘッダ、ビルドと配信の script                                                                  | 文書の原本と、Zensical の設定（ルートの `zensical.toml`）                                                                                                                               | [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信                                                                           |
+| `apps/admin`（未実装）         | 運営者向けの執筆アプリ。記事と下書きの一覧、執筆画面、競合時の選択画面、認証とリクエストの検証、GitHub REST API を呼び出す Worker の API、レスポンスヘッダと CSP | 公開記事のビルドと配信、記事とシリーズの schema、基盤と Access の Terraform 定義、`article-gate` とブランチ保護、訪問者向けの認証、図・スライド・教材の編集、記事の削除と改名、予約公開 | [執筆アプリ（apps/admin）](../../apps/admin/DesignDoc.md): 運営者がブラウザで記事の下書きを編集し公開するアプリの画面、API、リクエストの検証、CSP、鍵の停止手順 |
+| `@fukuemon/ui`                 | トークン、Base と Case のコンポーネント、挿絵、コードの配色、カタログ                                                                                            | ページと原稿                                                                                                                                                                            | [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ                                                                                        |
+| `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                                            | Astro への依存                                                                                                                                                                          | [Content Model](../../packages/content-model/DesignDoc.md): schema、`contentId`、関係グラフ、`ContentRef` への正規化                                            |
+| `@fukuemon/playground-project` | 記事に埋め込む実行環境のプロジェクトの JSON、設定ファイル、記事と埋め込み枠のメッセージの型、バージョン、検証の schema                                           | JSON を出力・読み込む処理、メッセージの送受信と送信元の確認                                                                                                                             | [プレイグラウンドのプロジェクト](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON、`playground.json`、記事と埋め込み枠のメッセージの schema |
+| `@fukuemon/sql-runtime`        | PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装                                               | 画面と、React への依存                                                                                                                                                                  | [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md): `SqlDatabase`、Web Worker の PGlite、要求のキュー、DB の保存                                         |
+| `@fukuemon/node-runtime`       | Node の実行環境。unkernel の起動、記録の store、ファイルとプロセスの操作                                                                                         | 画面と、React への依存                                                                                                                                                                  | [Node の実行環境](../../packages/node-runtime/DesignDoc.md): `NodeRuntime`、unkernel に閉じる処理、HTTP とコンソールの記録                                      |
+| `@fukuemon/go-runtime`         | Go のコードを実行する処理                                                                                                                                        | 画面と、React への依存                                                                                                                                                                  | [Go の実行環境](../../packages/go-runtime/DesignDoc.md): `GoRunner`、実行とテストの範囲、WASM のビルドと配信                                                    |
+| `@fukuemon/runtime-bridge`     | 実行環境の間の要求のブリッジ                                                                                                                                     | 画面と、React への依存                                                                                                                                                                  | [実行環境のブリッジ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録するインターフェース、DB の中継の行の形式                                       |
+| `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                                            | 無い                                                                                                                                                                                    | [共有の設定](../../packages/config/DesignDoc.md): 共有の tsconfig                                                                                               |
+| `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                                                   | E2E のテストと、アプリのコードへの依存                                                                                                                                                  | [E2E の共有の層](../../packages/e2e/DesignDoc.md): Playwright の設定の関数、字幕の関数、E2E の lint の規則                                                      |
+| `infra/`                       | Zone、Workers の custom domain、Terraform の state と実行環境のイメージを置く R2 のバケット                                                                      | Worker の script と静的なアセット                                                                                                                                                       | [基盤](../../infra/DesignDoc.md): Terraform の構成、state backend、deploy と apply の流れ                                                                       |
 
-## Components
+機能ごとの設計は次の文書にある。
 
-| モジュール                     | 責務                                                                                                                                                             | 対象外                                                                                                                                                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                                                    | トークンとコンポーネントの定義                                                                                                                                                          |
-| `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み                           | 実行環境の処理と、`unkernel` への直接の依存                                                                                                                                             |
-| `apps/docs-site`               | `docs/` をビルドしたドキュメントサイトの Worker の設定、レスポンスヘッダ、ビルドと配信の script                                                                  | 文書の原本と、Zensical の設定（ルートの `zensical.toml`）                                                                                                                               |
-| `apps/admin`（未実装）         | 運営者向けの執筆アプリ。記事と下書きの一覧、執筆画面、競合時の選択画面、認証とリクエストの検証、GitHub REST API を呼び出す Worker の API、レスポンスヘッダと CSP | 公開記事のビルドと配信、記事とシリーズの schema、基盤と Access の Terraform 定義、`article-gate` とブランチ保護、訪問者向けの認証、図・スライド・教材の編集、記事の削除と改名、予約公開 |
-| `@fukuemon/ui`                 | トークン、Base と Case のコンポーネント、挿絵、コードの配色、カタログ                                                                                            | ページと原稿                                                                                                                                                                            |
-| `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                                            | Astro への依存                                                                                                                                                                          |
-| `@fukuemon/playground-project` | 記事に埋め込む実行環境のプロジェクトの JSON、設定ファイル、記事と埋め込み枠のメッセージの型、バージョン、検証の schema                                           | JSON を出力・読み込む処理、メッセージの送受信と送信元の確認                                                                                                                             |
-| `@fukuemon/sql-runtime`        | PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装                                               | 画面と、React への依存                                                                                                                                                                  |
-| `@fukuemon/node-runtime`       | Node の実行環境。unkernel の起動、記録の store、ファイルとプロセスの操作                                                                                         | 画面と、React への依存                                                                                                                                                                  |
-| `@fukuemon/go-runtime`         | Go のコードを実行する処理                                                                                                                                        | 画面と、React への依存                                                                                                                                                                  |
-| `@fukuemon/runtime-bridge`     | 実行環境の間の要求のブリッジ                                                                                                                                     | 画面と、React への依存                                                                                                                                                                  |
-| `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                                            | 無い                                                                                                                                                                                    |
-| `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                                                   | E2E のテストと、アプリのコードへの依存                                                                                                                                                  |
-| `infra/`                       | Zone、Workers の custom domain、Terraform の state と実行環境のイメージを置く R2 のバケット                                                                      | Worker の script と静的なアセット                                                                                                                                                       |
+- [トップの庭](features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
+- [プレイグラウンドのコードの実行環境](features/playground-code/DesignDoc.md): ペインと実行環境の対応、origin と配信、要求の流れ、起動と読み込みの順、状態とコードの置き場
+- [キャンバス](features/canvas/DesignDoc.md): ツールのパス、保存する図の形、図の一覧、記事の図の置き場と書き方
+- [スライド](features/slides/DesignDoc.md): エディタのパスと画面、テーマとテンプレート、`@fukuemon/slides` の関数、公開するスライドのビルドとページ送り
+
+## Deployment
+
+### インフラ構成
+
+各アプリは、アプリごとの Cloudflare Worker から配信する。  
+ビルドから配信までの構成は [Architecture](#architecture) の図に、割り当てるホスト名とアクセスできる人は [ホスト名](#ホスト名) にある。
+
+### リソースの管理方法
+
+基盤のリソースを Terraform が、deploy を Wrangler が管理する。  
+ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)  
+Terraform の構成、state backend、deploy と apply の流れは [基盤の Design Doc](../../infra/DesignDoc.md) にある。
+
+## Design
+
+### 運営とリポジトリの公開
+
+- 運営者は 1 名である。レビューによる職務の分離が成り立たないので、規約は自動でチェックできる形にする。
+- リポジトリは公開である。account ID と zone ID を、文書とコードに書かない。
+
+### 訪問者の状態とサーバーの処理
+
+- サーバー側の永続的な状態を持たず、訪問者向けの動的な機能は、静的な生成とブラウザの中の処理で表せる範囲に限る。
+  - 運営者だけが使う執筆アプリ（`admin.fukuemon.dev`、未実装）は静的アセットの配信以外の処理を行う例外とし、記事と下書きの状態は GitHub が持つ。
+  - ADR: [no-reader-identity](../adr/no-reader-identity.md)
+- 記事のページでブラウザが動かす処理は、どれもブラウザの中で閉じ、サーバーへ問い合わせない。
+
+### 記事と原稿
+
+- 日本語の技術文書を主とし、本文には Latin の技術用語が頻繁に現れる。
+
+#### 運営者が書くファイル
+
+運営者は、記事、図、記事に埋め込む実行環境のプロジェクトを、`apps/web/src/content/` の下に Markdown とファイルで置く。  
+置き場と書き方は [context/conventions.md](../../context/conventions.md) に、キャンバスの図の形は [キャンバスの Design Doc の「記事の図」](features/canvas/DesignDoc.md#記事の図) に、プロジェクトの形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある。  
+ビルドの出力は [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md#ビルドの出力) にある。
+
+### パッケージの依存
 
 次の図は、package の間の依存の向きを示す。
 
@@ -134,30 +165,9 @@ ADR: [runtime-packages-and-bridge](../adr/runtime-packages-and-bridge.md)
 
 依存してよい向き、禁止する依存、チェックの手段は [context/codebase.md](../../context/codebase.md#dependency-rules) にある。
 
-単位と機能ごとの設計は次の文書にある。
+### ホスト名と URL
 
-- [サイト（apps/web）](../../apps/web/DesignDoc.md): ページとビルドの出力、表示の設定、動きの規則の例外
-- [トップの庭](features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
-- [プレイグラウンド](../../apps/playground/DesignDoc.md): パスと runtimes、ディレクトリ、React のツリーと状態、プロジェクトの読み込み、保存、起動の流れ
-- [Node の実行環境](../../packages/node-runtime/DesignDoc.md): `NodeRuntime`、unkernel に閉じる処理、HTTP とコンソールの記録
-- [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md): `SqlDatabase`、Web Worker の PGlite、要求のキュー、DB の保存
-- [Go の実行環境](../../packages/go-runtime/DesignDoc.md): `GoRunner`、実行とテストの範囲、WASM のビルドと配信
-- [実行環境のブリッジ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録するインターフェース、DB の中継の行の形式
-- [プレイグラウンドのプロジェクト](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON、`playground.json`、記事と埋め込み枠のメッセージの schema
-- [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信
-- [執筆アプリ（apps/admin）](../../apps/admin/DesignDoc.md): 運営者がブラウザで記事の下書きを編集し公開するアプリの画面、API、リクエストの検証、CSP、鍵の停止手順
-- [Content Model](../../packages/content-model/DesignDoc.md): schema、`contentId`、関係グラフ、`ContentRef` への正規化
-- [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ
-- [共有の設定](../../packages/config/DesignDoc.md): 共有の tsconfig
-- [E2E の共有の層](../../packages/e2e/DesignDoc.md): Playwright の設定の関数、字幕の関数、E2E の lint の規則
-- [プレイグラウンドのコードの実行環境](features/playground-code/DesignDoc.md): ペインと実行環境の対応、origin と配信、要求の流れ、起動と読み込みの順、状態とコードの置き場
-- [キャンバス](features/canvas/DesignDoc.md): ツールのパス、保存する図の形、図の一覧、記事の図の置き場と書き方
-- [スライド](features/slides/DesignDoc.md): エディタのパスと画面、テーマとテンプレート、`@fukuemon/slides` の関数、公開するスライドのビルドとページ送り
-- [基盤](../../infra/DesignDoc.md): Terraform の構成、state backend、deploy と apply の流れ
-
-## Interfaces
-
-### ホスト名
+#### ホスト名
 
 1 つのアプリを、1 つの Worker と 1 つのホスト名に割り当てる。  
 ADR: [subdomains-and-workers](../adr/subdomains-and-workers.md)
@@ -177,7 +187,7 @@ ADR: [cross-origin-isolation-scope](../adr/cross-origin-isolation-scope.md)
 ドキュメントサイトのビルドの方法と、公開する URL は、次の ADR にある。  
 apps/docs-site の ADR: [zensical-with-catalog](../../apps/docs-site/adr/zensical-with-catalog.md)
 
-### URL の構成
+#### URL の構成
 
 `fukuemon.dev` の URL は次のとおり。  
 ADR: [single-content-type](../adr/single-content-type.md)
@@ -197,15 +207,9 @@ ADR: [single-content-type](../adr/single-content-type.md)
 描画の実装の詳細を URL に含めない。  
 URL の規約は [context/codebase/placement.md](../../context/codebase/placement.md#url) にある。
 
-### 運営者が書くファイル
+### 将来の変更への備え
 
-運営者は、記事、図、記事に埋め込む実行環境のプロジェクトを、`apps/web/src/content/` の下に Markdown とファイルで置く。  
-置き場と書き方は [context/conventions.md](../../context/conventions.md) に、キャンバスの図の形は [キャンバスの Design Doc の「記事の図」](features/canvas/DesignDoc.md#記事の図) に、プロジェクトの形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある。  
-ビルドの出力は [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md#ビルドの出力) にある。
-
-## Cross-Cutting Concerns
-
-### 設計不変量
+#### 設計不変量
 
 将来を可能にしているのは、次のとおり。  
 依存規約の本文は [context/codebase.md](../../context/codebase.md#dependency-rules) にある。  
@@ -222,7 +226,7 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 | 7   | `fukuemon.dev` の全体には、cross-origin isolation のヘッダを返さない。返すのは、isolation を求める実行環境を埋め込む記事の URL だけにする                                            | 全体に適用すると外部の埋め込みが一律に動かなくなる。影響を局所に閉じる            | [cross-origin-isolation-scope](../adr/cross-origin-isolation-scope.md)                                                                                                               |
 | 8   | 種別を増やさない。構成は記事の形式で、分類での絞り込みは URL パラメータで表す                                                                                                        | 一覧と URL が種別の数に応じて増えない。分類の組み合わせをページとして書き出さない | [single-content-type](../adr/single-content-type.md)                                                                                                                                 |
 
-### 判断の優先順位
+#### 判断の優先順位
 
 設計で迷ったときは、次の順に優先する。
 
@@ -233,6 +237,24 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 5. 将来の拡張性
 
 将来を可能にしているのは設計不変量であり、先に実装しておくことではない。
+
+#### 条件つきで追加する機能の形
+
+[PRD の Lower-Priority Goals](../PRD.md#lower-priority-goals) の条件が成り立ったときは、次の形で追加する。
+
+- 手順の形式の記事は、記事の形式の値を追加して作る。種別と URL を増やさない。
+- キャンバスの図とスライドは、種別を増やさずに追加する。
+- キャンバスとスライドのエディタは、プレイグラウンドのツールとして、`play.fukuemon.dev` に追加する。Worker とホスト名を増やさない。
+  - ADR: [subdomains-and-workers](../adr/subdomains-and-workers.md)
+- 記事のあいだの関連の表示は、Content Model の関係グラフから生成する。
+- 分類での絞り込みは、URL パラメータで絞り込む island にする。ページと索引のページは増やさない。
+- 本文の検索は、ビルドのときに作る索引と、クライアントの検索にする。
+- コメントは、バックエンドを持たない外部のサービスで追加する。
+- 問い合わせのフォームの送信を受けるインターフェースは、同じ Worker への POST 1 本にする。
+  - データを保持するリソースが Terraform の管轄に加わる。
+  - Terraform から Wrangler へ値を渡す方法は、[context/operations.md](../../context/operations.md#terraform-と-wrangler-の管轄) の条件のとおりに定める。
+
+ADR: [no-reader-identity](../adr/no-reader-identity.md)
 
 ### 動き
 
@@ -264,24 +286,6 @@ deploy と apply の条件は [context/operations/deploy.md](../../context/opera
 - E2E は、配信した状態のサイトを、ブラウザで操作して確認する。サイトのコードを import しない。
 - E2E は、録画と字幕のエビデンスを撮れる形で書く。
 - テストの種類と保証の範囲、spec の置き場は [context/testing.md](../../context/testing.md) にある。
-
-### 条件つきで追加する機能の形
-
-[PRD の Lower-Priority Goals](../PRD.md#lower-priority-goals) の条件が成り立ったときは、次の形で追加する。
-
-- 手順の形式の記事は、記事の形式の値を追加して作る。種別と URL を増やさない。
-- キャンバスの図とスライドは、種別を増やさずに追加する。
-- キャンバスとスライドのエディタは、プレイグラウンドのツールとして、`play.fukuemon.dev` に追加する。Worker とホスト名を増やさない。
-  - ADR: [subdomains-and-workers](../adr/subdomains-and-workers.md)
-- 記事のあいだの関連の表示は、Content Model の関係グラフから生成する。
-- 分類での絞り込みは、URL パラメータで絞り込む island にする。ページと索引のページは増やさない。
-- 本文の検索は、ビルドのときに作る索引と、クライアントの検索にする。
-- コメントは、バックエンドを持たない外部のサービスで追加する。
-- 問い合わせのフォームの送信を受けるインターフェースは、同じ Worker への POST 1 本にする。
-  - データを保持するリソースが Terraform の管轄に加わる。
-  - Terraform から Wrangler へ値を渡す方法は、[context/operations.md](../../context/operations.md#terraform-と-wrangler-の管轄) の条件のとおりに定める。
-
-ADR: [no-reader-identity](../adr/no-reader-identity.md)
 
 ## Repository Layout
 

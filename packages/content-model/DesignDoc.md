@@ -14,7 +14,7 @@ verified_commit: unverified
 
 Content Model は、記事を同じ一覧に載せ、シリーズにまとめ、互いを参照できるようにする。  
 運営者が Markdown を 1 枚書くだけで記事が一覧とシリーズに載ること（[PRD の Success Metrics](../../docs/PRD.md#success-metrics)）を支える。  
-全体の構成は [Design Doc](../../docs/design/DesignDoc.md#components) にある。
+全体の構成は [Design Doc](../../docs/design/DesignDoc.md#architecture) にある。
 
 パッケージを `apps/web` から分けるのは、Astro を起動せずに単体テストでき、データソースを差し替えても使い続けられるようにするため。
 

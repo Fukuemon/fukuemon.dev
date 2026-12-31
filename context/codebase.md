@@ -14,7 +14,7 @@ verified_commit: f4d17538
 
 # コードベースの構造
 
-全体の構成とモジュールの責務は [docs/design/DesignDoc.md](../docs/design/DesignDoc.md#components) にある。  
+全体の構成とモジュールの責務は [docs/design/DesignDoc.md](../docs/design/DesignDoc.md#architecture) にある。  
 詳細と個別の規約は、次の下位文書に分ける。
 
 - [コードベースの境界と依存規約](codebase/boundaries.md): 依存規約 1〜5、`packages/*` の依存方向、`packages/ui` の分類、実行環境パッケージの所有境界、状態の所有
