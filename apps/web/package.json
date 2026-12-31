@@ -7,6 +7,7 @@
     "dev": "astro dev",
     "build": "vp run build:site",
     "preview": "astro preview",
+    "predeploy": "rm -rf dist && PUBLIC_SITE_ORIGIN= PUBLIC_PLAYGROUND_ORIGIN= SITE_DEPLOY_TARGET=prod vp run build:site && node ../../scripts/check-sample-content.mts dist",
     "deploy": "wrangler deploy",
     "deploy:dev": "wrangler deploy --env dev",
     "check:deploy:dev": "wrangler deploy --env dev --dry-run",

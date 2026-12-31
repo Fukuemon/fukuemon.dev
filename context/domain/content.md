@@ -13,6 +13,7 @@ schema と関係グラフの設計は [Content Model の Design Doc](../../packa
 
 - `draft` のコンテンツは dev server でだけ表示される。
 - `published` のコンテンツは build で書き出される。
+  - 本番向けのビルド（`SITE_DEPLOY_TARGET=prod`）は、サンプル記事（`articles/article-elements/`）とそのシリーズを読み込まない。
 - `archived` のコンテンツは、`draft` と同じく dev server でだけ表示され、build では書き出されない。
 - 著者は frontmatter の `status` を `draft` から `published` に書き換えて公開する。
 - 著者は `status` を `published` から `archived` に書き換えると、build の出力からそのコンテンツを外せる。

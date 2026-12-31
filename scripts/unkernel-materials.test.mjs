@@ -82,6 +82,19 @@ void describe("unkernel の教材の一覧", () => {
     assert.deepEqual(served(true), ["sample", "post-a.published-one", "post-b.draft-one"]);
   });
 
+  void test("本番の配信元の確認は、サンプル記事の教材を選ばず、dev の確認は選ぶ", () => {
+    const embed = (dir) => ({ articlePath: `apps/web/src/content/articles/${dir}/a.md` });
+    const materials = [
+      { materialId: "sample-article", status: "published", embed: embed("article-elements") },
+      { materialId: "article", status: "published", embed: embed("article-elements-real") },
+      { materialId: "sample", status: "published" },
+    ];
+    const served = (includeDrafts) =>
+      selectServedMaterials(materials, includeDrafts).map((material) => material.materialId);
+    assert.deepEqual(served(false), ["article", "sample"]);
+    assert.deepEqual(served(true), ["sample-article", "article", "sample"]);
+  });
+
   void test("一覧に無い教材の ID を拒む", () => {
     const materials = listUnkernelMaterials(source());
     assert.doesNotThrow(() => assertListedMaterial(materials, "post-a.published-one"));

@@ -36,7 +36,13 @@ verified_commit: 356ef733
   - 5 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-runtime-images.yml`・`deploy-preview.yml`。
 - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
 - `main` への push で Check workflow が成功すると、5 つの deploy workflow が `prod` の Worker を配信する。
-- `prod` の配信は `deploy`（`wrangler deploy`）を使う。
+- `prod` の配信は、`deploy.yml` 以外の deploy workflow が `deploy` を使う。
+  - `deploy.yml` の `prod` は `predeploy` を通さない。  
+    token の無い step でビルドして検査した `apps/web/dist` を、`pnpm --filter @fukuemon/web exec wrangler deploy` でそのまま配信する。
+  - サイト（`apps/web`）の `predeploy` は、ローカル環境からの `pnpm --filter @fukuemon/web run deploy` と `pnpm run check:sample-content` だけで動く。
+  - `predeploy` は `dist` を消して本番向けにビルドし直し、`dist` にサンプル記事の痕跡が無いことを確認する。  
+    確認が失敗すると配信しない。
+  - `wrangler deploy` を直接実行すると `predeploy` は動かない。
 - `workflow_run` はデフォルトブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
 - 初回の `dev` 配信と、`fukuemon-dev-runtime-images` と `fukuemon-dev-preview` を除く `prod` の初回配信は、各ブランチへの push 後の Check 成功で自動実行される。
   - `fukuemon-dev-runtime-images` と `fukuemon-dev-preview` は、初回だけ `main` へのマージの前にローカル環境から配信する。2 回目からは `main` の Check 成功で自動で配信する。
@@ -101,7 +107,7 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
     - 変更していない本文は、参照先のファイルをその pull request が変更または削除したときに、その参照だけを確認する。
     - 変更した本文にある `data:` の svg の画像は失敗する。
   - 変更した記事（シリーズの `index.md` と `playground/` の下を除く）の `status` が `published` か `archived` であること。
-  - 変更した記事または教材が関わる、`published` な記事の Node の教材のイメージが `https://runtime-images.fukuemon.dev` にあること。
+  - 変更した記事または教材が関わる、サンプル記事でない `published` の記事の Node の教材のイメージが `https://runtime-images.fukuemon.dev` にあること。
     - 本番のイメージの ID の前半が、教材の `package-lock.json` の SHA-256 の先頭 8 桁と一致すること。
     - イメージが無いときと一致しないときは、先にイメージを配置する。
     - `package-lock.json` 以外の教材のファイルの違いは比べない。
@@ -174,8 +180,10 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 - バケット名は、`apps/runtime-images/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
 - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
 - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手動で確認する。ネットワークに依存するため、`pnpm run check` には入れない。
-  - `dev` は `pnpm run check:unkernel-manifests https://dev-runtime-images.fukuemon.dev --include-drafts` を実行する。
-  - `prod` は `pnpm run check:unkernel-manifests https://runtime-images.fukuemon.dev` を実行する。`draft` の記事は本番に出ないため、確認しない。
+  - `dev` は `pnpm run check:unkernel-manifests https://dev-runtime-images.fukuemon.dev --include-drafts` を実行する。  
+    `draft` の記事とサンプル記事の教材も確認する。
+  - `prod` は `pnpm run check:unkernel-manifests https://runtime-images.fukuemon.dev` を実行する。  
+    `draft` の記事とサンプル記事は本番に出ないため、確認しない。
     - 初回も、`runtime-images.<zone>` を apply で作った後、`main` へのマージの前に確認する。
   - 教材の一覧は、[scripts/unkernel-materials.mts](../../scripts/unkernel-materials.mts) がサンプルと記事の原稿から計算する。
 - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。`prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev`。
@@ -192,6 +200,7 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 - `deploy.yml` は、`dev` のビルドだけ次の環境変数を渡す。
   - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
   - `PUBLIC_PLAYGROUND_ORIGIN=https://dev-play.fukuemon.dev`
+- `deploy.yml` は、`prod` のビルドだけ `SITE_DEPLOY_TARGET=prod` を渡す。
 - `deploy-playground.yml` は、`dev` のビルドだけ `VITE_DEPLOY_TARGET=dev` と次の環境変数を渡す。
   - `VITE_SITE_ORIGIN=https://dev.fukuemon.dev`
   - `VITE_RUNTIME_IMAGES_ORIGIN=https://dev-runtime-images.fukuemon.dev`
@@ -199,6 +208,10 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 - 両 workflow は、ビルドの後、配信の前に `dist/` を検査する。
   - `prod` は、`dev.fukuemon.dev` と `dev-play.fukuemon.dev` が 0 件であることを確認する。プレイグラウンドでは、`dev-runtime-images.fukuemon.dev` と `dev-preview.fukuemon.dev` も 0 件であることを確認する。
   - `dev` は、`_headers`・`_redirects`・ビルドの出力に `dev` の origin が入り、`prod` の origin が残っていないことを確認する。
+- `deploy.yml` の `prod` は、配信の前に `node scripts/check-sample-content.mts apps/web/dist` で出力にサンプル記事の痕跡が無いことも確認する。
+  - `deploy.yml` の `prod` は `predeploy` を通さず、検査した `apps/web/dist` をそのまま配信する。
+  - ローカル環境からの `pnpm --filter @fukuemon/web run deploy` と `pnpm run check:sample-content` で動く `predeploy` も、同じ確認をする。  
+    `predeploy` は `PUBLIC_SITE_ORIGIN` と `PUBLIC_PLAYGROUND_ORIGIN` に空文字を渡すため、ローカル環境のシェルに値が残っていても本番の origin になる。
 - 切り替わる 9 か所と仕組みは [レスポンスヘッダ](headers.md#環境ごとの-origin) にある。
 
 ### その他の配信・保護・Terraform apply の条件
