@@ -14,14 +14,13 @@ import type { LayoutMode } from "../../../shared/layout/useLayoutMode";
 import { SelectionContext, useSelection } from "../state/useRuntimeContext";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
 import { FilesPane, filesFallback } from "../files/FilesPane.container";
-import { terminalFallback } from "../terminal/LogPane.container";
 import { LogGroup } from "./LogGroup.container";
 import { Pane } from "./Pane.container";
 import { PreviewPane } from "../preview/PreviewPane.container";
 import { PreviewPending } from "../preview/PreviewPending.container";
 import type { SelectionAction } from "../state/selection.logic";
 import { SqlPane, sqlFallback } from "../sql/SqlPane.container";
-import { TerminalPane } from "../terminal/TerminalPane.container";
+import { TerminalPane, terminalFallback } from "../terminal/TerminalPane.container";
 import styles from "./NarrowPanes.module.css";
 
 const NARROW_PANES = ["editor", "preview", "log", "terminal", "sql"] as const;

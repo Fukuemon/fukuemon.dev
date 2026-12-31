@@ -294,6 +294,27 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - キーボード: 自身は操作を持たない。  
   中に置くボタンやリンクがキーボード操作を担う。
 
+### Popover
+
+- 使う場面: ボタンに付く短い内容を、ボタンの下に開いて出す。  
+  `HelpButton`、教材名の全文、「…」の保存の状態の説明が使う。
+- 使わない場面と、代わりに使うもの: 操作の一覧は `ActionMenu`。  
+  画面を止めて確認するときは `Dialog`。  
+  開いたまま読み進める長い説明は `Disclosure`。
+- 変種: 開くボタンの渡し方の `renderTrigger` と `externalTrigger`。
+  - `renderTrigger` を渡すと、返したボタンを押すたびに開閉する。
+  - `externalTrigger`（`node` と `find`）を渡すと、ほかの操作で開き、そのボタンを押すと閉じる。
+- 状態: 閉じている、開いている。  
+  開くと濃度を上げて出て、ボタンとの間を `--app-space-xs` 空け、ボタンの右端にそろえる。  
+  幅と位置の違いは、使う側の `panelProps.className` が持つ。  
+  最前面の層、追従、高さと幅の上限は持たず、これらは `HelpButton` だけが持つ。
+- 内容の制約: `renderTrigger` か `externalTrigger` のどちらか一方を渡す。  
+  開閉の状態は使う側が持つ。
+- キーボード: 面の外を押すか、フォーカスが外へ出ると閉じる。  
+  フォーカスがボタンか面の中にあるときの Escape キーで閉じ、ボタンへフォーカスを戻す。  
+  変換中の Escape キーは扱わない。  
+  面を押すとフォーカスが面へ移る。
+
 ### HelpButton
 
 - 使う場面: 初めてのときだけ要る説明（エディタの操作キー）を、画面に常に出さずに置く。  
@@ -307,6 +328,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `compact` はコードを動かす画面のコンポーネントだけに使う。
   - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
 - 状態: 閉じている、開いている、ボタンの hover とフォーカス。  
+  説明の面と閉じ方は `Popover` を使う。  
   説明はボタンの右端にそろえて下に重ねる。  
   `placement` が `top` のときは上に重ねる。  
   `popover` を使えるブラウザでは、説明を最前面の層（`popover="manual"`）に出し、隣の要素に覆われない。  

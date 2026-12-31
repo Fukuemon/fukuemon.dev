@@ -26,7 +26,7 @@ verified_commit: unverified
 画面一覧・遷移フロー・Desktop/Mobile 切り替えを俯瞰する `/screens/` の独立ビューアーと、Story 上で要素単位の仕様を確認できる `/catalog/` の仕様パネルで役割を分ける。  
 `/catalog/` の仕様パネルは公開版では閲覧専用で、ローカル環境のみ編集できる。
 
-全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。  
+全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#architecture) にある。  
 ビルド手順と初めて公開する手順は [README](README.md) にある。
 
 ## Scope

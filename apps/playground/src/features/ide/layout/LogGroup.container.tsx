@@ -5,7 +5,7 @@ import { ConsolePane, consoleFallback, useConsoleCount } from "../devtools/Conso
 import { consoleTabLabel } from "../devtools/console-view.logic";
 import { useHttpRecords } from "../devtools/HttpPane.container";
 import { HttpPanes } from "./HttpPanes.container";
-import { LogPane, terminalFallback } from "../terminal/LogPane.container";
+import { LogPane, logFallback } from "../terminal/LogPane.container";
 import { Pane } from "./Pane.container";
 import { httpTabLabel } from "../session/messages.logic";
 import type { LogTab } from "../state/selection.logic";
@@ -53,7 +53,7 @@ export function useLogPanels(orientation: "horizontal" | "vertical" = "horizonta
       label: "ログ",
       node: (
         <LogFace>
-          <Pane fallback={terminalFallback}>
+          <Pane fallback={logFallback}>
             <LogPane />
           </Pane>
         </LogFace>

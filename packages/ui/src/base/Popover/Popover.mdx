@@ -1,0 +1,31 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { Popover } from "./Popover";
+import * as Stories from "./Popover.stories";
+
+<Meta of={Stories} />
+
+# Popover
+
+ボタンと、その下に開く面。  
+`HelpButton` の説明のように、ボタンに付く短い内容を出すときに使う。
+
+## 状態
+
+### 閉じている
+
+<Canvas of={Stories.Closed} />
+
+### 開いている
+
+<Canvas of={Stories.Open} story={{ autoplay: true }} />
+
+### ほかの操作で開く
+
+`externalTrigger` に `node` と `find` を渡すと、`node` のボタンは開閉を切り替えず、押すと面を閉じる。
+
+<Canvas of={Stories.External} story={{ autoplay: true }} />
+
+## props
+
+<ArgTypes of={Popover} />

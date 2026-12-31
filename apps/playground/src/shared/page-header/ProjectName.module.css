@@ -1,6 +1,4 @@
 .root {
-  position: relative;
-  display: inline-flex;
   min-inline-size: 0;
 }
 
@@ -25,24 +23,10 @@
 }
 
 .full {
-  position: absolute;
-
-  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 名前の下端に全文の上端を合わせる割合で、段のトークンに無い */
-  inset-block-start: 100%;
-  inset-inline-start: 0;
-  z-index: 20;
+  inset-inline: 0 auto;
   inline-size: max-content;
   max-inline-size: min(18rem, 80vw);
-  border: 1px solid var(--app-color-border-field);
-  border-radius: var(--app-radius-control);
-  background-color: var(--app-color-surface-raised);
-  padding-inline: var(--app-space-md);
-  padding-block: var(--app-space-sm);
-  box-shadow: var(--app-shadow-raised);
-  color: var(--app-color-text);
   font-family: var(--app-text-font-playground);
-  font-size: var(--app-text-body-compact-size);
   font-weight: var(--app-text-body-weight);
-  line-height: var(--app-text-body-compact-line-height);
   overflow-wrap: anywhere;
 }

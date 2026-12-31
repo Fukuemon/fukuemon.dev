@@ -18,7 +18,7 @@ E2E テストは、開くアプリの `apps/<アプリ>/e2e` に置く。
 
 - ルートの ADR: [e2e-per-app](../../docs/adr/e2e-per-app.md)
 
-全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
+全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#architecture) にある。
 
 ## Scope
 

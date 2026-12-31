@@ -19,7 +19,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 
 画面とコンポーネントのコードを書くときの規則は [DESIGN.md](DESIGN.md) と [design/](design/) の 3 つの文書にあり、DADS から外れる点と理由は外れる規則の隣にある。  
 この文書には、パッケージの構成と、規則の文書が指す判断を書く。  
-全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
+全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#architecture) にある。
 
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
 - ADR: [components-and-catalog](adr/components-and-catalog.md)
@@ -100,7 +100,7 @@ Astro のページは `client:*` を付けずに React コンポーネントを�
 DADS に同じ役割のコンポーネントがある Base は、それを元にする。  
 元にするのは、ボタン、リンク、タブ、モーダルダイアログ、メニューリスト、インプットテキスト、テーブル、ラベル、ノティフィケーションバナー、アコーディオン、チェックボックス、プログレスインジケーター、パンくずリスト。  
 DADS にない `Switch`、`TreeView`、`SplitPane` は、WAI-ARIA Authoring Practices Guide のパターンに従う。  
-`HelpButton`、`PageLoading`、`FileIcon`、`Select`、`ArtBand` は DADS を元にしない。
+`Popover`、`HelpButton`、`PageLoading`、`FileIcon`、`Select`、`ArtBand` は DADS を元にしない。
 
 - 出典: [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/)
 
