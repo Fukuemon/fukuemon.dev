@@ -15,7 +15,8 @@ verified_commit: e7ff1200
 
 # 基盤と運用
 
-基盤の構成と deploy・apply の流れは [infra/DesignDoc.md](../infra/DesignDoc.md) に、基盤の作成手順と apply 手順は [infra/README.md](../infra/README.md) にある。  
+基盤の構成と deploy・apply の流れは [docs/guide/infrastructure.md](../docs/guide/infrastructure.md) にある。  
+Terraform の設計と制約は [infra/DesignDoc.md](../infra/DesignDoc.md) に、基盤の作成手順と apply 手順は [infra/README.md](../infra/README.md) にある。  
 レスポンスヘッダとデプロイ・シークレットの詳細は、次の下位文書に分ける。
 
 - [レスポンスヘッダ](operations/headers.md): 各 Worker の `_headers`・`_redirects`、COOP/COEP/CORP・CSP、Mermaid と `glightbox` の `unpkg.com` 方針

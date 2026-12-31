@@ -29,7 +29,7 @@ CI の Check workflow では別の step として先に実行する。
 ## Deployment
 
 - 管轄の分担、deploy と apply の条件、credential の配置先: [context/operations.md](context/operations.md)
-- 基盤の構成と、deploy と apply の流れ: [infra/DesignDoc.md](infra/DesignDoc.md)
+- 基盤の構成と、deploy と apply の流れ: [docs/guide/infrastructure.md](docs/guide/infrastructure.md)
 - 基盤を構築する手順と apply の手順: [infra/README.md](infra/README.md)
 - 判断の理由: [terraform-wrangler-boundary](docs/adr/terraform-wrangler-boundary.md)
 
