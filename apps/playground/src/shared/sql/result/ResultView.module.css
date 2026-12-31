@@ -18,6 +18,10 @@
   line-height: var(--app-text-compact-summary-line-height);
 }
 
+.detail {
+  text-align: left;
+}
+
 .message {
   font-family: var(--app-text-font-mono);
   white-space: pre-wrap;

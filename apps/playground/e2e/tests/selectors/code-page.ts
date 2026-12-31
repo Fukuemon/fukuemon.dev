@@ -358,3 +358,11 @@ export const startupStepItems = (page: Page | FrameLocator) =>
 
 /** 画面の文。 */
 export const textOnPage = (page: Page | FrameLocator, text: string) => page.getByText(text);
+
+/** 下のパネルの、name のタブの中身に出る知らせの領域。 */
+export const panelNotice = (page: Page, name: string) =>
+  panelTabs(page).getByRole("region", { name: `${name}の知らせ` });
+
+/** name のタブの知らせの中の、起動に失敗したときに使えるブラウザを案内する文。 */
+export const panelNoticeBrowsers = (page: Page, name: string) =>
+  panelNotice(page, name).getByText("デスクトップの Chrome か Edge");

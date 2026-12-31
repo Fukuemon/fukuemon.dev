@@ -61,6 +61,7 @@ markdown_description = "fukuemon.dev の PRD、Design Doc、デザインシス�
 
 [project.plugins.llmstxt.sections]
 "概要・PRD" = ["index.md", "PRD.md"]
+"説明" = ["guide/*.md"]
 "Design Doc" = ["design/*.md", "design/**/*.md"]
 "画面仕様書" = ["screens/*.md", "screens/**/*.md"]
 "ADR" = ["adr/*.md", "adr/**/*.md"]

@@ -36,6 +36,7 @@
     "check:closed-urls": "pnpm --filter @fukuemon/docs-site run check:closed-urls",
     "check:closed-workers-dev": "bash scripts/check-closed-workers-dev.sh",
     "check:materials": "npm ci --prefix materials/samples/hono && tsc --noEmit -p materials/tsconfig.json && node --test \"materials/samples/hono/src/**/*.test.js\"",
+    "check:sample-content": "pnpm --filter @fukuemon/web run predeploy",
     "check:deploy": "pnpm --filter @fukuemon/web exec wrangler deploy --dry-run && pnpm --filter @fukuemon/playground exec wrangler deploy --dry-run && pnpm --filter @fukuemon/docs-site exec wrangler deploy --dry-run && pnpm --filter @fukuemon/runtime-images exec wrangler deploy --dry-run && pnpm --filter @fukuemon/preview exec wrangler deploy --dry-run",
     "build:storybook": "pnpm --filter @fukuemon/ui build-storybook",
     "check": "node scripts/run-check.mjs",

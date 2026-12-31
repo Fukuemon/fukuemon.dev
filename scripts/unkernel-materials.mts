@@ -15,6 +15,7 @@ import {
   listEmbedNames,
   parseArticleMarkdown,
 } from "../apps/web/src/features/playground-catalog/embeds.logic.ts";
+import { SAMPLE_CONTENT_DIRS } from "../apps/web/src/shared/sample-content.ts";
 import { resolveImagePaths } from "./unkernel-images.mts";
 
 const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -129,13 +130,25 @@ export function listUnkernelMaterials(source: Source = {}): UnkernelMaterial[] {
   return allMaterials(source).filter((material) => material.status !== "archived");
 }
 
-/** 配信元で確認する教材を選ぶ。`includeDrafts` が無ければ、本番に出る `published` だけにする。 */
+/** サンプル記事が埋め込む教材か。本番のサイトはサンプル記事を書き出さない。 */
+function isSampleArticleMaterial({ embed }: UnkernelMaterial): boolean {
+  return SAMPLE_CONTENT_DIRS.some((dir) =>
+    embed?.articlePath.startsWith(`${ARTICLES_DIR}/${dir}/`),
+  );
+}
+
+/**
+ * 配信元で確認する教材を選ぶ。`includeDrafts` が無ければ、本番に出る教材だけにする。
+ * 本番に出るのは、サンプルと、サンプル記事でない `published` の記事の教材である。
+ */
 export function selectServedMaterials(
   materials: readonly UnkernelMaterial[],
   includeDrafts: boolean,
 ): UnkernelMaterial[] {
-  return materials.filter(
-    (material) => material.status === "published" || (includeDrafts && material.status === "draft"),
+  return materials.filter((material) =>
+    includeDrafts
+      ? material.status === "published" || material.status === "draft"
+      : material.status === "published" && !isSampleArticleMaterial(material),
   );
 }
 

@@ -140,7 +140,7 @@ jobs:
         run: pnpm exec commitlint --from "origin/$BASE_REF" --to HEAD
 
       # constraint: scripts/ のこれらのテストは、pnpm の check には含まれない
-      - run: node --test scripts/unkernel-images.test.mjs scripts/unkernel-materials.test.mjs scripts/unkernel-sources.test.mjs scripts/article-gate.test.mjs scripts/run-check.test.mjs scripts/e2e-scope.test.mjs
+      - run: node --test scripts/unkernel-images.test.mjs scripts/unkernel-materials.test.mjs scripts/unkernel-sources.test.mjs scripts/article-gate.test.mjs scripts/run-check.test.mjs scripts/e2e-scope.test.mjs scripts/check-sample-content.test.mjs
 
       # constraint: ルートの lint/ は pnpm の workspace の package でなく、pnpm run check がテストを実行しない(2026-12-23 に package.json で確認)
       - run: node --test lint/no-export-all-rule.test.mjs

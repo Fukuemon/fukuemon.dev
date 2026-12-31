@@ -36,10 +36,8 @@ jobs:
         run: |
           if [ "$BRANCH" = main ]; then
             echo "name=prod" >> "$GITHUB_OUTPUT"
-            echo "script=deploy" >> "$GITHUB_OUTPUT"
           else
             echo "name=dev" >> "$GITHUB_OUTPUT"
-            echo "script=deploy:dev" >> "$GITHUB_OUTPUT"
           fi
 
       # workflow_run の既定は既定ブランチの HEAD のため、検査した commit を明示する
@@ -55,11 +53,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # dev のビルドだけ、サイトとプレイグラウンドの dev の origin を渡す。prod は未指定にして本番の値にする
+      # constraint: SITE_DEPLOY_TARGET は prod のビルドだけに渡す。dev の画面の確認はサンプル記事を使う
       - name: ビルドする
         run: pnpm --filter @fukuemon/web run build
         env:
           PUBLIC_SITE_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev.fukuemon.dev' || '' }}
           PUBLIC_PLAYGROUND_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev-play.fukuemon.dev' || '' }}
+          SITE_DEPLOY_TARGET: ${{ steps.target.outputs.name == 'prod' && 'prod' || '' }}
 
       # dev 環境は検索の結果に載せない。prod の出力には noindex を入れない
       - name: 環境ごとの noindex を確認する
@@ -97,13 +97,24 @@ jobs:
             exit 1
           fi
 
+      # constraint: ビルドに SITE_DEPLOY_TARGET を渡し忘れても、サンプル記事のまま prod へ配信しない
+      - name: prod の出力にサンプル記事が無いことを確認する
+        if: steps.target.outputs.name == 'prod'
+        run: node scripts/check-sample-content.mts apps/web/dist
+
       # workflow_dispatch で起動したときは check workflow の結果を条件にしないので、配信の前にも確認する
       - name: workers.dev が閉じていることを確認する
         run: pnpm run check:closed-workers-dev
 
+      # constraint: token を持つ step ではビルドしない。prod の run deploy は predeploy がビルドし直すので、検査した dist を wrangler で直接配信する
       - name: Cloudflare へ配信する
-        run: pnpm --filter @fukuemon/web run "$DEPLOY_SCRIPT"
+        run: |
+          if [ "$TARGET" = prod ]; then
+            pnpm --filter @fukuemon/web exec wrangler deploy
+          else
+            pnpm --filter @fukuemon/web run deploy:dev
+          fi
         env:
-          DEPLOY_SCRIPT: ${{ steps.target.outputs.script }}
+          TARGET: ${{ steps.target.outputs.name }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
