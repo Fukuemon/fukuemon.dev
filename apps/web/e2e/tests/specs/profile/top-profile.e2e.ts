@@ -101,6 +101,26 @@ test.describe("トップの本文と巻末セクション", () => {
       );
     });
 
+    test("登壇と運営が 2 件、執筆が 4 件出て、5 件のリンクがそれぞれの記事を指すこと", async ({
+      page,
+    }) => {
+      await openPlainTop(page);
+      await expect(achievementListItems(page, "登壇と運営")).toHaveCount(2);
+      await expect(achievementListItems(page, "執筆")).toHaveCount(4);
+      const hrefs = [
+        "https://speakerdeck.com/optim/20250725-obsidian-fukuura",
+        "https://tech-blog.optim.co.jp/entry/2026/12/23/100000",
+        "https://tech-blog.optim.co.jp/entry/2025/12/25/100000",
+        "https://qiita.com/fukuemon0709/items/cd8e6de4e1269458dcd3",
+        "https://zenn.dev/fukuemon/articles/1a918a5ade7cf7",
+      ];
+      const links = achievementLinks(achievementItems(page));
+      await expect(links).toHaveCount(hrefs.length);
+      for (const [index, href] of hrefs.entries()) {
+        await expect(links.nth(index)).toHaveAttribute("href", href);
+      }
+    });
+
     test("画像は 1 件目の作品だけに出て、遅れて読み込み、各作品のリンクが同じタブで開く先を指すこと", async ({
       page,
     }) => {

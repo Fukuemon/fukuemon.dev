@@ -48,7 +48,7 @@ describe("worksSchema と検証用データ", () => {
       parseWorks([
         { ...first, status: "試作中", image: { src: "/a.png", alt: "画面", caption: "見本" } },
       ]),
-    ).toHaveLength(1);
+    ).toMatchObject([{ status: "試作中", image: { caption: "見本" } }]);
   });
 
   it("状態を示す語が空の作品を拒否する", () => {

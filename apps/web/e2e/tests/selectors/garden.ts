@@ -22,9 +22,12 @@ export const careerHeading = (page: Page) => page.getByRole("heading", { level: 
 export const portfolioHeading = (page: Page) =>
   page.getByRole("heading", { level: 2, name: "ポートフォリオ" });
 
-/** 経歴の details 要素 */
+/** 経歴の年表の項目の details 要素。年表の下の「ほかの N 件」は含まない */
 export const careerDetails = (page: Page) =>
-  page.getByTestId("top-garden-career").locator("details");
+  page
+    .getByTestId("top-garden-career")
+    .locator("details")
+    .filter({ has: page.getByTestId(/^top-garden-career-item-\d+$/) });
 
 /** 経歴の本文のまとまり。余白を描く要素で、testid を持たないので属性で拾う */
 export const careerBody = (page: Page) =>
