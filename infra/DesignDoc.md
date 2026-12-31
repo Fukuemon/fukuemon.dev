@@ -77,8 +77,8 @@ apply の workflow は、plan と apply を分けて手で起動し、environmen
 
 - `infra/bootstrap/` を CI から apply しない。state を手元に置く前提が成り立たなくなる。
 - zone は Terraform で作らず、Cloudflare Registrar が作った zone を `import` で取り込み、`prevent_destroy` を付ける。
-- custom domain の Terraform のリソースが、サイト、`play`、`docs`、`shell`、`preview` のレコードを管理する。
-  - `dev` 環境の `dev`、`dev-play`、`dev-docs`、`dev-shell`、`dev-preview` のレコードも同じリソースが管理するので、DNS のレコードを書かない。
+- custom domain の Terraform のリソースが、サイト、`play`、`docs` のレコードを管理する。
+  - `dev` 環境の `dev`、`dev-play`、`dev-docs`、`dev-shell`、`dev-runtime-images`、`dev-preview` のレコードも同じリソースが管理するので、DNS のレコードを書かない。
 - `dev` 環境のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うためである。
 - R2 は S3 と互換だが AWS ではないので、`s3` backend の STS、IAM、リージョン、チェックサムの確認を切る。
 - バケットの名前と endpoint は account ID を含むので、commit しない。`-backend-config` と `AWS_ENDPOINT_URL_S3` で渡す。

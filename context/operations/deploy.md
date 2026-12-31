@@ -200,7 +200,10 @@ token の権限は、スコープ、権限グループ、アクセスレベル�
 - apply workflow の token に R2 の権限を与えない。CI は state backend へ S3 互換キーで接続する。bootstrap 用の token も CI へ渡さない。
   - シェルのイメージのバケットは、state のバケットと同じく bootstrap 用の token で作る。
 - deploy 用 token に、Zone の権限と `Account Settings / Read` は要らない。custom domain は Terraform の管轄であり、deploy の 5 workflow は custom domain を触らない。
-- DNS の権限は要らない。custom domain が作るレコード（サイトの apex、プレイグラウンドの `play`、ドキュメントサイトの `docs`、シェルのイメージの `shell`、プレビューの `preview`）は `Workers Scripts` の配下にある。
+- DNS の権限は要らない。
+  - custom domain が作るレコードは `Workers Scripts` の権限の配下にある。
+    - 本番: サイトの apex、プレイグラウンドの `play`、ドキュメントサイトの `docs`
+    - `dev`: `dev`、`dev-play`、`dev-docs`、`dev-shell`、`dev-runtime-images`、`dev-preview`
 - `Zone / Zone / Edit` の Zone Resources は対象の zone だけに限る。
 - R2 の S3 互換キーは R2 の画面から発行したものだけを使う。エラー詳細と使う値は [infra/README.md](../../infra/README.md#prerequisites) にある。
 - GitHub Actions から使う token に Client IP Address Filtering を掛けない。runner の IP は多数の CIDR に散らばり、GitHub 側で変わるため。
