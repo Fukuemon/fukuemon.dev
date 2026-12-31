@@ -147,7 +147,9 @@ GitHub Actions で次の主なワークフローを実行する。
 
 ## Branches and Releases
 
-ブランチは `develop` と作業用ブランチにする。
+ブランチは `develop`（`dev` 向け）、`main`（`prod` 向け）、作業用ブランチにする。  
+`prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作ってマージする。  
+`main` へは直接 push しない。
 
 - `develop` は GitHub のデフォルトブランチ。
 - 作業用ブランチは `develop` から切る。名前は `<種別>/<内容>` にする。
@@ -173,7 +175,7 @@ GitHub Actions で次の主なワークフローを実行する。
 4. `main` の変更を、`sync/` で始まるブランチから `develop` への pull request で、squash にせずマージコミットを作る形でマージする。
 
 新しい要求は、要求ブランチと統合 PR で進められる。  
-進行中の要求 #460 から #462 は、これまでのブランチの運用のまま進める。
+進行中の要求 #461 と #462 は、これまでのブランチの運用のまま進める。
 
 ```mermaid
 %%{init: {"gitGraph": {"mainBranchName": "develop"}}}%%

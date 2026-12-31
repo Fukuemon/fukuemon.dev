@@ -20,15 +20,15 @@ fukuemon.dev は、訪問者がコードを書いて動かしながら、技術�
 誰のどの課題を解くかは [PRD](../PRD.md) にある。
 
 実装は pnpm workspace の monorepo にし、Astro のサイト、ドキュメントサイト、UI、Content Model を package に分ける。  
-ADR: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/docs-and-symlinks.md)  
+ADR: [docs-and-symlinks](../adr/docs-and-symlinks.md)  
 E2E は、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `@fukuemon/e2e` に置く。  
-ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../adr/e2e-per-app.md)
+ADR: [e2e-per-app](../adr/e2e-per-app.md)
 
 記事は静的なページとして配信し、React は island として局所に使う。  
-apps/web の ADR: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../../apps/web/adr/astro-without-starlight.md)
+apps/web の ADR: [astro-without-starlight](../../apps/web/adr/astro-without-starlight.md)
 
 配信は Cloudflare Workers Static Assets で行い、基盤のリソースを Terraform が、deploy を Wrangler が管理する。  
-ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../adr/terraform-wrangler-boundary.md)
+ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)
 
 ## Goals and Non-Goals
 
@@ -45,7 +45,7 @@ ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設�
 - サーバー側の永続的な状態。訪問者の identity を前提にする機能を作らないので、求める機能がない。
 - サイト全体の SPA 化。
 - 設計不変量のほかに、将来のために先に作っておくもの。
-- 実行環境の方式と、プレイグラウンドのツールの設計。実行環境の方式を決める ADR と、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md) が持つ。
+- 実行環境の方式と、プレイグラウンドのツールの設計。実行環境の方式を決める ADR と、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md) にある。
 
 ## Assumptions and Constraints
 
@@ -54,7 +54,7 @@ ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設�
 - 運営者は 1 名である。レビューによる職務の分離が成り立たないので、規約は自動でチェックできる形にする。
 - サーバー側の永続的な状態を持たず、訪問者向けの動的な機能は、静的な生成とブラウザの中の処理で表せる範囲に限る。
   - 運営者だけが使う執筆アプリ（`admin.fukuemon.dev`、未実装）は静的アセットの配信以外の処理を行う例外とし、記事と下書きの状態は GitHub が持つ。
-  - ADR: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../adr/no-reader-identity.md)
+  - ADR: [no-reader-identity](../adr/no-reader-identity.md)
 - 日本語の技術文書を主とし、本文には Latin の技術用語が頻繁に現れる。
 - リポジトリは公開である。account ID と zone ID を、文書とコードに書かない。
 
@@ -92,15 +92,11 @@ flowchart TD
     cfbase -.-> docsw
 ```
 
-記事のページは、ビルドのときに全て解決する。  
-実行時のサーバーのコンポーネントを持たない。  
 記事のページでブラウザが動かす処理は、どれもブラウザの中で閉じ、サーバーへ問い合わせない。
 
 ## Components
 
-モジュールごとの責務は次のとおり。
-
-| モジュール                     | 責務                                                                                                                                                             | 持たないもの                                                                                                                                                                            |
+| モジュール                     | 責務                                                                                                                                                             | 対象外                                                                                                                                                                                  |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                                                    | トークンとコンポーネントの定義                                                                                                                                                          |
 | `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み                           | 実行環境の処理と、`unkernel` への直接の依存                                                                                                                                             |
@@ -112,10 +108,10 @@ flowchart TD
 | `@fukuemon/sql-runtime`        | PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装                                               | 画面と、React への依存                                                                                                                                                                  |
 | `@fukuemon/node-runtime`       | Node の実行環境。unkernel の起動、記録の store、ファイルとプロセスの操作                                                                                         | 画面と、React への依存                                                                                                                                                                  |
 | `@fukuemon/go-runtime`         | Go のコードを実行する処理                                                                                                                                        | 画面と、React への依存                                                                                                                                                                  |
-| `@fukuemon/runtime-bridge`     | 実行環境の間の要求のつなぎ                                                                                                                                       | 画面と、React への依存                                                                                                                                                                  |
+| `@fukuemon/runtime-bridge`     | 実行環境の間の要求のブリッジ                                                                                                                                     | 画面と、React への依存                                                                                                                                                                  |
 | `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                                            | 無い                                                                                                                                                                                    |
 | `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                                                   | E2E のテストと、アプリのコードへの依存                                                                                                                                                  |
-| `infra/`                       | Zone、Workers の custom domain、Terraform の state とシェルのイメージを置く R2 のバケット                                                                        | Worker の script と静的なアセット                                                                                                                                                       |
+| `infra/`                       | Zone、Workers の custom domain、Terraform の state と実行環境のイメージを置く R2 のバケット                                                                      | Worker の script と静的なアセット                                                                                                                                                       |
 
 次の図は、package の間の依存の向きを示す。
 
@@ -134,7 +130,7 @@ flowchart TD
     web -. "サイトの E2E（apps/web/e2e）が共有の関数を使う" .-> e2e["@fukuemon/e2e"]
 ```
 
-ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../adr/runtime-packages-and-bridge.md)
+ADR: [runtime-packages-and-bridge](../adr/runtime-packages-and-bridge.md)
 
 依存してよい向き、禁止する依存、チェックの手段は [context/codebase.md](../../context/codebase.md#dependency-rules) にある。
 
@@ -146,7 +142,7 @@ ADR: [実行環境ごとの package と、実行環境の間をつなぐ package
 - [Node の実行環境](../../packages/node-runtime/DesignDoc.md): `NodeRuntime`、unkernel に閉じる処理、HTTP とコンソールの記録
 - [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md): `SqlDatabase`、Web Worker の PGlite、要求のキュー、DB の保存
 - [Go の実行環境](../../packages/go-runtime/DesignDoc.md): `GoRunner`、実行とテストの範囲、WASM のビルドと配信
-- [実行環境のつなぎ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口、DB の中継の行の形式
+- [実行環境のブリッジ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録するインターフェース、DB の中継の行の形式
 - [プレイグラウンドのプロジェクト](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON、`playground.json`、記事と埋め込み枠のメッセージの schema
 - [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信
 - [執筆アプリ（apps/admin）](../../apps/admin/DesignDoc.md): 運営者がブラウザで記事の下書きを編集し公開するアプリの画面、API、リクエストの検証、CSP、鍵の停止手順
@@ -164,11 +160,11 @@ ADR: [実行環境ごとの package と、実行環境の間をつなぐ package
 ### ホスト名
 
 1 つのアプリを、1 つの Worker と 1 つのホスト名に割り当てる。  
-ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/subdomains-and-workers.md)
+ADR: [subdomains-and-workers](../adr/subdomains-and-workers.md)
 
 プレイグラウンドは 1 つのアプリ（`apps/playground`）で、全てのツールを `play.fukuemon.dev` に置く。  
 cross-origin isolation のヘッダは、コードの実行環境のパス（`/code/*`）にだけ返す。  
-ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../adr/cross-origin-isolation-scope.md)  
+ADR: [cross-origin-isolation-scope](../adr/cross-origin-isolation-scope.md)  
 ツールのパスは、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#アプリとパス) にある。
 
 | ホスト名             | 置くもの                                                                                | アクセスできる人                                     |
@@ -179,12 +175,12 @@ ADR: [cross-origin isolation のヘッダを、コードの実行環境のパス
 | `admin.fukuemon.dev` | 執筆アプリ（未実装）                                                                    | 運営者だけ。Cloudflare Access のログインを通って使う |
 
 ドキュメントサイトのビルドの方法と、公開する URL は、次の ADR にある。  
-apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
+apps/docs-site の ADR: [zensical-with-catalog](../../apps/docs-site/adr/zensical-with-catalog.md)
 
 ### URL の構成
 
 `fukuemon.dev` の URL は次のとおり。  
-ADR: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../adr/single-content-type.md)
+ADR: [single-content-type](../adr/single-content-type.md)
 
 | URL                                                      | 中身                                                                             |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -211,10 +207,9 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 
 ### 設計不変量
 
-将来を可能にしているのは、次の 8 点である。  
+将来を可能にしているのは、次のとおり。  
 依存規約の本文は [context/codebase.md](../../context/codebase.md#dependency-rules) にある。  
-変えるときは ADR を書く。  
-この 8 点のほかに、将来のための先行投資をしない。
+変えるときは ADR を書く。
 
 | #   | 不変量                                                                                                                                                                               | 何を可能にするか                                                                  | 根拠                                                                                                                                                                                 |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -237,7 +232,6 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 4. 開発体験
 5. 将来の拡張性
 
-将来の拡張性を最も下に置く。  
 将来を可能にしているのは設計不変量であり、先に実装しておくことではない。
 
 ### 動き
@@ -255,7 +249,7 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 
 位置を動かさない規則の例外の範囲と止める手段は、[サイト（apps/web）の Design Doc の「動きの規則の例外」](../../apps/web/DesignDoc.md#動きの規則の例外) にある。
 
-packages/ui の ADR: [操作できる要素と重なる面の角を 4px で丸め、浮く操作の面と引き上がる面には透過ガラスと専用の角丸と影を例外として使う](../../packages/ui/adr/radius-shadow-and-stitch.md)
+packages/ui の ADR: [radius-shadow-and-stitch](../../packages/ui/adr/radius-shadow-and-stitch.md)
 
 動きの長さと付けない所は [デザインシステム（packages/ui）の Design Doc の「動き」](../../packages/ui/DesignDoc.md#動き) にある。  
 動きを付ける操作、動きの時間と緩急のトークン、OS で動きを減らす設定にした訪問者への止め方は [デザインシステムのトークンの文書](../../packages/ui/design/tokens.md#レイアウト区切り重なり動き) にある。
@@ -278,20 +272,18 @@ deploy と apply の条件は [context/operations/deploy.md](../../context/opera
 - 手順の形式の記事は、記事の形式の値を追加して作る。種別と URL を増やさない。
 - キャンバスの図とスライドは、種別を増やさずに追加する。
 - キャンバスとスライドのエディタは、プレイグラウンドのツールとして、`play.fukuemon.dev` に追加する。Worker とホスト名を増やさない。
-  - ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/subdomains-and-workers.md)
+  - ADR: [subdomains-and-workers](../adr/subdomains-and-workers.md)
 - 記事のあいだの関連の表示は、Content Model の関係グラフから生成する。
 - 分類での絞り込みは、URL パラメータで絞り込む island にする。ページと索引のページは増やさない。
 - 本文の検索は、ビルドのときに作る索引と、クライアントの検索にする。
 - コメントは、バックエンドを持たない外部のサービスで追加する。
-- 問い合わせのフォームの送信を受ける口は、同じ Worker への POST 1 本にする。
+- 問い合わせのフォームの送信を受けるインターフェースは、同じ Worker への POST 1 本にする。
   - データを保持するリソースが Terraform の管轄に加わる。
   - Terraform から Wrangler へ値を渡す方法は、[context/operations.md](../../context/operations.md#terraform-と-wrangler-の管轄) の条件のとおりに定める。
 
-ADR: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../adr/no-reader-identity.md)
+ADR: [no-reader-identity](../adr/no-reader-identity.md)
 
 ## Repository Layout
-
-次の木は、単位のディレクトリを示す。
 
 ```text
 .
@@ -317,4 +309,4 @@ ADR: [読者の identity を前提とする機能を作らず、バックエン�
 
 package とディレクトリの境界は [context/codebase.md の Module Boundaries](../../context/codebase.md#module-boundaries) に、新しいコードの置き場は [Placement Rules](../../context/codebase.md#placement-rules) にある。  
 機能ごとの Design Doc を指すシンボリックリンクの置き場は、次の ADR にある。  
-ADR: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/docs-and-symlinks.md)
+ADR: [docs-and-symlinks](../adr/docs-and-symlinks.md)
