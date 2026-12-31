@@ -111,7 +111,7 @@
 .menu {
   position: absolute;
   top: 100%;
-  z-index: 10;
+  z-index: var(--app-layer-menu);
   display: flex;
   width: max-content;
   min-width: 12rem;
