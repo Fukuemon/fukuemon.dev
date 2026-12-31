@@ -2,15 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { present } from "../../fixtures/present";
 import {
+  careerSection,
   colophonLinks,
   htmlElement,
+  profileAvatar,
+  profileHeading,
   profileLinks,
   profileText,
   stationIcon,
   stations,
   stationsBar,
 } from "../../selectors/garden";
+import { siteHeader } from "../../selectors/site-header";
 import { presetSettings } from "../../widgets/actions/preset-settings";
+import { scrollThrough } from "../../widgets/actions/scroll-to";
 import { seenBefore } from "../../widgets/actions/seen-before";
 
 // constraint: SwiftShader は場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
@@ -130,6 +135,39 @@ for (const { width, height } of [
       for (const link of await profileLinks(page).all()) {
         const box = present(await link.boundingBox());
         expect(box.y + box.height).toBeLessThanOrEqual(navTop);
+        await link.click({ trial: true });
+      }
+    });
+  });
+}
+
+for (const { width, height } of [
+  { width: 667, height: 375 },
+  { width: 320, height: 256 },
+]) {
+  test.describe(`${width}×${height}px の低い画面の庭`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("開いた直後に見出しとアイコンがヘッダーに重ならず、送ると GitHub と X のリンクが帯と次のセクションより上に出ること", async ({
+      page,
+    }) => {
+      await openGarden(page);
+      const header = present(await siteHeader(page).boundingBox());
+      for (const target of [profileHeading(page), profileAvatar(page)]) {
+        expect(present(await target.boundingBox()).y).toBeGreaterThanOrEqual(
+          header.y + header.height,
+        );
+      }
+      const navTop = present(await stationsBar(page).boundingBox()).y;
+      await expect(profileLinks(page)).toHaveCount(2);
+      const bottom = present(await profileLinks(page).first().boundingBox());
+      await scrollThrough(page, Math.max(0, Math.ceil(bottom.y + bottom.height - navTop)));
+      const next = present(await careerSection(page).boundingBox()).y;
+      for (const link of await profileLinks(page).all()) {
+        const box = present(await link.boundingBox());
+        expect(box.y + box.height).toBeLessThanOrEqual(
+          Math.min(present(await stationsBar(page).boundingBox()).y, next),
+        );
         await link.click({ trial: true });
       }
     });

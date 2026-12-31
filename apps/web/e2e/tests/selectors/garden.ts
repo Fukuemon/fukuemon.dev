@@ -107,3 +107,10 @@ export const stationLabel = (page: Page, index: number) =>
 /** 巻末のリンク。最後の 1 件が下の帯に隠れないことを確かめるので、役割で拾う */
 export const colophonLinks = (page: Page) =>
   page.getByTestId("top-garden-colophon").getByRole("link");
+
+/** プロフィールのアイコンの画像。代替テキストがアクセシビリティツリーに載るので、役割で拾う */
+export const profileAvatar = (page: Page) =>
+  page.getByTestId("top-garden-profile").getByRole("img", { name: "Fukuemon のアイコン" });
+
+/** 経歴のセクション。プロフィールの次のセクション */
+export const careerSection = (page: Page) => page.getByTestId("top-garden-career");
