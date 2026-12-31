@@ -92,18 +92,22 @@ viewports: [desktop, mobile]
 | 3-2 | 執筆の項目 | 操作 | `top-garden-achievement-{list}-{index}` |
 | 3-3 | 「ほかの N 件」 | 操作 | `top-garden-more-achievements-{list}` |
 | 4 | ポートフォリオセクション | 表示 | `top-garden-portfolio` |
-| 4-1 | 作品の項目 | 操作 | `top-garden-work-{index}` |
+| 4-1 | 作品の項目 | 表示 | `top-garden-work-{index}` |
+| 4-2 | 作品の題のリンク | 操作 | `top-garden-title-link-{index}` |
+| 4-3 | 「大きく見る」ボタン | 操作 | `top-garden-zoom-open-{index}` |
 | 5 | 巻末セクション | 表示 | `top-garden-colophon` |
 | 5-1 | 巻末「記事一覧」リンク | 操作 | `top-garden-colophon-articles` |
 | 5-2 | 巻末「プレイグラウンド一覧」リンク | 操作 | `top-garden-colophon-playground` |
-| 6 | 立体の庭ステージ | 表示 | `top-garden-stage` |
-| 6-1 | 立体の庭の描画領域 | 表示 | `top-garden-scene` |
-| 7 | 庭の中の移動帯 | 表示 | `top-garden-stations` |
-| 7-1 | 庭の中の移動ボタン | 操作 | `top-garden-station-{index}` |
-| 8 | 「スキップ」ボタン | 操作 | `top-garden-skip` |
-| 9 | 読み上げ通知領域 | 表示 | `top-garden-live` |
-| 10 | トップフッター | 表示 | `top-garden-footer` |
-| 10-1 | 「表示の設定」ボタン | 操作 | `top-garden-settings-open` |
+| 6 | 拡大の面 | 表示 | `top-garden-zoom-dialog-{id}` |
+| 6-1 | 拡大の面の閉じるボタン | 操作 | `top-garden-zoom-close-{id}` |
+| 7 | 立体の庭ステージ | 表示 | `top-garden-stage` |
+| 7-1 | 立体の庭の描画領域 | 表示 | `top-garden-scene` |
+| 8 | 庭の中の移動帯 | 表示 | `top-garden-stations` |
+| 8-1 | 庭の中の移動ボタン | 操作 | `top-garden-station-{index}` |
+| 9 | 「スキップ」ボタン | 操作 | `top-garden-skip` |
+| 10 | 読み上げ通知領域 | 表示 | `top-garden-live` |
+| 11 | トップフッター | 表示 | `top-garden-footer` |
+| 11-1 | 「表示の設定」ボタン | 操作 | `top-garden-settings-open` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 

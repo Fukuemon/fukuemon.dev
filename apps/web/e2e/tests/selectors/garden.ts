@@ -97,6 +97,3 @@ export const workHeadings = (page: Page) => workItems(page).getByRole("heading",
 
 /** 作品の項目の中のリンク */
 export const workLinks = (items: Locator) => items.getByRole("link");
-
-/** 作品の画像。代替テキストがアクセシビリティツリーに載ることを確かめるので、役割で拾う */
-export const workImages = (items: Locator) => items.getByRole("img");

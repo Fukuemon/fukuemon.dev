@@ -1,0 +1,90 @@
+/* 作品の画像と、大きく見る面の中の画像。面の枠と見出しは packages/ui の Dialog の CSS を使う */
+
+.figure {
+  max-inline-size: 32rem;
+  margin-block-start: var(--app-space-lg);
+}
+
+/* constraint: 庭の中の画像は時間帯で明暗を選ぶ。拡大の面はこの要素の外にあり、テーマで選ぶ */
+:global(html.stage-on) .figure {
+  --themed-image-light: block;
+  --themed-image-dark: none;
+}
+
+:global(html.stage-on[data-time="night"]) .figure {
+  --themed-image-light: none;
+  --themed-image-dark: block;
+}
+
+/* constraint: 明暗の画像の display は ThemedImage が決めるので、img には指定しない */
+.figure img,
+.diagram {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-control);
+}
+
+.single {
+  display: block;
+}
+
+.diagram {
+  display: block;
+  padding: var(--app-space-sm);
+}
+
+/* constraint: 強制カラーは SVG の線と文字の色を置き換えないので、図の色のトークンをシステムの文字の色にする */
+@media (forced-colors: active) {
+  .diagram {
+    --app-color-text: CanvasText;
+    --app-color-text-secondary: CanvasText;
+  }
+}
+
+.diagram svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.captionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--app-space-lg);
+}
+
+.caption {
+  margin-block-start: var(--app-space-xs);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.zoomButton {
+  min-block-size: 2.75rem;
+  color: var(--app-color-link);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+  text-decoration-line: underline;
+  text-underline-offset: var(--app-space-xs);
+  cursor: pointer;
+}
+
+/* constraint: 横に長い画像を読める幅で出すため、Dialog の幅の上限を超えて画面の幅まで広げる */
+dialog.zoom {
+  max-inline-size: calc(100vw - var(--app-space-2xl));
+}
+
+.zoomBody {
+  overflow-x: auto;
+}
+
+/* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 画像の中の文字が読める幅は、段のトークンの対象外 */
+.zoomBody img {
+  inline-size: 74rem;
+  max-inline-size: none;
+}

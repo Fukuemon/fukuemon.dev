@@ -1,5 +1,14 @@
 import { z } from "astro/zod";
-import fukuemonDevImage from "./work-fukuemon-dev.webp?url";
+import agentHarnessDiagram from "./work-agent-harness.svg?raw";
+import depwalkDark from "./work-depwalk-dark.webp?url";
+import depwalkFullDark from "./work-depwalk-full-dark.webp?url";
+import depwalkFullLight from "./work-depwalk-full-light.webp?url";
+import depwalkLight from "./work-depwalk-light.webp?url";
+import editorDark from "./work-editor-dark.webp?url";
+import editorLight from "./work-editor-light.webp?url";
+import gardenNight from "./work-fukuemon-dev-night.webp?url";
+import gardenDay from "./work-fukuemon-dev.webp?url";
+import visitingNurseSlide from "./work-visiting-nurse.webp?url";
 
 const MIN_SENTENCES = 1;
 const MAX_SENTENCES = 2;
@@ -33,6 +42,45 @@ export function countSentences(text: string): number {
 const isSafeLink = (value: string): boolean =>
   RELATIVE_PATH_PATTERN.test(value) || HTTPS_URL_PATTERN.test(value);
 
+const rasterShape = {
+  src: z
+    .string()
+    .trim()
+    .refine(isSafeLink, "画像のパスはサイト内の相対パスか https:// の URL にする"),
+  alt: z.string().trim().min(1, "画像の代替テキストが空である"),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+};
+
+const rasterSchema = z.object(rasterShape).readonly();
+
+const tonePairSchema = z.object({ light: rasterSchema, dark: rasterSchema }).readonly();
+
+const captionSchema = z.string().trim().min(1, "画像の下の説明が空である").optional();
+
+/** 作品に載せる 1 枚分の画像の schema。single は 1 枚、tone は明暗の組、diagram はページに埋め込む SVG である */
+const workImageSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("single"), ...rasterShape, caption: captionSchema }).readonly(),
+  z
+    .object({
+      kind: z.literal("tone"),
+      light: rasterSchema,
+      dark: rasterSchema,
+      caption: captionSchema,
+      /** 大きく見る面に出す全体の画像。持つ画像だけに「大きく見る」のボタンを付ける */
+      zoom: tonePairSchema.optional(),
+    })
+    .readonly(),
+  z
+    .object({
+      kind: z.literal("diagram"),
+      svg: z.string().startsWith("<svg", "図は SVG の文字列にする"),
+      alt: z.string().trim().min(1, "画像の代替テキストが空である"),
+      caption: captionSchema,
+    })
+    .readonly(),
+]);
+
 /** ポートフォリオに載せる 1 件の作品の schema */
 export const workSchema = z
   .object({
@@ -49,17 +97,7 @@ export const workSchema = z
         },
         { message: "作品の説明は 1〜2 文で書く" },
       ),
-    image: z
-      .object({
-        src: z
-          .string()
-          .trim()
-          .refine(isSafeLink, "画像のパスはサイト内の相対パスか https:// の URL にする"),
-        alt: z.string().trim().min(1, "画像の代替テキストが空である"),
-        caption: z.string().trim().min(1, "画像の下の説明が空である").optional(),
-      })
-      .readonly()
-      .optional(),
+    images: z.array(workImageSchema).min(1, "画像の一覧が空である").readonly().optional(),
     href: z
       .string()
       .trim()
@@ -85,6 +123,12 @@ export const worksSchema = z
 
 /** ポートフォリオに載せる 1 件の作品 */
 export type Work = z.infer<typeof workSchema>;
+
+/** 作品に載せる 1 枚分の画像 */
+export type WorkImage = z.infer<typeof workImageSchema>;
+
+/** 画像のファイル 1 つ。代わりの文と、ファイルの寸法を持つ */
+type WorkRaster = z.infer<typeof rasterSchema>;
 
 /** 作品一覧の配列 */
 export type Works = readonly Work[];
@@ -115,14 +159,69 @@ export function hasGardenGapAfter(index: number, total: number): boolean {
   return index + 1 < total && GARDEN_GAP_AFTER_INDICES.includes(index);
 }
 
+/** 大きく見る面 1 つ分。作品の ID と題と、面に出す明暗の組 */
+export type WorkZoom = Readonly<{
+  id: string;
+  title: string;
+  zoom: Readonly<{ light: Readonly<WorkRaster>; dark: Readonly<WorkRaster> }>;
+}>;
+
+/**
+ * 大きく見る面を持つ画像を、作品一覧の順に取り出す。面の ID は作品の ID から作るので、1 件の作品で面を持てる画像は 1 枚である。
+ *
+ * @param items - 作品一覧
+ * @returns 面の一覧
+ * @example
+ * zoomsOf([]) // => []
+ */
+export function zoomsOf(items: Works): readonly WorkZoom[] {
+  return items.flatMap(({ id, title, images }) => {
+    const zoom = images?.flatMap((image) => (image.kind === "tone" ? (image.zoom ?? []) : []))[0];
+    return zoom === undefined ? [] : [{ id, title, zoom }];
+  });
+}
+
 /** 本番のトップに載せる作品一覧。並びの順に表示し、空のときは整備中の文を表示する */
 export const works: Works = parseWorks([
   {
     id: "fukuemon-dev",
     title: "fukuemon.dev",
     description:
-      "季節と時間帯で変わる立体の庭と、ブラウザで Node.js と SQL を動かせるプレイグラウンドを備えた、このサイトです。",
-    image: { src: fukuemonDevImage, alt: "fukuemon.dev のトップの、秋の昼の庭" },
+      "技術記事と、ブラウザで Node.js と SQL を動かせるプレイグラウンドを公開している個人サイトです。",
+    images: [
+      {
+        kind: "tone",
+        light: {
+          src: gardenDay,
+          alt: "fukuemon.dev のトップの、秋の昼の庭",
+          width: 1280,
+          height: 672,
+        },
+        dark: {
+          src: gardenNight,
+          alt: "fukuemon.dev のトップの、秋の夜の庭",
+          width: 1280,
+          height: 672,
+        },
+        caption: "サイトのトップの庭",
+      },
+      {
+        kind: "tone",
+        light: {
+          src: editorLight,
+          alt: "プレイグラウンドの画面。左にファイルの一覧、中央に server.js のコード、右に実行結果のセッションの一覧、下に実行のログ",
+          width: 1280,
+          height: 800,
+        },
+        dark: {
+          src: editorDark,
+          alt: "プレイグラウンドの画面。左にファイルの一覧、中央に server.js のコード、右に実行結果のセッションの一覧、下に実行のログ",
+          width: 1280,
+          height: 800,
+        },
+        caption: "プレイグラウンドで教材を動かした画面",
+      },
+    ],
     href: "https://github.com/Fukuemon/fukuemon.dev",
     technologies: ["Astro", "React", "TypeScript", "Three.js", "Go", "Cloudflare Workers"],
   },
@@ -130,7 +229,39 @@ export const works: Works = parseWorks([
     id: "depwalk",
     title: "depwalk",
     description:
-      "Java と Spring Boot のメソッドの呼び出し元と呼び出し先を調べ、変更の影響が及ぶ範囲を確かめる CLI ツールです。v1 は未リリースです。",
+      "Java と Spring Boot のメソッドの呼び出し元と呼び出し先を調べ、変更の影響が及ぶ範囲を確かめる CLI ツールです。",
+    images: [
+      {
+        kind: "tone",
+        light: {
+          src: depwalkLight,
+          alt: "depwalk の実行結果。JpaOrderRepository の save の呼び出し元を OrderController の placeOrder まで、placeOrder の呼び出し先を save まで、木の形で表示している",
+          width: 990,
+          height: 676,
+        },
+        dark: {
+          src: depwalkDark,
+          alt: "depwalk の実行結果。JpaOrderRepository の save の呼び出し元を OrderController の placeOrder まで、placeOrder の呼び出し先を save まで、木の形で表示している",
+          width: 990,
+          height: 676,
+        },
+        caption: "付属のサンプルを解析した結果",
+        zoom: {
+          light: {
+            src: depwalkFullLight,
+            alt: "depwalk の実行結果。JpaOrderRepository の save の呼び出し元を OrderController の placeOrder まで、placeOrder の呼び出し先を save まで、木の形で表示している",
+            width: 2686,
+            height: 676,
+          },
+          dark: {
+            src: depwalkFullDark,
+            alt: "depwalk の実行結果。JpaOrderRepository の save の呼び出し元を OrderController の placeOrder まで、placeOrder の呼び出し先を save まで、木の形で表示している",
+            width: 2686,
+            height: 676,
+          },
+        },
+      },
+    ],
     href: "https://github.com/Fukuemon/depwalk",
     technologies: ["Go", "Java"],
   },
@@ -138,7 +269,16 @@ export const works: Works = parseWorks([
     id: "visiting-nurse-improvement",
     title: "訪問看護施設の業務改善",
     description:
-      "専門学校の 2 年次に、訪問看護ステーションの業務を効率化するプロジェクトに取り組みました。",
+      "専門学校の 2 年次から、訪問看護ステーションの業務を効率化するプロジェクトに取り組んでいます。",
+    images: [
+      {
+        kind: "single",
+        src: visitingNurseSlide,
+        alt: "発表のスライド「業務課題の発見・細分化」。最も工数が必要な電子カルテの確認を、形式のそろっていない訪問予定と、毎月約 2,000 件の手作業の確認の 2 つの課題に分けている",
+        width: 1024,
+        height: 575,
+      },
+    ],
     href: "https://youtu.be/2rlU68ikCJs",
   },
   {
@@ -146,6 +286,13 @@ export const works: Works = parseWorks([
     title: "agent-harness",
     description:
       "Claude Code と Codex CLI に、プロジェクト固有の知識と、機械で確認できる規則を与えるパッケージ群です。",
+    images: [
+      {
+        kind: "diagram",
+        svg: agentHarnessDiagram,
+        alt: "agent-harness の全体像。スキル、テンプレート、チェックを利用者のリポジトリに配る。リポジトリでは、AI エージェントが固有の知識を読んで変更し、自動チェックと警告フックが失敗と警告を差し戻す。人は設計し、判断し、承認する",
+      },
+    ],
     href: "https://agent-harness-docs.emon-apps.workers.dev",
     technologies: [
       "TypeScript",

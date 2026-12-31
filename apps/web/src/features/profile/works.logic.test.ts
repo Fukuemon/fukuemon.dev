@@ -7,7 +7,19 @@ import {
   workSchema,
   works,
   worksSchema,
+  zoomsOf,
 } from "./works.logic";
+
+const RASTER = { src: "/a.png", alt: "画面", width: 10, height: 10 };
+const SINGLE = { kind: "single", ...RASTER };
+
+describe("zoomsOf", () => {
+  it("大きく見る画像を持つ作品だけを、ID と題と明暗の組にする", () => {
+    expect(
+      zoomsOf(works).map(({ id, title, zoom }) => [id, title, zoom.light.width, zoom.dark.width]),
+    ).toStrictEqual([["depwalk", "depwalk", 2686, 2686]]);
+  });
+});
 
 describe("countSentences", () => {
   it.each([
@@ -27,12 +39,14 @@ describe("countSentences", () => {
 });
 
 describe("worksSchema と検証用データ", () => {
-  it("本番の公開作品データは、決めた順の 4 件で、画像は 1 件目だけが持つ", () => {
-    expect(works.map((work) => [work.title, work.image !== undefined])).toStrictEqual([
-      ["fukuemon.dev", true],
-      ["depwalk", false],
-      ["訪問看護施設の業務改善", false],
-      ["agent-harness", false],
+  it("本番の公開作品データは、決めた順の 4 件で、作品ごとの画像の形が決まっている", () => {
+    expect(
+      works.map((work) => [work.title, work.images?.map((image) => image.kind)]),
+    ).toStrictEqual([
+      ["fukuemon.dev", ["tone", "tone"]],
+      ["depwalk", ["tone"]],
+      ["訪問看護施設の業務改善", ["single"]],
+      ["agent-harness", ["diagram"]],
     ]);
   });
 
@@ -45,10 +59,8 @@ describe("worksSchema と検証用データ", () => {
   it("状態を示す語と、画像の下の説明を持つ作品を通す", () => {
     const first = WORK_FIXTURES.three[0];
     expect(
-      parseWorks([
-        { ...first, status: "試作中", image: { src: "/a.png", alt: "画面", caption: "見本" } },
-      ]),
-    ).toMatchObject([{ status: "試作中", image: { caption: "見本" } }]);
+      parseWorks([{ ...first, status: "試作中", images: [{ ...SINGLE, caption: "見本" }] }]),
+    ).toMatchObject([{ status: "試作中", images: [{ caption: "見本" }] }]);
   });
 
   it("状態を示す語が空の作品を拒否する", () => {
@@ -56,12 +68,16 @@ describe("worksSchema と検証用データ", () => {
     expect(workSchema.safeParse({ ...first, status: " " }).success).toBe(false);
   });
 
-  it("画像の下の説明が空の作品を拒否する", () => {
+  it.each([
+    ["空の画像の一覧", []],
+    ["画像の下の説明が空", [{ ...SINGLE, caption: "" }]],
+    ["代わりの文が空", [{ ...SINGLE, alt: "" }]],
+    ["寸法が 0", [{ ...SINGLE, width: 0 }]],
+    ["暗い側の無い明暗の組", [{ kind: "tone", light: RASTER }]],
+    ["SVG でない図", [{ kind: "diagram", svg: "/a.svg", alt: "図" }]],
+  ])("%sの作品を拒否する", (_name, images) => {
     const first = WORK_FIXTURES.three[0];
-    expect(
-      workSchema.safeParse({ ...first, image: { src: "/a.png", alt: "画面", caption: "" } })
-        .success,
-    ).toBe(false);
+    expect(workSchema.safeParse({ ...first, images }).success).toBe(false);
   });
 
   it.each([
@@ -88,13 +104,6 @@ describe("worksSchema と検証用データ", () => {
   it("説明が空の作品を拒否する", () => {
     const first = WORK_FIXTURES.three[0];
     expect(worksSchema.safeParse([{ ...first, description: "" }]).success).toBe(false);
-  });
-
-  it("画像の代替テキストが空の作品を拒否する", () => {
-    const first = WORK_FIXTURES.three[0];
-    expect(
-      worksSchema.safeParse([{ ...first, image: { src: "/og/default.png", alt: "" } }]).success,
-    ).toBe(false);
   });
 
   it.each([

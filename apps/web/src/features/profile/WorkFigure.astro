@@ -1,0 +1,38 @@
+---
+// 作品の画像 1 枚分
+import { ThemedImage } from "@fukuemon/ui/themed-image";
+import type { WorkImage } from "./works.logic";
+import styles from "./work-figure.module.css";
+
+type Props = {
+  /** 表示する画像 */
+  readonly image: WorkImage;
+};
+
+const { image } = Astro.props;
+---
+
+{image.kind === "tone" && <ThemedImage light={image.light} dark={image.dark} />}
+{
+  image.kind === "single" && (
+    <img
+      src={image.src}
+      alt={image.alt}
+      width={image.width}
+      height={image.height}
+      loading="lazy"
+      decoding="async"
+      class={styles["single"]}
+    />
+  )
+}
+{
+  image.kind === "diagram" && (
+    <span
+      class={styles["diagram"]}
+      role="img"
+      aria-label={image.alt}
+      set:html={image.svg}
+    />
+  )
+}

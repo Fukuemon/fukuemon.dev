@@ -1,0 +1,36 @@
+import { expect, test } from "@playwright/test";
+
+import { htmlElement } from "../../selectors/garden";
+import { itemImages, zoomButton, zoomImages } from "../../selectors/works";
+import { presetSettings } from "../../widgets/actions/preset-settings";
+import { presetTheme } from "../../widgets/actions/preset-theme";
+import { seenBefore } from "../../widgets/actions/seen-before";
+
+test.describe("庭の中の作品の画像", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  for (const { time, theme, name, zoomTone } of [
+    { time: "day", theme: "dark", name: /昼の庭/, zoomTone: "dark" },
+    { time: "night", theme: "light", name: /夜の庭/, zoomTone: "light" },
+  ] as const) {
+    test(`時間帯が ${time} でテーマが ${theme} なら、庭の画像は時間帯で、拡大の面の画像はテーマで選び、時間帯の切り替えで読み込み直さずに替わること`, async ({
+      page,
+    }) => {
+      await seenBefore(page);
+      await presetSettings(page, { motion: "off", season: "autumn", time });
+      await presetTheme(page, theme);
+      await page.goto("/");
+      await page.waitForFunction(() => document.documentElement.classList.contains("garden-ready"));
+      const garden = itemImages(page, 0).first();
+      await expect(garden).toHaveAccessibleName(name);
+      const other = time === "day" ? "night" : "day";
+      await htmlElement(page).evaluate((root, value) => (root.dataset["time"] = value), other);
+      await expect(garden).toHaveAccessibleName(other === "night" ? /夜の庭/ : /昼の庭/);
+      await zoomButton(page).evaluate((button: HTMLElement) => button.click());
+      await expect(zoomImages(page)).toHaveAttribute(
+        "src",
+        new RegExp(`work-depwalk-full-${zoomTone}\\.`),
+      );
+    });
+  }
+});
