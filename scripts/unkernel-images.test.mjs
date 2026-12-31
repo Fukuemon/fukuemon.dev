@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -906,6 +906,24 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     } finally {
       writeFileSync(join(dir, "package-lock.json"), LOCK);
     }
+  });
+
+  void test("OS と node_modules の NOTICE.md に、そのイメージの組み立てスクリプトを案内する", () => {
+    const manifest = JSON.parse(run([], "out-scripts"));
+    const read = (path) => readFileSync(join(dir, "out-scripts/images", path)).toString();
+    const links = (path) =>
+      [...read(path).matchAll(/fukuemon\.dev\/blob\/HEAD\/([^\s>)、]+)/g)].map((m) => m[1]);
+    assert.deepEqual(links(manifest.notice.os), [
+      "scripts/build-unkernel-erofs.sh",
+      "scripts/unkernel-erofs/build-pruned.sh",
+    ]);
+    assert.deepEqual(links(manifest.notice.nm), [
+      "scripts/build-unkernel-erofs.sh",
+      "scripts/unkernel-erofs/build-nm-pb.sh",
+    ]);
+    for (const path of [...links(manifest.notice.os), ...links(manifest.notice.nm)])
+      assert.ok(existsSync(join(import.meta.dirname, "..", path)), path);
+    assert.deepEqual(links(manifest.notice.kernel), []);
   });
 
   void test("同梱の LICENSE と README から NOTICE.md を作り、sbom.json は変えない", () => {
