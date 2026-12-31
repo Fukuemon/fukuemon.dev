@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
 
-import { ActionMenu } from "../base/ActionMenu/ActionMenu";
 import { SeriesPager } from "../case/SeriesPager/SeriesPager";
-import { THEME_CHOICES, type ThemeChoice } from "../platform/color-theme";
+import { ThemeMenu } from "../case/ThemeMenu/ThemeMenu";
 import { signSvg } from "../sign/sign";
+import { restoreTheme } from "../../.storybook/restore-theme";
 import signSource from "../sign/sign.svg?raw";
 import styles from "./Article.stories.module.css";
 
 const meta = {
   title: "画面/記事",
+  beforeEach: restoreTheme,
   parameters: { layout: "fullscreen" },
 } satisfies Meta;
 
@@ -23,30 +23,6 @@ const NAV = [
   { label: "記事", href: "#articles" },
   { label: "プレイグラウンド", href: "#playground" },
 ];
-
-const themeIcon = (
-  <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
-    <circle cx="10" cy="10" fill="none" r="7.25" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" />
-  </svg>
-);
-
-function ThemeMenu() {
-  const [choice, setChoice] = useState<ThemeChoice>("auto");
-  const name = THEME_CHOICES.find((c) => c.value === choice)?.label;
-  return (
-    <ActionMenu
-      icon={themeIcon}
-      items={THEME_CHOICES.map(({ value, label }) => ({
-        id: value,
-        label,
-        isChecked: value === choice,
-        onSelect: () => setChoice(value),
-      }))}
-      label={`明るさ: ${name}`}
-    />
-  );
-}
 
 /** サイトのヘッダーを写す。「記事」は、一覧では今のページ、記事ではその下のページとして示す。 */
 function SiteHeader({ current }: { current: "page" | "true" }) {
