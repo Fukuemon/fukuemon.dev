@@ -1,7 +1,7 @@
 ---
 type: context
 title: スタイリングの規約
-description: apps/web と apps/playground のサイト共通 CSS、`:where()` と `data-*` の状態記述、44×44px の当たり判定、DESIGN.md と `check:raw-values` の除外理由
+description: apps/web と apps/playground の共通 CSS、`:where()` と `data-*` の状態記述、44×44px の当たり判定、DESIGN.md と `check:raw-values` の除外理由
 status: stable
 governs:
   - apps/web/src/styles/site.css
