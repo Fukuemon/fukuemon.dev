@@ -199,7 +199,9 @@ island は、読むことに不要な機能にだけ使う。
 トップの庭の画面の挙動は [top-garden](../../docs/screens/site/top-garden.md) にある。
 
 - プレイグラウンド一覧のリンクと、記事の埋め込み枠の URL には、選んだ値を `theme` で付ける。
-  コードの実行環境は、URL の `theme` を描画の前に適用する。
+  コードの実行環境は URL の `theme` を受け取り、描画の前に保存して適用する。
+  URL の `theme` と保存した値がどちらも無いときと、値が「自動」のときは、端末の設定に従う。
+  ハイコントラストのときも値は保存し、画面の色は端末の設定に従う。
 - ボタンはメニューを持つため React の island にする。
   全ページが React を実行するコードを読み込む。
 - ルートの ADR: [theme-passed-by-url](../../docs/adr/theme-passed-by-url.md)
@@ -238,6 +240,7 @@ ADR: [ink-background-as-css-mask](adr/ink-background-as-css-mask.md)
 **幅 48rem 未満のサイトヘッダーの隠しと、下のバー・庭の下のナビ・歯車の縮小は、位置を動かさない規則と、配る JavaScript を 0 バイトにする規則の例外にする**。
 
 - スクロール監視のスクリプト（`SiteHeader.astro`）を全ページへ配り、ヘッダーの隠しと `html` の `data-bar-compact` による縮小を切り替える。
+  記事ページの下のバーは、縮小の対象外とする。
   画面コードに設定ごとの条件を書かない原則（`MOTION-REDUCE`）の例外として、スクリプト内に `isMotionReduced` を残す。
   アニメーションがオフのときと、設定を保存せずに OS で動きを減らす設定にしているときは、ヘッダーに `data-hidden` 属性自体を付けない。
 - 止める手段は、表示の設定のアニメーションのスイッチまたは OS の動きを減らす設定とする。
