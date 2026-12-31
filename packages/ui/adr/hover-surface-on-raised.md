@@ -11,7 +11,7 @@
 - ダークテーマでは `surface-raised` と `surface-subtle` がともに `sumi-800` のため、重なる面の上の hover が背景と同化して見えない。
 - `surface-subtle` や `surface-raised` の値を変えると既存のページの面や重なる面の区別が崩れるため、重なる面専用の hover トークンを分ける。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: ダークの `surface-raised` の値を変える案は、ページの面やペインの面との明暗関係が変わり、全ての重なる面の再確認が必要になるため採用しない。
 - **不採用案**: `ActionMenu` の `compact` だけを `surface-pane-subtle` にする案は、`SearchBox` や `Dialog` の問題が解決しないため採用しない。

@@ -11,7 +11,7 @@
 - コンパイルした Go のコードが `syscall/js` でプレイグラウンドのストレージと外部にアクセスできないようにするため。
 - 配信設定の誤りで iframe に `allow-same-origin` が付いても `play.fukuemon.dev` のストレージにアクセスできないように、別のサブドメインから配信するため。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: 同じ origin への HTTP リクエストだけを通す案は、sandbox の iframe が opaque な origin になり、配信側が CORS ヘッダを返さないとレスポンスを読めないため採用しない。
 - **不採用案**: ページと同じ origin の Web Worker で `fetch` を差し替える案は、`syscall/js` から `XMLHttpRequest`、`WebSocket`、IndexedDB にアクセスできるため採用しない。
