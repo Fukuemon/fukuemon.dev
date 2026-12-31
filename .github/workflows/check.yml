@@ -204,6 +204,7 @@ jobs:
           --config 'commitlint.config.mjs'
           --config '.textlintrc.json'
           --config '.textlintrc.screens.json'
+          --config '.textlintrc.articles.json'
           --config 'prh.yml'
 
   check-comment-openings:
