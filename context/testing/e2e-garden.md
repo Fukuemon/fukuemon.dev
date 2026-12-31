@@ -65,6 +65,9 @@ pnpm run test:garden
 - `page.clock` を使うと `requestAnimationFrame` が 16ms タイマーに替わり画面へのフレーム反映を待たない。本物の `requestAnimationFrame` を待つときは `apps/web/e2e/tests/widgets/waits/presented-frames.ts` の `waitForPresentedFrames` を使う。
 - 鯉、波紋、砂の輪の描画は、`apps/web/e2e/tests/widgets/actions/probe-draws.ts` で描画の呼び出しの前後の画素を比べて確認する。
 - カメラ移動の動きを確認しない庭の spec は、アニメーションをオフにした設定で開いてから移る（オフ時は 1 フレームで移動が完了する）。
+- CI（`.github/workflows/check.yml`）では、`scripts/check-items.mjs` の `shards` に従って `test:garden` を複数の runner に分けて実行する。
+  - `scripts/run-check.mjs` が `test:garden` に `--shard` と `--fully-parallel` を渡してテスト単位で分割し、各 runner の中では `workers: 1` で 1 つずつ実行する。
+  - CI で失敗したときのテスト結果は `.github/workflows/check.yml` が `garden-test-results-<番号>` の artifact として保存する。
 
 ## 基準スナップショットと再生成
 
