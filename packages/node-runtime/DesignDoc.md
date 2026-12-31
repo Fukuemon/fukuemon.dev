@@ -77,7 +77,7 @@ packages/node-runtime/src/
 - 起動引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice` を持つ。`onNotice` の値は次のとおり。
   - `packages-reset`: バージョン変更で追加パッケージが消えたことを通知する。
   - `packages-reset-after-failure`: 永続ディスクでの起動が一度も完了しないうちに、記録にあるディスクを破棄して起動したとき、追加パッケージが消えたことを通知する。
-  - `not-persisted`: 別のタブが使用中のため、追加パッケージが保存されないことを通知する。
+  - `not-persisted`: 別のタブか、同じページの前の実行環境がディスクを使用中のため、追加パッケージが保存されないことを通知する。
   - `not-persisted-browser`: ブラウザがディスクを開かせないとき（シークレットウィンドウなど）に、追加パッケージが保存されないことを通知する。
 - `bootUnkernelRuntime` と `createUnkernelBackend` は subpath export `./unkernel` から公開する。`apps/playground` でこの subpath を import するのは、`src/features/ide/session/launch/runtime-backend.adapter.ts` だけ。
 
@@ -143,15 +143,15 @@ registry のレスポンスの Edge キャッシュは未実装。
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、HTTP ディスクの `cacheTurns: true` と `chunkSize: 4 MiB` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs`、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
 - `/work` は tmpfs にし、起動のたびに起動引数で受けたファイルを書き込む。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないため。
-  - ADR: [save-visitor-files](../../apps/playground/adr/save-visitor-files.md)
+  - apps/playground の ADR: [save-visitor-files](../../apps/playground/adr/save-visitor-files.md)
 - `nm-pb.erofs` は `/work/node_modules` に `redirect_dir=on` の overlay で載せる。upper と work は永続ディスクの `/data/nm-upper` と `/data/nm-work` に置く。ディスクを付けずに起動したときは、tmpfs の `/run/nm-upper` と `/run/nm-work` に置く。
 - 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で実行する。マウントだけを `root` で実行し、最後に `/work` と `/work/node_modules` の所有者を標準の `user`（uid 1000）にする。
 - `nm-pb.erofs` は、中のファイルの所有者を uid 1000 にして作成する。overlay の下の層のディレクトリとファイルはこの所有者のまま見えるため、root の所有にすると `npm install` が書き換えられない。
 - 訪問者のプロセス、ファイル操作、実行環境が追加するファイルの書き込みは、`user` を指定せず、標準の `user` で実行する。
-- 自動の `npm install` は `--ignore-scripts` を付けて実行し、registry のレスポンスは Edge でキャッシュする。
+- 自動の `npm install` は `--ignore-scripts` を付けて実行し、registry のレスポンスは Edge でキャッシュする（未実装）。
   - `--ignore-scripts` は `apps/playground` が付ける。
 - 入っている依存（`node_modules/.package-lock.json`）が作業ディレクトリのロックファイルと一致するときは、自動の `npm install` を省く。省く条件は `apps/playground` が決める。
-  - ADR: [node-runtime-boot](../../apps/playground/adr/node-runtime-boot.md)
+  - apps/playground の ADR: [node-runtime-boot](../../apps/playground/adr/node-runtime-boot.md)
 - ブラウザの対応は `checkSupport()` で確認し、JSPI が無いときは起動せずに案内を出す。
 
 #### イメージの配信
@@ -159,7 +159,7 @@ registry のレスポンスの Edge キャッシュは未実装。
 イメージは、`runtime-images.fukuemon.dev` の Worker が R2 バケットから返す。  
 バケットと Worker はシェルのペインと共有し、イメージファイルは共有しない。
 
-- ADR: [shell-pane-with-unkernel](../../docs/adr/shell-pane-with-unkernel.md)
+- ルートの ADR: [shell-pane-with-unkernel](../../docs/adr/shell-pane-with-unkernel.md)
 
 | パス（`/images/` の下）                       | 中身                                                         | `Cache-Control`                       |
 | --------------------------------------------- | ------------------------------------------------------------ | ------------------------------------- |
@@ -168,7 +168,7 @@ registry のレスポンスの Edge キャッシュは未実装。
 | `kernel/<unkernel-version>/unkernel-smp.wasm` | Brotli で圧縮したカーネル                                    | `public, max-age=31536000, immutable` |
 | `node/<material-id>.json`                     | 現在の `os-id`、`nm-id`、サイズ、SHA-256、`NOTICE.md` のパス | `no-cache`                            |
 
-- `<os-id>` と `<nm-id>` は、元のバージョンと SHA-256 の先頭 8 桁から作る。ファイルは書き換えず、更新は新しいパスに置く。
+- `<os-id>` と `<nm-id>` は、元のバージョンと SHA-256 の先頭 8 桁から作る。
 - `<material-id>` は、サンプルでは `sample` の ID、記事の教材では埋め込み ID の `/` を `.` に替えた値にする。
   - この対応は `apps/playground` の `src/domain/project/material-id.ts` で扱う。
 - 起動の起点は `node/<material-id>.json` だけにする。ファイルのパスはこの JSON から決める。
@@ -252,7 +252,7 @@ sequenceDiagram
 #### DB 接続の中継
 
 ゲスト内の中継スクリプトは、今のまま Node で `/tmp/.s.PGSQL.5432` を待ち受け、`startScript` の標準入出力でページと接続する。  
-`@fukuemon/runtime-bridge` は、中継スクリプトも `startScript` も変更しない。
+`@fukuemon/runtime-bridge` は変更しない。中継スクリプトも `startScript` も変更しない。
 
 - `pg` は問い合わせを終えてから閉じるとき、`Terminate` を送ってから接続を閉じる。このときは応答を待つ要求が無いため、半クローズで応答が失われる恐れは小さい。問い合わせの実行中に閉じるときは、`Terminate` を送らずに接続を切る。
 - 同時接続は、中継スクリプトが接続 ID で分けている。
@@ -446,7 +446,7 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - `files.list` は、BusyBox の `find` の `-exec echo` で種別と名前を 1 行ずつ `vm.exec` から読む。
   - BusyBox の `find` に `-printf` が無いため。
   - 改行を含む名前は扱わない。
-- ポートの検出は `/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで差分を通知する。`::` で待ち受けるポートは `tcp6` にだけ現れる。検出は HTTP の応答より約 0.7〜1.0 秒早い。
+- ポートの検出は `/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで差分を通知する。`::` で待ち受けるポートは `tcp6` にだけ現れる。検出は HTTP のレスポンスより約 0.7〜1.0 秒早い。
 - `startScript` のプロセスは標準出力だけを返し、標準エラーはページのコンソールに出す。
 - ファイルの変更は、ゲストの Node で動かす `guest/watch-files.cjs` が通知する。`node_modules` 配下はパッケージのディレクトリまでを監視する。
 
@@ -458,7 +458,7 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
   - この規則は `require()` の呼び出しを調べない。`src/guest/` の製品のファイルは `.cjs` で、モジュールの読み込みに `require()` を使う。
 - `guest/` のファイルは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`unkernel/` に加えて `guest/` も修正する。
 - React と、workspace のどの package にも dependencies で依存しない。
-- unkernel は JSPI と cross-origin isolation を要する。JSPI が無いブラウザでは起動せず、案内を出す。
+- unkernel は JSPI と cross-origin isolation を要する。
   - ADR: [node-runtime-with-unkernel](adr/node-runtime-with-unkernel.md)
 - 配信するイメージは書き換えず、更新は新しいパスに置く。同じパスで `ETag` と `Last-Modified` が変わると、Range で取り寄せた断片が異なるバージョンのものになるため。
 - 同じ origin のプレビューは、ポートが違っても互いの保存領域に届く。
