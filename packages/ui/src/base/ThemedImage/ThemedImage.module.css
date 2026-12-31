@@ -1,0 +1,25 @@
+.light {
+  display: var(--themed-image-light, block);
+}
+
+.dark {
+  display: var(--themed-image-dark, none);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .light {
+    display: var(--themed-image-light, none);
+  }
+
+  :global(:root:not([data-theme="light"])) .dark {
+    display: var(--themed-image-dark, block);
+  }
+}
+
+:global(:root[data-theme="dark"]) .light {
+  display: var(--themed-image-light, none);
+}
+
+:global(:root[data-theme="dark"]) .dark {
+  display: var(--themed-image-dark, block);
+}

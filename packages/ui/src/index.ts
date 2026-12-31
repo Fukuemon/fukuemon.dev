@@ -54,6 +54,8 @@ export { Tabs } from "./base/Tabs/Tabs";
 export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";
 export type { TextFieldProps } from "./base/TextField/TextField";
+export { ThemedImage } from "./base/ThemedImage/ThemedImage";
+export type { ThemedImageProps, ThemedImageSource } from "./base/ThemedImage/ThemedImage";
 export { Toast } from "./base/Toast/Toast";
 export type {
   ToastFailureAction,
