@@ -31,11 +31,11 @@ import styles from "./ArticlePlayground.module.css";
       type="button"
       class={styles["dismiss"]}
       data-dismiss
-      data-element="コードの面を閉じるボタン"
+      data-element="コードの画面を閉じるボタン"
       data-kind="操作"
       data-testid="article-detail-pane-close"
       data-focus-ring="outer"
-      aria-label="コードの面を閉じる"
+      aria-label="コードの画面を閉じる"
     >
       <span aria-hidden="true">×</span>
     </button>
@@ -235,7 +235,7 @@ import styles from "./ArticlePlayground.module.css";
   >
     <form method="dialog">
       <h2 id="article-discard-title" class={styles["dialog-title"]}>
-        書き換えを捨てて、別のコードに切り替えますか。
+        変更を破棄して、別のコードに切り替えますか。
       </h2>
       <p id="article-discard-reason" data-discard-reason></p>
       <div class={styles["dialog-actions"]}>
@@ -252,7 +252,7 @@ import styles from "./ArticlePlayground.module.css";
           value="discard"
           data-focus-ring="outer"
         >
-          捨てて切り替える
+          破棄して切り替える
         </button>
       </div>
     </form>

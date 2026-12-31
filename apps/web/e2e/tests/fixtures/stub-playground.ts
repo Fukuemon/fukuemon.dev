@@ -54,7 +54,7 @@ const connectedBody = ({
   holdReady = false,
   focusEditor = false,
 }: StubFrame) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
-<div><h1>スタブの枠</h1><button type="button" id="close" aria-label="コードの面を閉じる" hidden>×</button><textarea aria-label="コード"></textarea><ul></ul></div>
+<div><h1>スタブの枠</h1><button type="button" id="close" aria-label="コードの画面を閉じる" hidden>×</button><textarea aria-label="コード"></textarea><ul></ul></div>
 <script>
 const project = new URLSearchParams(location.search).get("project");
 let article;

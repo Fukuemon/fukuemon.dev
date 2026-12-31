@@ -43,8 +43,8 @@ describe("SAVE_HELP_LINES", () => {
 
 describe("resetConfirmMessage", () => {
   it.each([
-    [false, "保存したファイルを消し、記事の初期の状態に戻します。"],
-    [true, "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"],
+    [false, "保存したファイルを消し、記事の初期状態に戻します。"],
+    [true, "保存したファイル、DB、入力欄の SQL を消し、記事の初期状態に戻します。"],
   ])("DB を使うかが %s のときの本文", (database, message) => {
     expect(resetConfirmMessage(database)).toBe(message);
   });

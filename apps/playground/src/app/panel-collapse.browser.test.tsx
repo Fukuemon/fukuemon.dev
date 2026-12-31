@@ -25,7 +25,7 @@ const queryById = (id: string) => screen.queryByTestId(`playground-code-${id}`);
 const panels = () => within(byId("panel-tabs"));
 const tab = (name: string | RegExp) => panels().getByRole("tab", { name });
 const fold = () => byId("panel-fold");
-const separator = () => screen.queryByRole("separator", { name: "端末の高さ" });
+const separator = () => screen.queryByRole("separator", { name: "ターミナルの高さ" });
 const selectedTabs = () => panels().queryAllByRole("tab", { selected: true });
 const click = (element: Element) =>
   act(async () => {

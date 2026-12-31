@@ -204,7 +204,9 @@ describe("Toolbar", () => {
     expect(markup).toContain('href="https://fukuemon.dev/playground"');
     expect(markup).toContain('href="https://fukuemon.dev/"');
     expect(
-      /<div aria-label="サイトの中の移動"[^>]*role="navigation">(.*?)<\/div>/.exec(markup)?.[1],
+      /<div aria-label="サイト内ナビゲーション"[^>]*role="navigation">(.*?)<\/div>/.exec(
+        markup,
+      )?.[1],
     ).toContain("playground-code-header-list");
   });
 
@@ -396,7 +398,7 @@ describe("Toolbar の「✕」", () => {
       />
     </ToastProvider>
   );
-  const closeButton = () => screen.queryByRole("button", { name: "コードの面を閉じる" });
+  const closeButton = () => screen.queryByRole("button", { name: "コードの画面を閉じる" });
 
   it("記事が求めると右端に出し、押すと面を閉じるよう記事に求める", () => {
     const closePane = vi.spyOn(articleLink, "closePane").mockImplementation(() => undefined);

@@ -107,7 +107,7 @@ export type InstallWarning = {
   shown: Store<boolean>;
   /** シェルの端末への入力を読む。Enter の行が install のコマンドで、このタブでまだ出していなければ、注意を出す。 */
   read: (terminal: object, data: string) => void;
-  /** 注意を消す。「実行」と「実行環境を起動し直す」で呼ぶ。 */
+  /** 注意を消す。「実行」と「実行環境を再起動」で呼ぶ。 */
   dismiss: () => void;
 };
 

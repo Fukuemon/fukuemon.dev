@@ -209,7 +209,7 @@ test.describe("記事の面（幅 390）", () => {
     });
 
     await page.getByTestId(OAUTH).click();
-    await step(page, "もし 捨てて切り替える", async () => {
+    await step(page, "もし 破棄して切り替える", async () => {
       await discardConfirm(page).click();
     });
     await check(page, "ならば 選んだ教材を読み込む", async () => {

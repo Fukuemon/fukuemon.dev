@@ -16,7 +16,7 @@ describe("LinkRow", () => {
     render(<Default />);
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(row()).toHaveAccessibleName(
-      /^React（Vite）\s*React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。\s*使う技術:\s*React\s*Vite$/,
+      /^React（Vite）\s*React のコンポーネントを書き、Vite の開発サーバーで表示を確認します。\s*使う技術:\s*React\s*Vite$/,
     );
   });
 
@@ -38,7 +38,7 @@ describe("LinkRow", () => {
     try {
       render(
         <Grid
-          description={"React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。".repeat(
+          description={"React のコンポーネントを書き、Vite の開発サーバーで表示を確認します。".repeat(
             4,
           )}
         />,
@@ -61,7 +61,7 @@ describe("LinkRow", () => {
   ])("技術を%sときは技術の名前の並びを出さず、名前は名前と説明だけを読む", (_, technologies) => {
     render(<Default technologies={technologies} />);
     expect(row()).toHaveAccessibleName(
-      /^React（Vite）\s*React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。$/,
+      /^React（Vite）\s*React のコンポーネントを書き、Vite の開発サーバーで表示を確認します。$/,
     );
   });
 

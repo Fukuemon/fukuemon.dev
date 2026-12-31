@@ -35,7 +35,7 @@ export function useToolbarNotices({
   commandFailed: boolean;
   resetFailed: boolean;
   versionChanged: boolean;
-  /** 「実行環境を起動し直す」を押したときに呼ぶ。 */
+  /** 「実行環境を再起動」を押したときに呼ぶ。 */
   onRestart: () => void;
   /** 「ログを見る」を押したときに呼ぶ。 */
   onShowLog: () => void;
@@ -130,8 +130,8 @@ export function useToolbarNotices({
           label: "起動できませんでした",
           title: "起動コマンドを実行できませんでした",
           message:
-            "実行環境が停止している可能性があります。起動し直してから、もう一度実行してください。",
-          action: { label: "実行環境を起動し直す", onAction: onRestart },
+            "実行環境が停止している可能性があります。再起動してから、もう一度実行してください。",
+          action: { label: "実行環境を再起動", onAction: onRestart },
         }
       : undefined,
   );
@@ -142,7 +142,7 @@ export function useToolbarNotices({
           kind: "warning",
           label: "ファイルを確認",
           title: "作業ディレクトリを読み込めませんでした",
-          message: "起動し直す直前の変更が残っていないことがあります。ファイルを確認してください。",
+          message: "再起動する直前の変更が残っていないことがあります。ファイルを確認してください。",
         }
       : undefined,
   );

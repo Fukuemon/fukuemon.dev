@@ -1391,7 +1391,9 @@ describe("通知はペインを切り替えても残る", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "SQL" }));
     fireEvent.click(await screen.findByTestId("playground-code-sql-run"));
     await waitFor(() => expect(countButton().textContent).toContain("トランザクション中"));
-    expect(openPanel().textContent).toContain("それまで、Node のコードの DB の接続は待ちます。");
+    expect(openPanel().textContent).toContain(
+      "確定するまで、Node のコードからの DB 接続は待機します。",
+    );
     fireEvent.click(byId("notice-panel-close"));
     fireEvent.click(found(screen.getAllByRole("tab", { name: "ログ" })[0]));
     expect(countButton().textContent).toContain("トランザクション中");

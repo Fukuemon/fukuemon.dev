@@ -104,7 +104,7 @@ describe("起動の段階と知らせ", () => {
     expect(waitingServerLabel({ kind: "started", staged: true })).toBe(
       "開発サーバーを起動しています",
     );
-    expect(waitingServerLabel({ kind: "started" })).toBe("サーバーが待ち受けるのを待っています");
+    expect(waitingServerLabel({ kind: "started" })).toBe("サーバーの起動を待っています");
   });
 
   it.each([

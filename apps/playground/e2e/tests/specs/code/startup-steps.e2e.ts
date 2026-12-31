@@ -199,7 +199,7 @@ test("画面が出た後の「実行」は、3 から段階を出し直し、サ
 
   await driveFakeRuntime(page, "exitCommandAt(2, 0)");
   await driveFakeRuntime(page, "closePorts()");
-  await expect(textOnPage(page, "サーバーが待ち受けるのを待っています")).toBeVisible();
+  await expect(textOnPage(page, "サーバーの起動を待っています")).toBeVisible();
   await expect(startupSteps(page)).toBeHidden();
   await expect(textOnPage(page, SERVER_FAILED)).toHaveCount(0);
 });

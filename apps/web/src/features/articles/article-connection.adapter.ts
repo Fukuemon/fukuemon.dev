@@ -119,7 +119,7 @@ type Context = {
   listening: Promise<void> | undefined;
 };
 
-const UNCONFIRMED = "保存できたかを確認できないため、書き換えた内容が失われることがあります。";
+const UNCONFIRMED = "保存されたか確認できないため、変更した内容が失われることがあります。";
 
 function find<T extends Element>(root: ParentNode, selector: string): T {
   const element = root.querySelector<T>(selector);

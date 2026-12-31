@@ -96,7 +96,7 @@ export const BOOT_NOTICES = {
   "packages-reset-after-failure": {
     title: "実行環境を作り直しました",
     message:
-      "実行環境を起動し直したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
+      "実行環境を再起動したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
     tone: "info",
   },
   "not-persisted": {
@@ -120,14 +120,14 @@ export const BOOT_NOTICES = {
 export const waitingServerLabel = (startup: Startup) =>
   startup.kind === "started" && startup.staged
     ? "開発サーバーを起動しています"
-    : "サーバーが待ち受けるのを待っています";
+    : "サーバーの起動を待っています";
 
 /** 自動の npm install が失敗したときの題。プレビューのペインと通知で使う。 */
 export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 
 /** 自動の npm install が失敗したときの、直し方の本文。プレビューのペインと通知で使う。 */
 export const INSTALL_FAILED_MESSAGE =
-  "ログで原因を確認し、ファイルを直してから、実行環境を起動し直してください。";
+  "ログで原因を確認し、ファイルを直してから、実行環境を再起動してください。";
 
 /** 実行環境を起動していない間に、プレビューの代わりに出す題。 */
 export const NOT_STARTED_TITLE = "まだ実行していません";
@@ -156,7 +156,7 @@ export const SQL_PANE_QUERY = "-- Node のコードと同じ DB に、SQL を実
 
 /** SQL のパネルがトランザクションを開いたままのときに出す案内。Node のコードの接続は、上限なしで待つ (docs/adr/shared-pglite.md)。 */
 export const SQL_TRANSACTION_HINT =
-  "COMMIT を実行するまで、変更は確定しません。それまで、Node のコードの DB の接続は待ちます。";
+  "COMMIT を実行するまで、変更は確定しません。確定するまで、Node のコードからの DB 接続は待機します。";
 
 /** 下のパネルを畳んでいる間に届いたエラーの件数の文。 */
 export const errorCountLabel = (count: number) => `エラー ${count} 件`;
@@ -205,7 +205,7 @@ export const SAVE_OVER_LIMIT_DETAIL = `ファイルが ${SAVE_LIMIT.files.toLoca
 
 /** 保存の状態のヘルプの説明に、1 項目ずつ出す文。 */
 export const SAVE_HELP_LINES = [
-  "ファイルを変えると、このブラウザに自動で保存します。待っている間は「未保存」と出し、「保存」を押すとすぐに保存します。",
+  "ファイルを編集すると、このブラウザに自動で保存します。自動保存されるまでの間は「未保存」と表示し、「保存」を押すとすぐに保存します。",
   `「保存できませんでした」: ${SAVE_FAILED_DETAIL}`,
   `「保存できません」: ${SAVE_CANNOT_DETAIL}`,
   `「保存していません」: ${SAVE_OVER_LIMIT_DETAIL}`,
@@ -214,8 +214,8 @@ export const SAVE_HELP_LINES = [
 /** 「初期の状態に戻す」の確認の文。DB を使うプロジェクトでは、DB と SQL の入力欄も戻ることを書く。 */
 export const resetConfirmMessage = (database: boolean) =>
   database
-    ? "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"
-    : "保存したファイルを消し、記事の初期の状態に戻します。";
+    ? "保存したファイル、DB、入力欄の SQL を消し、記事の初期状態に戻します。"
+    : "保存したファイルを消し、記事の初期状態に戻します。";
 
 /** タブが読み込み直されたことを知らせる通知の題。 */
 export const RELOAD_NOTICE_TITLE = "メモリ不足で再読み込みしました";
@@ -230,8 +230,8 @@ export const reloadNoticeMessage = (notice: "restored" | "missing") =>
 
 /** 前のファイル操作が終わっていない間に、パスの重なる構造の操作を断ったときに出す文。 */
 export const PREVIOUS_EDIT_PENDING_MESSAGE =
-  "前のファイル操作が終わっていないため、まだ変えられません。少し待ってから、もう一度試してください。終わらないときは、「実行環境を起動し直す」を押してください。";
+  "前のファイル操作が終わっていないため、まだ変えられません。少し待ってから、もう一度試してください。終わらないときは、「実行環境を再起動」を押してください。";
 
 /** 起動し直しの読み込みの間に、構造の操作を断ったときに出す文。 */
 export const RESTART_READING_MESSAGE =
-  "起動し直すためにファイルを読み込んでいるので、まだ変えられません。少し待ってから、もう一度試してください。";
+  "再起動するためにファイルを読み込んでいるので、まだ変えられません。少し待ってから、もう一度試してください。";
