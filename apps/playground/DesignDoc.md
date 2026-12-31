@@ -60,7 +60,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - `project` が無いときは、search params の `sample` のサンプルを開く。
   - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
-  - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
+- `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
 - 埋め込みかどうかは `window.self !== window.top` で判定する。
   - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
 - 記事のバーと接続していないときのペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` がページの幅と高さで決める。
@@ -299,7 +299,7 @@ flowchart TB
 - 広い配置の SQL だけの画面は、`SqlOnlyView`（`features/sql-client/SqlOnlyView.container.tsx`）が `CodeMain` の中で画面の高さに収める。左のテーブルの一覧は `TableList` が描画する。
   - `SqlConsole`（`shared/sql/SqlConsole.tsx`）は `mode === "wide"` で縦の `SplitPane` を使う。
   - `SqlPanels`（`features/sql-client/SqlPanels.view.tsx`）は、結果を `Activity` で隠して保持し、ER 図は選んでいる間だけ描画する。
-  - 狭い配置の「結果」の見出しの帯は `shared/sql/SqlConsoleTabs.tsx` が持つ。
+- SQL だけの画面の狭い配置の「結果」の見出しの帯は、`shared/sql/SqlConsoleTabs.tsx` が持つ。
 - ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。
 - 単独の PC の配置の帯は `shared/page-header/PageHeader.tsx` が描画し、`main` の外に置いてページのヘッダー（`banner`）にする。
 - 埋め込まないページの帯の戻る矢印は `ListBackLink.tsx` が持つ。
