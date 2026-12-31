@@ -15,6 +15,19 @@ export type RouteResult =
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const ID = "[A-Za-z0-9][A-Za-z0-9._-]*";
+/** ソースの控えの組。scripts/unkernel-sources.json の組と同じ名前にする。 */
+const SOURCE_GROUPS = [
+  "alpine-baselayout",
+  "apk-tools",
+  "busybox-r31",
+  "busybox-r32",
+  "gcc",
+  "linux",
+  "musl",
+  "pax-utils",
+  "unkernel",
+  "zstd",
+].join("|");
 
 type Pattern = {
   readonly regexp: RegExp;
@@ -43,11 +56,16 @@ const PATTERNS: readonly Pattern[] = [
   {
     regexp: new RegExp(`^/images/(?:os/node/${ID}|nm/${ID}/${ID}|kernel/${ID})/NOTICE\\.md$`),
     contentType: "text/markdown; charset=utf-8",
-    cacheControl: IMMUTABLE,
+    cacheControl: "no-cache",
   },
   {
     regexp: new RegExp(`^/images/(?:os/node/${ID}|nm/${ID}/${ID}|kernel/${ID})/sbom\\.json$`),
     contentType: "application/json; charset=utf-8",
+    cacheControl: "no-cache",
+  },
+  {
+    regexp: new RegExp(`^/images/sources/(?:${SOURCE_GROUPS})/${ID}\\.tar$`),
+    contentType: "application/x-tar",
     cacheControl: IMMUTABLE,
   },
   {
