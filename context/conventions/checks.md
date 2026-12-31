@@ -64,8 +64,8 @@ verified_commit: 356ef733
   - 対象が 0 件のときは終了コード 2 で止まる（`allowEmptyInput` は `false`）。何も検査しないまま通るのを防ぐため。
 - ルートの `scripts/*.mts` は `pnpm run typecheck:scripts`（`scripts/tsconfig.json`）が型を検査する。`pnpm run typecheck` が最初に実行し、`pnpm run check` と CI の `Check` に含まれる。
 - トークンの生成物は `pnpm run check:tokens` が、コードのテーマ（`code-theme.gen.json`）と JSON から生成した `app.gen.css` の再生成差分を確認する。
-- 画面仕様書（`docs/screens/`）は `pnpm run check:screens`、`pnpm run check:screens:snapshots`、`pnpm run check:screens:elements` で点検する。
-  - テンプレートの差分は `copy-screen-templates.mts --diff` で確認する。手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある。
+- 画面仕様書（`docs/screens/`）は `pnpm run check:screens`、`pnpm run check:screens:snapshots`、`pnpm run check:screens:elements` で点検する。手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある。
+  - テンプレートの差分は `copy-screen-templates.mts --diff` で確認する。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリが無いときに失敗にする。
 
 ## 既存シェルスクリプトの位置付け
@@ -98,6 +98,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `packages/ui/src/tokens/fonts.css` が CSS の `@import` で読み込む。
   - `packages/ui/.storybook/preview.css` と `apps/playground/src/playground.css` も `700.css` を `@import` で読み込む。
 - `ignoreDependencies`（`stylelint-declaration-strict-value`）: `scripts/stylelint.config.mjs` が `plugins` に名前で渡すため。
+- `ignoreDependencies`（`@codemirror/lang-go`）: Go の実行環境を #350 で作り直すときにエディタで使う見込みの依存で、それまでコードから読み込まれないため。
+- `ignoreDependencies`（`hono`）: knip は文字列の中の import を検出できないため。
+  - サンプルのサーバーのテスト（`apps/playground/src/domain/samples/sample-servers.test.ts`）が、書き出したサンプルの中の `import "hono"` を解決するために使う。
 - `ignore`: 次のパスを除外する。実行環境の初期ファイルやドキュメントサイト・モック HTML が読み込む資産であり、コードから import されないため。
   - `apps/web/src/content/articles/**/playground/**`
   - `docs/screens/**`
@@ -130,13 +133,13 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `no-floating-promises` は、`node:test` の `describe`、`it`、`test` の呼び出しを許可する。返る Promise はテストランナーが待つ。
 - `packages/ui/.storybook/**` では `react/rules-of-hooks` と `react/exhaustive-deps` を無効にする。
   - decorator 内の `useEffect` は `storybook/preview-api` の hook であり、小文字名のため React の規則が誤検出する。
-- `react/no-array-index-key` は 3 か所を行抑制する。
+- `react/no-array-index-key` は 3 つのファイルで行抑制する。
   - 対象は `HttpExchangeDetail.tsx` のヘッダ行、`ToolPane/fixtures.tsx` のコード行、`ConsoleEntryList/EntryRow.tsx` の引数並び。同値が並び、描画後に順序が変わらない。
 - `jsx-a11y` は全規則エラーとし、次の種類のみ理由付きで抑制する。
-  - `no-noninteractive-tabindex`: キーボードスクロール用 `tabIndex={0}`（WCAG 2.1.1）。`role="region"`・`log` は設定の `roles` で許可する。`role` なしの `section`（`Table`、`ResultView`、`NoticePanel`）、`SplitPane` story の `ol`、ロービング tabindex を使う `ConsoleEntryList` の `li` は行ごとに抑制する。
+  - `no-noninteractive-tabindex`: キーボードスクロール用 `tabIndex={0}`（WCAG 2.1.1）。`role="region"`・`log` は設定の `roles` で許可する。`role` なしの `section`（`Table`、`ResultBody`、`ErDiagram`、`NoticePanel`）、`SplitPane` story の `ol`、`HelpButton` の説明の `div` は行ごとに抑制する。ロービング tabindex を使う `ConsoleEntryList` の `li` も行ごとに抑制する。
   - `prefer-tag-over-role`: `pre` の `role="region"`（構造を変えると見た目が変わる）、`SplitPane` の `role="separator"`（`hr` は子を持てない）。`SearchBox` の `combobox`/`listbox`/`option`（APG Combobox）も同様。
   - `click-events-have-key-events`・`no-noninteractive-element-interactions`: `Dialog` 背景と `FileDrawer` 外面のクリック（代替は Esc と閉じるボタン）。`ConsoleEntryList` の `li` の矢印キー操作も対象。
-- `import/default` は 2 か所を行抑制する。
+- `import/default` は 2 つのファイルで行抑制する。
   - 対象は `apps/web/src/pages/index.astro` の `?worker&url` と `packages/runtime-bridge/src/index.ts` の `?bundle`。
   - Vite と独自 plugin が default で文字列を返すが、Oxlint が接尾辞を解決できない。
 - `typescript/triple-slash-reference` は `packages/runtime-bridge/src/index.ts` の 1 行だけを抑制する。`?bundle` の型宣言を `apps/playground` の tsc に読ませるため。
@@ -208,14 +211,14 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 
 - apm 配置ファイル: 次回 `apm install` で差分が出る。
 - トークン生成物（`packages/ui/src/tokens/*.gen.*` と、`docs/stylesheets/` の `app.gen.css` と `app-dark.css` のシンボリックリンク）: 生成の `--check` と食い違う。
-- モック HTML（`docs/screens/*/mocks/*.html`）: 旧形式の画面仕様書を削除するまで、モック表示用に一時維持している。
 - `wasm_exec.js`: Go 本体のコピーと比較する。
-- `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式の画面仕様書を削除するまでモック表示用に一時維持する。
+- `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。
+- 画面仕様書のスナップショットの座標（`docs/screens/_snapshots/`）: 撮影のヘルパーが書き出すファイルで、整形すると撮り直したときに差分が出る。
 - プレイグラウンドのサンプル（`materials/samples/`）: 訪問者に渡すファイルそのもので、整形すると中身が変わる。
 
 ### tsconfig
 
-- `packages/e2e/lint/tsconfig.json` は `noUncheckedIndexedAccess` を除外する。
+- `packages/e2e/lint/tsconfig.json` は `noUncheckedIndexedAccess` を外す。
   - `lint/` はスキル setup-e2e-lint のコピーで、`find-duplicate-mocks.ts` が添字参照の値をそのまま使う。修正すると、取り込み直すときの差分が増えるため。
   - ほかの厳格フラグは適用し、`toSorted` を使うため `lib` を `ES2023` にする。
 
