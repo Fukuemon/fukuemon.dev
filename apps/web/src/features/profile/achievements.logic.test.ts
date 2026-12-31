@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { splitAchievements, talks, writings, type Achievement } from "./achievements.logic";
+import { splitAchievements, writings, type Achievement } from "./achievements.logic";
 
 const sample = (count: number): Achievement[] =>
   Array.from({ length: count }, (_, index) => ({
     date: "2025/01/01",
-    kind: "登壇",
+    kind: "Zenn",
     title: `題 ${index}`,
+    href: `https://example.com/${index}`,
   }));
 
 describe("splitAchievements", () => {
@@ -34,13 +35,13 @@ describe("splitAchievements", () => {
   });
 });
 
-describe("登壇と運営、執筆のデータ", () => {
-  it.each([
-    ["登壇と運営", talks, ["2025/12/13", "2025/07/25"]],
-    ["執筆", writings, ["2026/12/23", "2025/12/25", "2024/12/01", "2024/09/30"]],
-  ] as const)("%s は新しい順に並ぶ", (_name, items, expected) => {
-    const dates = items.map((item) => item.date);
-    expect(dates).toStrictEqual(expected);
-    expect(dates).toStrictEqual([...dates].sort().reverse());
-  });
+describe("執筆のデータ", () => {
+  it.each([["執筆", writings, ["2026/12/23", "2025/12/25", "2024/12/01", "2024/09/30"]]] as const)(
+    "%s は新しい順に並ぶ",
+    (_name, items, expected) => {
+      const dates = items.map((item) => item.date);
+      expect(dates).toStrictEqual(expected);
+      expect(dates).toStrictEqual([...dates].sort().reverse());
+    },
+  );
 });
