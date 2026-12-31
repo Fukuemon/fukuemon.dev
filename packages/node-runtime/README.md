@@ -11,7 +11,7 @@ import { bootUnkernelRuntime, createUnkernelBackend } from "@fukuemon/node-runti
 
 const backend = createUnkernelBackend({
   materialId: "node-http",
-  imagesBaseUrl: "https://shell.fukuemon.dev/images",
+  imagesBaseUrl: "https://runtime-images.fukuemon.dev/images",
   previewOrigin: "https://preview.fukuemon.dev",
 });
 const runtime = await bootUnkernelRuntime(backend, { files: { "index.js": "console.log(1)" } });

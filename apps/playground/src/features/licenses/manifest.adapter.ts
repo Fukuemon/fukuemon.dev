@@ -1,4 +1,4 @@
-import { SHELL_ORIGIN } from "../../shared/lib/runtime-origins";
+import { RUNTIME_IMAGES_ORIGIN } from "../../shared/lib/runtime-origins";
 import { type LicenseLink, licenseLinks } from "./manifest.logic";
 
 /** 起点 JSON を読んだ結果。 */
@@ -16,10 +16,10 @@ const NOT_FOUND = 404;
  */
 export async function loadLicenseLinks(materialId: string): Promise<LicenseLoad> {
   try {
-    const response = await fetch(`${SHELL_ORIGIN}/images/node/${materialId}.json`);
+    const response = await fetch(`${RUNTIME_IMAGES_ORIGIN}/images/node/${materialId}.json`);
     if (response.status === NOT_FOUND) return { kind: "not-found" };
     if (!response.ok) return { kind: "unavailable" };
-    const links = licenseLinks(await response.json(), materialId, SHELL_ORIGIN);
+    const links = licenseLinks(await response.json(), materialId, RUNTIME_IMAGES_ORIGIN);
     return links ? { kind: "found", links } : { kind: "unavailable" };
   } catch {
     return { kind: "unavailable" };

@@ -5,7 +5,7 @@
 - サイトは匿名の訪問者向けにし、訪問者のアカウント、認証、Bookmark、Highlight、Annotation を作らない（運営者専用の執筆アプリの認証は別に扱う）。
 - 訪問者の状態はブラウザの中にだけ置き、Worker は静的アセットの配信を基本とする。
 - 静的アセットの配信以外の処理を許す Worker は次に限り、いずれも訪問者の状態を持たない。
-  - `shell.fukuemon.dev`: イメージの配信と、許したホストへの HTTP の取得を認める。
+  - `runtime-images.fukuemon.dev`: イメージの配信と、許したホストへの HTTP の取得を認める。
   - `preview.fukuemon.dev`: Node のプレビューの中継のページとスクリプトを配信する。
   - `admin.fukuemon.dev`（`dev` 環境は `dev-admin.fukuemon.dev`）: 運営者の認証の検証と、GitHub への記事と下書きの読み書きを行う。
 

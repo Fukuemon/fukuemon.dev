@@ -35,9 +35,9 @@ verified_commit: 2e832180
 | プレイグラウンド   | `play.fukuemon.dev` | `apps/playground/public/_headers` |
 | ドキュメントサイト | `docs.fukuemon.dev` | `apps/docs-site/public/_headers`  |
 
-## shell.fukuemon.dev
+## runtime-images.fukuemon.dev
 
-シェルのイメージの Worker は、`_headers` を持たず、Worker のコード（`apps/runtime-images/src/`）が R2 のオブジェクトごとにヘッダを返す。
+イメージの Worker は、`_headers` を持たず、Worker のコード（`apps/runtime-images/src/`）が R2 のオブジェクトごとにヘッダを返す。
 返すパスとヘッダの一覧は [apps/runtime-images/README.md](../../apps/runtime-images/README.md) にある。
 
 - イメージは `Cache-Control: public, max-age=31536000, immutable`、`node/<material-id>.json` は `no-cache` で返す。
@@ -67,17 +67,17 @@ verified_commit: 2e832180
 
 `dev` のビルドだけ、ビルド時の環境変数で origin を替える。未指定のビルドは `prod` と同じ出力になり、`dev` の origin と `noindex` は入らない。
 
-| 場所                                               | `prod`                            | `dev` のビルドの値                    | 切り替えの仕組み                                                              |
-| -------------------------------------------------- | --------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
-| サイトの `site`（canonical、RSS、OG）              | `https://fukuemon.dev`            | `https://dev.fukuemon.dev`            | `astro.config.ts` が `PUBLIC_SITE_ORIGIN` を読む                              |
-| 記事の埋め込みとプレイグラウンド一覧の origin      | `https://play.fukuemon.dev`       | `https://dev-play.fukuemon.dev`       | `PUBLIC_PLAYGROUND_ORIGIN`（`playground-origin.ts` と `rehypePlayground`）    |
-| サイトの `_headers` の CORS                        | `https://play.fukuemon.dev`       | `https://dev-play.fukuemon.dev`       | ビルドの最後に出力の `_headers` を置き換える                                  |
-| サイトの外部リンク判定（`site.css`）               | `https://fukuemon.dev`            | `https://dev.fukuemon.dev`            | Vite のプラグインが CSS の読み込み時に置き換える                              |
-| プレイグラウンドの `_headers` の `frame-ancestors` | `https://fukuemon.dev`            | `https://dev.fukuemon.dev`            | ビルドの最後に出力の `_headers` を置き換える                                  |
-| プレイグラウンドの `_redirects` の `/` の遷移先    | `https://fukuemon.dev/playground` | `https://dev.fukuemon.dev/playground` | ビルドの最後に出力の `_redirects` を置き換える                                |
-| プレイグラウンドの `SITE_ORIGIN`（JSON と一覧）    | `https://fukuemon.dev`            | `https://dev.fukuemon.dev`            | `VITE_SITE_ORIGIN`。`VITE_DEPLOY_TARGET=dev` のビルドと開発サーバーだけが読む |
-| プレイグラウンドの `SHELL_ORIGIN`（イメージ）      | `https://shell.fukuemon.dev`      | `https://dev-shell.fukuemon.dev`      | `VITE_SHELL_ORIGIN`。読むビルドは `VITE_SITE_ORIGIN` と同じ                   |
-| プレイグラウンドの `PREVIEW_ORIGIN`（プレビュー）  | `https://preview.fukuemon.dev`    | `https://dev-preview.fukuemon.dev`    | `VITE_PREVIEW_ORIGIN`。読むビルドは `VITE_SITE_ORIGIN` と同じ                 |
+| 場所                                                   | `prod`                                | `dev` のビルドの値                        | 切り替えの仕組み                                                              |
+| ------------------------------------------------------ | ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- |
+| サイトの `site`（canonical、RSS、OG）                  | `https://fukuemon.dev`                | `https://dev.fukuemon.dev`                | `astro.config.ts` が `PUBLIC_SITE_ORIGIN` を読む                              |
+| 記事の埋め込みとプレイグラウンド一覧の origin          | `https://play.fukuemon.dev`           | `https://dev-play.fukuemon.dev`           | `PUBLIC_PLAYGROUND_ORIGIN`（`playground-origin.ts` と `rehypePlayground`）    |
+| サイトの `_headers` の CORS                            | `https://play.fukuemon.dev`           | `https://dev-play.fukuemon.dev`           | ビルドの最後に出力の `_headers` を置き換える                                  |
+| サイトの外部リンク判定（`site.css`）                   | `https://fukuemon.dev`                | `https://dev.fukuemon.dev`                | Vite のプラグインが CSS の読み込み時に置き換える                              |
+| プレイグラウンドの `_headers` の `frame-ancestors`     | `https://fukuemon.dev`                | `https://dev.fukuemon.dev`                | ビルドの最後に出力の `_headers` を置き換える                                  |
+| プレイグラウンドの `_redirects` の `/` の遷移先        | `https://fukuemon.dev/playground`     | `https://dev.fukuemon.dev/playground`     | ビルドの最後に出力の `_redirects` を置き換える                                |
+| プレイグラウンドの `SITE_ORIGIN`（JSON と一覧）        | `https://fukuemon.dev`                | `https://dev.fukuemon.dev`                | `VITE_SITE_ORIGIN`。`VITE_DEPLOY_TARGET=dev` のビルドと開発サーバーだけが読む |
+| プレイグラウンドの `RUNTIME_IMAGES_ORIGIN`（イメージ） | `https://runtime-images.fukuemon.dev` | `https://dev-runtime-images.fukuemon.dev` | `VITE_RUNTIME_IMAGES_ORIGIN`。読むビルドは `VITE_SITE_ORIGIN` と同じ          |
+| プレイグラウンドの `PREVIEW_ORIGIN`（プレビュー）      | `https://preview.fukuemon.dev`        | `https://dev-preview.fukuemon.dev`        | `VITE_PREVIEW_ORIGIN`。読むビルドは `VITE_SITE_ORIGIN` と同じ                 |
 
 - `public/_headers` と `public/_redirects` は `prod` の値で書く。`dev` のビルドは、出力の `dist/` の値を置き換える。置き換える対象が無いと、ビルドは失敗する。
 - プレイグラウンドの `VITE_SITE_ORIGIN` は、`VITE_DEPLOY_TARGET=dev` でも開発サーバーでもないビルドでは読まない。本番のビルドに手元の値が入らないようにするため。

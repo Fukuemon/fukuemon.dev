@@ -61,7 +61,7 @@ jobs:
         env:
           VITE_DEPLOY_TARGET: ${{ steps.target.outputs.name == 'dev' && 'dev' || '' }}
           VITE_SITE_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev.fukuemon.dev' || '' }}
-          VITE_SHELL_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev-shell.fukuemon.dev' || '' }}
+          VITE_RUNTIME_IMAGES_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev-runtime-images.fukuemon.dev' || '' }}
           VITE_PREVIEW_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev-preview.fukuemon.dev' || '' }}
 
       # dev 環境は検索の結果に載せない。prod の出力には noindex を入れない
@@ -88,9 +88,9 @@ jobs:
             grep -Fxq "  Content-Security-Policy: frame-ancestors 'self' https://dev.fukuemon.dev" "$dist/_headers"
             grep -Fxq '/ https://dev.fukuemon.dev/playground 302' "$dist/_redirects"
             grep -rFq 'https://dev.fukuemon.dev' "$dist/assets"
-            grep -rFq 'https://dev-shell.fukuemon.dev' "$dist/assets"
+            grep -rFq 'https://dev-runtime-images.fukuemon.dev' "$dist/assets"
             grep -rFq 'https://dev-preview.fukuemon.dev' "$dist/assets"
-            if grep -rFIl -e 'https://shell.fukuemon.dev' -e 'https://preview.fukuemon.dev' "$dist"; then
+            if grep -rFIl -e 'https://runtime-images.fukuemon.dev' -e 'https://preview.fukuemon.dev' "$dist"; then
               echo "dev の出力に prod の origin が残っています。" >&2
               exit 1
             fi
@@ -98,7 +98,7 @@ jobs:
               echo "dev の出力に prod の origin が残っています。" >&2
               exit 1
             fi
-          elif grep -rFIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' -e 'dev-shell.fukuemon.dev' -e 'dev-preview.fukuemon.dev' "$dist"; then
+          elif grep -rFIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' -e 'dev-runtime-images.fukuemon.dev' -e 'dev-preview.fukuemon.dev' "$dist"; then
             echo "prod の出力に dev の origin があります。" >&2
             exit 1
           fi
