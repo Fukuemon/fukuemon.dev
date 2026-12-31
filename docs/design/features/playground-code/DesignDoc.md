@@ -116,6 +116,8 @@ PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB 
 distro のイメージと許したホストの応答は、`runtime-images.fukuemon.dev` の Worker から受ける。
 unkernel の Node の実行環境は、同じ Worker から Node のイメージとカーネルを受け、プレビューを `preview.fukuemon.dev` に表示する。
 次の図は、origin ごとに何を配り、ゲストの外への HTTP がどこを通るかを示す。
+`/fetch/` の中継とシェルのペインは未実装である。
+本番の `runtime-images.fukuemon.dev` はまだ無く、配信の状態は [context/operations/deploy.md](../../../../context/operations/deploy.md#deployment-conditions) にある。
 
 ![コードの実行環境の origin と配信](diagrams/origins.drawio.svg)
 
@@ -130,7 +132,7 @@ unkernel の Node の実行環境は、同じ Worker から Node のイメージ
 - ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、シェルのゲストからは直接取りに行く。
   - unkernel の Node の `npm install` は、registry の応答を Edge でキャッシュする（[packages/node-runtime の unkernel の実装](../../../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。未実装である。
-  - `dl-cdn.alpinelinux.org` は、`runtime-images.fukuemon.dev` の `/fetch/` を通す。
+  - `dl-cdn.alpinelinux.org` は、`runtime-images.fukuemon.dev` の `/fetch/` を通す。未実装である。
   - ほかのホスト、`https://` の URL、`POST` は断る。
 
 ### 要求の流れ
