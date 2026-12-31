@@ -170,10 +170,10 @@ apps/playground/
         files/         ファイルのツリーと操作
         preview/       プレビュー、起動の段階と失敗の案内、ポート
         sql/           SQL と ER 図のペイン、SQL の表示の切り替え
-        terminal/      ログと端末の表示、端末のキーと色
+        terminal/      ログとターミナルの表示、ターミナルのキーと色
         state/         2 つ以上のディレクトリが読む Context、選択、ツリー、言語、エディタの状態
         session/       セッション
-          launch/      起動、起動し直し、install、端末の接続
+          launch/      起動、起動し直し、install、ターミナルの接続
           save/        保存、下書き、読み戻し
       sql-client/      SQL のパネルだけの画面と、その状態
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
@@ -708,7 +708,7 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 - ツリー、タブ、ダイアログは既存のコンポーネントとキー操作を保つ。  
   ファイルの一覧の印は行の差分の表を作らず `sameLines` で判定し、エディタは行の差分を求める（どちらも `shared/lib/line-diff.logic.ts`）。
   - ファイルの一覧の印の判定は `features/ide/state/file-marks.logic.ts` に置く。
-- エディタは CodeMirror の keymap で、ほかの場所は Mantine の hook を使わずに枠の関数でキーを受ける。
+- エディタは CodeMirror の keymap で、ほかの場所は Mantine の hook を使わずに `shared/lib/useShortcuts.ts` の `useShortcuts` でキーを受ける。
   - `defaultPrevented` が真のときは処理しない。ただし `defaultPrevented` が真でも `?` は扱う。
 - 画面は実行環境の全体の状態を表示しない。  
   起動の後に動かなくなったときは、訪問者が「実行環境を再起動」で起動し直す。
