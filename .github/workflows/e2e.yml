@@ -14,14 +14,13 @@ permissions:
   contents: read
 
 jobs:
-  # E2E の結果を変えない文書だけの pull request かを判定する (scripts/e2e-scope.mjs)
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       run: ${{ steps.scope.outputs.run }}
     steps:
-      # HEAD^1 (base) との差分を取るので、2 つ分の履歴を取る
+      # constraint: HEAD^1 (base) との差分を取るので、2 つ分の履歴が要る
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 2
@@ -37,7 +36,7 @@ jobs:
   run:
     needs: scope
     runs-on: ubuntu-latest
-    # 判定が失敗したときも実行する
+    # constraint: 判定が失敗したときも実行する
     if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -89,7 +88,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # 上のジョブの結果をまとめる。マージの道具がこの名前の成功を求めるので、E2E を実行しないときも skip にしない
+  # constraint: マージの道具がこの名前の成功を求めるので、E2E を実行しないときも skip にしない
   e2e:
     needs: [scope, run]
     runs-on: ubuntu-latest

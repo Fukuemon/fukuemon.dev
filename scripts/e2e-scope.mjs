@@ -7,6 +7,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 
 /**
  * E2E の結果を変えないと確かめたファイル。
@@ -52,6 +53,6 @@ export function decide(base, head, cwd) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [base = "HEAD^1", head = "HEAD"] = process.argv.slice(2);
+  const [base = "HEAD^1", head = "HEAD"] = parseArgs({ allowPositionals: true }).positionals;
   console.log(`run=${decide(base, head)}`);
 }

@@ -59,9 +59,8 @@ export function planCommands(itemList, jobMap, job, shard) {
   ];
 }
 
-function main(argv) {
+function main() {
   const { values } = parseArgs({
-    args: argv,
     options: { job: { type: "string" }, shard: { type: "string" }, matrix: { type: "boolean" } },
   });
   const problems = findProblems(items, jobs);
@@ -81,5 +80,5 @@ function main(argv) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = main();
 }
