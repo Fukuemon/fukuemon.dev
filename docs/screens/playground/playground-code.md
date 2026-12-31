@@ -374,7 +374,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 14 | 「…」メニューボタン | 操作 | `playground-code-menu` |
 | 15 | ツールバーの「✕」 | 操作 | `playground-code-close-pane` |
 | 16 | メニューの「保存」 | 操作 | `playground-code-menu-save` |
-| 17 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
+| 17 | メニューの「実行環境を再起動」 | 操作 | `playground-code-menu-restart` |
 | 18 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
 | 19 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
 | 20 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
@@ -401,7 +401,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 38 | プロジェクトが見つからないことの文 | 表示 | `playground-code-not-found` |
 | 38-1 | 「プレイグラウンドの一覧へ」リンク | 操作 | `playground-code-error-list` |
 | 39 | プロジェクトを読み込めなかったことの文 | 表示 | `playground-code-load-failed` |
-| 39-1 | 「読み直す」ボタン | 操作 | `playground-code-load-retry` |
+| 39-1 | 読み込み失敗の「再読み込み」ボタン | 操作 | `playground-code-load-retry` |
 | 40 | SQL のペインのタブ | 操作 | `playground-code-sql-tabs` |
 | 41 | 下のタブ | 操作 | `playground-code-mobile-tabs` |
 | 42 | SQL の切り替え | 操作 | `playground-code-sql-switch` |
@@ -442,7 +442,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 67-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
 | 67-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
 | 67-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
-| 67-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
+| 67-9 | 「ターミナルに戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
 | 68 | ログ | 表示 | `playground-code-log` |
 | 69 | install の前の注意 | 表示 | `playground-code-install-warning` |
 | 70 | ビルドのエラー | 表示 | `playground-code-build-error` |
