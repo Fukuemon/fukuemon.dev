@@ -80,6 +80,8 @@ export function SampleMenu({
         label="サンプルを切り替える"
         mark={{ "data-element": "プロジェクトの名前", "data-kind": "操作" }}
         testId="playground-code-sample-menu"
+        triggerFont="inherit"
+        triggerSize="large"
       />
       <ConfirmDialog
         confirmLabel="切り替える"

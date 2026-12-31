@@ -62,18 +62,6 @@
   font-size: var(--app-text-course-title-size-mobile);
 }
 
-/* サンプルのメニューの開くボタンを、教材の名前の字と押せる大きさにする。ActionMenu の compact は 13px と 28px に固定する */
-.course button[aria-haspopup="menu"] {
-  block-size: 2.75rem;
-  padding-inline: var(--app-space-sm);
-  font-size: inherit;
-  line-height: inherit;
-}
-
-.course button[aria-haspopup="menu"]::after {
-  content: none;
-}
-
 /* constraint: 開いたメニューの項目と確認のダイアログは、帯の字を引き継がない */
 .course [role="menu"],
 .course dialog {

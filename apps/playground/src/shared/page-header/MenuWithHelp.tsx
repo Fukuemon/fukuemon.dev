@@ -88,6 +88,7 @@ export function MenuWithHelp({
         maxBlockSize={maxBlockSize}
         mark={{ "data-element": "「…」メニューボタン", "data-kind": "操作" }}
         testId="playground-code-menu"
+        triggerSize="large"
       />
       {isHelpOpen && (
         <div

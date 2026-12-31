@@ -79,6 +79,25 @@
   }
 }
 
+/* constraint: triggerCompact の指定（触る端末の指定を含む）と詳細度が同じなので、それより後に置く */
+.triggerLarge.triggerText {
+  height: 2.75rem;
+}
+
+.triggerLarge.triggerIcon {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.triggerLarge.triggerLarge::after {
+  content: none;
+}
+
+.triggerInheritFont.triggerText {
+  font-size: inherit;
+  line-height: inherit;
+}
+
 .text {
   overflow: hidden;
   text-overflow: ellipsis;

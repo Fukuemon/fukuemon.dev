@@ -14,24 +14,27 @@ export type ThemeMenuProps = {
   testId?: string;
   /** `ActionMenu` の `density`。 */
   density?: ActionMenuProps["density"];
+  /** `ActionMenu` の `triggerSize`。 */
+  triggerSize?: ActionMenuProps["triggerSize"];
 };
 
 /**
  * ライトとダークを選ぶボタンとメニュー。まだ選んでいないときは「自動」を今の値にする。
  *
- * @param props - `data-testid` と項目の密度
+ * @param props - `data-testid`、項目の密度、開くボタンの大きさ
  * @returns 開くボタンと、開いている間だけメニューを持つ `<span>` 要素
  * @example
  * ```tsx
  * <ThemeMenu testId="site-header-theme" />
  * ```
  */
-export function ThemeMenu({ testId, density }: ThemeMenuProps) {
+export function ThemeMenu({ testId, density, triggerSize }: ThemeMenuProps) {
   const items = useThemeItems();
   const name = items.find((item) => item.isChecked)?.label;
   return (
     <ActionMenu
       {...(density && { density })}
+      {...(triggerSize && { triggerSize })}
       icon={icon}
       items={items.map((item) => ({
         ...item,
