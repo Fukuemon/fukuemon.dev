@@ -4,7 +4,7 @@
   --bottom-bar-offset: calc(var(--app-space-md) + env(safe-area-inset-bottom));
 
   position: fixed;
-  z-index: 40;
+  z-index: var(--app-layer-bottom-bar);
   inset-inline: 0;
   inset-block-end: var(--bottom-bar-offset);
   display: flex;

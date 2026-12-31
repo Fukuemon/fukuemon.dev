@@ -6,7 +6,7 @@
 :global(html.stage-on.garden-ready) .nav {
   position: fixed;
   inset: auto var(--app-space-xs) var(--app-space-sm);
-  z-index: 30;
+  z-index: var(--app-layer-garden-nav);
   display: flex;
   justify-content: flex-start;
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.25rem を足した値で、段のトークンに無い */

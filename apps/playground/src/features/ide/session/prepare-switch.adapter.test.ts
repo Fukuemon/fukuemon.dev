@@ -33,6 +33,14 @@ describe("prepareNodeSwitch", () => {
     },
   );
 
+  it("確認の文は、保存していない変更が消えることだけを伝える", async () => {
+    const { decision } = await run({ savePending: createStore(true) });
+    expect(decision).toStrictEqual({
+      result: "confirm",
+      reason: "切り替えると、保存していない変更は消えます。",
+    });
+  });
+
   it("戻せなかったときは、保存せずに confirm にする", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const saveForSwitch = vi.fn(async (): Promise<ManualSaveResult> => "saved");

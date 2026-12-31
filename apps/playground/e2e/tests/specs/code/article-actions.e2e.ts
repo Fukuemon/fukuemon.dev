@@ -44,6 +44,10 @@ test("記事の枠は、プレビューの中のコードから届いた保存�
   );
   const { frame, send } = await openArticleFrame(page, `${baseURL}/code/`);
   await expect(editorContent(frame)).toBeVisible();
+  // constraint: プレビューの実行が記事の実行と重なると区別できないので、記事の実行が起動した後にプレビューを読み込む
+  await send({ type: "run", version: 1 });
+  await expect.poll(async () => (await codeStarts(page)).length).toBeGreaterThan(0);
+  const started = await codeStarts(page);
 
   // constraint: 枠の受け口より後に登録した受け口で、プレビューからの 3 件が届き終えたことを待つ
   await embeddedBody(frame).evaluate(
@@ -61,12 +65,10 @@ test("記事の枠は、プレビューの中のコードから届いた保存�
     PREVIEW,
   );
 
-  // constraint: 記事からの実行が起動し終えるまで待つと、捨てずに受けた保存と実行も画面に出ている
-  await send({ type: "run", version: 1 });
-  await expect.poll(async () => (await codeStarts(page)).length).toBeGreaterThan(0);
-  const started = await codeStarts(page);
   await expect(frame.getByTestId("playground-code-save-toast")).toBeHidden();
+  expect(await codeStarts(page)).toStrictEqual(started);
 
+  // constraint: 記事の保存の実行し直しが 1 回分だけ増えることで、遅れて起動したプレビューの実行が無いことも分かる
   await send({ type: "save", version: 1 });
   await expect(frame.getByTestId("playground-code-save-toast")).toContainText("実行し直します");
   await expect.poll(async () => (await codeStarts(page)).length).toBe(started.length * 2);

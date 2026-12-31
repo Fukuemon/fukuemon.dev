@@ -17,5 +17,6 @@ export function prepareNodeSwitch(session: NodeSession): Promise<SwitchDecision>
         saveFailed: session.saveFailed.getSnapshot(),
         savePending: session.savePending.getSnapshot(),
       }),
+    "node",
   );
 }
