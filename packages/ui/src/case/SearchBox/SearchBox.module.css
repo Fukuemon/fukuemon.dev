@@ -7,7 +7,7 @@
   position: absolute;
   inset-inline: 0;
   top: 100%;
-  z-index: 10;
+  z-index: var(--app-layer-suggestions);
   margin-top: var(--app-space-xs);
   border: 1px solid var(--app-color-border-field);
   border-radius: var(--app-radius-control);

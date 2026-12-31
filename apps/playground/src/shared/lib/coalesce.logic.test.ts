@@ -70,4 +70,17 @@ describe("coalesce", () => {
     await expect(call(undefined)).rejects.toThrow("失敗");
     await expect(call(undefined)).resolves.toBe(1);
   });
+
+  it("merge を渡すと、重ねた呼び出しの引数をまとめて finish に渡す", async () => {
+    const { run, release } = gated();
+    const call = coalesce(
+      run,
+      (_result: number, latest: string) => latest,
+      (previous, next) => `${previous}${next}`,
+    );
+    const results = [call("a"), call("b"), call("c")];
+    await release(1);
+    await release(2);
+    await expect(Promise.all(results)).resolves.toStrictEqual(["abc", "abc", "abc"]);
+  });
 });

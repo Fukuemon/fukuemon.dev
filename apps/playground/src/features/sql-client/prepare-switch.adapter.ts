@@ -20,5 +20,6 @@ export function prepareSqlSwitch(session: SqlSession): Promise<SwitchDecision> {
         running: session.running.getSnapshot(),
         inTransaction: session.inTransaction.getSnapshot(),
       }),
+    "sql",
   );
 }
