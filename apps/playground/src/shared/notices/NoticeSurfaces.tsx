@@ -67,11 +67,7 @@ const typingLineTarget: ToastAvoidTarget = {
   },
 };
 
-// constraint: Tabs は帯の要素を外に出さないので、下のパネルのタブの列は構造で指定する。右に操作があるタブは、列を帯の包みがもう 1 段囲む。子孫の指定は、パネルの中のタブの列まで当たる
-const BOTTOM_TAB_LIST_SELECTOR =
-  '[data-bottom-tabs] > div > [role="tablist"], [data-bottom-tabs] > div > div > [role="tablist"]';
-
-const AVOID_BOTTOM = [terminalInputRowTarget, typingLineTarget, BOTTOM_TAB_LIST_SELECTOR];
+const AVOID_BOTTOM = [terminalInputRowTarget, typingLineTarget];
 
 /** ページに 1 組だけ置く、Toast の置き場と「お知らせ」の面。`ToastProvider` の中に置く。 */
 export function NoticeSurfaces() {
