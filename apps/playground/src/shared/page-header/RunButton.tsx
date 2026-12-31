@@ -6,7 +6,7 @@ import styles from "./RunButton.module.css";
 export const RUN_LABEL = "実行";
 
 /** ヘッダの「実行」。丸い形に再生の印を付ける。幅 374px 以下では印だけを見せ、名前は「実行」のままにする。 */
-export function RunButton(props: Omit<ButtonProps, "children" | "size" | "variant">) {
+export function RunButton(props: Omit<ButtonProps, "children" | "shape" | "size" | "variant">) {
   return (
     <span className={styles["root"]}>
       <Button
@@ -14,6 +14,7 @@ export function RunButton(props: Omit<ButtonProps, "children" | "size" | "varian
         data-kind="操作"
         data-testid="playground-code-run"
         {...props}
+        shape="pill"
         size="XS"
       >
         <span className={styles["content"]}>

@@ -27,6 +27,7 @@ export function SaveButton({
         data-kind="操作"
         data-testid="playground-code-save"
         onClick={onSave}
+        shape="narrow-pill"
         size="XS"
         variant="secondary"
       >

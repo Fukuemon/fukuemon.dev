@@ -71,6 +71,23 @@ secondary に `aria-pressed` を渡して、オンとオフを切り替える。
 
 <Canvas of={Stories.ExtraSmallPressed} />
 
+### 丸い形
+
+`shape="pill"` は、どの幅でも丸い角にし、色は変えない。
+
+<Canvas of={Stories.Pill} />
+
+### 狭い配置だけの丸い形
+
+`shape="narrow-pill"` は、幅 48rem 未満で祖先に `data-narrow-layout` があるときだけ、丸い角、薄い枠、本文の色の文字にする。  
+押された状態と無効の色は、この形より優先する。
+
+<Canvas of={Stories.NarrowPill} />
+
+### 狭い配置だけの丸い形の押された状態
+
+<Canvas of={Stories.NarrowPillPressed} />
+
 ### 紙の面の上の compact の hover と XS の無効（ダーク）
 
 ダークでは、compact の hover の背景と XS の無効の背景が同じ色になり、文字の色で見分ける。  

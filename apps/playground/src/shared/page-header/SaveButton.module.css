@@ -54,14 +54,6 @@
   stroke-linejoin: round;
 }
 
-@media (width < 48rem) {
-  :where([data-narrow-layout]) .root > button {
-    border-radius: var(--app-radius-pill);
-    box-shadow: inset 0 0 0 1px var(--app-color-border);
-    color: var(--app-color-text);
-  }
-}
-
 @media (max-width: 374px) {
   .root > button {
     padding-inline: var(--app-space-sm);

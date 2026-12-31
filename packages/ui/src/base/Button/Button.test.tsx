@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
 import { fn } from "storybook/test";
 import { describe, expect, it } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser/context";
+import { page, userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Button.stories";
 import { tokenColor } from "../../test/token-color";
@@ -17,6 +17,9 @@ const {
   Small,
   ExtraSmall,
   ExtraSmallPressed,
+  Pill,
+  NarrowPill,
+  NarrowPillPressed,
 } = composeStories(stories);
 
 describe("Button", () => {
@@ -136,6 +139,43 @@ describe("Button", () => {
     const button = screen.getByRole("button", { name: "作る" });
     expect(button.getBoundingClientRect().height).toBe(28);
     expect(getComputedStyle(button).fontSize).toBe("13px");
+  });
+
+  const shapeOf = (ui: React.ReactElement) => {
+    const { unmount } = render(ui);
+    const { borderTopLeftRadius, boxShadow, color, backgroundColor } = getComputedStyle(
+      screen.getByRole("button"),
+    );
+    unmount();
+    return { radius: borderTopLeftRadius, boxShadow, color, backgroundColor };
+  };
+
+  it("pill は、XS の角を丸くし、色を変えない", async () => {
+    await page.viewport(1280, 800);
+    const plain = shapeOf(<ExtraSmall variant="primary" />);
+    expect(shapeOf(<Pill />)).toStrictEqual({ ...plain, radius: "9999px" });
+  });
+
+  it("narrow-pill は、幅 48rem 未満の data-narrow-layout の中だけで、丸い角、薄い枠、本文の色の字にする", async () => {
+    await page.viewport(390, 844);
+    expect(shapeOf(<NarrowPill />)).toStrictEqual({
+      radius: "9999px",
+      boxShadow: `${tokenColor("border")} 0px 0px 0px 1px inset`,
+      color: tokenColor("text"),
+      backgroundColor: tokenColor("surface"),
+    });
+    const plain = shapeOf(<Secondary size="XS" />);
+    expect(shapeOf(<Secondary shape="narrow-pill" size="XS" />)).toStrictEqual(plain);
+    await page.viewport(768, 844);
+    expect(shapeOf(<NarrowPill />)).toStrictEqual(plain);
+  });
+
+  it("narrow-pill でも、押された状態と無効の色と枠が優先する", async () => {
+    await page.viewport(390, 844);
+    expect([shapeOf(<NarrowPillPressed />), shapeOf(<NarrowPill disabled />)]).toStrictEqual([
+      { ...shapeOf(<ExtraSmallPressed />), radius: "9999px" },
+      { ...shapeOf(<Secondary disabled size="XS" />), radius: "9999px" },
+    ]);
   });
 
   it("M と S は、角を 4 px で丸め、ステッチを描く", () => {

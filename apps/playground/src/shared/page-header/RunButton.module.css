@@ -1,4 +1,4 @@
-/* constraint: Button の XS は 32px より低くなる（マウスで 28px）ので、高さと丸い形をここで指定する（apps/playground/DesignDoc.md） */
+/* constraint: Button の XS は 32px より低くなる（マウスで 28px）ので、高さをここで指定する（apps/playground/DesignDoc.md） */
 .root {
   display: inline-flex;
   flex-shrink: 0;
@@ -8,7 +8,6 @@
 .root > button {
   block-size: 2rem;
   padding-inline: var(--app-space-sm) var(--app-space-md);
-  border-radius: var(--app-radius-pill);
 }
 
 .root > button::after {
