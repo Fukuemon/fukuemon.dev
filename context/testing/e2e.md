@@ -171,7 +171,7 @@ pnpm --filter @fukuemon/web e2e
          *) encoding=identity ;;
        esac
        curl -fsS -H "Accept-Encoding: $encoding" "$base/$key" -o "$DIR/images/$key"
-       pnpm --filter @fukuemon/shell exec wrangler r2 object put "fukuemon-dev-shell-images-dev/images/$key" \
+       pnpm --filter @fukuemon/runtime-images exec wrangler r2 object put "fukuemon-dev-runtime-images-dev/images/$key" \
          --env dev --local --file "$DIR/images/$key"
      done
    done
@@ -188,7 +188,7 @@ pnpm --filter @fukuemon/web e2e
 4. 1 つ目の端末で、イメージの origin を起動する（`DIR` を手順 1 と同じ値にする）。
 
    ```sh
-   pnpm --filter @fukuemon/shell exec wrangler dev --env dev --port 8791 --local-protocol https \
+   pnpm --filter @fukuemon/runtime-images exec wrangler dev --env dev --port 8791 --local-protocol https \
      --https-key-path "$DIR/key.pem" --https-cert-path "$DIR/cert.pem" \
      --var ALLOWED_ORIGIN:http://localhost:5173
    ```

@@ -38,18 +38,18 @@ ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main 
 ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/terraform-wrangler-boundary.md)  
 管轄はこの表で決め、リソースが増減したら表を直す。
 
-| リソース                                                                   | 管轄                                                                                                                                                                                           | 使うか          |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Zone、DNS レコード、TLS                                                    | Terraform                                                                                                                                                                                      | 使う            |
-| Workers custom domain（`cloudflare_workers_custom_domain`）                | Terraform                                                                                                                                                                                      | 使う            |
-| Terraform の state 用の R2 バケット                                        | Terraform（`infra/bootstrap/`）                                                                                                                                                                | 使う            |
-| workers.dev とバージョンごとの URL の公開（`workers_dev`、`preview_urls`） | Wrangler（`wrangler.jsonc`）。サイトとプレイグラウンドとシェルのイメージとプレビューは `check:closed-workers-dev` が、ドキュメントサイトは `check:closed-urls` が確認する                      | 使う            |
-| Worker script と静的アセット                                               | Wrangler                                                                                                                                                                                       | 使う            |
-| deployment                                                                 | Wrangler                                                                                                                                                                                       | 使う            |
-| レスポンスヘッダ（`_headers`）                                             | Wrangler（配信物の一部）                                                                                                                                                                       | 使う            |
-| runtime secret                                                             | Wrangler                                                                                                                                                                                       | 該当なし        |
-| binding（D1、KV、R2）                                                      | Wrangler（`wrangler.jsonc`）。R2 のバインディングはシェルのイメージの Worker が使う                                                                                                            | 使う（R2 のみ） |
-| D1、KV、R2 のデータ本体                                                    | Terraform。R2 のバケットは `infra/bootstrap/` で作る（シェルのイメージの 2 バケット、`runtime-images` の名前の 2 バケット、state のバケット）。バケットの中身は Terraform も deploy も扱わない | 使う（R2 のみ） |
+| リソース                                                                   | 管轄                                                                                                                                                                                                                                  | 使うか          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Zone、DNS レコード、TLS                                                    | Terraform                                                                                                                                                                                                                             | 使う            |
+| Workers custom domain（`cloudflare_workers_custom_domain`）                | Terraform                                                                                                                                                                                                                             | 使う            |
+| Terraform の state 用の R2 バケット                                        | Terraform（`infra/bootstrap/`）                                                                                                                                                                                                       | 使う            |
+| workers.dev とバージョンごとの URL の公開（`workers_dev`、`preview_urls`） | Wrangler（`wrangler.jsonc`）。サイトとプレイグラウンドとシェルのイメージとプレビューは `check:closed-workers-dev` が、ドキュメントサイトは `check:closed-urls` が確認する                                                             | 使う            |
+| Worker script と静的アセット                                               | Wrangler                                                                                                                                                                                                                              | 使う            |
+| deployment                                                                 | Wrangler                                                                                                                                                                                                                              | 使う            |
+| レスポンスヘッダ（`_headers`）                                             | Wrangler（配信物の一部）                                                                                                                                                                                                              | 使う            |
+| runtime secret                                                             | Wrangler                                                                                                                                                                                                                              | 該当なし        |
+| binding（D1、KV、R2）                                                      | Wrangler（`wrangler.jsonc`）。R2 のバインディングは `apps/runtime-images` の Worker が `r2_runtime_images.tf` のバケットに使う                                                                                                        | 使う（R2 のみ） |
+| D1、KV、R2 のデータ本体                                                    | Terraform。R2 のバケットは `infra/bootstrap/` で作る（今の Worker がバインドする `r2_runtime_images.tf` の 2 つ、古い Worker が使う `r2_shell_images.tf` の 2 つ、state のバケット）。バケットの中身は Terraform も deploy も扱わない | 使う（R2 のみ） |
 
 管轄が決まらない新しいリソースは、次の順に判定する。
 
@@ -60,8 +60,8 @@ ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設�
 
 - `cloudflare_workers_script` で静的アセットを配らない。deploy が Terraform を経由し、apply の権限が日常の CI へ降りる。
 - Terraform が作ったリソースの識別子を Wrangler へ渡す方法は、次のとおりにする。
-  - R2 のバケット名は、`infra/bootstrap/vars.tf` の `shell_images_bucket_name` と `dev_shell_images_bucket_name` の `default` を正とする。
-  - `apps/shell/wrangler.jsonc` の `bucket_name`（トップレベルが prod、`env.dev` が dev）は、その `default` と同じ値を書く。
+  - R2 のバケット名は、`infra/bootstrap/vars.tf` の `runtime_images_bucket_name` と `dev_runtime_images_bucket_name` の `default` を正とする。
+  - `apps/runtime-images/wrangler.jsonc` の `bucket_name`（トップレベルが prod、`env.dev` が dev）は、その `default` と同じ値を書く。
   - `scripts/check-worker-name.sh`（`pnpm run check:worker-name`）が、2 つの値の一致と、dev が `-dev` で終わること、prod と dev が重複しないことを確認する。
   - D1 の database id など、名前以外の識別子を渡すときは、この節に方法を足してから使う。
 
@@ -79,7 +79,8 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 - `fukuemon.dev`、`play.fukuemon.dev`、`docs.fukuemon.dev` が HTTP 200 を返す。
 - 3 つのサイトの主なページが表示される。
-- 直近の deploy workflow（`deploy.yml`、`deploy-playground.yml`、`deploy-docs.yml`、`deploy-shell.yml`、`deploy-preview.yml`）が成功している。
+- 直近の deploy workflow が成功している。
+  - `deploy.yml`、`deploy-playground.yml`、`deploy-docs.yml`、`deploy-runtime-images.yml`、`deploy-preview.yml`
 
 ## Rollback
 
@@ -88,13 +89,14 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 Worker の deploy は、次の 2 段で戻す。
 
-1. 緊急時は、対象のアプリのディレクトリ（`apps/web`、`apps/playground`、`apps/docs-site`、`apps/shell`、`apps/preview`）で手元から `wrangler rollback` を実行する。
+1. 緊急時は、対象のアプリのディレクトリで手元から `wrangler rollback` を実行する。
+   - 対象は `apps/web`、`apps/playground`、`apps/docs-site`、`apps/runtime-images`、`apps/preview` である。
    - `dev` 環境を戻すときは `--env dev` を付ける（`wrangler deployments list --env dev` と `wrangler rollback --env dev`）。
    - 認証は長期トークンを置かず、都度 `wrangler login` でログインし、作業直後に `wrangler logout` する（`operations/deploy.md#secrets`）。
    - 実行前に `wrangler deployments list` で戻し先のバージョンを確認する。
    - 実行後は対象のアプリごとに次を確認する。
      - `apps/web`、`apps/playground`、`apps/docs-site` は HTTP 200 と主な表示を確認する。
-     - `apps/shell` は `/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。
+     - `apps/runtime-images` は `/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。
      - `apps/preview` は `/__relay/5173` が HTTP 200 を返すことを確認する。
 2. 恒久対応として、原因のコミットを `git revert` で取り消し、対象のブランチから deploy workflow で配信し直す。
    - `git revert` の前に `main` または `develop` で Check が成功すると、再配信で切り戻した状態が上書きされる。

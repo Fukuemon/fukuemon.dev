@@ -37,7 +37,7 @@ verified_commit: 2e832180
 
 ## shell.fukuemon.dev
 
-シェルのイメージの Worker は、`_headers` を持たず、Worker のコード（`apps/shell/src/`）が R2 のオブジェクトごとにヘッダを返す。
+シェルのイメージの Worker は、`_headers` を持たず、Worker のコード（`apps/runtime-images/src/`）が R2 のオブジェクトごとにヘッダを返す。
 返すパスとヘッダの一覧は [apps/runtime-images/README.md](../../apps/runtime-images/README.md) にある。
 
 - イメージは `Cache-Control: public, max-age=31536000, immutable`、`node/<material-id>.json` は `no-cache` で返す。

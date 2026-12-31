@@ -27,10 +27,12 @@ verified_commit: 356ef733
 - 配信環境は `dev` と `prod` の 2 つで、ブランチは `develop`（`dev` 向け）と `main`（`prod` 向け）の 2 つである。
   - ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../../docs/adr/two-environments-dev-and-prod.md)
   - `develop` への push で Check workflow が成功すると、5 つの deploy workflow が、`dev` の Worker を配信する。
-    - 5 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml`・`deploy-preview.yml` である。
+    - 5 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-runtime-images.yml`・`deploy-preview.yml` である。
   - プレビューは、`dev` の Worker `fukuemon-dev-preview-dev` の配信と `dev-preview.<zone>` の作成が済んでいる。`https://dev-preview.<zone>/__relay/5173` が 200 を返すことを確認済みである。
     - `prod` の Worker `fukuemon-dev-preview` の初回の配信と `preview.<zone>` の作成は、まだ行っていない。`https://preview.<zone>/__relay/5173` が 200 を返すことは未確認である。手順は [infra/README.md](../../infra/README.md#プレビューの-worker-を足す) にある。
-    - `infra/cloudflare/` の plan は、`shell.<zone>` と `preview.<zone>` の作成を含む。`fukuemon-dev-shell` と `fukuemon-dev-preview` のどちらかが無い間は、ほかの変更のためであっても apply しない。
+    - custom domain の定義が指す Worker が無いと作成に失敗するため、その Worker が無い間は、ほかの変更のためであっても apply しない。
+      `infra/cloudflare/workers_domain.tf` には本番の `runtime-images.<zone>`、`preview.<zone>`、`shell.<zone>` の定義が無い。
+      実行環境のイメージとプレビューについて plan に含まれるのは、`dev` の custom domain（`dev-shell.<zone>`、`dev-runtime-images.<zone>`、`dev-preview.<zone>`）だけである。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
   - `main` への push で Check workflow が成功すると、5 つの deploy workflow が、`prod` の Worker を配信する。
   - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
@@ -79,21 +81,25 @@ verified_commit: 356ef733
         - 確認するコミットがマージコミットでなければ失敗する。
       - 確認のスクリプトは `main` の `scripts/check-article-gate.mts` を使う。
         - `main` にスクリプトが入るまでは、`develop` 向けの pull request と、このリポジトリの `develop` から `main` への pull request は確認を飛ばして成功し、`article/` を含むそのほかは失敗する。
-    - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
-      1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
-      2. plan が、配信済みの Worker の custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
-         - `preview.<zone>` の作成も plan に含まれるので、昇格で `deploy-preview.yml` が `fukuemon-dev-preview` を配信したことも確認する。
-      3. `mode=apply` で起動し直し、`https://shell.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。`/` は配信対象外のパスなので、404 が正常である。
+    - 本番の `runtime-images.<zone>` と `preview.<zone>` の custom domain は、`infra/cloudflare/workers_domain.tf` に定義が無い。
+      昇格で `deploy-runtime-images.yml` が `prod` の Worker `fukuemon-dev-runtime-images` を配信した後に、初回だけ次の順で `runtime-images.<zone>` を作る。
+      `preview.<zone>` も、`deploy-preview.yml` が `fukuemon-dev-preview` を配信した後に同じ順で作る。
+      1. `infra/cloudflare/workers_domain.tf` に custom domain の定義を足し、`develop` へマージする。
+      2. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
+      3. plan が、配信済みの Worker の custom domain の作成だけであることを確認する。
+         ほかの差分があれば、`mode=apply` を起動せずに止める。
+      4. `mode=apply` で起動し直し、`https://runtime-images.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。
+         `/` は配信対象外のパスなので、404 が正常である。
   - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
-    | アプリ             | prod の Worker         | prod のホスト名  | dev の Worker              | dev のホスト名       |
-    | ------------------ | ---------------------- | ---------------- | -------------------------- | -------------------- |
-    | サイト             | `fukuemon-dev`         | `<zone>`         | `fukuemon-dev-dev`         | `dev.<zone>`         |
-    | プレイグラウンド   | `fukuemon-dev-play`    | `play.<zone>`    | `fukuemon-dev-play-dev`    | `dev-play.<zone>`    |
-    | ドキュメントサイト | `fukuemon-dev-docs`    | `docs.<zone>`    | `fukuemon-dev-docs-dev`    | `dev-docs.<zone>`    |
-    | シェルのイメージ   | `fukuemon-dev-shell`   | `shell.<zone>`   | `fukuemon-dev-shell-dev`   | `dev-shell.<zone>`   |
-    | プレビュー         | `fukuemon-dev-preview` | `preview.<zone>` | `fukuemon-dev-preview-dev` | `dev-preview.<zone>` |
+    | アプリ             | prod の Worker                | prod のホスト名                     | dev の Worker                     | dev のホスト名              |
+    | ------------------ | ----------------------------- | ----------------------------------- | --------------------------------- | --------------------------- |
+    | サイト             | `fukuemon-dev`                | `<zone>`                            | `fukuemon-dev-dev`                | `dev.<zone>`                |
+    | プレイグラウンド   | `fukuemon-dev-play`           | `play.<zone>`                       | `fukuemon-dev-play-dev`           | `dev-play.<zone>`           |
+    | ドキュメントサイト | `fukuemon-dev-docs`           | `docs.<zone>`                       | `fukuemon-dev-docs-dev`           | `dev-docs.<zone>`           |
+    | 実行環境のイメージ | `fukuemon-dev-runtime-images` | `runtime-images.<zone>`（定義なし） | `fukuemon-dev-runtime-images-dev` | `dev-runtime-images.<zone>` |
+    | プレビュー         | `fukuemon-dev-preview`        | `preview.<zone>`（定義なし）        | `fukuemon-dev-preview-dev`        | `dev-preview.<zone>`        |
 
   - `dev` のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うため、`dev.play.<zone>` は使えない。
   - `dev` の公開範囲は、認証なしの公開に `noindex` を付けた形である。Cloudflare Access は使わない。
@@ -101,18 +107,21 @@ verified_commit: 356ef733
     - `prod` の deploy workflow は、出力に `X-Robots-Tag` が無いことを確認する。
     - ドキュメントサイトは、`public/_headers` が両環境に `noindex` を返す。
   - `dev` の Worker 名は、初回の `dev` の deploy の前なら変えられる。deploy の後に変えると、Worker が別に増える。
-  - サイトの本番以外の 9 つの custom domain は、初回の deploy で Worker ができてから Terraform で apply する。
-    - 対象は次の 9 つ。
+  - `workers_domain.tf` が定義するサイトの本番以外の 8 つの custom domain は、初回の deploy で Worker ができてから Terraform で apply する。
+    - 対象は次の 8 つ。
       - `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>`
-      - `shell.<zone>`・`dev-shell.<zone>`・`preview.<zone>`・`dev-preview.<zone>`
-  - シェルのイメージの Worker は R2 のバケットをバインドする。バケットは `infra/bootstrap/r2_shell_images.tf` が作る。
+      - `dev-shell.<zone>`・`dev-runtime-images.<zone>`・`dev-preview.<zone>`
+    - `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.<zone>`）が動き、プレイグラウンドは `dev-shell.<zone>` を読む。
+      新しい Worker `fukuemon-dev-runtime-images-dev`（`dev-runtime-images.<zone>`）も並び、CI が配信するのは新しい Worker だけである。
+  - `apps/runtime-images` の Worker は R2 のバケットをバインドする。
+    バケットは `infra/bootstrap/r2_runtime_images.tf` が作る。
     - バケットは、初回の deploy の前に、手元で `infra/bootstrap/` を apply して作る（[infra/README.md](../../infra/README.md) の手順 1）。apply workflow の token に R2 の権限を与えないので、`infra/cloudflare/` には置かない。
     - `deploy` と `deploy:dev` は `--experimental-provision=false` を付け、Wrangler にバケットを自動で作らせない。`scripts/check-closed-workers-dev.sh` が、この引数のままであることを確認する。
     - `--experimental-provision` は隠しの実験のフラグである。wrangler を更新するときは、`wrangler deploy --dry-run --experimental-provision=false` が通ることを確認する。未知のフラグは wrangler が拒否するので、消えていれば失敗する。消えていたら、deploy で R2 のバケットが作られないかを確認し直す。
-    - バケットは `prod` が `fukuemon-dev-shell-images`、`dev` が `fukuemon-dev-shell-images-dev` である。
-    - バケット名は、`wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
-    - `infra/bootstrap/r2_runtime_images.tf` は `fukuemon-dev-runtime-images`（`prod`）と `fukuemon-dev-runtime-images-dev`（`dev`）も作る。
-      どの Worker も `r2_runtime_images.tf` の 2 つのバケットをバインドしていない。
+    - バケットは `prod` が `fukuemon-dev-runtime-images`、`dev` が `fukuemon-dev-runtime-images-dev` である。
+    - バケット名は、`apps/runtime-images/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。
+      `pnpm run check:worker-name` が確認する。
+    - 古い Worker が使うバケット（`fukuemon-dev-shell-images` と `fukuemon-dev-shell-images-dev`）は `r2_shell_images.tf` が作る。
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
     - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手で確認する。ネットワークに依存するので、`pnpm run check` には入れない。
       - `dev` は `pnpm run check:unkernel-manifests https://dev-shell.fukuemon.dev --include-drafts` を実行する。
@@ -142,7 +151,7 @@ verified_commit: 356ef733
   - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
   - 初めて公開する手順は [apps/docs-site/README.md](../../apps/docs-site/README.md#初めて公開する) にある。
 - `workflow_dispatch` で起動した deploy workflow は Check workflow の結果を条件にしないため、配信の直前に URL 閉鎖検査を実行する。
-  - `deploy.yml`・`deploy-playground.yml`・`deploy-shell.yml`・`deploy-preview.yml` は `pnpm run check:closed-workers-dev` を実行する。
+  - `deploy.yml`・`deploy-playground.yml`・`deploy-runtime-images.yml`・`deploy-preview.yml` は `pnpm run check:closed-workers-dev` を実行する。
   - `deploy-docs.yml` はビルド後に `pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers` を実行する。
   - `check:closed-workers-dev` と `check:closed-urls` は、`env.dev` の `workers_dev` と `preview_urls` が `false` であることも確認する。
   - 同じ 2 つの検査は、`deploy` と `deploy:dev` に引数を足していないことも確認する。
@@ -168,25 +177,25 @@ credential は deploy workflow 用と apply workflow 用の 2 系統に分け、
 apply 用の credential は `infra` environment だけに置く。  
 deploy workflow は environment を指定しないので、apply 用の credential に届かない。
 
-| 名前                      | 置き場                          | 使う場面                                                                                                                          |
-| ------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`    | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-shell workflow、deploy-preview workflow                 |
-| `CLOUDFLARE_ACCOUNT_ID`   | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-shell workflow、deploy-preview workflow、apply workflow |
-| `TF_CLOUDFLARE_API_TOKEN` | `infra` environment の secret   | apply workflow                                                                                                                    |
-| `R2_ACCESS_KEY_ID`        | `infra` environment の secret   | apply workflow の state backend                                                                                                   |
-| `R2_SECRET_ACCESS_KEY`    | `infra` environment の secret   | apply workflow の state backend                                                                                                   |
-| `R2_STATE_BUCKET`         | `infra` environment の secret   | apply workflow の state backend                                                                                                   |
-| `CLOUDFLARE_ZONE_ID`      | repository secret               | apply workflow（zone の import）                                                                                                  |
-| `ZONE_NAME`               | `infra` environment の variable | apply workflow                                                                                                                    |
+| 名前                      | 置き場                          | 使う場面                                                                                                                                   |
+| ------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`    | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-runtime-images workflow、deploy-preview workflow                 |
+| `CLOUDFLARE_ACCOUNT_ID`   | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-runtime-images workflow、deploy-preview workflow、apply workflow |
+| `TF_CLOUDFLARE_API_TOKEN` | `infra` environment の secret   | apply workflow                                                                                                                             |
+| `R2_ACCESS_KEY_ID`        | `infra` environment の secret   | apply workflow の state backend                                                                                                            |
+| `R2_SECRET_ACCESS_KEY`    | `infra` environment の secret   | apply workflow の state backend                                                                                                            |
+| `R2_STATE_BUCKET`         | `infra` environment の secret   | apply workflow の state backend                                                                                                            |
+| `CLOUDFLARE_ZONE_ID`      | repository secret               | apply workflow（zone の import）                                                                                                           |
+| `ZONE_NAME`               | `infra` environment の variable | apply workflow                                                                                                                             |
 
 token の権限は、スコープ、権限グループ、アクセスレベルの 3 段で指定する。
 
-| token                     | 使う場面                                                                                                          | 権限                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`    | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-shell workflow、deploy-preview workflow | Account / Workers Scripts / Edit                     |
-| `TF_CLOUDFLARE_API_TOKEN` | apply workflow                                                                                                    | Account / Workers Scripts / Edit、Zone / Zone / Edit |
-| bootstrap 用（手元だけ）  | `infra/bootstrap/` の apply                                                                                       | Account / Workers R2 Storage / Edit                  |
-| R2 の S3 互換キー         | state backend                                                                                                     | Object Read & Write（state バケット限定）            |
+| token                     | 使う場面                                                                                                                   | 権限                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`    | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-runtime-images workflow、deploy-preview workflow | Account / Workers Scripts / Edit                     |
+| `TF_CLOUDFLARE_API_TOKEN` | apply workflow                                                                                                             | Account / Workers Scripts / Edit、Zone / Zone / Edit |
+| bootstrap 用（手元だけ）  | `infra/bootstrap/` の apply                                                                                                | Account / Workers R2 Storage / Edit                  |
+| R2 の S3 互換キー         | state backend                                                                                                              | Object Read & Write（state バケット限定）            |
 
 - apply workflow の token に R2 の権限を与えない。CI は state backend へ S3 互換キーで接続する。bootstrap 用の token も CI へ渡さない。
   - シェルのイメージのバケットは、state のバケットと同じく bootstrap 用の token で作る。

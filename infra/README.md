@@ -27,9 +27,9 @@ Cloudflare の基盤を Terraform で作り、変える手順。
 
 初回に 1 回だけ、ローカル環境で実行する。
 イメージのバケットも、ここで 4 つ作る。
-`r2_shell_images.tf` はシェルの Worker が使う `prod` と `dev` の 2 つを定義する。
-`r2_runtime_images.tf` は `runtime-images` の名前の `prod` と `dev` の 2 つを定義する。
-シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する見込みである（未確認）。
+`r2_runtime_images.tf` は `apps/runtime-images` の Worker がバインドする `prod` と `dev` の 2 つを定義する。
+`r2_shell_images.tf` は古い Worker が使う `prod` と `dev` の 2 つを定義する。
+`apps/runtime-images` の Worker の deploy（手順 2）は、バケットが無いと失敗する見込みである（未確認）。
 state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
 
 構築済みの環境では、手元の bootstrap の state で `pnpm run infra:bootstrap:apply` を実行し直す。
@@ -52,8 +52,8 @@ state_bucket_name = "<バケット名>"
 ```
 
 イメージの 4 つのバケットの名前は、いずれも `vars.tf` の `default` を使う。
-`shell` の名前の 2 つは、`apps/shell/wrangler.jsonc` の `bucket_name` と一致させる。
-`pnpm run check:worker-name` が `shell` の名前の 2 つの一致を確認する。
+`apps/runtime-images/wrangler.jsonc` の `bucket_name` は、`r2_runtime_images.tf` が参照する 2 つの変数と一致させる。
+`pnpm run check:worker-name` が `runtime_images_bucket_name` と `dev_runtime_images_bucket_name` との一致を確認する。
 
 ### 2. Worker を作る
 
@@ -69,7 +69,7 @@ pnpm --filter @fukuemon/web run build
 pnpm --filter @fukuemon/web run deploy
 ```
 
-シェルのイメージの Worker はバケットをバインドするので、1 でバケットを作った後に deploy する。
+`apps/runtime-images` の Worker は `r2_runtime_images.tf` のバケットをバインドするので、1 でバケットを作った後に deploy する。
 カタログを並べるドキュメントサイトの Worker も、3 の前に作る。
 作り方は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
 
@@ -107,7 +107,8 @@ zone_name  = "fukuemon.dev"
 ## プレビューの Worker を足す
 
 `preview.<zone>` と `dev-preview.<zone>` の custom domain は、それぞれの Worker ができた後に作る。
-`fukuemon-dev-preview` と `fukuemon-dev-shell` のどちらかが無い間は、`infra/cloudflare/` を apply しない。
+`infra/cloudflare/workers_domain.tf` が定義する custom domain の指す Worker が無い間は、`infra/cloudflare/` を apply しない。
+`preview.<zone>` は `infra/cloudflare/workers_domain.tf` に定義が無い。
 
 実際の Cloudflare で、`dev` の Worker の配信と `dev-preview.fukuemon.dev` の作成は確認済みである。
 `https://dev-preview.fukuemon.dev/__relay/5173` は 200 を返す。
@@ -115,9 +116,11 @@ zone_name  = "fukuemon.dev"
 `https://preview.fukuemon.dev/__relay/5173` が 200 を返すことは未確認である。
 `prod` は次の順で作る。
 
-1. `main` へ昇格する。`main` の Check の成功で、**Deploy Preview** が `prod` の Worker を配信する。
-2. 下の「CI から apply する」の手順で、plan が配信済みの Worker の custom domain の作成だけであることを確認して apply する。
-3. `https://preview.fukuemon.dev/__relay/5173` が 200 を返すことを確認する。
+1. `main` へ昇格する。
+   `main` の Check の成功で、**Deploy Preview** が `prod` の Worker を配信する。
+2. `infra/cloudflare/workers_domain.tf` に `preview.<zone>` の custom domain の定義を足し、`develop` へマージする。
+3. 下の「CI から apply する」の手順で、plan が配信済みの Worker の custom domain の作成だけであることを確認して apply する。
+4. `https://preview.fukuemon.dev/__relay/5173` が 200 を返すことを確認する。
 
 ## CI から apply する
 
