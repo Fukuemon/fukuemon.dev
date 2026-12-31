@@ -49,7 +49,7 @@ verified_commit: 356ef733
 - `pnpm run check` の項目と順序は `scripts/check-items.mjs` にある。
   - ローカル環境の `pnpm run check` は全ての項目を上から順に実行する。
   - CI（`.github/workflows/check.yml`）は項目をジョブに分けて実行する。
-  - `vp run` のキャッシュを使うのは build だけで、ほかは毎回実行する。
+  - `vp run` のキャッシュを使うのは build と `check:sample-content` の中のビルドだけで、ほかは毎回実行する。
 - `pnpm run check` と CI の `Check`（pull request、`develop`、`main`）は、`check:sample-content` で本番向けのビルドとサンプル記事の痕跡の確認を実行する。
   - `apps/web/dist` を本番向けに作り直すため、`build` ジョブの最後に置く。
   - ローカル環境で `pnpm run check` を実行した後の `apps/web/dist` は、本番向けのビルドになる。
