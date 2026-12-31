@@ -101,7 +101,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - `ignoreDependencies`（`@codemirror/lang-go`）: Go の実行環境を #350 で作り直すときにエディタで使う見込みの依存で、それまでコードから読み込まれないため。
 - `ignoreDependencies`（`hono`）: knip は文字列の中の import を検出できないため。
   - サンプルのサーバーのテスト（`apps/playground/src/domain/samples/sample-servers.test.ts`）が、書き出したサンプルの中の `import "hono"` を解決するために使う。
-- `ignore`: 次のパスを除外する。実行環境の初期ファイルやドキュメントサイト・モック HTML が読み込む資産であり、コードから import されないため。
+- `ignore`: 次のパスを除外する。実行環境の初期ファイルやドキュメントサイトが読み込む資産であり、コードから import されないため。
   - `apps/web/src/content/articles/**/playground/**`
   - `docs/screens/**`
   - `docs/stylesheets/**`
