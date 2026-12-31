@@ -208,7 +208,9 @@ fukuemon.dev はダークを持つ。
   - 例外として、浮く操作の面と引き上がる面には透過ガラスの影とぼかしを使う（[radius-shadow-and-stitch](../adr/radius-shadow-and-stitch.md)）。使う変数は `--app-shadow-glass-inset`、`--app-shadow-floating`、`--app-blur-glass` である。
   - 例外の面の角丸には `--app-radius-pill`、`--app-radius-menu`、`--app-radius-sheet`、`--app-radius-sheet-mobile` を使う。
   - `--app-radius-control` は、操作できる要素と通常の重なる面だけに付ける。`Tabs` のタブ、下罫だけの検索の欄、メニューの項目、`Notice`、`StatusBadge`、`Table`、コードブロックには付けない。
-  - `--app-shadow-raised` は通常の重なる面だけに、`--app-shadow-floating` は浮く操作の面と引き上がる面だけに付ける。ボタンと入力欄には付けない。
+  - `--app-shadow-raised` は通常の重なる面だけに、`--app-shadow-floating` は浮く操作の面と引き上がる面だけに付ける。
+    ボタンと入力欄には付けない。
+    - 例外として、内容の上に浮かべる件数のボタン（`NoticeCountButton` の `isFloating`）には `--app-shadow-raised` を付ける。
 - 動きの時間と緩急は、`--app-motion-…` の変数だけで書く。トークンを通らない時間の値を書かない（`MOTION-TOKEN`）。
 - 動きを付ける操作、長さ、付けない所は、[Design Doc の「動き」](../DesignDoc.md#動き) にある。フォーカスの表示、入力した文字、誤りの文には、動きを付けない。
 - 筆の線の形の SVG は、`src/tokens/effects.css` の `--app-mask-brush` の 1 か所にある。

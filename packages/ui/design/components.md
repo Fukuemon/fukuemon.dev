@@ -500,7 +500,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   完了は件数に入れない。
   - packages/ui の ADR: [floating-toast-and-anchored-notice](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 押せない状態の印（HTTP の状態コード）は `StatusBadge`。
-- 変種: なし。  
+- 変種: 状態の行に置くデフォルトと、内容の上に浮かべる `isFloating`。  
+  `isFloating` を渡したときだけ `--app-shadow-raised` の影が付く。  
+  浮かべる位置は使う側が決める。  
   0 件のときは何も描画しない。  
   1 件のときは印と短い名前、2 件以上のときは失敗・注意・お知らせの順に「失敗 2 注意 2 お知らせ 1」のように出す。
 - 状態: 閉じている、開いている（`aria-expanded="true"`）、hover とフォーカス。
