@@ -206,6 +206,45 @@
 }
 
 /*
+ * constraint: ホバーできない端末はコピーのボタンを常に出すので、コードに重ねず、ファイル名か端末の帯に入れる。帯のない枠はボタンの行を足す。
+ * JavaScript が無効なときは Expressive Code がボタンを消すので、場所も空けない。
+ */
+@media (hover: none) and (scripting: enabled) {
+  .prose :global(.expressive-code .frame:not(.has-title, .is-terminal) pre > code) {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの高さと上下の余白ぶんを空ける寸法で、段のトークンに無い */
+    padding-block-start: calc(2.75rem + var(--app-space-md));
+  }
+
+  .prose :global(.expressive-code .frame:is(.has-title, .is-terminal) .header) {
+    min-block-size: 2.75rem;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの幅と右の余白ぶんを空ける寸法で、段のトークンに無い */
+    padding-inline-end: calc(2.75rem + var(--app-space-lg));
+  }
+
+  /* constraint: 端末の帯の題は中央に置くので、左右を同じだけ空けて中央を保つ */
+  .prose :global(.expressive-code .frame.is-terminal .header) {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 右と同じ幅を空ける寸法で、段のトークンに無い */
+    padding-inline-start: calc(2.75rem + var(--app-space-lg));
+  }
+
+  .prose :global(.expressive-code .frame:is(.has-title, .is-terminal) .copy) {
+    inset-block-start: 0;
+  }
+
+  /* constraint: ボタンの地を塗ると、帯の下の線がボタンの後ろで途切れる */
+  .prose :global(.expressive-code .frame:is(.has-title, .is-terminal) .copy button) {
+    background: transparent;
+  }
+
+  /* constraint: 吹き出しを上に出すと、枠の外と直前のブロックに掛かるので、ボタンの左に出す */
+  .prose :global(.expressive-code .frame.frame .copy .feedback) {
+    inset-block: var(--app-space-sm) auto;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの左の端から段のトークン分だけ左に出す位置の指定 */
+    inset-inline-end: calc(100% + var(--app-space-xs));
+  }
+}
+
+/*
  * constraint: 面を開くボタンは Node で動く rehype が書く素の button で、CSS Modules の class を渡せないので、
  * packages/ui の Button（M）と同じ見た目をここで描く。面を閉じている間は primary、開いている間は secondary にする。
  * iframe は本文に置かず、ArticlePlayground.astro の面に置く。
