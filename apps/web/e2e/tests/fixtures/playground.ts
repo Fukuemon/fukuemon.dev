@@ -3,7 +3,7 @@ export const PLAYGROUND_TOOLS = [
   {
     name: "React（Vite）",
     url: "https://play.fukuemon.dev/code/?runtimes=node&sample=react-vite",
-    description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。",
+    description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確認します。",
     technologies: ["React", "Vite"],
   },
   {

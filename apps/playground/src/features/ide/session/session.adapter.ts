@@ -135,7 +135,7 @@ export type NodeSession = {
   replacing: Store<boolean>;
   /**
    * 開く前にタブが落とされて読み込み直されたときの知らせ。restored は保存したファイルが残っていたとき、missing は残っていなかったか読めなかったときである。
-   * 読み込み直していないときと、「実行」か「実行環境を起動し直す」を押した後は undefined である（apps/playground/adr/memory-reload-notice.md）。
+   * 読み込み直していないときと、「実行」か「実行環境を再起動」を押した後は undefined である（apps/playground/adr/memory-reload-notice.md）。
    */
   reloadNotice: Store<ReloadNotice | undefined>;
   /** 起動し直すか、初期の状態に戻している間は true である。 */
@@ -169,7 +169,7 @@ export type NodeSession = {
   reset: () => Promise<void>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。save、run、restart、setSqlQuery は、確定待ちの間は確定してから働く。 */
   pendingReset: NodePendingReset;
-  /** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときの注意。「実行」と「実行環境を起動し直す」で消す。 */
+  /** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときの注意。「実行」と「実行環境を再起動」で消す。 */
   installWarning: Pick<InstallWarning, "shown" | "read">;
 };
 

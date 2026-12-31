@@ -12,14 +12,14 @@ describe("Loading", () => {
   it("待っていることを status の文で示し、罫の印は読み上げない", () => {
     render(<Default />);
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("サーバーが待ち受けるのを待っています");
+    expect(status).toHaveTextContent("サーバーの起動を待っています");
     expect(status.querySelector("[aria-hidden]")).not.toBeNull();
   });
 
   it("isAnnounced を false にすると、文を出すが status にしない", () => {
     render(<Default isAnnounced={false} />);
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText("サーバーが待ち受けるのを待っています")).toBeVisible();
+    expect(screen.getByText("サーバーの起動を待っています")).toBeVisible();
   });
 
   it("印は、border の色の罫の上で、主の色の罫を loading の動きで動かす", () => {

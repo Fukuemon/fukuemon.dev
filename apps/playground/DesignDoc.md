@@ -284,9 +284,9 @@ flowchart TB
   - 配置の切り替えで列の「実行」が入力欄の監視より先に外れても、入力欄が見えなくなっていれば `shared/key-bar/useKeyBarTarget.ts` は列にフォーカスがある状態を保ち、移し先へフォーカスを移す。
 - 「保存」と「実行」が記事のバーへ移るときのフォーカスの移し替えは `shared/layout/useFocusPaneWhenActionsLeave.ts` が持つ。
 - 上の帯の高さには触る端末だけの値を持たない。
-  - 単独の PC の帯の左端（「サイトの中の移動」）は `shared/page-header/SiteRow.tsx` が持つ。
+  - 単独の PC の帯の左端（「サイト内ナビゲーション」）は `shared/page-header/SiteRow.tsx` が持つ。
   - 「実行」の丸い形は `Button` の `shape="pill"`（`shared/page-header/RunButton.tsx`）、高さは `shared/page-header/RunButton.module.css` で指定する。
-  - 帯の「?」、ライセンスのリンク、下のパネル右端の「実行環境を起動し直す」は置かない。
+  - 帯の「?」、ライセンスのリンク、下のパネル右端の「実行環境を再起動」は置かない。
 - 通知はヘッダに出さず、件数のボタンに集める。状態の行は `shared/notices/StatusBarFrame.tsx`、浮かぶ件数のボタンは `shared/notices/FloatingNoticeButton.tsx` が描画する。
   - 下端に操作の行（`data-toast-avoid="bottom"`）があれば、浮かぶボタンはその行の上に置く（`shared/notices/useFloatAboveRows.ts`、`float-offset.logic.ts`）。
   - 保存の状態の読み上げは `shared/page-header/SaveButton.tsx`、通知が消えた後のフォーカスの戻し先は `shared/notices/return-focus.ts` が持つ。
@@ -622,7 +622,7 @@ sequenceDiagram
   `replacing` は起動し直しか初期の状態に戻す操作を始めてから実行環境が替わるまで `true` にし、その間の前の実行環境のエラーを数えない。
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 起動のコマンドの終了を待ち切れないときの出力の切り離しは `log-terminal.adapter.ts` の `detach` が行う。自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
-- 「実行環境を起動し直す」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
+- 「実行環境を再起動」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
   - 単独の画面では、読む前に待っている書き込みが終わるのを、読み込みの 5 秒とは別に 5 秒まで待つ。  
     書き込みの待ちが上限を過ぎたときも、読み込みができれば読んだ中身で起動する。
   - 読めないときと、5 秒で読み終わらないときは、最後に読めた結果で起動する。  
@@ -643,7 +643,7 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
   - ファイルの一覧の印の判定は `features/ide/state/file-marks.logic.ts` に置く。
 - エディタは CodeMirror の keymap で、ほかの場所は Mantine の hook を使わずに枠の関数でキーを受ける。
   - `defaultPrevented` が真のときは処理しない。ただし `defaultPrevented` が真でも `?` は扱う。
-- 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を起動し直す」で起動し直す。
+- 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を再起動」で起動し直す。
 - `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
   - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。

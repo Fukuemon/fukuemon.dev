@@ -487,27 +487,30 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     [390, 844],
     [844, 360],
     [1280, 800],
-  ])("Node の %d×%d の文字の面で、「端末に戻る」の行の 10px 上に出て、押せる", async (w, h) => {
-    await page.viewport(w, h);
-    await renderNode({ session: noisyNodeSession() });
-    fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
-    fireEvent.click(await screen.findByTestId("playground-code-terminal-key-select"));
-    const back = await screen.findByTestId("playground-code-terminal-text-close");
-    await screen.findAllByTestId("playground-code-toast");
-    await waitFor(() => {
-      const bar = back.parentElement;
-      if (!bar) throw new Error("文字の面の下の行が無い");
-      // constraint: 幅 48rem 以上は状態の行に件数のボタンがあり、行の上に浮かない
-      const stack =
-        w < 768
-          ? stackAbove(bar)
-          : { gap: toastGapAbove(bar), toastRow: overlap(byId("toast"), bar) };
-      expect({ ...stack, back: hitsItself(back) }).toStrictEqual({
-        ...(w < 768 ? STACKED : { gap: 10, toastRow: 0 }),
-        back: true,
+  ])(
+    "Node の %d×%d の文字の面で、「ターミナルに戻る」の行の 10px 上に出て、押せる",
+    async (w, h) => {
+      await page.viewport(w, h);
+      await renderNode({ session: noisyNodeSession() });
+      fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+      fireEvent.click(await screen.findByTestId("playground-code-terminal-key-select"));
+      const back = await screen.findByTestId("playground-code-terminal-text-close");
+      await screen.findAllByTestId("playground-code-toast");
+      await waitFor(() => {
+        const bar = back.parentElement;
+        if (!bar) throw new Error("文字の面の下の行が無い");
+        // constraint: 幅 48rem 以上は状態の行に件数のボタンがあり、行の上に浮かない
+        const stack =
+          w < 768
+            ? stackAbove(bar)
+            : { gap: toastGapAbove(bar), toastRow: overlap(byId("toast"), bar) };
+        expect({ ...stack, back: hitsItself(back) }).toStrictEqual({
+          ...(w < 768 ? STACKED : { gap: 10, toastRow: 0 }),
+          back: true,
+        });
       });
-    });
-  });
+    },
+  );
 });
 
 /** 出力が下端まで埋まった端末を開く。返す store で、知らせを 1 件出し入れする。 */
@@ -638,7 +641,7 @@ describe("浮かべた件数のボタンと端末", () => {
   it.each([
     [390, 844],
     [320, 700],
-  ])("%d×%d の文字の面で、文字の面と「端末に戻る」の行に重ならない", async (w, h) => {
+  ])("%d×%d の文字の面で、文字の面と「ターミナルに戻る」の行に重ならない", async (w, h) => {
     await page.viewport(w, h);
     await openFilledTerminal(false);
     fireEvent.click(byId("terminal-key-select"));

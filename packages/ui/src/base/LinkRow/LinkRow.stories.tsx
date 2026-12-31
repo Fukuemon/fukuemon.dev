@@ -9,7 +9,7 @@ const meta = {
   args: {
     href: "#react-vite",
     title: "React（Vite）",
-    description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。",
+    description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確認します。",
     technologies: ["React", "Vite"],
   },
   render: (args) => (

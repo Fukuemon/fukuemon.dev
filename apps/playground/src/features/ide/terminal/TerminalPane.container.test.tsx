@@ -60,7 +60,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = async ({ dirty = false }: { dirty?: boolean } = {}) => {
+const show = async ({
+  dirty = false,
+  reason,
+}: { dirty?: boolean; reason?: WorkspaceState["reason"] } = {}) => {
   const write = vi.fn<(data: string) => void>();
   const terminal = fakeShellTerminal({ write });
   const reset = vi.fn(() => new Promise<void>(() => undefined));
@@ -80,7 +83,11 @@ const show = async ({ dirty = false }: { dirty?: boolean } = {}) => {
             project: nodeDefaultProject,
             embedded: true,
             runtime: Promise.resolve({ kind: "idle" }),
-            workspace: createStore<WorkspaceState>({ log: createStore([]), terminal }),
+            workspace: createStore<WorkspaceState>({
+              log: createStore([]),
+              terminal,
+              ...(reason && { reason }),
+            }),
             sqlQuery: createStore(""),
             setSqlQuery: () => undefined,
             sqlEditorStates: new Map(),
@@ -100,6 +107,17 @@ const show = async ({ dirty = false }: { dirty?: boolean } = {}) => {
 };
 
 const type = (data: string) => act(async () => terminals.at(-1)?.(data));
+
+describe("実行環境の起動の失敗", () => {
+  it("「ターミナルを開けません」の見出しと理由を出す", async () => {
+    await show({ reason: "failed" });
+
+    expect([
+      screen.queryByText("ターミナルを開けません") !== null,
+      screen.queryByText(/実行環境を起動できませんでした。/) !== null,
+    ]).toStrictEqual([true, true]);
+  });
+});
 
 describe("確定待ちの間の端末の入力", () => {
   it.each([

@@ -7,14 +7,13 @@ export const SQL_SAVE_CANNOT_DETAIL =
 
 /** SQL だけの画面の、保存の状態のヘルプの説明。SQL には保存の上限が無いので、上限の行を出さない。 */
 export const SQL_SAVE_HELP_LINES = [
-  "SQL を変えると、このブラウザに自動で保存します。待っている間は「未保存」と出し、「保存」を押すとすぐに保存します。",
+  "SQL を編集すると、このブラウザに自動で保存します。自動保存されるまでの間は「未保存」と表示し、「保存」を押すとすぐに保存します。",
   `「保存できませんでした」: ${SQL_SAVE_FAILED_DETAIL}`,
   `「保存できません」: ${SQL_SAVE_CANNOT_DETAIL}`,
 ] as const;
 
 /** SQL のパネルだけを出すときの、「初期の状態に戻す」の確認の文。 */
-export const SQL_ONLY_RESET_MESSAGE =
-  "DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。";
+export const SQL_ONLY_RESET_MESSAGE = "DB と入力欄の SQL を消し、記事の初期状態に戻します。";
 
 /**
  * DB を使う node のプロジェクトを `runtimes=sql` で開いた画面で、トランザクションを開いたままのときに出す案内。

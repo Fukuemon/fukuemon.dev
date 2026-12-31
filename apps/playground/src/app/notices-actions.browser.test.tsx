@@ -272,7 +272,7 @@ describe("通知の操作の後のフォーカス", () => {
         }),
         embedded,
       });
-      await openPanelAction("実行環境を起動し直す");
+      await openPanelAction("実行環境を再起動");
       await waitFor(() => expect(focusedId()).toBe(expected));
     },
   );
@@ -291,7 +291,7 @@ describe("通知の操作の後のフォーカス", () => {
         restart: async () => commandFailed.set(false),
       }),
     });
-    await openPanelAction("実行環境を起動し直す");
+    await openPanelAction("実行環境を再起動");
     await waitFor(() => {
       if (focusedId() !== "playground-code-menu")
         throw new Error("「…」にフォーカスが移っていない");

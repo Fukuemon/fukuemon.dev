@@ -13,7 +13,7 @@
 - チェックが誤ってキャッシュにヒットすると、実行されないまま通過したことになる。
 - `apps/web` の build は、入力から `.astro/` と `dist/` を除外するために `apps/web/vite.config.ts` のタスクとして定義する。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: lint、format、test を Vite+ 同梱のツールに統一する案は、Oxlint と Oxfmt の設定を `vite.config.ts` に移し、lefthook と CI も変更することになるため採用しない。
 - **不採用案**: CI で `setup-vp` を使ってキャッシュを持ち越す案は、`setup-vp` が Node.js をインストールして mise と重複し、持ち越しの手順が experimental のため採用しない。

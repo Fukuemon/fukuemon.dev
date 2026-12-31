@@ -2571,7 +2571,7 @@
       "ancestors": ["ターミナル"]
     },
     {
-      "name": "「端末に戻る」ボタン",
+      "name": "「ターミナルに戻る」ボタン",
       "kind": "操作",
       "testid": "playground-code-terminal-text-close",
       "ancestors": ["ターミナル"]

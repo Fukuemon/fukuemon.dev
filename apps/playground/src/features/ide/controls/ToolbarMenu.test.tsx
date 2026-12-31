@@ -122,7 +122,7 @@ describe("Toolbar の「…」のメニュー", () => {
     const items = [...document.querySelectorAll("[role^=menuitem]")];
     expect(items.map((item) => item.textContent)).toStrictEqual([
       "保存",
-      "実行環境を起動し直す",
+      "実行環境を再起動",
       "キーの一覧",
       "保存の状態について",
       "ライセンス",

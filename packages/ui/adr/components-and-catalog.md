@@ -12,7 +12,7 @@
 - `apps/web` と `apps/playground` の双方が `workspace:*` で直接 TypeScript のまま参照し、同じコンポーネントで画面を構成できる。
 - Storybook を `packages/ui` に置くと、アプリの構築と切り離して各コンポーネントの見た目とアクセシビリティを Vitest で自動検査できる。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: 静的なコンポーネントを Astro で書き island のみ React にする案は、同じ UI を 2 種類の技術で保守し、Storybook で Astro コンポーネントを開く仕組みも必要になるため採用しない。
 - **不採用案**: アプリ側の Storybook を 1 つのカタログにする案は、Astro のページを Storybook で開けないため採用しない。

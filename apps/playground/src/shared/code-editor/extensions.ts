@@ -210,7 +210,7 @@ const leaveWhileHidden = (view: EditorView) => {
 
 // 置換と行への移動の読み上げ、行へ移動のパネルの文言
 const phrases = EditorState.phrases.of({
-  "current match": "今の一致",
+  "current match": "現在の一致",
   "on line": "行",
   "replaced match on line $": "$ 行目の一致を置換しました",
   "replaced $ matches": "$ 個の一致を置換しました",

@@ -104,7 +104,3 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
   - `scripts/build-docs-site.mts` の `copyParts` が呼ぶ `mergeCopy` は、配布元と異なり、既存のディレクトリ内をたどってエントリごとにコピーする。  
     Linux の `cpSync` は、既存のディレクトリをコピー先にすると、ファイル名が衝突しなくても EEXIST で失敗する。  
     Zensical が出力した `screens/` に 3 ペインビューアーを並べるため、この違いがある。
-
-## Open Questions
-
-なし

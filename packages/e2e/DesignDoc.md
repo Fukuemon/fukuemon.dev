@@ -98,7 +98,3 @@ flowchart LR
     - ファイルの拡張子は `.ts` とし、整形はこのリポジトリの Oxfmt に従う。
   - 単体テストは `pnpm --filter @fukuemon/e2e test` で実行し、ルートの `pnpm run test` にも含まれる。
 - lint 規則に渡す値と Oxlint 設定ファイル名の制約は [E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
-
-## Open Questions
-
-なし

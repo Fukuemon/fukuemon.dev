@@ -82,7 +82,3 @@ flowchart LR
   - apps/web の ADR: [sumi-gate-and-garden](../../../../apps/web/adr/sumi-gate-and-garden.md)
 - `ArtBand` は子要素を受け取らないため、帯の中に文字を置けない。
   - 文字を重ねるときは、帯の外に霞と文字を重ねる。
-
-## Open Questions
-
-なし
