@@ -40,7 +40,6 @@ export function SqlSwitch({
   return (
     <div
       className={styles["root"]}
-      data-bottom-tabs={bottom ? "" : undefined}
       data-element="SQL の切り替え"
       data-kind="操作"
       data-tabs-hidden={tabsHidden ? "" : undefined}
@@ -58,6 +57,7 @@ export function SqlSwitch({
         onSelect={(id) => onSelect(id === "tables" || id === "er" ? id : "result")}
         panel="flush"
         selectedId={selected}
+        toastAvoid={bottom ? "bottom" : undefined}
       />
     </div>
   );
