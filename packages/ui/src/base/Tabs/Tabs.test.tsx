@@ -205,6 +205,30 @@ describe("Tabs", () => {
     await expect.poll(() => face(help)).toBe(ground);
   });
 
+  it.each([
+    ["右の操作が無い", undefined],
+    ["右の操作がある", <span key="end">操作</span>],
+  ])(
+    "%sタブに toastAvoid を渡すと tablist にだけ data-toast-avoid を付け、渡さないと付けない",
+    (_, end) => {
+      const view = (toastAvoid?: "bottom") => (
+        <Tabs
+          end={end}
+          items={[{ id: "a", label: "a", content: "a の中身" }]}
+          label="例"
+          onSelect={() => {}}
+          selectedId="a"
+          toastAvoid={toastAvoid}
+        />
+      );
+      const attributed = () => [...document.querySelectorAll('[data-toast-avoid="bottom"]')];
+      const { rerender } = render(view("bottom"));
+      expect(attributed()).toStrictEqual([screen.getByRole("tablist")]);
+      rerender(view());
+      expect(attributed()).toStrictEqual([]);
+    },
+  );
+
   it("mark を渡すと tablist に目印を付け、渡さないと付けない", () => {
     const items = [{ id: "a", label: "A", content: <p>A</p> }];
     const { container, rerender } = render(

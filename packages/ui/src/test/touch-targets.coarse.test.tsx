@@ -128,6 +128,18 @@ describe("触る端末の押せる領域", () => {
     expect(larger).toStrictEqual([]);
   });
 
+  it("ActionMenu の triggerSize が large の開くボタンは、押せる領域を外へ広げない", () => {
+    const { TriggerLarge } = composeStories(actionMenu);
+    render(<TriggerLarge />);
+    const button = screen.getByRole("button");
+    const { width, height } = button.getBoundingClientRect();
+    expect({ width, height, after: getComputedStyle(button, "::after").content }).toStrictEqual({
+      width: 44,
+      height: 44,
+      after: "none",
+    });
+  });
+
   it("ActionMenu の compact の項目は 44 px の高さで押せる", async () => {
     const { Compact } = composeStories(actionMenu);
     render(<Compact />);

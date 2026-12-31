@@ -32,7 +32,9 @@ type FitParts = {
 /** 今の表示を測り、focused にフォーカスがあるときに、実行の行とタブの帯を隠すかを返す。 */
 function judgeHidden({ pane, editor, body, row, tabs }: FitParts, focused: Element | null) {
   const { flexShrink, minHeight } = getComputedStyle(editor);
-  const editorHeight = flexShrink === "0" ? editor.offsetHeight : Number.parseFloat(minHeight);
+  // constraint: 行を隠している間の下限は `min(<px>, 100%)` の形になるので、px の値を取り出す
+  const floor = Number.parseFloat(minHeight.replace("min(", ""));
+  const editorHeight = flexShrink === "0" ? editor.offsetHeight : floor;
   // constraint: 下の余白はペインの外に出ても行が見えるので、数えない
   const paddingTop = Number.parseFloat(getComputedStyle(body).paddingTop);
   const tabsHeight =

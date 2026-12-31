@@ -768,19 +768,28 @@ describe("SqlOnlyView（記事との接続）", () => {
     async (label) => {
       await mountArticle(createSession());
       await connect(false);
+      const toastAvoid = () =>
+        container
+          .querySelector('[role="tablist"][aria-label="SQL の切り替え"]')
+          ?.getAttribute("data-toast-avoid");
       const initial = state().pane;
+      const avoidInitial = toastAvoid();
       await clickIn("playground-code-sql-switch", label);
       const stacked = state().pane;
       await connect(true);
+      const avoidControlled = toastAvoid();
       const controlled = { item: selectedIn("playground-code-sql-switch"), pane: state().pane };
       await connect(false);
+      const avoidAgain = toastAvoid();
 
       expect({
+        toastAvoid: [avoidInitial, avoidControlled, avoidAgain],
         initial,
         stacked,
         controlled,
         again: { item: selectedIn("playground-code-sql-switch"), pane: state().pane },
       }).toStrictEqual({
+        toastAvoid: ["bottom", null, "bottom"],
         initial: "editor",
         stacked: "preview",
         controlled: { item: label, pane: "preview" },

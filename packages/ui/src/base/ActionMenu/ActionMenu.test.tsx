@@ -9,7 +9,8 @@ import * as stories from "./ActionMenu.stories";
 import { tokenColor } from "../../test/token-color";
 import { htmlElement } from "../../test/present";
 
-const { Closed, Compact, Icon, LinkAndGroups, TextButton } = composeStories(stories);
+const { Closed, Compact, Icon, LinkAndGroups, TextButton, TextButtonInherit, TriggerLarge } =
+  composeStories(stories);
 
 describe("ActionMenu", () => {
   it("icon を渡すと、開くボタンに「…」の代わりに出し、ボタンの名前は label になる", () => {
@@ -110,6 +111,28 @@ describe("ActionMenu", () => {
       expect(item.getBoundingClientRect().height).toBeGreaterThanOrEqual(28);
       expect(getComputedStyle(item).fontSize).toBe("13px");
     }
+  });
+
+  it("triggerSize を large にすると、compact でも開くボタンを 44×44px にし、項目は 28 px のままにする", async () => {
+    render(<TriggerLarge />);
+    const button = screen.getByRole("button");
+    const { width, height } = button.getBoundingClientRect();
+    expect({ width, height }).toStrictEqual({ width: 44, height: 44 });
+    await userEvent.click(button);
+    expect(screen.getAllByRole("menuitem")[0]?.getBoundingClientRect().height).toBe(28);
+  });
+
+  it("triggerFont を inherit にすると、文字の開くボタンが周りの字の大きさと行の高さを引き継ぐ", () => {
+    render(<TextButtonInherit />);
+    const button = screen.getByRole("button");
+    const around = button.parentElement?.parentElement;
+    if (!around) throw new Error("周りの要素が無い");
+    const typeOf = (element: Element) => {
+      const { fontSize, lineHeight } = getComputedStyle(element);
+      return { fontSize, lineHeight };
+    };
+    expect(typeOf(button)).toStrictEqual(typeOf(around));
+    expect(button.getBoundingClientRect().height).toBe(44);
   });
 
   it.each([

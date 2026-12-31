@@ -33,7 +33,6 @@ export function SqlPanels({
   return (
     <div
       className={styles["root"]}
-      data-bottom-tabs=""
       data-element="パネルのタブ"
       data-kind="操作"
       data-testid="playground-code-panel-tabs"
@@ -60,6 +59,7 @@ export function SqlPanels({
         onSelect={(id) => onSelect(id === "er" ? "er" : "result")}
         panel="flush"
         selectedId={selected}
+        toastAvoid="bottom"
       />
     </div>
   );

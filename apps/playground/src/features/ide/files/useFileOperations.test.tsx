@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { createStore } from "../../../shared/store/store";
-import { fakeRuntimeFiles } from "../session/fake-session.adapter";
+import { fakeRuntimeFiles, fakeSessionState } from "../session/fake-session.adapter";
 import { PREVIOUS_EDIT_PENDING_MESSAGE, RESTART_READING_MESSAGE } from "../session/messages.logic";
 import type { SelectionAction } from "../state/selection.logic";
 import type { Startup } from "../session/session-state.logic";
 import { useFileOperations } from "./useFileOperations";
+import { forVisitor } from "../session/save/visitor-files.adapter";
 import { RuntimeContext } from "../state/useRuntimeContext";
 import { createWorkspaceFiles } from "../session/save/workspace-files.adapter";
 
@@ -266,6 +267,38 @@ describe("useFileOperations", () => {
         [{ type: "renamed", from: "b.js", to: "src/b.js" }],
       ]),
     ]);
+  });
+
+  it("単独の画面の起動し直しで捨てた作成、名前の変更、移動、削除は、dispatch しない", async () => {
+    const target = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const state = fakeSessionState();
+    const { files } = forVisitor(state, state.current, target);
+    await show(files);
+    void files.write("src", "").catch(() => undefined);
+    void files.write("b.js", "").catch(() => undefined);
+    void files.write("new.js", "").catch(() => undefined);
+    void files.write("lib", "").catch(() => undefined);
+
+    let moving: Promise<unknown> | undefined;
+    await act(async () => {
+      await hook.operations?.create("new.js", undefined);
+      await hook.operations?.createDirectory("lib", undefined);
+      await hook.operations?.rename("src/a.js", "c.js");
+      moving = hook.operations?.move("b.js", "src");
+      hook.operations?.askRemove("b.js");
+    });
+    await act(async () => {
+      hook.confirmRemove();
+    });
+    await act(async () => {
+      state.current.cancelPendingWrites();
+      await moving;
+    });
+    await flush();
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("トップレベルのファイル操作は、待つ間に sqlResets が増えても dispatch を呼ぶ", async () => {

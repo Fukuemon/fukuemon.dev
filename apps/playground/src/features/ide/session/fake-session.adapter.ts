@@ -16,6 +16,7 @@ import type {
   SessionState,
   Startup,
   WorkspaceState,
+  RestartWarning,
 } from "./session-state.logic";
 
 const pending = <T>() => new Promise<T>(() => {});
@@ -137,7 +138,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   savedAt: createStore(undefined),
   save: async () => ({ result: "saved", reruns: false }),
   saveForSwitch: async () => "saved",
-  restartReadFailed: createStore(false),
+  restartWarning: createStore<RestartWarning | undefined>(undefined),
   bootFailed: createStore(false),
   hasSaved: createStore(false),
   versionChanged: createStore(false),
@@ -225,6 +226,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
       isSavedUpTo: () => true,
       noteChange: noop,
       beginWrite: () => noop,
+      writeBoundary: () => 0,
       clearFailedWrite: noop,
       clearFailedWrites: noop,
       changeCount: () => 0,
@@ -243,7 +245,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     startFailures: createStore(0),
     bootFailed: createStore(false),
     bootNotice: createStore<SessionBootNotice | undefined>(undefined),
-    restartReadFailed: createStore(false),
+    restartWarning: createStore<RestartWarning | undefined>(undefined),
     versionChanged: createStore(false),
     busy: createStore(false),
     sqlQuery: createStore(""),

@@ -17,9 +17,11 @@ function TabsExample({
   density,
   labelFont,
   hideSelection,
+  toastAvoid,
 }: {
   items: TabItem[];
   hideSelection?: boolean;
+  toastAvoid?: TabsProps["toastAvoid"];
   panel?: TabsProps["panel"];
   density?: TabsProps["density"];
   labelFont?: TabsProps["labelFont"];
@@ -41,6 +43,7 @@ function TabsExample({
       onSelect={setSelectedId}
       panel={panel}
       selectedId={selectedId}
+      toastAvoid={toastAvoid}
     />
   );
 }
@@ -83,4 +86,8 @@ export const HiddenSelection: Story = {
 export const CodeLabel: Story = {
   name: "等幅のタブ（code）",
   args: { density: "compact", labelFont: "code" },
+};
+export const ToastAvoid: Story = {
+  name: "Toast が避けるタブの列",
+  args: { density: "compact", toastAvoid: "bottom" },
 };

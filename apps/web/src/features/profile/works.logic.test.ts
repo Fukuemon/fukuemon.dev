@@ -45,7 +45,7 @@ describe("worksSchema と検証用データ", () => {
     ).toStrictEqual([
       ["fukuemon.dev", ["tone", "tone"]],
       ["depwalk", ["tone"]],
-      ["訪問看護施設の業務改善", undefined],
+      ["訪問看護施設の業務改善", ["single", "single"]],
       ["agent-harness", ["diagram"]],
     ]);
   });

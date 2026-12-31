@@ -149,6 +149,14 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
     パネルを畳む間に使う。
   - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。  
     プレイグラウンドの作業画面の `compact` のタブに使う。
+  - `toastAvoid` に `bottom` を渡すと、タブの並び（`role="tablist"`）に `data-toast-avoid="bottom"` が付く。  
+    帯の包みと `start`、`end` の操作には付かない。  
+    指定しても見た目は変わらない。  
+    画面の下の面に置くタブの列に使う。  
+    プレイグラウンドの下の面のタブ、SQL だけの画面の「結果、ER 図」、上下の配置の「SQL の切り替え」に指定する。  
+    `ToastViewport` はこの列を避ける。  
+    浮かべた件数のボタンも `data-toast-avoid="bottom"` の要素を避ける。  
+    使う側の配置では、浮かべた件数のボタンと下の面のタブは同時に出ない。
   - 書体の `labelFont`。  
     `code` はタブの文字を等幅にし、太さを標準にする。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。  
@@ -238,6 +246,13 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
     `compact` はプレイグラウンドの作業画面のコンポーネントだけに使う。  
     タッチ端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする。
     - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
+  - 開くボタンの大きさの `triggerSize`（`default` と `large`、デフォルトは `default`）。  
+    `large` は `density` によらず、アイコンと「…」のボタンを 44×44px、文字のボタンを高さ 44px にする。  
+    タッチ端末（`pointer: coarse`）でも、押せる領域を見た目の外へ広げない。  
+    項目の大きさと文字は `density` の指定のままになる。
+  - 開くボタンの文字の大きさと行高を決める `triggerFont`（`default` と `inherit`、デフォルトは `default`）。  
+    `inherit` は `buttonText` の文字の大きさと行高を周りから引き継ぐ。  
+    `buttonText` が無いときは何も変わらない。
   - 高さの上限の `maxBlockSize`。  
     CSS の値を渡すと、メニューの高さをその値に収め、超える分をメニュー内で縦スクロールする。  
     スクロールはページへ伝えない（`overscroll-behavior: contain`）。
@@ -1255,6 +1270,19 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - ツリーの最初の項目で上の矢印キーを押すと、前のツリーの最後の項目か、前のツリーが無ければ行へ移る。  
     ツリーの最後の項目で下の矢印キーを押すと、次のツリーの最初の項目か、次のツリーが無ければ次の行へ移る。
 
+### ThemeMenu
+
+- 使う場面: ヘッダーや帯で、ページの明るさを選ぶ。
+- 使わない場面と、代わりに使うもの: 「…」のメニューに明るさの項目を並べるときは `useThemeItems`。
+- 変種: `density` と `triggerSize`（どちらも `ActionMenu` と同じ）。  
+  `testId` を渡すと、項目の `data-testid` が `<testId>-<値>` になる。
+- 状態: 「自動」「ライト」「ダーク」の今の値に印を付ける。  
+  未選択は「自動」。  
+  選ぶとページの明るさが替わり、保存される。
+- 内容の制約: 開くボタンの名前は「明るさ: {今の値}」。  
+  項目は固定の 3 つ。
+- キーボード: `ActionMenu` に従う。
+
 ## パターン
 
 `src/patterns/` に置くパターンは、まだ無い。  
@@ -1347,7 +1375,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
     - 入力中のエディタの主のカーソルがある行
     - ページ送り
     - SQL の実行の行
-    - 広い配置の下のパネルのタブの列
+    - 広い配置と上下の配置の下のパネルのタブの列
     - 端末の文字の面の下の行
   - `Toast` は避ける行の 10px 上に出るため、閉じるまでエディタの下の方の行が隠れることがある。
   - 下端で避ける対象とは別に避けたい操作の要素は、`avoidInteractive` props または `data-toast-avoid="interactive"` で指定する。
