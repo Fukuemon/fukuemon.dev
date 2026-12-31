@@ -30,7 +30,13 @@ test.describe("庭の中の作品の画像", () => {
       const tone = time === "day" ? "light" : "dark";
       const night = time === "day" ? "" : "-night";
       expect([...new Set(loaded)].sort()).toStrictEqual(
-        [`work-depwalk-${tone}`, `work-editor-${tone}`, `work-fukuemon-dev${night}`].sort(),
+        [
+          `work-depwalk-${tone}`,
+          `work-editor-${tone}`,
+          `work-fukuemon-dev${night}`,
+          "work-visiting-nurse-calendar",
+          "work-visiting-nurse-check",
+        ].sort(),
       );
       const garden = itemImages(page, 0).first();
       await expect(garden).toHaveAccessibleName(name);
