@@ -18,7 +18,7 @@ verified_commit: 356ef733
 
 ## File Names
 
-対象は、この文書の `governs` にある次の 4 か所。
+対象（この文書の `governs`）は次のとおり。
 
 - `apps/web/src/`
 - `apps/playground/src/`

@@ -244,6 +244,8 @@ const openSqlTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
 
 /** ファイルを 1 文字書き換えて、保存していない変更を作る。 */
 const editFile = async (page: Page) => {
+  // constraint: エディタはファイルの中身が出る前にもクリックできる。出る前に打つと、中身の無いエディタが撮れる
+  await expect(byId(page, "editor").locator(".cm-line").first()).toHaveText(/\S/);
   await byId(page, "editor").locator(".cm-content").click();
   await page.keyboard.press("End");
   await page.keyboard.type(" ");

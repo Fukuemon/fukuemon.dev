@@ -30,6 +30,21 @@ const hasTouchSize = (element: Element) => {
   return reach(-1, 0) + reach(1, 0) + 1 >= 44 && reach(0, -1) + reach(0, 1) + 1 >= 44;
 };
 
+/** 2 つの要素を囲む範囲を 1px ずつ調べて、両方の押せる範囲に含まれる点の数。下に隠れた側も数える。 */
+const sharedPoints = (first: Element, second: Element) => {
+  const [a, b] = [first.getBoundingClientRect(), second.getBoundingClientRect()];
+  let count = 0;
+  for (let y = Math.min(a.top, b.top) + 0.5; y < Math.max(a.bottom, b.bottom); y += 1) {
+    for (let x = Math.min(a.left, b.left) + 0.5; x < Math.max(a.right, b.right); x += 1) {
+      const stack = document.elementsFromPoint(x, y);
+      if ([first, second].every((target) => stack.some((hit) => target.contains(hit)))) {
+        count += 1;
+      }
+    }
+  }
+  return count;
+};
+
 const byId = (id: string) => screen.getByTestId(`playground-code-${id}`);
 
 /** 開いたファイルが最初の中身と違い、「差分」が出るセッション。 */
@@ -53,6 +68,7 @@ const editedSession = () => {
 const SIZES = [
   [320, 700],
   [390, 844],
+  [844, 390],
   [1280, 800],
 ] as const;
 
@@ -71,6 +87,14 @@ describe("触る端末の上の帯とエディタのタブの帯", () => {
       ).toStrictEqual({ "header-list": true, "project-name": true, run: true, menu: true });
     },
   );
+
+  it.each(SIZES)("%d×%d で、「実行」と「…」の押せる範囲は重ならない", async (width, height) => {
+    await page.viewport(width, height);
+    await renderNode({ session: nodeSession() });
+    await screen.findByTestId("playground-code-save");
+    await document.fonts.ready;
+    expect(sharedPoints(byId("run"), byId("menu"))).toBe(0);
+  });
 
   it.each(SIZES.filter(([width]) => width < 1280))(
     "%d×%d で、DB を使う教材の下のタブの 5 つのボタンは 44px 以上を押せる",

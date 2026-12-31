@@ -53,7 +53,7 @@ lint で検出できる規則はここに書かない。
 次の内容はコメントに書かず、理由を残すときのリンク先は `docs/adr/`、`context/`、feature の Design Doc に限る。
 
 - コードを言い換えただけの行や、型を繰り返すだけの doc コメント
-- 変更の経緯と Issue 番号（コミットと ADR が持つ）
+- 変更の経緯と Issue 番号（コミットと ADR に書く）
 - spec と Issue の引用（spec は Issue を閉じるときに消える作業文書であり、リンクが切れるため）
 
 ## Documents

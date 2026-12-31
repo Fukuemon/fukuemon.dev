@@ -59,24 +59,24 @@ verified_commit: 3179802f
 
 - セクションで使うコードは、そのセクションの直前に `playground` のコードフェンスで指定する。次の `playground` のコードフェンスか記事の末尾まで、同じコードを使う。
 - 段階ごとにコードを変えるときは、段階ごとに別の埋め込み名を付ける。
-  - apps/web の ADR: [直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない](../../apps/web/adr/section-code-from-preceding-embed.md)
+  - apps/web の ADR: [section-code-from-preceding-embed](../../apps/web/adr/section-code-from-preceding-embed.md)
 - プロジェクトは記事の Markdown と同じディレクトリの `playground/<埋め込みの名前>/` に置き、`playground.json` と初期ファイルを置く。`playground.json` と初期ファイルの形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある。
 - プロジェクト配下の全ファイルが公開 JSON に含まれる。ドットで始まるファイルやディレクトリ（`.env` など）を置くとビルドが失敗する。初期ファイルは UTF-8 の文字列にする。
 - 埋め込み名は英小文字・数字・ハイフンで書き、1 本の記事内で重複させない。
 - Node から DB に接続する記事は `playground.json` に `"database": true` と初期 SQL のパス（`initialSql`）を書き、`package.json` の依存に `pg` を書く。
 - DB に接続するコードは `new Pool()` か `new Pool({ connectionString: process.env.DATABASE_URL })` で書く。
   - 実行環境は TCP で待ち受けず、環境変数（`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`）で接続先を渡すため、`host: "localhost"` と `port: 5432` では接続できない。
-  - ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
+  - ADR: [shared-pglite](../../docs/adr/shared-pglite.md)
 - Node 実行環境を埋め込む記事には別 origin の画像と埋め込み（`img`、`iframe`、`video` など）を置かず、SQL と Go のツールも置かない。
   - `COEP: require-corp` を返すためブラウザが読み込まず、置くとビルドが失敗する。
-  - ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
+  - ADR: [cross-origin-isolation-scope](../../docs/adr/cross-origin-isolation-scope.md)
 
 ### 図・コード・段落
 
 - 図は `mermaid` のコードフェンスで書き、`style` や `classDef` で色を指定しない（暗い背景で読めなくなるため）。
   - ビルド時に Pele が SVG に変換するため、Pele 非対応の記法を書くとビルドが失敗する。
   - 図の中に外部画像（`img`）を描かない。図の中のリンク（`click`）は使ってよい。
-  - apps/web の ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/mermaid-with-pele.md)
+  - apps/web の ADR: [mermaid-with-pele](../../apps/web/adr/mermaid-with-pele.md)
 - コードは言語名を付けたコードフェンスで書き、ファイル名を表示するときは `title="<ファイルの名前>"` を付ける。
 - 段落は 1 文を 1 行に書く。
   - 行末が和文の約物（`。`、`、` など）のときと、改行の前後がどちらも和文のときは、ビルド時に `apps/web/src/shared/rehype/rehype-ja-linebreak.ts` が改行を削除する。
