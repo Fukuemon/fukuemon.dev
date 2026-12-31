@@ -7,38 +7,38 @@ import * as Stories from "./PaneTabs.stories";
 
 # PaneTabs
 
-狭い配置で、ペインを 1 つずつ切り替えて出すタブ。
+狭いレイアウトで、ペインを 1 つずつ切り替えて表示するタブ。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「PaneTabs」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「PaneTabs」
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
   - `TARGET-SIZE`
 
 ## 状態
 
-### 下の帯
+### 下のタブバー
 
 <Canvas of={Stories.Bottom} />
 
-### 下の帯（タブが帯を超える）
+### 下のタブバー（タブがバーを超える）
 
 <Canvas of={Stories.BottomOverflow} />
 
-### 左の縦の帯
+### 左の縦のタブバー
 
 <Canvas of={Stories.Start} />
 
-### 枠の上の帯
+### 枠の上のタブバー
 
 <Canvas of={Stories.Top} />
 
-### 帯を出さない配置（`placement="none"`）
+### タブバーを表示しない配置（`placement="none"`）
 
-記事のバーがペインを切り替える枠など、呼ぶ側がペインを切り替えるときに使う。  
-タブの帯を描かず、選んだペインと `footer` だけを表示する。
+記事のバーがペインを切り替える埋め込み枠など、呼び出し側がペインを切り替えるときに使う。  
+タブバーを描画せず、選択したペインと `footer` だけを表示する。
 
 ## props
 
