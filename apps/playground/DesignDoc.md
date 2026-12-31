@@ -69,7 +69,9 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
 - `code` と `licenses` の画面は、`@fukuemon/ui/color-theme` の `themeScript()` を `head` に埋め込み、最初の描画の前に実行する。
   - `vite.config.ts` の `colorThemeScript` が `head` の末尾に置く。先頭に置くと `meta charset` が先頭の 1,024 バイトより後ろへ押し出される。
-  - 明るさの切り替えは `@fukuemon/ui` の `useThemeItems` と `shared/theme/ThemeButton.tsx` が持ち、サイトへのリンクの `theme` パラメータは `useThemeChoice.ts` が付ける。
+  - 明るさのボタンのメニューは `@fukuemon/ui` の `ThemeMenu`、「…」の項目は `useThemeItems` が持つ。  
+    `shared/theme/ThemeButton.tsx` は `data-testid` を渡し、帯での大きさ（44×44px）を指定する。
+  - サイトへのリンクの `theme` パラメータは `useThemeChoice.ts` が付ける。
   - 選んだ明るさは `localStorage` の `fd-theme` に保存する。`light` と `dark` は `html` の `data-theme` に当てる。ハイコントラストの設定（`forced-colors: active`）では `data-theme` を付けない。
   - エディタの色は CSS のトークンで決まる。ログとターミナルは `features/ide/terminal/color-scheme.adapter.ts` が `html` の `data-theme`（無ければ OS の設定）で配色を決める。
   - ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
