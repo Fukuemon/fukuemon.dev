@@ -10,12 +10,17 @@ import {
   fakeRuntimeBackend,
   fakeRuntimeFlags,
 } from "../../fixtures/code-page";
+import { openNodeDatabasePage } from "../../fixtures/connected";
 import { openEmbeddedNode } from "../../fixtures/embedded";
 import {
   bootingNotice,
   editorContent,
   panelErrors,
   panelFold,
+  panelNotice,
+  panelNoticeBrowsers,
+  panelTab,
+  paneSeparator,
   placeholderLines,
   previewFrame,
   previewReload,
@@ -441,4 +446,36 @@ test("失敗の後に実行環境を起動し直すと、起動中の題をも�
   // constraint: 起動し直しの間は、前の画面が隠れたまま DOM に残る
   await expect(bootingNotice(page).filter({ visible: true })).toContainText(BOOTING);
   await expect.poll(() => countAnnounced(page)).toBe(before + 1);
+});
+
+test.describe("高さ 600px の画面で下のパネルを最小にした場合", () => {
+  test.use({ viewport: { width: 1280, height: 600 } });
+
+  for (const [name, pane] of [
+    ["ログ", "ログ"],
+    ["ターミナル", "ターミナル"],
+    ["コンソール", "コンソール"],
+    ["ネットワーク", "HTTP の流れ"],
+    ["SQL", "SQL"],
+    ["ER 図", "ER 図"],
+  ] as const) {
+    test(`起動の失敗の案内を、${name}のタブでキーボードで最後まで送って読める`, async ({
+      page,
+    }) => {
+      await fakeRuntimeFlags(page, { __fakeBootFails: true });
+      await openNodeDatabasePage(page);
+      await paneSeparator(page, "ターミナルの高さ").press("End");
+      await panelTab(page, name).click();
+
+      const notice = panelNotice(page, pane);
+      await notice.focus();
+      await page.keyboard.press("End");
+
+      await expect
+        .poll(() => notice.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+        .toBeLessThan(1);
+
+      await expect(panelNoticeBrowsers(page, pane)).toBeInViewport({ ratio: 1 });
+    });
+  }
 });

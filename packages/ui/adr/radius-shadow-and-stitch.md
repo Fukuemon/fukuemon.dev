@@ -2,7 +2,7 @@
 
 ## 決定
 
-- 操作できる要素と通常の重なる面の角を `--app-radius-control`（4px）で丸め、罫で示す要素や区切る面（`Tabs` のタブ、メニュー項目、`Notice`、`Table` など）は丸めない。
+- 操作できる要素と通常の重なる面の角を `--app-radius-control`（4px）で丸め、罫で示す要素や区切る面（`Tabs` のタブ、メニュー項目、`Table` など）は丸めない。
   - 例外として、幅 48rem 未満の狭い配置のファイルのタブ（`EditorFrame`）で選んだタブは、上の 2 つの角を `--app-radius-control-compact`（6px）で丸める。
   - 例外として、幅 48rem 未満の狭い配置の「保存」ボタンと「差分」ボタンは、`--app-radius-pill` の丸い形にする。
   - 例外として、幅 48rem 未満の `FileDrawer` は、右の 2 つの角を `--app-radius-sheet-mobile`（26px）で丸める。
