@@ -6,7 +6,7 @@ export const SAMPLE_CONTENT_DIRS = ["article-elements"] as const;
  * 本番向けの値は、本番へ配信する手順だけが渡す。
  * @throws {Error} `prod` でも空でもない値のとき
  */
-export function isProductionBuild(env: Record<string, string | undefined>): boolean {
+function isProductionBuild(env: Record<string, string | undefined>): boolean {
   const value = env["SITE_DEPLOY_TARGET"];
   if (!value) return false;
   if (value !== "prod") {

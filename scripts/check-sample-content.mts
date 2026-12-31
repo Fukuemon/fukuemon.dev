@@ -36,7 +36,9 @@ try {
     throw new Error("使い方: node scripts/check-sample-content.mts <出力のディレクトリ>");
   const traces = findSampleTraces(distDir);
   if (traces.length > 0) {
-    console.error(`出力にサンプル記事の痕跡があります。\n${traces.join("\n")}`);
+    console.error(
+      `出力にサンプル記事の痕跡があります。本番の記事の本文かシリーズの名前が、サンプル記事のディレクトリの名前（${SAMPLE_CONTENT_DIRS.join("、")}）を含むときも失敗します。\n${traces.join("\n")}`,
+    );
     process.exitCode = EXIT_ERROR;
   }
 } catch (error) {

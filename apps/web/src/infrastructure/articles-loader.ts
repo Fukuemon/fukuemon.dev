@@ -7,7 +7,7 @@ import { planSeries } from "@fukuemon/content-model";
 import { excludedContentPatterns } from "../shared/sample-content";
 
 /** 記事の原稿を置くディレクトリ。`apps/web` からの相対パス。 */
-export const ARTICLES_DIR = "src/content/articles";
+const ARTICLES_DIR = "src/content/articles";
 
 const INDEX = /^index\.mdx?$/;
 
