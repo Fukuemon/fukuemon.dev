@@ -232,12 +232,21 @@
 
 .code {
   overflow-x: auto;
+  margin: 0;
   padding: var(--app-space-lg);
+  border: 1px solid var(--app-color-border);
   background-color: var(--app-color-code-surface);
   color: var(--app-color-code-text);
   font-family: var(--app-text-font-mono);
   font-size: var(--app-text-code-size);
   line-height: var(--app-text-code-line-height);
+}
+
+/* constraint: 実物の一覧は下のバーに移動を置き、48rem 未満ではヘッダーの nav を丸ごと消す */
+@media not all and (min-width: 48rem) {
+  .bottomBarNav {
+    display: none;
+  }
 }
 
 /* constraint: 360px 未満では、ナビの余白を広げるとヘッダーが 1 段に収まらない */

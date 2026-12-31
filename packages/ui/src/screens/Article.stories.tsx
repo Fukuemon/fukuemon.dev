@@ -61,7 +61,10 @@ function SiteHeader({ current }: { current: "page" | "true" }) {
           href="#top"
         />
         <div className={styles["headerEnd"]}>
-          <nav aria-label="サイトの中の移動">
+          <nav
+            aria-label="サイトの中の移動"
+            className={current === "page" ? styles["bottomBarNav"] : undefined}
+          >
             <ul className={styles["nav"]}>
               {NAV.map(({ label, href }) => (
                 <li key={href}>
