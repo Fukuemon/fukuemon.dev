@@ -23,7 +23,11 @@ test("Button の Docs のページを開いた直後にテーマを選ぶと、�
 }) => {
   await page.goto("/?path=/docs/コンポーネント-base-button--docs");
   // Docs のページが story を描き終える前に選び、描画の途中で globals が変わる場面にする
-  await page.getByRole("button", { name: /^Theme/ }).click();
+  // constraint: ツールバーの中で指す。ツールバーのボタンが出る前は、サイドバーの「ThemedImage」も /^Theme/ に一致する
+  await page
+    .getByRole("toolbar")
+    .getByRole("button", { name: /^Theme/ })
+    .click();
   await page
     .getByRole("listbox", { name: "Theme" })
     .getByRole("option", { name: "ダーク" })
@@ -31,13 +35,14 @@ test("Button の Docs のページを開いた直後にテーマを選ぶと、�
 
   const frame = docsFrame(page);
   const showCode = frame.getByRole("switch", { name: "Show code" });
-  // Canvas が増えたときに開き残さないよう、ページの switch を全て押す
-  await showCode.nth(BUTTON_STORIES.length - 1).waitFor();
-  const count = await showCode.count();
-  // 押した switch は名前が Hide code に変わるので、first() は毎回まだ開いていない次の switch を指す
-  for (let i = 0; i < count; i++) await showCode.first().click();
-
-  await expect(sourcePanels(frame)).toHaveText(
-    BUTTON_STORIES.map((name) => new RegExp(`^const ${name} = \\(\\) =>[\\s\\S]*<Button`)),
-  );
+  // constraint: テーマの切り替えで Docs のページが描き直されると、開いた Show code は閉じる。開くところから確認までを繰り返す
+  await expect(async () => {
+    await showCode.nth(BUTTON_STORIES.length - 1).waitFor();
+    // constraint: Canvas が増えても開き残さないよう、全て押す。押した switch は名前が Hide code に変わる
+    while ((await showCode.count()) > 0) await showCode.first().click();
+    await expect(sourcePanels(frame)).toHaveText(
+      BUTTON_STORIES.map((name) => new RegExp(`^const ${name} = \\(\\) =>[\\s\\S]*<Button`)),
+      { timeout: 1000 },
+    );
+  }).toPass();
 });
