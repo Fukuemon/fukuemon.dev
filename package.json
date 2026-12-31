@@ -29,7 +29,7 @@
     "build:tokens": "node scripts/build-code-theme.mjs",
     "check:tokens": "node scripts/build-code-theme.mjs --check && node scripts/build-tokens-css.mts --check --out ./packages/ui/src/tokens/app.gen.css ./packages/ui/src/tokens/base.tokens.json ./packages/ui/src/tokens/app.tokens.json ./packages/ui/src/tokens/app-dark.tokens.json",
     "build:art": "node scripts/build-art.mjs",
-    "check:art": "node scripts/build-art.mjs --check",
+    "check:art": "exit 1",
     "check:worker-name": "bash scripts/check-worker-name.sh",
     "check:unkernel-materials": "node scripts/check-unkernel-materials.mts",
     "check:unkernel-manifests": "node scripts/check-unkernel-manifests.mts",
