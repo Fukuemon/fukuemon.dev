@@ -10,6 +10,7 @@ import {
   type WorkerSqlDatabase,
   createBrowserDatabase,
 } from "@fukuemon/sql-runtime/worker";
+import { watchDatabaseWrites } from "../../infrastructure/database/database-write-watch.adapter";
 import type { DatabaseWrittenMark } from "../../infrastructure/persistence/database-written-mark";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
@@ -25,13 +26,6 @@ import type { ManualSaveResult } from "../../shared/lib/manual-save";
 import { type PendingReset, createPendingReset } from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
-import {
-  type WriteMark,
-  WRITE_PROBE_SQL,
-  checkWrite,
-  parseCommitted,
-  parseWriteMark,
-} from "../../domain/database/write-probe.logic";
 
 /**
  * SQL だけを動かすツールの、React の外の状態と操作。入力欄の SQL、実行中かどうか、DB を持つ。
@@ -92,9 +86,9 @@ export type SqlSession = {
   pendingReset: PendingReset & { sqlQuery: Store<string | undefined> };
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
   shown: Store<{ id: number; response: SqlResponse } | undefined>;
-  /** SQL を実行し終えるか、初期の状態に戻し終えるたびに増える数。テーブルの一覧は、増えたときに DB から読み直す。 */
+  /** SQL を実行し終えるか、初期の状態に戻し終えるたびに増える数。DB の読み込みに失敗した実行では増やさない。テーブルの一覧は、増えたときに DB から読み直す。 */
   databaseVersion: Store<number>;
-  /** DB のスキーマを読む。実行中かどうかと、DB を変えたかもしれないかの印を変えない。 */
+  /** DB のスキーマを読む。実行中かどうかと、DB を変えたかもしれないかの印を変えない。実行が DB の読み込みの失敗で終わった後は、次の実行か初期の状態に戻すまで、DB を読まずに error を返す。 */
   readSchema: () => Promise<SchemaResponse>;
 };
 
@@ -164,52 +158,10 @@ export function createSqlSession(
     unfinished = { sql, version, savedAt: now() };
     saver.save(unfinished);
   };
-  // constraint: written はこのページの書き換えだけを持つ。前に開いたときの印は、結果が出る前は true なので判定に使わない
-  let written = false;
-  const databaseWritten = createStore(writtenMark?.prior.getSnapshot() ?? false);
-  const publishWritten = () =>
-    databaseWritten.set(written || (writtenMark?.prior.getSnapshot() ?? false));
-  writtenMark?.prior.subscribe(publishWritten);
-  const inTransaction = createStore(false);
-  let txStartMark: WriteMark | undefined;
+  const watched = watchDatabaseWrites(database, writtenMark);
+  const { databaseWritten, inTransaction } = watched;
   const running = createStore(false);
   const executed = createStore(false);
-  const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
-  const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
-  const markWritten = () => {
-    written = true;
-    publishWritten();
-    writtenMark?.written();
-  };
-  // constraint: 保存しない DB は停止すると初期の状態に戻るので、判定の前の書き換えを残すのは保存する DB だけにする
-  const unjudged = () =>
-    writtenMark !== undefined && (running.getSnapshot() || inTransaction.getSnapshot());
-  const forgetTransaction = () => {
-    txStartMark = undefined;
-    inTransaction.set(false);
-  };
-  let stops = 0;
-  // constraint: 停止した DB のトランザクションは残らないので、戻った後に開いたままと扱わない
-  database.status.subscribe(() => {
-    if (database.status.getSnapshot().kind !== "stopped") return;
-    stops += 1;
-    if (unjudged()) markWritten();
-    forgetTransaction();
-  });
-  const clearDatabase = () => {
-    // constraint: clear は待っている実行を解決するので、呼ぶ前に未判定かを読む
-    const lost = unjudged();
-    return database.clear().catch((error: unknown) => {
-      if (lost) markWritten();
-      forgetTransaction();
-      throw error;
-    });
-  };
-  database.phase.subscribe(() => {
-    const { kind } = database.phase.getSnapshot();
-    // constraint: 実行せずに閉じた新しい DB が、次に開いたときに書き換えた扱いにならないようにする
-    if (kind === "ready" && !running.getSnapshot() && !written) writtenMark?.unchanged();
-  });
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
   const databaseVersion = createStore(0);
@@ -217,6 +169,8 @@ export function createSqlSession(
   const bumpVersion = () => databaseVersion.set(databaseVersion.getSnapshot() + 1);
   // 消している間は、setQuery の保存を捨て、reset を重ねて呼んでも消す操作を 1 つにする
   let resetting: Promise<void> | undefined;
+  // constraint: DB を読むと読み込みが始まるので、実行が読み込みの失敗で終わった後は一覧と ER 図に読ませない
+  let loadFailedOnRun = false;
   const saveQuery = async (): Promise<ManualSaveResult> => {
     if (!canSave) return "unavailable";
     if (resetting) {
@@ -252,6 +206,10 @@ export function createSqlSession(
       unfinished = undefined;
       await saver.clear();
       if (leaving) return;
+      if (loadFailedOnRun) {
+        loadFailedOnRun = false;
+        bumpVersion();
+      }
       version = project.version;
       hasSaved.set(false);
       savedAt.set(undefined);
@@ -305,46 +263,21 @@ export function createSqlSession(
         return undefined;
       }
       try {
-        writtenMark?.beforeRequest();
-        const wasInTransaction = inTransaction.getSnapshot();
-        // トランザクションが開いている間は検出用の SQL を実行しない。BEGIN の直後の SET TRANSACTION は最初のクエリより前に呼ぶ必要があり、SELECT を挟むと 25001 で失敗するため
-        const before = wasInTransaction ? undefined : await readWriteMark();
-        const stopsBeforeRun = stops;
-        // constraint: 保存しない DB は停止すると初期の状態に戻るので、SQL を送った後に停止したときは書き換えた扱いを足さない
-        const reverted = () => writtenMark === undefined && stops !== stopsBeforeRun;
-        let response: SqlResponse;
+        loadFailedOnRun = false;
+        // constraint: 読み込みが終わっていないときは、ここで読み込みを待ち、失敗したら実行の要求で読み込み直す
+        if (database.phase.getSnapshot().kind !== "ready") await database.load().catch(() => {});
         executed.set(true);
-        try {
-          response = await database.run(sql);
-        } catch (error) {
-          txStartMark = undefined;
-          inTransaction.set(false);
-          if (!reverted()) markWritten();
-          throw error;
-        }
-        const nowInTransaction = response.inTransaction === true;
-        if (nowInTransaction) {
-          if (!wasInTransaction) txStartMark = before;
-          inTransaction.set(true);
-        } else {
-          const startMark = wasInTransaction ? txStartMark : before;
-          txStartMark = undefined;
-          inTransaction.set(false);
-          const after = await readWriteMark();
-          const check = checkWrite(startMark, after, written);
-          const changed =
-            check.kind === "written" ||
-            (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)));
-          if (changed && !reverted()) {
-            markWritten();
-          } else if (!written) writtenMark?.unchanged();
-        }
+        const response = await watched.run(sql);
+        // constraint: 実行が終わった時点で、確認を出すかの値が決まっているようにする
+        await watched.checked();
         shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
         return response;
       } finally {
         running.set(false);
         databaseChanged.set(true);
-        bumpVersion();
+        // constraint: 読み込みに失敗したときに一覧を読み直すと、次の読み込みを始める
+        if (database.phase.getSnapshot().kind === "failed") loadFailedOnRun = true;
+        else bumpVersion();
       }
     },
     canSave,
@@ -362,17 +295,13 @@ export function createSqlSession(
     inTransaction,
     shown,
     databaseVersion,
-    readSchema: () => readSchema(database),
+    readSchema: async () =>
+      loadFailedOnRun ? { error: { message: "DB を読み込めませんでした" } } : readSchema(database),
     reset: () => {
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
-      resetting ??= clearDatabase()
+      resetting ??= watched
+        .clear()
         .then(() => {
-          // constraint: 保存した SQL の削除を待つ間にほかのタブが書く written を消さないように、印は DB を消せた直後に消す
-          // limit: DB の削除の完了からこの行までの間にほかのタブが書いた written は消える
-          written = false;
-          writtenMark?.reset();
-          publishWritten();
-          forgetTransaction();
           // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
           unfinished = undefined;
           return saver.clear();
@@ -385,6 +314,7 @@ export function createSqlSession(
           queryUnsaved.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);
+          loadFailedOnRun = false;
           bumpVersion();
         })
         .finally(() => {

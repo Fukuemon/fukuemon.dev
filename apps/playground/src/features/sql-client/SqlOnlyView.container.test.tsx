@@ -317,15 +317,6 @@ describe("SqlOnlyView の広い配置", () => {
 });
 
 describe("SqlOnlyView のサンプル切り替え確認", () => {
-  const emptyResult = {
-    fields: [],
-    fieldTypes: [],
-    rows: [],
-    affectedRows: 0,
-    totalRows: 0,
-    truncated: false,
-  };
-
   const stubDialog = () => {
     // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
     Object.assign(HTMLDialogElement.prototype, {
@@ -365,14 +356,10 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     let finishQuery: ((value: SqlResponse) => void) | undefined;
     const session = createSession(() => ({
       ...fakeDatabase(),
-      run: async (sql) => {
-        if (sql.includes("pg_current_snapshot")) {
-          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
-        }
-        return new Promise<SqlResponse>((resolve) => {
+      run: async () =>
+        new Promise<SqlResponse>((resolve) => {
           finishQuery = resolve;
-        });
-      },
+        }),
     }));
     await mount(session, postgresqlSample);
 
@@ -399,10 +386,8 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     const session = createSession(() => ({
       ...fakeDatabase(),
+      probe: async () => ["10", "f"],
       run: async (sql) => {
-        if (sql.includes("pg_current_snapshot")) {
-          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
-        }
         if (/^begin\b/i.test(sql.trim())) {
           return { ...response, inTransaction: true };
         }
@@ -832,5 +817,145 @@ describe("SqlOnlyView（記事との接続）", () => {
     await mountArticle(createSession());
     await connect(controlsPanes);
     expect(container.textContent).toContain(`「${name}」を押すと、ここに結果が出ます。`);
+  });
+});
+
+describe("SqlOnlyView の読み込みの失敗", () => {
+  type Sent = { type: string; id?: number };
+  const workers: EventTarget[] = [];
+  const answer = (worker: EventTarget | undefined, data: unknown) =>
+    worker?.dispatchEvent(new MessageEvent("message", { data }));
+  /** init の応答はテストが返し、run と probe には届いた直後に答える Web Worker。 */
+  function FakeWorker() {
+    const rows = [["todos", "todos", null, null, false, false, null, null, null, null, "1", null]];
+    const result = {
+      fields: [],
+      fieldTypes: [],
+      rows,
+      affectedRows: 0,
+      totalRows: 1,
+      truncated: false,
+    };
+    const worker = Object.assign(new EventTarget(), {
+      postMessage: ({ type, id }: Sent) => {
+        if (type === "probe") queueMicrotask(() => answer(worker, { type: "probed", id }));
+        if (type !== "run") return;
+        const response = { results: [result], ms: 1 };
+        queueMicrotask(() => answer(worker, { type: "response", id, response }));
+      },
+      terminate: () => undefined,
+    });
+    workers.push(worker);
+    return worker;
+  }
+
+  const failure = { type: "init-failed", error: { message: "読み込めません" } };
+  const unreadable = "読めませんでした";
+  const open = async (narrow = false) => {
+    workers.length = 0;
+    vi.stubGlobal("Worker", FakeWorker);
+    layout.narrow = narrow;
+    const session = createSqlSession(project, undefined, undefined, {
+      register: () => () => undefined,
+    });
+    await mount(session);
+    return session;
+  };
+  const run = () => act(async () => byTestId("playground-code-run")?.click());
+  const reply = (data: unknown) => act(async () => void answer(workers.at(-1), data));
+  const failTwice = async () => {
+    await run();
+    await reply(failure);
+    await reply(failure);
+  };
+  const openEr = () =>
+    act(async () => {
+      [
+        ...container.querySelectorAll<HTMLButtonElement>(
+          '[data-testid="playground-code-panel-tabs"] [role="tab"]',
+        ),
+      ]
+        .find((element) => element.textContent === "ER 図")
+        ?.click();
+    });
+  const tables = () => byTestId("playground-code-tables")?.textContent;
+  const er = () => byTestId("playground-code-er")?.textContent;
+  const todos = () => byTestId("playground-code-table-name-todos");
+
+  it("読み込み中に実行して 2 回続けて失敗した後は、ER 図を開いても読み込まずに失敗の表示を出す", async () => {
+    const session = await open();
+    await failTwice();
+    expect(session.phase.getSnapshot().kind).toBe("failed");
+    expect(tables()).toContain(unreadable);
+
+    await openEr();
+    expect(er()).toContain(unreadable);
+    expect(workers).toHaveLength(2);
+  });
+
+  it("狭い配置で 2 回続けて失敗した後に広い配置へ替えても、一覧は読み込まない", async () => {
+    await open(true);
+    await failTwice();
+    resize(false);
+    await act(async () => {});
+
+    expect(tables()).toContain(unreadable);
+    expect(workers).toHaveLength(2);
+  });
+
+  it("失敗の後の次の実行が成功すると、一覧と ER 図を読み直す", async () => {
+    await open();
+    await failTwice();
+    await run();
+    await openEr();
+    await reply({ type: "ready" });
+
+    expect(workers).toHaveLength(3);
+    expect(er()).not.toContain(unreadable);
+    expect(er()).toContain("todos");
+    expect(todos()).not.toBeNull();
+  });
+
+  it.each([
+    [
+      "確認を出さない戻し",
+      async (session: SqlSession) => {
+        session.pendingReset.start();
+        await session.pendingReset.commit();
+      },
+    ],
+    ["確認の後の戻し", (session: SqlSession) => session.reset()],
+  ])("失敗の後に%sをすると、一覧を読み直す", async (_, reset) => {
+    const session = await open();
+    await failTwice();
+    await act(() => reset(session));
+    await reply({ type: "ready" });
+
+    expect(workers).toHaveLength(3);
+    expect(todos()).not.toBeNull();
+  });
+
+  it("失敗の後の確認を出さない戻しを取り消すと、読み込まない", async () => {
+    const session = await open();
+    await failTwice();
+    await act(async () => {
+      session.pendingReset.start();
+      session.pendingReset.undo();
+    });
+    await openEr();
+
+    expect(er()).toContain(unreadable);
+    expect(workers).toHaveLength(2);
+  });
+
+  it("実行せずに最初の読み込みだけが失敗した後に ER 図を開くと、読み込み直す", async () => {
+    const session = await open();
+    await reply(failure);
+    await reply(failure);
+    expect(session.executed.getSnapshot()).toBe(false);
+    const before = workers.length;
+
+    await openEr();
+    expect(workers).toHaveLength(before + 1);
   });
 });

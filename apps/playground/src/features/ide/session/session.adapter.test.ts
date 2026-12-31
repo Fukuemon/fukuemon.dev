@@ -7,6 +7,7 @@ import {
   ReadLimitError,
   createOutputLog,
 } from "@fukuemon/node-runtime";
+import { createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
@@ -48,6 +49,7 @@ import {
 import { RESTART_READ, SAVE_LIMIT } from "../../../domain/project/save-rules.logic";
 import { watchReloadMark } from "./launch/reload-mark.adapter";
 import { present } from "../../../shared/lib/present.logic";
+import { failingClear } from "../../../infrastructure/database/fake-reset-scenarios.adapter";
 import { fakeStorage } from "../../../shared/lib/fake-storage.logic";
 import {
   fakeInstance,
@@ -6412,6 +6414,40 @@ describe("確認を出さない初期の状態に戻す", () => {
     expect(databases.clears.map((clear) => clear.mock.calls.length)).toStrictEqual([0]);
     expect(session.pendingReset.confirmRequested.getSnapshot()).toBe(true);
   });
+
+  it("保存しない DB の削除が失敗した後の確定は、確認を求めない", async () => {
+    vi.useRealTimers();
+    const fake = createInProcessDatabase({ initialSql: "create table t (id int)" });
+    const session = createNodeSession({
+      project: { ...project, database: true },
+      saved,
+      storage: fakeWorkspace().workspace,
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+      createDatabase: () => {
+        const failing = failingClear(fake);
+        const clear = vi.fn(fake.database.clear).mockImplementationOnce(failing.clear);
+        return { ...failing, clear };
+      },
+      bridge: fakeBridge().bridge,
+    });
+    await session.runtime.getSnapshot();
+    const database = session.database;
+    assert(database);
+    await database.load();
+    const release = fake.hold();
+    void database.run("insert into t values (1)");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect(database.clear()).rejects.toThrow("消せない");
+    release();
+    session.pendingReset.start();
+
+    await session.pendingReset.commit({ leaving: true });
+
+    expect([
+      session.pendingReset.confirmRequested.getSnapshot(),
+      session.pendingReset.commits.getSnapshot(),
+    ]).toStrictEqual([false, 1]);
+  }, 20_000);
 
   it("ページを離れる確定は、保存と DB を消すだけで起動し直さない", async () => {
     // constraint: 保存する DB の印が無いと、前に書き換えた扱いになり、確定が確認に替わる

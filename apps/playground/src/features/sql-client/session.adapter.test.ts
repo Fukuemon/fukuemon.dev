@@ -1,6 +1,6 @@
 import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
 import { type InProcessDatabase, createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
-import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
+import type { LoadPhase, WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
@@ -34,6 +34,20 @@ const fakeDatabase = (run: WorkerSqlDatabase["run"] = async () => response): Wor
 });
 
 const never = () => new Promise<SqlResponse>(() => {});
+
+/** 書き換えを調べる probe にも run の結果で答える DB。値は、テキスト形式の行にする。 */
+const probingDatabase = (run: WorkerSqlDatabase["run"]): WorkerSqlDatabase => ({
+  ...fakeDatabase(run),
+  probe: async (sql) => {
+    const result = await run(sql);
+    const row = "results" in result ? result.results[0]?.rows[0] : undefined;
+    return row?.map((value) => {
+      if (value === null) return null;
+      if (typeof value === "boolean") return value ? "t" : "f";
+      return String(value);
+    });
+  },
+});
 
 describe("createSqlSession", () => {
   it("DB が停止すると、開いたままのトランザクションの記録を消し、戻っても新しい BEGIN まで消したままにする", async () => {
@@ -124,7 +138,10 @@ describe("createSqlSession", () => {
 
   it("実行中に呼んだときは、実行せずに error を返す", async () => {
     const run = vi.fn(never);
-    const session = createSqlSession(project, () => fakeDatabase(run));
+    const session = createSqlSession(project, () => ({
+      ...fakeDatabase(run),
+      phase: createStore<LoadPhase>({ kind: "ready" }),
+    }));
     void session.execute("select 1");
     const second = await session.execute("select 2");
     expect({ second, calls: run.mock.calls.length }).toStrictEqual({
@@ -166,6 +183,36 @@ describe("createSqlSession", () => {
     await session.execute("delete from t");
     await session.reset();
     expect(session.databaseChanged.getSnapshot()).toBe(false);
+  });
+
+  it(
+    "初回の読み込み中に実行し、その読み込みだけ失敗したら、読み込み直して実行する",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const fake = createInProcessDatabase();
+      fake.failNextLoad();
+      const session = createSqlSession(project, () => fake.database);
+      void session.load();
+      const result = await session.execute("select 1");
+      expect({
+        rows: result && "results" in result ? result.results[0]?.rows : result,
+        written: session.databaseWritten.getSnapshot(),
+      }).toStrictEqual({ rows: [[1]], written: false });
+    },
+  );
+
+  it("初回の読み込みを待つ間は executed を立てず、待った後に立てる", async () => {
+    let finish: () => void = () => undefined;
+    const session = createSqlSession(project, () => ({
+      ...fakeDatabase(),
+      phase: createStore<LoadPhase>({ kind: "loading" }),
+      load: () => new Promise<void>((resolve) => (finish = resolve)),
+    }));
+    const executing = session.execute("select 1");
+    const waiting = session.executed.getSnapshot();
+    finish();
+    await executing;
+    expect([waiting, session.executed.getSnapshot()]).toStrictEqual([false, true]);
   });
 
   it("load は、DB の読み込みを始める", async () => {
@@ -698,7 +745,7 @@ describe("切り替えの確認に使う印", () => {
   const writableDatabase = () => {
     let next = 10;
     const statuses = new Map<number, "committed" | "aborted">();
-    return fakeDatabase(async (sql) => {
+    return probingDatabase(async (sql) => {
       if (sql.includes("pg_current_snapshot")) {
         return { results: [{ ...emptyResult, rows: [[String(next), false]] }], ms: 0 };
       }
@@ -751,7 +798,7 @@ describe("切り替えの確認に使う印", () => {
 
   it("開いているトランザクションに ID が振られていれば、DB を変えた印を立てる", async () => {
     const session = createSqlSession(project, () =>
-      fakeDatabase(async (sql) =>
+      probingDatabase(async (sql) =>
         sql.includes("pg_current_snapshot")
           ? { results: [{ ...emptyResult, rows: [["10", true]] }], ms: 0 }
           : response,
@@ -858,7 +905,7 @@ describe("切り替えの確認に使う印", () => {
     };
     const txResponse = (extra?: Partial<SqlResponse>): SqlResponse =>
       inTx ? { ...response, inTransaction: true, ...extra } : { ...response, ...extra };
-    return fakeDatabase(async (sql) => {
+    return probingDatabase(async (sql) => {
       const trimmed = sql.trim();
       if (trimmed.includes("pg_current_snapshot")) {
         if (inTx) ranQueryInTx = true;
@@ -1009,7 +1056,7 @@ describe("切り替えの確認に使う印", () => {
   it("トランザクション中に database.run が予期せず reject すると、inTransaction を false に戻し安全側に databaseWritten を true にして再 throw する", async () => {
     let failNext = false;
     const session = createSqlSession(project, () =>
-      fakeDatabase(async (sql) => {
+      probingDatabase(async (sql) => {
         if (sql.includes("pg_current_snapshot")) {
           return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
         }
@@ -1078,7 +1125,7 @@ describe("切り替えの確認に使う印", () => {
     let next = 10;
     const statuses = new Map<number, "committed" | "aborted">();
     const session = createSqlSession(project, () =>
-      fakeDatabase(async (sql) => {
+      probingDatabase(async (sql) => {
         if (sql.includes("pg_current_snapshot")) {
           return { results: [{ ...emptyResult, rows: [[String(next), false]] }], ms: 0 };
         }
@@ -1105,7 +1152,7 @@ describe("切り替えの確認に使う印", () => {
   ])("%s したときは、安全側に databaseWritten を true にする", async (_label, onXactStatus) => {
     let next = 10;
     const session = createSqlSession(project, () =>
-      fakeDatabase(async (sql) => {
+      probingDatabase(async (sql) => {
         if (sql.includes("pg_current_snapshot")) {
           return { results: [{ ...emptyResult, rows: [[String(next), false]] }], ms: 0 };
         }
@@ -1126,7 +1173,7 @@ describe("切り替えの確認に使う印", () => {
     async (_label, beforeNext, afterNext) => {
       let probeCount = 0;
       const session = createSqlSession(project, () =>
-        fakeDatabase(async (sql) => {
+        probingDatabase(async (sql) => {
           if (sql.includes("pg_current_snapshot")) {
             const next = probeCount++ === 0 ? beforeNext : afterNext;
             return { results: [{ ...emptyResult, rows: [[next, false]] }], ms: 0 };
@@ -1274,14 +1321,15 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
   const INSERT = "insert into t values (1)";
   const openUnsaved = (stopOn: string) => {
     const fake = createInProcessDatabase({ initialSql: "create table t (id int)" });
-    return createSqlSession(project, () => stoppingDuring(fake, stopOn));
+    const session = createSqlSession(project, () => stoppingDuring(fake, stopOn));
+    return session.load().then(() => session);
   };
 
   it(
     "保存しない DB は、トランザクションの中の SQL の実行の途中に停止しても書き換えた扱いにしない",
     { timeout: DB_BOOT_TIMEOUT_MS },
     async () => {
-      const session = openUnsaved(INSERT);
+      const session = await openUnsaved(INSERT);
       await session.execute("begin");
       await session.execute(INSERT);
       expect(session.databaseWritten.getSnapshot()).toBe(false);
@@ -1292,7 +1340,7 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
     "保存しない DB は、トランザクションの外の SQL の実行の途中に停止しても書き換えた扱いにしない",
     { timeout: DB_BOOT_TIMEOUT_MS },
     async () => {
-      const session = openUnsaved(INSERT);
+      const session = await openUnsaved(INSERT);
       await session.execute(INSERT);
       expect(session.databaseWritten.getSnapshot()).toBe(false);
     },
@@ -1302,7 +1350,7 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
     "保存しない DB は、停止の後に書き込むと書き換えた扱いにする",
     { timeout: DB_BOOT_TIMEOUT_MS },
     async () => {
-      const session = openUnsaved(INSERT);
+      const session = await openUnsaved(INSERT);
       await session.execute(INSERT);
       await session.execute("insert into t values (2)");
       expect(session.databaseWritten.getSnapshot()).toBe(true);
