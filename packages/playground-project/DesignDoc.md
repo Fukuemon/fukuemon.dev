@@ -92,7 +92,3 @@ verified_commit: unverified
 - schema は `files` のキーのうち、`/` で区切った部分に空、`.`、`..`、`__proto__` があるものと、`\` か NUL を含むものを拒否する。作業ディレクトリの外や、オブジェクトの prototype を指すキーを実行環境とエディタに渡さないため。
 - `isSafeFilePath` は訪問者のファイルを保存するときと、実行環境を再起動するときにも使う。規則を変えると、保存したレコードの読み込みも変わる。
 - React、`@fukuemon/ui`、実行環境の package に依存しない。依存するのは zod だけ。
-
-## Open Questions
-
-なし
