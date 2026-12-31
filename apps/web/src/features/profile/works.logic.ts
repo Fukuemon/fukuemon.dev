@@ -121,7 +121,7 @@ export const works: Works = parseWorks([
     id: "fukuemon-dev",
     title: "fukuemon.dev",
     description:
-      "季節と時間帯で変わる立体の庭と、ブラウザで Node.js、Go、SQL を動かせるプレイグラウンドを備えた、このサイトです。",
+      "季節と時間帯で変わる立体の庭と、ブラウザで Node.js と SQL を動かせるプレイグラウンドを備えた、このサイトです。",
     image: { src: fukuemonDevImage, alt: "fukuemon.dev のトップの、秋の昼の庭" },
     href: "https://github.com/Fukuemon/fukuemon.dev",
     technologies: ["Astro", "React", "TypeScript", "Three.js", "Go", "Cloudflare Workers"],
