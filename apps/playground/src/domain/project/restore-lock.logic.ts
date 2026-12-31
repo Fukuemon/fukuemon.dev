@@ -60,7 +60,7 @@ export const declaresLockedDependencies = (
 };
 
 /**
- * files に package-lock.json が無く、依存の宣言が sample の lock と同じときは、sample の lock を足したファイルを返す。
+ * files に package-lock.json というファイルもディレクトリも無く、依存の宣言が sample の lock と同じときは、sample の lock を足したファイルを返す。
  * それ以外は files をそのまま返す。
  */
 export function restoreLock(
@@ -68,7 +68,10 @@ export function restoreLock(
   sample: Readonly<Record<string, string>>,
 ): Readonly<Record<string, string>> {
   const lock = sample[LOCK_PATH];
-  if (Object.hasOwn(files, LOCK_PATH) || lock === undefined) return files;
+  const occupied = Object.keys(files).some(
+    (path) => path === LOCK_PATH || path.startsWith(`${LOCK_PATH}/`),
+  );
+  if (occupied || lock === undefined) return files;
   const manifest = parseRecord(files["package.json"]);
   const packages = packagesOf(lock);
   if (!manifest || !packages || !declaresLockedDependencies(manifest, packages)) return files;

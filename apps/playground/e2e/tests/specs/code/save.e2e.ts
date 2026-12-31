@@ -7,7 +7,7 @@ import {
   readFakeRuntime,
 } from "../../fixtures/code-page";
 import { recordDatabaseTiming } from "../../fixtures/database-timing";
-import { breakStorage, removeSavedFile } from "../../fixtures/storage";
+import { breakStorage, removeSavedFile, savedFilePaths } from "../../fixtures/storage";
 import {
   editorContent,
   firstTreeItem,
@@ -119,6 +119,7 @@ test("lock の無い保存から React のサンプルを開くと、編集が�
   // constraint: 保存の後の起動し直しが終わる前にレコードを書き換えると、後の保存が lock を書き戻す
   await expect.poll(async () => (await readFakeRuntime(page)).starts.length).toBe(3);
   await removeSavedFile(page, "node:sample:react-vite", "package-lock.json");
+  expect(await savedFilePaths(page, "node:sample:react-vite")).not.toContain("package-lock.json");
 
   await page.reload();
 

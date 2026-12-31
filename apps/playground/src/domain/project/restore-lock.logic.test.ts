@@ -24,6 +24,11 @@ describe("足りない package-lock.json を足す", () => {
     expect(restoreLock(files, sample)).toBe(files);
   });
 
+  it("package-lock.json がディレクトリのときは、足さない", () => {
+    const files = { ...withoutLock, "package-lock.json/a.txt": "" };
+    expect(restoreLock(files, sample)).toBe(files);
+  });
+
   it("サンプルに lock が無いときは、足さない", () => {
     expect(restoreLock(withoutLock, withoutLock)).toBe(withoutLock);
   });
