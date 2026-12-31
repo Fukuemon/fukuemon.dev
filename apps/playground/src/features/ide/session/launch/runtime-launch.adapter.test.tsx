@@ -125,6 +125,7 @@ describe("起動の段階と知らせ", () => {
         resetFailed: false,
         restartWarning: undefined,
         versionChanged: false,
+        narrowWidth: false,
         onRestart: () => undefined,
         onShowLog: () => undefined,
         onSave: () => undefined,

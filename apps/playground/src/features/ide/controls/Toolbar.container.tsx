@@ -5,6 +5,7 @@ import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../../domain/project/sample-switch";
 import { useKeyBarRun } from "../../../shared/key-bar/key-bar-store";
 import { useTyping } from "../../../shared/layout/typing";
+import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
 import { CloseButton } from "../../../shared/page-header/CloseButton";
@@ -118,6 +119,7 @@ export function Toolbar({
   const closeInFrame = !!article && !!connection?.closeInFrame && !connection.controlsPanes;
   const workspace = useStore(session.workspace);
   const bootFailed = useStore(session.bootFailed);
+  const narrowWidth = useNarrowWidth();
   useArticleReport(
     article && {
       project: article.project,
@@ -161,6 +163,8 @@ export function Toolbar({
     expire: () => void session.pendingReset.commit(),
   });
   useToolbarNotices({
+    bootFailure: workspace.reason,
+    narrowWidth,
     onSave: save,
     saveAlert,
     bootNotice,

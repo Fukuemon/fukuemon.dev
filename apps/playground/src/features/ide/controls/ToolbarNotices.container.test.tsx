@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SUPPORTED_BROWSERS } from "../session/messages.logic";
 import { saveAlertNotice } from "../state/useProjectSave";
 import { useToolbarNotices } from "./ToolbarNotices.container";
 
@@ -18,6 +19,7 @@ const quiet: Input = {
   commandFailed: false,
   resetFailed: false,
   versionChanged: false,
+  narrowWidth: false,
   onRestart: () => undefined,
   onShowLog: () => undefined,
   onSave: () => undefined,
@@ -58,6 +60,27 @@ const spokenRoles = (text: string) =>
     .map((element) => element.parentElement?.getAttribute("role") ?? "status");
 
 afterEach(cleanup);
+
+describe("実行環境を動かせない理由の通知", () => {
+  it.each(["unsupported-engine", "not-isolated"] as const)("%s のときは登録する", (bootFailure) => {
+    const latest = renderNotices({ bootFailure });
+    expect(latest.items.map(({ kind, label, message }) => [kind, label, message])).toStrictEqual([
+      ["danger", "このブラウザでは実行できません", SUPPORTED_BROWSERS],
+    ]);
+  });
+
+  it.each([undefined, "timeout", "failed"] as const)("%s のときは登録しない", (bootFailure) => {
+    expect(renderNotices({ bootFailure, narrowWidth: true }).items).toStrictEqual([]);
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("幅が狭いかが %s のとき、Toast は %d 件出す", (narrowWidth, count) => {
+    renderNotices({ bootFailure: "unsupported-engine", narrowWidth });
+    expect(screen.queryAllByTestId("toast")).toHaveLength(count);
+  });
+});
 
 const TONE_LABEL = { warning: "注意", info: "お知らせ" } as const;
 
