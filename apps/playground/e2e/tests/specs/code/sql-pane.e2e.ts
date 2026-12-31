@@ -28,6 +28,7 @@ import {
   sqlRunButton,
   sqlRunRow,
   sqlScroller,
+  sqlSwitchSelectedTab,
   sqlSwitchTabList,
   sqlSwitchTabs,
   sqlTextbox,
@@ -301,12 +302,12 @@ async function expectRowBackAfterClose(page: Page) {
 }
 
 for (const [width, height, keyboard, font, tabsHidden] of [
-  [320, 520, 300, 24, true],
+  [320, 520, 300, 24, false],
   [320, 520, 300, 32, true],
-  [375, 568, 300, 32, true],
+  [375, 568, 300, 32, false],
   [390, 490, 260, 16, false],
   [390, 450, 200, 16, false],
-  [390, 400, 200, 16, true],
+  [390, 400, 200, 16, false],
 ] as const) {
   test.describe(`触る端末の ${width}×${height}px、キーボード ${keyboard}px、文字 ${font}px`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
@@ -322,7 +323,7 @@ for (const [width, height, keyboard, font, tabsHidden] of [
       await expect(sqlSwitchTabs(page)).toBeVisible({ visible: !tabsHidden });
       await expectLineInView(sqlActiveLine(page), sqlScroller(page), {
         top: 0,
-        bottom: height - keyboard,
+        bottom: (await boxOf(page.getByTestId("playground-code-key-bar"))).y,
       });
       await expectRowBackAfterClose(page);
       await expect(sqlSwitchTabs(page)).toBeVisible();
@@ -343,28 +344,58 @@ test.describe("入力欄の高さの下限", () => {
     await expectCenterHit(sqlRunButton(page));
   });
 
-  test("キーボードの高さを 1px ずつ変えると、行と帯の出し隠しが 1 回ずつ切り替わること", async ({
-    page,
-  }) => {
-    await typeWithKeyboard(page, 16, 320);
-    const row: boolean[] = [];
-    const tabs: boolean[] = [];
-    for (let keyboard = 320; keyboard <= 385; keyboard++) {
-      await openKeyboard(page, keyboard);
-      for (const [seen, target] of [
-        [row, sqlRunButton(page)],
-        [tabs, sqlSwitchTabList(page)],
-      ] as const) {
-        const samples = await sampleVisibility(target);
-        expect(new Set(samples).size, `キーボード ${keyboard}px`).toBe(1);
-        seen.push(samples[0] ?? false);
+  // constraint: 文字 32px は行と帯の切り替わる高さが離れているので、2 つの範囲を続けて動かす
+  for (const [font, ranges] of [
+    [16, [[320, 385]]],
+    [
+      32,
+      [
+        [130, 155],
+        [265, 290],
+      ],
+    ],
+  ] as const) {
+    test(`文字 ${font}px でキーボードの高さを 1px ずつ変えると、行と帯の出し隠しが 1 回ずつ切り替わること`, async ({
+      page,
+    }) => {
+      await typeWithKeyboard(page, font, ranges[0][0]);
+      const row: boolean[] = [];
+      const tabs: boolean[] = [];
+      for (const [from, to] of ranges) {
+        for (let keyboard: number = from; keyboard <= to; keyboard++) {
+          await openKeyboard(page, keyboard);
+          for (const [seen, target] of [
+            [row, sqlRunButton(page)],
+            [tabs, sqlSwitchTabList(page)],
+          ] as const) {
+            const samples = await sampleVisibility(target);
+            expect(new Set(samples).size, `キーボード ${keyboard}px`).toBe(1);
+            seen.push(samples[0] ?? false);
+          }
+        }
       }
-    }
-    for (const seen of [row, tabs]) {
-      expect(seen[0]).toBe(true);
-      expect(seen.at(-1)).toBe(false);
-      expect(seen.filter((value, i) => i > 0 && value !== seen[i - 1])).toHaveLength(1);
-    }
+      // constraint: 文字 16px の帯は、この画面の高さでは隠れない
+      for (const seen of font === 16 ? [row] : [row, tabs]) {
+        expect(seen[0]).toBe(true);
+        expect(seen.at(-1)).toBe(false);
+        expect(seen.filter((value, i) => i > 0 && value !== seen[i - 1])).toHaveLength(1);
+      }
+      if (font === 16) expect(tabs).not.toContain(false);
+    });
+  }
+});
+
+test.describe("帯を操作している間に高さが足りなくなるとき", () => {
+  test.use({ viewport: { width: 320, height: 520 }, hasTouch: true, isMobile: true });
+
+  test("帯にフォーカスがある間は帯を隠さず、外れると隠すこと", async ({ page }) => {
+    await typeWithKeyboard(page, 32, 200);
+    await sqlSwitchSelectedTab(page).focus();
+    await openKeyboard(page, 420);
+    expect(await sampleVisibility(sqlSwitchTabList(page))).not.toContain(false);
+    await expect(sqlSwitchSelectedTab(page)).toBeFocused();
+    await sqlContent(page).focus();
+    await expect(sqlSwitchTabs(page)).toBeHidden();
   });
 });
 

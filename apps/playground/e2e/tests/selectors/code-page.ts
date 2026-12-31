@@ -252,6 +252,10 @@ export const sqlSwitchTabs = (page: Page | FrameLocator) =>
 export const sqlSwitchTabList = (page: Page) =>
   page.getByTestId("playground-code-sql-switch").getByRole("tablist", { includeHidden: true });
 
+/** 「SQL の切り替え」で選んでいるタブ。 */
+export const sqlSwitchSelectedTab = (page: Page) =>
+  sqlSwitchTabList(page).getByRole("tab", { selected: true, includeHidden: true });
+
 /** 記事のページの、教材の枠の要素。 */
 export const articleFrameElement = (page: Page) => page.locator("iframe");
 
