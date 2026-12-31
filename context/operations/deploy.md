@@ -28,7 +28,7 @@ verified_commit: 356ef733
 
 配信環境は `dev` と `prod` の 2 つで、ブランチは `develop`（`dev` 向け）と `main`（`prod` 向け）の 2 つ。
 
-- ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../../docs/adr/two-environments-dev-and-prod.md)
+- ADR: [two-environments-dev-and-prod](../../docs/adr/two-environments-dev-and-prod.md)
 
 配信の仕組みと条件は次のとおり。
 
@@ -58,7 +58,7 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
   - ドキュメントサイトは、`public/_headers` が両環境に `noindex` を返す。
 - `dev` の Worker 名は、初回の `dev` の deploy の前なら変えられる。deploy の後に変えると、Worker が別に増える。
 - `workers_domain.tf` が定義するサイトの本番以外の 7 つの custom domain は、初回の deploy で Worker ができてから Terraform で apply する。
-  - 対象は次の 7 つ。
+  - 対象は次のとおり。
     - `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>`
     - `dev-runtime-images.<zone>`・`dev-preview.<zone>`
   - `dev` の実行環境のイメージは、CI が `fukuemon-dev-runtime-images-dev`（`dev-runtime-images.<zone>`）を配信する。
@@ -151,10 +151,10 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 環境ごとの origin は、ビルド時の環境変数で切り替える。  
 未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
 
-- `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
+- `deploy.yml` は、`dev` のビルドだけ次の環境変数を渡す。
   - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
   - `PUBLIC_PLAYGROUND_ORIGIN=https://dev-play.fukuemon.dev`
-- `deploy-playground.yml` は、`dev` のビルドだけ `VITE_DEPLOY_TARGET=dev` と次の 3 つを渡す。
+- `deploy-playground.yml` は、`dev` のビルドだけ `VITE_DEPLOY_TARGET=dev` と次の環境変数を渡す。
   - `VITE_SITE_ORIGIN=https://dev.fukuemon.dev`
   - `VITE_RUNTIME_IMAGES_ORIGIN=https://dev-runtime-images.fukuemon.dev`
   - `VITE_PREVIEW_ORIGIN=https://dev-preview.fukuemon.dev`
@@ -167,7 +167,7 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 
 - 記事が 0 本のとき、記事一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
 - カタログはドキュメントサイトの `catalog/` に並べ、`deploy-docs.yml` で一括配信する。カタログだけを出す workflow は無い。
-  - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
+  - apps/docs-site の ADR: [zensical-with-catalog](../../apps/docs-site/adr/zensical-with-catalog.md)
   - 初めて公開する手順は [apps/docs-site/README.md](../../apps/docs-site/README.md#初めて公開する) にある。
 - `workflow_dispatch` で起動した deploy workflow は Check workflow の結果を条件にしないため、配信の直前に URL 閉鎖検査を実行する。
   - `deploy.yml`・`deploy-playground.yml`・`deploy-runtime-images.yml`・`deploy-preview.yml` は `pnpm run check:closed-workers-dev` を実行する。
@@ -191,12 +191,12 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 
 credential は deploy workflow 用と apply workflow 用の 2 系統に分け、`CODEOWNERS` を置かない。
 
-- ADR: [runtime の secret を Terraform の state に載せず、credential を deploy と apply の 2 系統に分ける](../../docs/adr/secrets-and-credentials.md)
+- ADR: [secrets-and-credentials](../../docs/adr/secrets-and-credentials.md)
 
 apply 用の credential は `infra` environment だけに置く。  
 deploy workflow は environment を指定しないため、apply 用の credential に届かない。
 
-| 名前                      | 置き場                          | 使う場面                                                                                                                                   |
+| 名前                      | 保存先                          | 使う場面                                                                                                                                   |
 | ------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `CLOUDFLARE_API_TOKEN`    | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-runtime-images workflow、deploy-preview workflow                 |
 | `CLOUDFLARE_ACCOUNT_ID`   | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-runtime-images workflow、deploy-preview workflow、apply workflow |

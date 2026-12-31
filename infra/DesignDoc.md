@@ -28,23 +28,23 @@ verified_commit: unverified
 
 `infra/` をアプリから分けるのは、どこからも import されず、アプリの deploy と別の credential と承認で apply するため。
 
-- ルートの ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/terraform-wrangler-boundary.md)
+- ルートの ADR: [terraform-wrangler-boundary](../docs/adr/terraform-wrangler-boundary.md)
 
 ## Scope
 
-持つもの。
+対象。
 
 - `infra/bootstrap/` と `infra/cloudflare/` の分け方
 - R2 の state backend の設定
 - deploy と apply の流れ
 
-持たないもの。
+対象外。
 
-- Worker の script と静的アセットの deploy。Wrangler が持つ。
-- Terraform と Wrangler の管轄。[context/operations.md](../context/operations.md) が持つ。
-- deploy と apply の条件と credential の置き場。[context/operations/deploy.md](../context/operations/deploy.md) が持つ。
-- ローカル環境で apply する手順。[infra/README.md](README.md) が持つ。
-- `.tf` のファイル名とディレクトリの規則。[context/codebase/placement.md](../context/codebase/placement.md#infra) が持つ。
+- Worker の script と静的アセットの deploy。Wrangler で扱う。
+- Terraform と Wrangler の管轄。[context/operations.md](../context/operations.md) にある。
+- deploy と apply の条件と credential の置き場。[context/operations/deploy.md](../context/operations/deploy.md) にある。
+- ローカル環境で apply する手順。[infra/README.md](README.md) にある。
+- `.tf` のファイル名とディレクトリの規則。[context/codebase/placement.md](../context/codebase/placement.md#infra) にある。
 
 ## Structure and Flow
 
@@ -77,7 +77,6 @@ CI は `infra:check` で、fmt の確認、backend なしの init、validate だ
 
 deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動テストに頼る。  
 deploy の workflow は Worker ごとに 1 本、合わせて 5 本あり、手動でも起動できる。  
-`develop` の check の成功で `dev` 環境へ、`main` の check の成功で `prod` 環境へ配信する。  
 `dev` と `prod` の custom domain は、同じ state の同じ Terraform で管理する。  
 apply の workflow は、plan と apply を分けて手動で起動し、environment の承認を挟む。
 
