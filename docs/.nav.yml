@@ -2,6 +2,8 @@
 nav:
   - トップ: index.md
   - PRD: PRD.md
+  - 説明:
+      - インフラの構成: guide/infrastructure.md
   - Design Doc:
       - 全体: design/DesignDoc.md
       - 基盤: design/infra.md
