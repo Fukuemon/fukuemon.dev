@@ -11,6 +11,7 @@
     },
     "no-mix-dearu-desumasu": {
       "preferInBody": "である",
+      "preferInHeader": "である",
       "preferInList": "である",
       "strict": true
     },
