@@ -184,7 +184,7 @@ apps/playground/
       persistence/     訪問者のファイルの保存、保存するレコードの型、IndexedDB から読んだ値の検証
     domain/
       database/        DB を書き換えたかの判定と印のロジック
-      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID、保存しないファイルの規則、保存の上限、保存と起動し直しで読む範囲
+      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID、保存しないファイルの規則、保存の上限、保存と起動し直しで読む範囲、起動するファイルに足りない package-lock.json を足す規則
       locks/           node-http、react-hono、react-vite に同梱する package-lock.json（hono は materials/samples/hono/）
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
@@ -672,9 +672,20 @@ sequenceDiagram
 - `session/launch/log-terminal.adapter.ts` は、`CommandLog`（起動コマンドと自動の `npm install` の行の並び）と `ShellTerminal`（シェルの出力と入力）を分けて持つ。
   - `CommandLog`（ログ）は `log-lines.logic.ts` が行を組み立て、`LogView`（`terminal/LogView.container.tsx`）が描画する。書き直しの途中の行と解析の状態はコマンドごとに持つ。
   - `ShellTerminal`（ターミナル）は `useShellTerminal`（`terminal/useShellTerminal.ts`）が xterm.js で描画する。
+- `src/domain/project/restore-lock.logic.ts` は、起動に渡すファイルに足りない `package-lock.json` を足す。  
+  `features/ide/session/launch/runtime-launch.adapter.ts` の `bootOptions` が起動の前に呼ぶ。
+  - `package-lock.json` が無く、`package.json` の依存の宣言が開いているプロジェクト（`project.files`）の `package-lock.json` の `""` の項目と同じときに足す。
+  - サンプルだけでなく、`package-lock.json` を持つ記事のプロジェクトにも当たる。
+  - `package-lock.json/` で始まるパスがあるときは足さない。
+  - `project.files` に `package-lock.json` が無いとき、`package.json` を読めないとき、`package.json` に `overrides` か `workspaces` があるときは足さない。
+  - 初回の起動、起動し直し、記事の枠の起動で同じく足す。  
+    訪問者が消した `package-lock.json` は、起動し直すと戻る。
+  - 足したファイルはファイルの一覧に出て、次の保存でレコードに書き込まれる。  
+    記事の枠では起動前のファイルの一覧に出ず、起動後に出る。
 - `src/features/ide/session/launch/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。  
   `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。  
-  `package.json` に `overrides` か `workspaces` があるときは省かない。
+  `package.json` に `overrides` か `workspaces` があるときは省かない。  
+  依存の宣言と `package-lock.json` の比較には `domain/project/restore-lock.logic.ts` を使う。
 - 起動コマンドは `start` の順に起動し、前のコマンドの終了を待たない。  
   1 つ目を始められなくても 2 つ目を起動する。  
   前のコマンドが待ち受けていたときは、そのポートが一覧から消えるのを最大 2 秒待ってから起動する（`portsClosed`）。
