@@ -8,7 +8,7 @@ import { title } from "./Titles";
 
 /**
  * プロジェクトを開けなかったときの案内。見つからないか、`runtimes` で選んだ実行環境で動かせないときは、一覧から開き直す案内を出す。
- * 読み込めなかったときは、ページを読み直すボタンを出す。読み込みの結果を覚えた Promise を捨てずに、最初からやり直すためである。
+ * 読み込めなかったときは、ページを再読み込みするボタンを出す。読み込みの結果を覚えた Promise を捨てずに、最初からやり直すためである。
  */
 export function LoadError({
   embedded,
@@ -28,13 +28,13 @@ export function LoadError({
         >
           <p className={styles["text"]}>プロジェクトを読み込めませんでした。</p>
           <Button
-            data-element="「読み直す」ボタン"
+            data-element="読み込み失敗の「再読み込み」ボタン"
             data-kind="操作"
             data-testid="playground-code-load-retry"
             onClick={() => window.location.reload()}
             size="XS"
           >
-            読み直す
+            再読み込み
           </Button>
           <ListLink />
         </div>

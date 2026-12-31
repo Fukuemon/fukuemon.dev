@@ -105,7 +105,7 @@ export async function answerPrepareSwitch(
 ): Promise<void> {
   const decision = await prepare().catch((error: unknown): SwitchDecision => {
     console.error("切り替える前の保存に失敗した", error);
-    return { result: "confirm", reason: "保存を確かめられませんでした。" };
+    return { result: "confirm", reason: "保存を確認できませんでした。" };
   });
   send({ type: "switch-result", version: MESSAGE_VERSION, requestId, ...decision });
 }

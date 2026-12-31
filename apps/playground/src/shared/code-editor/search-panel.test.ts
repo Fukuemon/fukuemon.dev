@@ -141,7 +141,7 @@ describe("createSearchPanel", () => {
     }).toStrictEqual({ expanded: "true", focused: true });
   });
 
-  it("置換の欄で Enter を押すと、今の一致を置き換える", () => {
+  it("置換の欄で Enter を押すと、現在の一致を置き換える", () => {
     const { view, field, type, key } = open("a b");
     type(field("search"), "a");
     type(field("replace"), "c");
@@ -172,7 +172,7 @@ describe("createSearchPanel", () => {
     expect({ from, to }).toStrictEqual({ from: 0, to: 1 });
   });
 
-  it("置換のボタンで、今の一致を置き換える", () => {
+  it("置換のボタンで、現在の一致を置き換える", () => {
     const { view, field, type, press } = open("a b");
     type(field("search"), "a");
     type(field("replace"), "c");

@@ -87,10 +87,10 @@ export function nameError(
 ): string | undefined {
   if (name.trim() === "") return "名前を入れてください。";
   if (name.includes("/") || name === "." || name === "..") {
-    return "名前に / を含めることと、. と .. だけの名前にすることはできません。";
+    return "名前に / は使えません。また、. や .. だけの名前にはできません。";
   }
   if (!isSafeFilePath(path)) {
-    return "名前に \\ を含めることと、__proto__ という名前にすることはできません。別の名前にしてください。";
+    return "名前に \\ は使えません。また、__proto__ という名前にはできません。別の名前にしてください。";
   }
   if (existing.has(path)) return existsMessage(path);
   return undefined;

@@ -67,9 +67,9 @@ export const mainIncludingHidden = (page: Page): Locator =>
 export const discardCancel = (page: Page): Locator =>
   discardDialog(page).getByRole("button", { name: "キャンセル" });
 
-/** 書き換えを捨てるかの確認の、「捨てて切り替える」のボタン。 */
+/** 書き換えを捨てるかの確認の、「破棄して切り替える」のボタン。 */
 export const discardConfirm = (page: Page): Locator =>
-  discardDialog(page).getByRole("button", { name: "捨てて切り替える" });
+  discardDialog(page).getByRole("button", { name: "破棄して切り替える" });
 
 /** 記事に埋め込んだ枠の中の、受け取ったメッセージの一覧。枠は代わりのページ（`stubPlaygroundReceiver`）にする。 */
 export const embedReceivedMessages = (page: Page): Locator =>
@@ -113,11 +113,13 @@ export const codeBlocks = (page: Page): Locator => page.locator(".expressive-cod
 
 /** PC の面を閉じるボタン。 */
 export const paneDismiss = (page: Page): Locator =>
-  page.getByRole("button", { name: "コードの面を閉じる" });
+  page.getByRole("button", { name: "コードの画面を閉じる" });
 
 /** 接続したスタブの枠が帯に出す、面を閉じるボタン。 */
 export const frameDismiss = (page: Page): Locator =>
-  page.frameLocator(".playground-embed-frame").getByRole("button", { name: "コードの面を閉じる" });
+  page
+    .frameLocator(".playground-embed-frame")
+    .getByRole("button", { name: "コードの画面を閉じる" });
 
 /** 読み進めた節のコードへ移るボタン。 */
 export const sectionSwitch = (page: Page): Locator =>

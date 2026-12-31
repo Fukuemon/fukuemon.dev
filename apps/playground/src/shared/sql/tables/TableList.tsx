@@ -51,7 +51,7 @@ export function TableList({
       data-testid="playground-code-tables"
     >
       <span className={styles["srOnly"]} id={hintId}>
-        押すと、このテーブルの行を選ぶ SQL を入力欄に足します
+        押すと、このテーブルを参照する SQL を入力欄に追加します
       </span>
       {heading && <h2 className={styles["heading"]}>テーブル</h2>}
       {state.kind === "loading" && <Loading density="compact" label="テーブルを読み込んでいます" />}

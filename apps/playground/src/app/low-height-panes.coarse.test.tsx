@@ -61,7 +61,7 @@ const visibleTerminalRows = () =>
   }).length;
 
 const separatorValue = () =>
-  screen.getByRole("separator", { name: "端末の高さ" }).getAttribute("aria-valuenow");
+  screen.getByRole("separator", { name: "ターミナルの高さ" }).getAttribute("aria-valuenow");
 
 const open = async (height: number, embedded: boolean) => {
   await page.viewport(1024, height);

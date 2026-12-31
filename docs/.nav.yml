@@ -9,7 +9,7 @@ nav:
       - Node の実行環境: design/packages/node-runtime.md
       - SQL の実行環境: design/packages/sql-runtime.md
       - Go の実行環境: design/packages/go-runtime.md
-      - 実行環境のつなぎ: design/packages/runtime-bridge.md
+      - 実行環境のブリッジ: design/packages/runtime-bridge.md
       - プレイグラウンドのプロジェクト: design/packages/playground-project.md
       - Content Model: design/packages/content-model.md
       - ドキュメントサイト: design/apps/docs-site.md

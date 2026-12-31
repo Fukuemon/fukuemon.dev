@@ -128,7 +128,7 @@ export function WidePanes({
     <SplitPane
       defaultSize={editorHeight}
       isSecondaryCollapsed={collapse?.collapsed === true}
-      label="端末の高さ"
+      label="ターミナルの高さ"
       orientation="vertical"
       primary={content}
       secondary={bottom}

@@ -93,7 +93,7 @@ export function TerminalView({
       ) : (
         <>
           <pre
-            aria-label="端末の出力の文字"
+            aria-label="ターミナルの出力"
             className={styles["text"]}
             data-float-inset
             data-element="文字の面"
@@ -105,14 +105,14 @@ export function TerminalView({
           <div className={styles["textBar"]} data-toast-avoid="bottom">
             <p className={styles["hint"]}>{terminalTextHint}</p>
             <Button
-              data-element="「端末に戻る」ボタン"
+              data-element="「ターミナルに戻る」ボタン"
               data-kind="操作"
               data-testid="playground-code-terminal-text-close"
               onClick={closeText}
               size="XS"
               variant="secondary"
             >
-              端末に戻る
+              ターミナルに戻る
             </Button>
           </div>
         </>

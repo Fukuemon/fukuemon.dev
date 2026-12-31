@@ -13,7 +13,7 @@ const ICON_PATHS: Record<(typeof SITE_NAV)[number]["id"], string> = {
 };
 ---
 
-<nav class={styles["dock"]} aria-label="下のバー" data-bottom-bar data-element="下のバー" data-testid="bottom-bar">
+<nav class={styles["dock"]} aria-label="下部ナビゲーション" data-bottom-bar data-element="下のバー" data-testid="bottom-bar">
   <div class:list={[styles["bar"], glassSurfaceClassName({ shape: "pill" })]}>
     {
       SITE_NAV.map(({ id, label, href }) => (

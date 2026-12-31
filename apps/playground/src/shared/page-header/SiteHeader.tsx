@@ -32,7 +32,7 @@ export function SiteHeader() {
           href={top}
         />
         <div className={styles["end"]}>
-          <nav aria-label="サイトの中の移動">
+          <nav aria-label="サイト内ナビゲーション">
             <ul className={styles["nav"]}>
               <li>
                 <a

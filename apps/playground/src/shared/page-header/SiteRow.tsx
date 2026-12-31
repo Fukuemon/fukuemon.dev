@@ -10,14 +10,14 @@ import styles from "./SiteRow.module.css";
 
 const sign = signSvg(signSource, styles["sign"]);
 
-/** 単独の画面の帯の左端。PC の配置では、ロゴと一覧へ戻る矢印を「サイトの中の移動」にまとめ、ほかの配置では矢印だけを置く。 */
+/** 単独の画面の帯の左端。PC の配置では、ロゴと一覧へ戻る矢印を「サイト内ナビゲーション」にまとめ、ほかの配置では矢印だけを置く。 */
 export function RowStart() {
   const isPc = useLayoutMode() === "wide";
   const top = useThemedUrl(`${SITE_ORIGIN}/`);
   return (
     // constraint: 配置が替わっても矢印のフォーカスを保つように、要素は替えず、役割と名前だけを替える
     <div
-      aria-label={isPc ? "サイトの中の移動" : undefined}
+      aria-label={isPc ? "サイト内ナビゲーション" : undefined}
       className={styles[isPc ? "nav" : "passThrough"]}
       role={isPc ? "navigation" : undefined}
     >
