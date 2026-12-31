@@ -21,7 +21,7 @@ import { listUnkernelMaterials, selectServedMaterials } from "./unkernel-materia
 
 const ARTICLES_DIR = "apps/web/src/content/articles";
 const MATERIALS_DIR = "materials/articles";
-const SHELL_ORIGIN = "https://shell.fukuemon.dev";
+const RUNTIME_IMAGES_ORIGIN = "https://runtime-images.fukuemon.dev";
 const PUBLIC_STATUSES: readonly unknown[] = ["published", "archived"];
 const IMAGE_FILE = /\.(png|jpe?g|webp|avif|gif)$/;
 const PLAYGROUND_PATH = /(^|\/)playground\//;
@@ -341,7 +341,9 @@ async function articleBranchProblems(root: string, request: typeof fetch): Promi
     ...imageReferenceProblems(root, changed),
     ...statusProblems(root, changed),
     ...missing,
-    ...(missing.length > 0 ? [] : await imageProblems(root, changed, SHELL_ORIGIN, request)),
+    ...(missing.length > 0
+      ? []
+      : await imageProblems(root, changed, RUNTIME_IMAGES_ORIGIN, request)),
   ];
 }
 

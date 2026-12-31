@@ -44,7 +44,7 @@ const FILES = [
 export function licenseLinks(
   manifest: unknown,
   materialId: string,
-  shellOrigin: string,
+  runtimeImagesOrigin: string,
 ): LicenseLink[] | undefined {
   if (!isRecord(manifest) || manifest["materialId"] !== materialId) return undefined;
   const version = manifest["unkernelVersion"];
@@ -60,7 +60,7 @@ export function licenseLinks(
         id: `${key}-${file.key}`,
         label: `${name} の ${file.fileName}`,
         elementName: `「${elementOwner} ${file.fileName}」リンク`,
-        href: `${shellOrigin}/images/${path}`,
+        href: `${runtimeImagesOrigin}/images/${path}`,
       });
     }
   }

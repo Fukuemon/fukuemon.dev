@@ -166,7 +166,7 @@ void describe("article-gate", () => {
     commit(ARTICLE, article("published", embed("server")));
     const [problem] = await check("main", "article/post", { request: respond(404) });
     assert.match(problem, /post\.server: .*HTTP 404/);
-    assert.deepEqual(origins, ["https://shell.fukuemon.dev"]);
+    assert.deepEqual(origins, ["https://runtime-images.fukuemon.dev"]);
     commit(ARTICLE, article("archived", embed("server")));
     assert.deepEqual(await check("main", "article/post", { request: respond(404) }), []);
   });
@@ -387,7 +387,7 @@ void describe("article-gate", () => {
     commit(ARTICLE, article("published", embed("server")));
     const request = respond(200, LOCK, "post.other");
     assert.deepEqual(await check("main", "article/post", { request }), [
-      "post.server: https://shell.fukuemon.dev のイメージを使えない: materialId が違う: post.other。先に教材 server のイメージを配置する",
+      "post.server: https://runtime-images.fukuemon.dev のイメージを使えない: materialId が違う: post.other。先に教材 server のイメージを配置する",
     ]);
   });
 

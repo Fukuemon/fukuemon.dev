@@ -144,7 +144,7 @@ registry の応答の Edge のキャッシュは未実装である。
 
 #### イメージの配信
 
-イメージは、`shell.fukuemon.dev` の Worker が R2 のバケットから返す。  
+イメージは、`runtime-images.fukuemon.dev` の Worker が R2 のバケットから返す。  
 バケットと Worker は、シェルのペインと共有し、イメージのファイルは共有しない。
 
 - ADR: [シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す](../../docs/adr/shell-pane-with-unkernel.md)
