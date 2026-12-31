@@ -19,7 +19,7 @@ import {
 } from "../../../../domain/project/save-rules.logic";
 import { READ_TIMEOUT_MS, attachSaveWatch } from "../save/save-watch.adapter";
 import type { Instance, RuntimeResult, SessionState } from "../session-state.logic";
-import { forVisitor } from "../save/visitor-files.adapter";
+import { forVisitor, visitorWritesSettled } from "../save/visitor-files.adapter";
 import { withTimeout } from "./with-timeout.adapter";
 import type { WritableStore } from "../../../../shared/store/store";
 
@@ -225,7 +225,8 @@ const restartEmbedded = async (
 };
 
 /**
- * 起動し直す直前の変更も残すため、作業ディレクトリを読んで保存してから、読んだファイルを返す。読めないときは、最後に読めたファイルか前に起動したときのファイルを返す。
+ * 起動し直す直前の変更も残すため、待っている書き込みを READ_TIMEOUT_MS まで待ち、作業ディレクトリを読んで保存してから、読んだファイルを返す。読めないときは、最後に読めたファイルか前に起動したときのファイルを返す。
+ * 書き込みが上限で終わらないときは、読めても読めなかった案内を出す。
  * 読めなかった案内は読み始めるときに消し、続けて読めなかったときも出し直す。
  */
 const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared> => {
@@ -235,12 +236,20 @@ const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared
     return { files: state.bootFiles, touched: old.touched };
   }
   restartReadFailed.set(false);
+  const written = await withTimeout(visitorWritesSettled(old), READ_TIMEOUT_MS).then(
+    () => true,
+    (error: unknown) => {
+      console.error("起動し直す前の書き込みが終わらない", error);
+      return false;
+    },
+  );
   const readAt = recordSaver.changeCount();
   try {
     const entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
     const files = filesForRestart(entries);
     state.lastRead = files;
     if (old.touched) recordSaver.persist({ kind: "read", entries }, readAt);
+    if (!written) restartReadFailed.set(true);
     return { files, touched: old.touched };
   } catch (error) {
     console.error("起動し直す前に作業ディレクトリを読めない", error);

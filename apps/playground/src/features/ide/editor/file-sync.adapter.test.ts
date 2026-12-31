@@ -301,6 +301,43 @@ describe("syncFile", () => {
     expect(s.document.setEditable.mock.calls).toStrictEqual([[true]]);
   });
 
+  it.each(["先の読み込みが先", "後の失敗が先"])(
+    "開いた直後の後の読み込みだけが失敗したら、先に読めた中身を出して入力を受け付ける（%s）",
+    async (order) => {
+      const s = setup("hello");
+      const first = pendingRead(s.files);
+      let fail: () => void = () => undefined;
+      vi.mocked(s.files.read).mockImplementationOnce(
+        () => new Promise<string>((_, reject) => (fail = () => reject(new Error("読めない")))),
+      );
+      syncFile(s.files, "index.js", s.document);
+      s.changeFromCommand("hello!");
+      const steps = [() => first.resolve("hello"), () => fail()];
+      for (const step of order === "先の読み込みが先" ? steps : [...steps].reverse()) {
+        step();
+        await flush();
+      }
+      expect(s.document.replace.mock.calls).toStrictEqual([["hello", { initial: true }]]);
+      expect(s.document.setEditable.mock.calls).toStrictEqual([[true]]);
+    },
+  );
+
+  it("読めて入力した後は、遅れて届いた失敗の後も、古い中身に置き換えない", async () => {
+    const s = setup("old");
+    const first = pendingRead(s.files);
+    const sync = syncFile(s.files, "index.js", s.document);
+    s.changeFromCommand("new");
+    await flush();
+    s.setDoc("typed");
+    sync.input("typed");
+    await flush();
+    first.resolve("old");
+    vi.mocked(s.files.read).mockRejectedValueOnce(new Error("読めない"));
+    s.changeFromCommand("typed");
+    await flush();
+    expect(s.getDoc()).toBe("typed");
+  });
+
   it("書き込みの途中で閉じたときは、書き込みの後に読み直さない", async () => {
     const s = await opened("");
     vi.mocked(s.files.read).mockClear();
