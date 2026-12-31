@@ -1,15 +1,15 @@
 # Contributing
 
-変更をマージするまでの手順を書く。
-基盤の apply、ドキュメントサイトとカタログの公開、Storybook の起動、トークンの生成は、それぞれのディレクトリの `README.md` にある。
+変更をマージするまでの手順をまとめる。  
+基盤の apply、ドキュメントサイトとカタログの公開、Storybook の起動、トークンの生成は、それぞれのディレクトリの `README.md` にある。  
 README の一覧は [ディレクトリごとの手順](#ディレクトリごとの手順) にある。
 
 ## Prerequisites
 
-必要なツールは mise、pnpm、python3 である。
-Node.js、Go、uv、apm、similarity-ts は `mise.toml` にバージョンが書いてあり、`mise install` が入れる。
-pnpm のバージョンは `package.json` の `packageManager` にある。
-python3 は、lefthook の `protected-branch` のフックが使う。
+必要なツールは mise、pnpm、python3。  
+Node.js、Go、uv、apm、similarity-ts のバージョンは `mise.toml` に記載しており、`mise install` でインストールする。  
+pnpm のバージョンは `package.json` の `packageManager` にある。  
+python3 は lefthook の `protected-branch` フックが使う。
 
 ## Setup
 
@@ -18,15 +18,17 @@ mise install
 pnpm install
 ```
 
-`pnpm install` は、`prepare` で lefthook の Git のフックを入れる。
+`pnpm install` は `prepare` で lefthook の Git フックをインストールする。
 
-スキルとフックは apm で配置し、Git で追跡しない。clone した後の最初のセッションで、セッションの開始のフックが配置する。手で配置するときは次を実行する。
+スキルとフックは apm で配置し、Git で追跡しない。  
+clone 後の最初のセッションで、セッション開始フックが配置する。  
+手動で配置するときは次を実行する。
 
 ```sh
 apm install --frozen
 ```
 
-`apm install` の後に配置先を `.gitignore` に足す post-install は、マシンごとに 1 度信頼させる。
+`apm install` の後に配置先を `.gitignore` へ追加する post-install は、マシンごとに 1 度信頼させる。
 
 ```sh
 apm lifecycle trust
@@ -34,7 +36,8 @@ apm lifecycle trust
 
 ## Editing Documents
 
-文章の規則は textlint で、変更の経緯が書かれていないかとリンク切れは docs のスクリプトで確認する。指摘された語は言い換え、`--fix` は使わない。
+文章の規則は textlint で、変更の経緯が書かれていないかとリンク切れは docs のスクリプトで確認する。  
+指摘された語は言い換え、`--fix` は使わない。
 
 ```sh
 pnpm exec textlint <直した Markdown>
@@ -42,17 +45,17 @@ node .claude/hooks/docs/hooks/check-history.mts
 node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/
 ```
 
-- プロジェクトの用語と見出しの語が指摘されたときは、言い換えずに、`.textlintrc.json` の `allows` に足すかをメンテナーと決める。
-- `check-links.mts` は、リポジトリ内の相対リンクとアンカーだけをオフライン点検する。原稿はサイト内の URL でリンクするため、`--exclude apps/web/src/content/` で対象から外す。
-- 画面仕様書（`docs/screens/`）は、画面の文言を「」で引くので、「」の中を点検から外す設定で見る。
+- プロジェクトの用語と見出しの語が指摘されたときは、言い換えずに `.textlintrc.json` の `allows` に追加するかをメンテナーと決める。
+- `check-links.mts` はリポジトリ内の相対リンクとアンカーだけをオフライン点検する。原稿はサイト内の URL でリンクするため、`--exclude apps/web/src/content/` で対象から外す。
+- 画面仕様書（`docs/screens/`）は画面の文言を「」で引用するため、「」の中を点検から外す設定で確認する。
 
   ```sh
   pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens <直した画面仕様書の Markdown>
   ```
 
-- 既存の文書には textlint の指摘が残っている。直した文書だけに掛け、CI も pull request で変えた Markdown だけを見る。
+- 既存の文書には textlint の指摘が残っている。修正した文書だけに実行し、CI も pull request で変更した Markdown だけを対象にする。
 
-画面仕様書（`docs/screens/`）を直したら、規約の点検とスナップショット区画の確認を実行する。  
+画面仕様書（`docs/screens/`）を修正したら、規約の点検とスナップショット区画の確認を実行する。  
 レイアウトや遷移を確認するときは、3 ペイン HTML ビューアーも生成する。  
 手順はスキル write-screen-spec にある。
 
@@ -65,7 +68,7 @@ pnpm run build:screens
 
 - `check:screens` は `check-screens.mts` を実行する。対象の画面仕様書だけを点検するときは、ファイルまたはディレクトリを渡す。
 - `check:screens:snapshots` は `generate-screen-snapshots.mts --check` を実行する。
-- `check:screens:elements` は、構成要素の表がコードの目印から生成した結果と同じかを確認する。
+- `check:screens:elements` は構成要素の表がコードの目印から生成した結果と同じかを確認する。
   - 違うときは `pnpm run build:screens:elements` で生成し直す。
 - `build:screens` は `build-screen-spec.mts --no-open` を実行し、3 ペイン HTML ビューアーと `flow.md` を出力する。
   - 出力先を指定するときは、`--` を付けず `pnpm run build:screens --out <出力ディレクトリ>` の形で渡す。pnpm は `--` を取り除かず渡すため、`--` を挟むとエラーになる。
@@ -73,45 +76,49 @@ pnpm run build:screens
 - 規約とテンプレートの差分は、`node .agents/skills/write-screen-spec/scripts/copy-screen-templates.mts --diff` で確認する。
 
 Web の画面と共通レイアウトの構成要素の表は、コードの目印から生成する。  
-表を手で直さない。
+表を手動で修正しない。
 
 - 構成要素には `data-element` に名前を付け、押す要素には `data-kind="操作"`、入力する要素には `data-kind="入力"` を付ける。
 - 繰り返す要素には `data-repeat` に要素 ID の形を書く。
   - 例: `article-list-row-{contentId}`
 - 要素に目印を直接書けないときは、部品の引数で渡す。
 - 未実装の要素と、ビルドした HTML に出ない要素は、`apps/web/e2e/screens/unbuilt-elements.ts` に理由と表での場所を書く。
-- 要素を消すときと名前を変えるときは、画面仕様書の表から元の行を消してから生成し直す。
-- 要素を足すか消したら、`pnpm run capture:screens` で番号付きの画像を撮り直し、表と一緒にコミットする。
-- rehype プラグインを直したら、`rm -f apps/web/node_modules/.astro/data-store.json` と `pnpm run build:screens:elements` を順に実行する。
-  - 手元に Astro のコンテンツキャッシュが残っていると、rehype プラグインの変更がビルドに反映されない。
+- 要素を削除するときと名前を変更するときは、画面仕様書の表から元の行を削除してから生成し直す。
+- 要素を追加または削除したら、`pnpm run capture:screens` で番号付きの画像を撮り直し、表と一緒にコミットする。
+- rehype プラグインを修正したら、`rm -f apps/web/node_modules/.astro/data-store.json` と `pnpm run build:screens:elements` を順に実行する。
+  - ローカル環境に Astro のコンテンツキャッシュが残っていると、rehype プラグインの変更がビルドに反映されない。
 
 プレイグラウンドの画面にも同じ目印を付ける。  
 撮影の手順は [プレイグラウンドの画面仕様の撮影](context/testing/e2e.md#プレイグラウンドの画面仕様の撮影) にある。  
 撮影の後に `node apps/playground/e2e/screens/check-elements.mts` で表を目印と照合する。  
-食い違いを直す方法は次のとおり。
+食い違いを修正する方法は次のとおり。
 
 - 表の要素が目印にも一覧にもないときは、コードの目印を戻すか、`apps/playground/e2e/screens/unrendered-elements.ts` に理由と表での場所を書く。
-- 一覧の要素が画面に出たときは、一覧から消す。
-- `data-element` が無いと出たときは、その状態を描くコードに、同じ名前の目印を戻す。
+- 一覧の要素が画面に表示されたときは、一覧から削除する。
+- `data-element` が無いと出たときは、その状態を描画するコードに同じ名前の目印を戻す。
 - 撮る画面の一覧の誤りが出たときは、`apps/playground/e2e/screens/captured-states.ts` を `docs/screens/playground/` の画面仕様書にそろえる。
 
-画面かダイアログが丸ごと未実装のときは、先に状態ごとの Story を書いて目印を付け、表と画像を Story から作る。実装したら同じ名前の目印を本番のコードに付け、表と画像をコードと実物の画面に切り替える。実装済みの画面に足す未実装の要素は、撮影のコードの隣の一覧に書く。
+画面かダイアログが丸ごと未実装のときは、先に状態ごとの Story を書いて目印を付け、表と画像を Story から作る。  
+実装したら同じ名前の目印を本番のコードに付け、表と画像をコードと実物の画面に切り替える。  
+実装済みの画面に追加する未実装の要素は、撮影のコードの隣の一覧に書く。
 
-`verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mts` で一覧する。実装と読み比べてから `verified_commit` を進める。
+`verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mts` で一覧表示する。  
+実装と読み比べてから `verified_commit` を進める。
 
 ## Commits
 
-コミットと push の前に、lefthook が次を実行する。設定は `lefthook.yml` にある。
+コミットと push の前に、lefthook が次を実行する。  
+設定は `lefthook.yml` にある。
 
 - 保護するブランチへの直接のコミットと push を止める。
-- ステージしたファイルに Oxfmt を掛け、整形した結果をステージし直す。
+- ステージしたファイルに Oxfmt を実行し、整形した結果をステージし直す。
   - Oxfmt の設定は `.oxfmtrc.jsonc` にある。
-- ステージした Markdown に textlint を掛ける。
-- commit-msg のフックで、`ticket-number` が Issue の番号をメッセージに足す。
-  - ブランチの名前が `feature/<Issue の番号>` で、1 行目に `#<Issue の番号>` がないときに、1 行目の末尾へ足す。
-- commit-msg のフックで、commitlint がメッセージの形式を確認する。規則は `commitlint.config.mjs` にある。
+- ステージした Markdown に textlint を実行する。
+- commit-msg フックで、`ticket-number` が Issue 番号をメッセージに追加する。
+  - ブランチ名が `feature/<Issue の番号>` で、1 行目に `#<Issue の番号>` がないときに、1 行目の末尾へ追加する。
+- commit-msg フックで、commitlint がメッセージの形式を確認する。規則は `commitlint.config.mjs` にある。
 
-- 変更の分け方とメッセージの書き方は、スキル write-commit に従う。
+変更の分け方とメッセージの書き方は、スキル write-commit に従う。
 
 ## CI
 
@@ -120,7 +127,7 @@ GitHub Actions で次の主なワークフローを実行する。
 - `Check`（`.github/workflows/check.yml`）: `pnpm run check` の項目を `scripts/check-items.mjs` のジョブに分けて並列に実行する。
   - 庭の E2E（`test:garden`）は `scripts/check-items.mjs` の `shards` に従って複数の runner に分けて実行する。
   - `pnpm run infra:check` と `.github/workflows/check.yml` の `node --test` も別ジョブで実行し、結果をまとめるジョブが全体の合否を判定する。
-  - `pnpm run check` に項目を足すときは、`package.json` の `check` ではなく `scripts/check-items.mjs` の `items` に足す。
+  - `pnpm run check` に項目を追加するときは、`package.json` の `check` ではなく `scripts/check-items.mjs` の `items` に追加する。
   - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
 - `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
   - 画面仕様書の点検、構成要素の表の確認、`check:unit-adr-links`、ドキュメントサイトのビルド確認も行う。
@@ -140,24 +147,24 @@ GitHub Actions で次の主なワークフローを実行する。
 
 ## Branches and Releases
 
-ブランチは、`develop` と作業用のブランチにする。
+ブランチは `develop` と作業用ブランチにする。
 
-- `develop` は GitHub のデフォルトのブランチである。
-- 作業用のブランチは `develop` から切る。名前は `<種別>/<内容>` にする。
+- `develop` は GitHub のデフォルトブランチ。
+- 作業用ブランチは `develop` から切る。名前は `<種別>/<内容>` にする。
   - 例: `fix/pnpm-run-args`、`docs/fix-doc-facts`、`chore/add-agent-playbooks`
 - プロトタイプのブランチは `prototype/<Issue の番号>` にする。
   - `develop` にも `main` にも要求ブランチにもマージしない。
   - 残すときは、別の `feature/<番号>` に cherry-pick する。
   - 捨てるときは、結果を Issue のコメントに書いて Issue を閉じ、ブランチを削除する。
 - `develop` へは pull request を通してマージし、直接はコミットしない。
-  - lefthook のフックが、`develop` への直接のコミットと push を止める。
+  - lefthook のフックが `develop` への直接のコミットと push を止める。
 - `develop` にマージしたときに本番へ配信するかは、[context/operations/deploy.md](context/operations/deploy.md#deployment-conditions) の条件で決まる。
 - バージョンとタグは付けない。
 
-作業用のブランチは、pull request を通して `develop` にマージする。
+作業用ブランチは、pull request を通して `develop` にマージする。  
 マージしたブランチは、GitHub の `delete_branch_on_merge` の設定で自動的に削除される。
 
-記事だけの変更は、次の手順で `main` へ直接出せる。
+記事だけの変更は、次の手順で `main` へ直接出せる。  
 詳しい条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
 
 1. `main` から `article/<contentId>` のブランチを切る。
@@ -165,7 +172,7 @@ GitHub Actions で次の主なワークフローを実行する。
 3. `main` への pull request を出し、検査が通ったらマージする。
 4. `main` の変更を、`sync/` で始まるブランチから `develop` への pull request で、squash にせずマージコミットを作る形でマージする。
 
-新しい要求は、要求ブランチと統合 PR で進められる。
+新しい要求は、要求ブランチと統合 PR で進められる。  
 進行中の要求 #460 から #462 は、これまでのブランチの運用のまま進める。
 
 ```mermaid
@@ -189,7 +196,7 @@ gitGraph
 - 作業は Issue から始める。pull request は 1 つの Issue に対応させる。
   - 例外として、`article/<contentId>` のブランチから `main` への記事だけの pull request は、Issue なしで出せる。
   - Issue は、Issue テンプレートの要求、調査、不具合と、設計、プロトタイプ、実装、検証、ドキュメントの 5 つのタスクから選ぶ。
-  - 要求と調査は、テンプレートの「種別」で、`agent-harness.json` の `workflow.presets` の種別を 1 つ選ぶ。種別で、子のタスクの種類と承認ポイントが決まる。
+  - 要求と調査は、テンプレートの「種別」で、`agent-harness.json` の `workflow.presets` の種別を 1 つ選ぶ。種別によって、子タスクの種類と承認ポイントが決まる。
 - 種類のラベルは、テンプレートが付ける。
 
   | 種類                 | ラベル              |
@@ -204,11 +211,11 @@ gitGraph
   | ドキュメントのタスク | `type:docs`         |
 
 - タイトルの接頭辞は、テンプレートが付ける。
-  - 接頭辞は、`【要求】`、`【調査/検討】`、`【設計】`、`【プロトタイプ】`、`【実装】`、`【ドキュメント】`、`【検証】`、`【不具合】` の 8 種類である。
+  - 接頭辞は、`【要求】`、`【調査/検討】`、`【設計】`、`【プロトタイプ】`、`【実装】`、`【ドキュメント】`、`【検証】`、`【不具合】` の 8 種類。
   - 既存の Issue のタイトルは変えない。新しい Issue から使う。
 
 - タイトルと本文の書き方は、スキル write-issue-pr に従う。
-- 人の承認は、Issue と pull request に、承認のコメントか pull request の承認の機能で残す。コメントの形と書く場面は、スキル write-issue-pr に従う。1 人で作業するプロダクトなので、役割を決めずに、作業を依頼した人が承認する。
+- 人の承認は、Issue と pull request に、承認のコメントか pull request の承認機能で残す。コメントの形と書く場面は、スキル write-issue-pr に従う。1 人で作業するプロダクトなので、役割を決めずに、作業を依頼した人が承認する。
 
 ### レビューの指摘の採否
 
@@ -247,7 +254,7 @@ gitGraph
 
 ## ディレクトリごとの手順
 
-ディレクトリの中のコードを直す手順と、そのディレクトリのものを配信する手順は、ディレクトリの `README.md` にある。
+各ディレクトリのコードを修正する手順と配信する手順は、それぞれの `README.md` にある。
 
 - [infra/README.md](infra/README.md): Terraform で Cloudflare の基盤を作る手順と、apply の手順
 - [apps/docs-site/README.md](apps/docs-site/README.md): ドキュメントサイトとカタログのビルドと、初めて公開する手順
