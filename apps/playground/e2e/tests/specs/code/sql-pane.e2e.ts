@@ -178,7 +178,7 @@ for (const [name, width, height, connect] of [
 test.describe("触る端末の高さ 500px 未満の画面", () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
-  test("入力していないときは 83px で 3 行が見え、入力中は 128px で「?」を隠してカーソルの行が出ること", async ({
+  test("入力していないときは 83px で 3 行が見え、入力中はキーの列の上までの 118px で「?」を隠してカーソルの行が出ること", async ({
     page,
   }) => {
     await openStandalone(page);
@@ -194,7 +194,7 @@ test.describe("触る端末の高さ 500px 未満の画面", () => {
     await sqlContent(page).click();
     await openKeyboard(page, 170);
     await expect(async () => {
-      expect((await boxOf(sqlInputBody(page))).height).toBeCloseTo(128, 0);
+      expect((await boxOf(sqlInputBody(page))).height).toBeCloseTo(118, 0);
     }).toPass();
     await expect(sqlHelpButton(page)).toHaveCount(0);
     await expectLineInView(sqlActiveLine(page), sqlScroller(page), { top: 0, bottom: 220 });
@@ -425,6 +425,63 @@ test.describe("入力欄の高さの下限", () => {
     });
   }
 });
+
+/** 行の全体がキーの列より上に見え、上端、中ほど、下端の座標の先がその行である */
+async function expectLineReadable(page: Page, line: Locator) {
+  await expectLineInView(line, sqlScroller(page), {
+    top: 0,
+    bottom: (await boxOf(page.getByTestId("playground-code-key-bar"))).y,
+  });
+  await expect(async () => {
+    const hits = await line.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return [rect.top + 2, rect.top + rect.height / 2, rect.bottom - 2].map((y) =>
+        element.contains(document.elementFromPoint(rect.left + 2, y)),
+      );
+    });
+    expect(hits).toStrictEqual([true, true, true]);
+  }).toPass();
+}
+
+/** 文字を font にし、高さ keyboard のキーボードを出して、入力欄の中身を lines に打ち直す */
+async function typeLines(page: Page, font: number, keyboard: number, lines: readonly string[]) {
+  await openWithFont(page, font);
+  await sqlContent(page).click();
+  await openKeyboard(page, keyboard);
+  await expect(keyBarClose(page)).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  for (const [index, line] of lines.entries()) {
+    if (index > 0) await page.keyboard.press("Enter");
+    await page.keyboard.type(line);
+  }
+  await expect(sqlLines(page)).toHaveText([...lines]);
+}
+
+const FIVE_LINES = ["select id,", "name,", "count(*),", "max(id),", "min(id);"];
+
+for (const [width, height, keyboard, font] of [
+  [375, 568, 300, 32],
+  [390, 400, 200, 16],
+] as const) {
+  test.describe(`入力欄がペインより高くなる ${width}×${height}px、文字 ${font}px`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test("5 行の SQL の末尾を打つと最後の行が、1 行目に移ると 1 行目が、全部見えること", async ({
+      page,
+    }) => {
+      await typeLines(page, font, keyboard, FIVE_LINES);
+      await expectLineReadable(page, sqlLines(page).last());
+      for (let count = 1; count < FIVE_LINES.length; count++) await page.keyboard.press("ArrowUp");
+      await expectLineReadable(page, sqlLines(page).first());
+    });
+
+    test("1 行の SQL を打つと、その行が全部見えること", async ({ page }) => {
+      await typeLines(page, font, keyboard, ["select 917;"]);
+      await expectLineReadable(page, sqlLines(page).first());
+    });
+  });
+}
 
 test.describe("キーボードを一度に開いて、ペインの高さが 0 になる画面", () => {
   test.use({ viewport: { width: 320, height: 520 }, hasTouch: true, isMobile: true });
