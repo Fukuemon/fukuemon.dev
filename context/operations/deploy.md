@@ -57,12 +57,11 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
   - `prod` の deploy workflow は、出力に `X-Robots-Tag` が無いことを確認する。
   - ドキュメントサイトは、`public/_headers` が両環境に `noindex` を返す。
 - `dev` の Worker 名は、初回の `dev` の deploy の前なら変えられる。deploy の後に変えると、Worker が別に増える。
-- `workers_domain.tf` が定義するサイトの本番以外の 8 つの custom domain は、初回の deploy で Worker ができてから Terraform で apply する。
-  - 対象は次の 8 つ。
+- `workers_domain.tf` が定義するサイトの本番以外の 7 つの custom domain は、初回の deploy で Worker ができてから Terraform で apply する。
+  - 対象は次の 7 つ。
     - `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>`
-    - `dev-shell.<zone>`・`dev-runtime-images.<zone>`・`dev-preview.<zone>`
-  - `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.<zone>`）が動いているが、プレイグラウンドは `dev-runtime-images.<zone>` を読む。  
-    新しい Worker `fukuemon-dev-runtime-images-dev`（`dev-runtime-images.<zone>`）も並び、CI が配信するのは新しい Worker だけ。
+    - `dev-runtime-images.<zone>`・`dev-preview.<zone>`
+  - `dev` の実行環境のイメージは、CI が `fukuemon-dev-runtime-images-dev`（`dev-runtime-images.<zone>`）を配信する。
 
 ### main への昇格と article-gate
 
@@ -114,8 +113,8 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 - プレビューは、`dev` の Worker `fukuemon-dev-preview-dev` の配信と `dev-preview.<zone>` の作成が済んでいる。`https://dev-preview.<zone>/__relay/5173` が 200 を返すことを確認済みである。
 - `prod` の Worker `fukuemon-dev-preview` の初回の配信と `preview.<zone>` の作成は、まだ行っていない。`https://preview.<zone>/__relay/5173` が 200 を返すことは未確認。手順は [infra/README.md](../../infra/README.md#プレビューの-worker-を足す) にある。
 - custom domain の定義が指す Worker が無いと作成に失敗するため、その Worker が無い間は、ほかの変更のためであっても apply しない。  
-  `infra/cloudflare/workers_domain.tf` には本番の `runtime-images.<zone>`、`preview.<zone>`、`shell.<zone>` の定義が無い。  
-  実行環境のイメージとプレビューについて plan に含まれるのは、`dev` の custom domain（`dev-shell.<zone>`、`dev-runtime-images.<zone>`、`dev-preview.<zone>`）だけ。
+  `infra/cloudflare/workers_domain.tf` には本番の `runtime-images.<zone>` と `preview.<zone>` の定義が無い。  
+  実行環境のイメージとプレビューについて plan に含まれるのは、`dev` の custom domain（`dev-runtime-images.<zone>`、`dev-preview.<zone>`）だけ。
 
 昇格で `deploy-runtime-images.yml` が `prod` の Worker `fukuemon-dev-runtime-images` を配信した後に、初回だけ次の順で `runtime-images.<zone>` を作る。  
 `preview.<zone>` も、`deploy-preview.yml` が `fukuemon-dev-preview` を配信した後に同じ順で作る。
@@ -135,7 +134,6 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 - `--experimental-provision` は隠しの実験のフラグである。wrangler を更新するときは、`wrangler deploy --dry-run --experimental-provision=false` が通ることを確認する。未知のフラグは wrangler が拒否するため、消えていれば失敗する。消えていたら、deploy で R2 のバケットが作られないかを確認し直す。
 - バケットは `prod` が `fukuemon-dev-runtime-images`、`dev` が `fukuemon-dev-runtime-images-dev`。
 - バケット名は、`apps/runtime-images/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
-- 古い Worker が使うバケット（`fukuemon-dev-shell-images` と `fukuemon-dev-shell-images-dev`）は `r2_shell_images.tf` が作る。
 - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
 - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手動で確認する。ネットワークに依存するため、`pnpm run check` には入れない。
   - `dev` は `pnpm run check:unkernel-manifests https://dev-runtime-images.fukuemon.dev --include-drafts` を実行する。
@@ -219,12 +217,12 @@ token の権限は、スコープ、権限グループ、アクセスレベル�
 | R2 の S3 互換キー                | state backend                                                                                                              | Object Read & Write（state バケット限定）            |
 
 - apply workflow の token に R2 の権限を与えない。CI は state backend へ S3 互換キーで接続する。bootstrap 用の token も CI へ渡さない。
-  - シェルのイメージのバケットは、state のバケットと同じく bootstrap 用の token で作る。
+  - 実行環境のイメージのバケットは、state のバケットと同じく bootstrap 用の token で作る。
 - deploy 用 token に、Zone の権限と `Account Settings / Read` は不要。custom domain は Terraform の管轄であり、deploy の 5 workflow は custom domain を触らない。
 - DNS の権限は不要。
   - custom domain が作るレコードは `Workers Scripts` の権限の配下にある。
     - 本番: サイトの apex、プレイグラウンドの `play`、ドキュメントサイトの `docs`
-    - `dev`: `dev`、`dev-play`、`dev-docs`、`dev-shell`、`dev-runtime-images`、`dev-preview`
+    - `dev`: `dev`、`dev-play`、`dev-docs`、`dev-runtime-images`、`dev-preview`
 - `Zone / Zone / Edit` の Zone Resources は対象の zone だけに限る。
 - R2 の S3 互換キーは R2 の画面から発行したものだけを使う。エラー詳細と使う値は [infra/README.md](../../infra/README.md#prerequisites) にある。
 - GitHub Actions から使う token に Client IP Address Filtering を掛けない。runner の IP は多数の CIDR に散らばり、GitHub 側で変わるため。

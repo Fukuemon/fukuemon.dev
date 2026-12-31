@@ -42,13 +42,6 @@ resource "cloudflare_workers_custom_domain" "dev_docs" {
   zone_id    = cloudflare_zone.site.id
 }
 
-resource "cloudflare_workers_custom_domain" "dev_shell" {
-  account_id = var.account_id
-  hostname   = "dev-shell.${var.zone_name}"
-  service    = var.dev_shell_worker_name
-  zone_id    = cloudflare_zone.site.id
-}
-
 resource "cloudflare_workers_custom_domain" "dev_runtime_images" {
   account_id = var.account_id
   hostname   = "dev-runtime-images.${var.zone_name}"
