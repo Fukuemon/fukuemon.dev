@@ -30,6 +30,14 @@
   overflow: auto;
 }
 
+.primaryFill {
+  flex: 1;
+}
+
+.secondary.secondaryCollapsed {
+  flex: none;
+}
+
 /* マウスで押す端末では、仕切りは場所を取らず、押せる幅を両側の領域に重ね、罫を境の上に引く。触る端末では、44px の押せる幅を領域に重ねず、場所に取る */
 .separator {
   position: relative;

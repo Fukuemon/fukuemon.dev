@@ -183,6 +183,9 @@ describe("PC の下の面の段", () => {
     await renderNode({ session: nodeSession() });
     act(() => panelTab("ログ").focus());
     await act(async () => userEvent.tab());
+    // constraint: 段の次は「畳む」で、ほかのタブには止まらない
+    expect(document.activeElement).toBe(byId("panel-fold"));
+    await act(async () => userEvent.tab());
 
     const panel = within(byId("panel-tabs")).getByRole("tabpanel");
     expect(panel.contains(document.activeElement)).toBe(true);

@@ -32,6 +32,8 @@ export type SplitPaneProps = {
   isPrimaryHidden?: boolean;
   /** 左か上の領域の要素の id。領域を開閉するボタンが `aria-controls` で指すときに渡す。 */
   primaryId?: string | undefined;
+  /** 上下に並べるときに使う。true のときは、下の領域の高さを中身に合わせ、上の領域が残りを使い、仕切りを隠す。仕切りの値は残り、どちらの領域の要素も作り直さない。 */
+  isSecondaryCollapsed?: boolean;
 };
 
 const RANGES: Record<SplitPaneUnit, { min: number; max: number; step: number; initial: number }> = {
@@ -62,6 +64,7 @@ export function SplitPane({
   unit = "percent",
   isPrimaryHidden = false,
   primaryId: givenPrimaryId,
+  isSecondaryCollapsed = false,
 }: SplitPaneProps) {
   const range = RANGES[unit];
   const clamp = (value: number) => Math.min(range.max, Math.max(range.min, value));
@@ -100,11 +103,17 @@ export function SplitPane({
   return (
     <div className={clsx(styles["root"], !isHorizontal && styles["vertical"])} ref={rootRef}>
       <div
-        className={clsx(styles["primary"], unit === "px" && styles["primaryPx"])}
+        className={clsx(
+          styles["primary"],
+          unit === "px" && styles["primaryPx"],
+          isSecondaryCollapsed && styles["primaryFill"],
+        )}
         hidden={isPrimaryHidden}
         id={primaryId}
         // 大きさは決まった段を持たないので、style で渡す
-        style={{ flexBasis: unit === "px" ? `${size}px` : `${size}%` }}
+        style={
+          isSecondaryCollapsed ? undefined : { flexBasis: unit === "px" ? `${size}px` : `${size}%` }
+        }
       >
         {primary}
       </div>
@@ -120,7 +129,7 @@ export function SplitPane({
           isHorizontal ? styles["separatorHorizontal"] : styles["separatorVertical"],
         )}
         data-focus-ring="inset"
-        hidden={isPrimaryHidden}
+        hidden={isPrimaryHidden || isSecondaryCollapsed}
         onKeyDown={handleKeyDown}
         onPointerDown={(event) => {
           isDraggingRef.current = true;
@@ -145,7 +154,11 @@ export function SplitPane({
           )}
         />
       </div>
-      <div className={styles["secondary"]}>{secondary}</div>
+      <div
+        className={clsx(styles["secondary"], isSecondaryCollapsed && styles["secondaryCollapsed"])}
+      >
+        {secondary}
+      </div>
     </div>
   );
 }

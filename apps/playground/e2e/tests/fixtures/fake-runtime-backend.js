@@ -24,13 +24,30 @@ const createRuntime = ({ files: initial }) => {
   const contents = new Map(Object.entries(initial));
   const listeners = new Set();
   const handles = [];
+  const consoleEntries = createStore([]);
+  const consoleErrors = createStore(0);
+  log.exitCommand = (code) =>
+    handles.findLast((created) => created.command !== "npm")?.finish(code);
+  log.emitConsole = (level, text) => {
+    if (level === "error") consoleErrors.set(consoleErrors.getSnapshot() + 1);
+    consoleEntries.set([
+      ...consoleEntries.getSnapshot(),
+      {
+        id: String(consoleEntries.getSnapshot().length + 1),
+        level,
+        source: { kind: "process", name: "node" },
+        time: 0,
+        args: [{ kind: "string", value: text }],
+      },
+    ]);
+  };
   const tree = () => [...contents.keys()].map((path) => ({ path, kind: "file" }));
   const treeStore = createStore(tree());
   const changed = (path) => {
     treeStore.set(tree());
     for (const listener of listeners) listener([path]);
   };
-  const handle = (exit, text) => {
+  const handle = (exit, text, command) => {
     let finish;
     const created = {
       id: String(handles.length),
@@ -39,6 +56,9 @@ const createRuntime = ({ files: initial }) => {
       resize: () => undefined,
       kill: () => finish(130),
       exit: Promise.race([exit, new Promise((resolve) => (finish = resolve))]),
+      hasListened: () => window.__fakeListens === true,
+      command,
+      finish: (code) => finish(code),
     };
     handles.push(created);
     return created;
@@ -80,12 +100,14 @@ const createRuntime = ({ files: initial }) => {
         return handle(
           command === "npm" ? Promise.resolve(window.__fakeInstallExitCode ?? 0) : never(),
           window.__fakeCommandOutput,
+          command,
         );
       },
     },
     ports: Object.assign(createStore([]), { attachPreview: () => () => undefined }),
     httpExchanges: createStore([]),
-    consoleEntries: createStore([]),
+    consoleEntries,
+    consoleErrors,
     startScript: never,
     dispose: async () => undefined,
   };

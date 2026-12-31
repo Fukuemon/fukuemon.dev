@@ -129,6 +129,9 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
       "ファイルの一覧のドロワー",
     ],
   ]),
+  ...notCaptured(CODE, "面を畳んで、エラーが届いた状態を撮らない", [
+    ["エラーの件数", "操作", `${CODE}-panel-errors`, "パネルのタブ"],
+  ]),
   ...notCaptured(CODE, "install の前の注意が出る状態を撮らない", [
     ["install の前の注意", "表示", `${CODE}-install-warning`, "ログ"],
   ]),

@@ -61,6 +61,7 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
     ports: { ...ports, attachPreview: instance.ports.attachPreview },
     httpExchanges: http.store,
     consoleEntries: consoleRecords.store,
+    consoleErrors: consoleRecords.errors,
     startScript: async (name, source, args = []) =>
       instance.spawn("node", [await instance.writeScript(name, source), ...args], {
         internal: true,
