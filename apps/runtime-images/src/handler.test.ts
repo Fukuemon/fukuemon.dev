@@ -1,3 +1,4 @@
+import sourceList from "../../../scripts/unkernel-sources.json";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeBucket, type FakeBucket } from "../test/fake-r2";
 import { handleRequest, init } from "./handler";
@@ -17,6 +18,7 @@ const EROFS = "/images/os/node/os01/pruned.erofs";
 const NM = "/images/nm/react/nm01/nm-pb.erofs";
 const KERNEL = "/images/kernel/0.3.0/unkernel-smp.wasm";
 const MANIFEST = "/images/node/react.json";
+const SOURCE = "/images/sources/gcc/15.2.0-r5-0123abcd.tar";
 
 const bytes = Uint8Array.from({ length: 100 }, (_, index) => index);
 
@@ -25,7 +27,7 @@ let env: Env;
 
 beforeEach(() => {
   bucket = createFakeBucket();
-  for (const path of [EROFS, NM, KERNEL, MANIFEST]) {
+  for (const path of [EROFS, NM, KERNEL, MANIFEST, SOURCE]) {
     bucket.put(path.slice(1), bytes, ETAG, UPLOADED);
   }
   for (const dir of ["os/node/os01", "nm/react/nm01", "kernel/0.3.0"]) {
@@ -51,6 +53,7 @@ describe("200 の応答", () => {
   it.each([
     [EROFS, "application/octet-stream", IMMUTABLE],
     [NM, "application/octet-stream", IMMUTABLE],
+    [SOURCE, "application/x-tar", IMMUTABLE],
     [MANIFEST, "application/json; charset=utf-8", "no-cache"],
     ["/images/os/node/os01/NOTICE.md", "text/markdown; charset=utf-8", "no-cache"],
     ["/images/nm/react/nm01/NOTICE.md", "text/markdown; charset=utf-8", "no-cache"],
@@ -165,6 +168,51 @@ describe("Range", () => {
     expect(response.headers.get("Content-Range")).toBe("bytes 10-19/100");
     expect(response.headers.get("Content-Length")).toBe("10");
     expect(bucket.getCalls).toHaveLength(0);
+  });
+});
+
+describe("ソースの控え", () => {
+  it("一覧の全ての組の tar を許可し、キーはパスから先頭の / を除いた値にする", () => {
+    expect(sourceList.groups).toHaveLength(10);
+    for (const { name, version, tar } of sourceList.groups) {
+      const key = `images/sources/${name}/${version}-${tar.sha256.slice(0, 8)}.tar`;
+      expect(resolveRoute(`${HOST}/${key}`)).toMatchObject({ kind: "route", route: { key } });
+    }
+  });
+
+  it.each(["bytes=0-9", "bytes=90-", "bytes=-10"])("%s は 206 を返す", async (range) => {
+    const response = await call(SOURCE, { headers: { Range: range } });
+    expect(response.status).toBe(206);
+    expect(response.headers.get("Content-Range")).toMatch(/^bytes \d+-\d+\/100$/);
+  });
+
+  it("HEAD は Content-Length を返し、本文を返さない", async () => {
+    const response = await call(SOURCE, { method: "HEAD" });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Length")).toBe("100");
+    expect(await body(response)).toHaveLength(0);
+    expect(bucket.getCalls).toHaveLength(0);
+  });
+
+  it.each([
+    "/images/sources/openssl/3.5.9.tar",
+    "/images/sources/gcc-extra/15.2.0.tar",
+    "/images/sources/gcc/15.2.0.tar.gz",
+    "/images/sources/gcc/15.2.0",
+    "/images/sources/gcc/aports/APKBUILD",
+    "/images/sources/gcc/.tar",
+    "/images/sources/gcc.tar",
+  ])("%s は 404 を返す", async (path) => {
+    expect((await call(path)).status).toBe(404);
+  });
+
+  it.each([
+    "/images/sources/gcc/..%2f15.2.0.tar",
+    "/images/sources/gcc/15%2e2.tar",
+    "/images/sources/gcc/15..2.tar",
+    "/images/sources//15.2.0.tar",
+  ])("%s は 400 を返す", (path) => {
+    expect(resolveRoute(`${HOST}${path}`)).toEqual({ kind: "bad" });
   });
 });
 
