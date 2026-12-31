@@ -7,7 +7,7 @@ import { SplitPane } from "./SplitPane";
 import * as stories from "./SplitPane.stories";
 import { present } from "../../test/present";
 
-const { Horizontal, Pixels, Scroll, Vertical } = composeStories(stories);
+const { Horizontal, Pixels, Scroll, SecondaryCollapsed, Vertical } = composeStories(stories);
 
 const widths = () => ({
   primary: present(screen.getByText("エディタ").parentElement).getBoundingClientRect().width,
@@ -15,6 +15,29 @@ const widths = () => ({
 });
 
 describe("SplitPane", () => {
+  it("下の領域を畳むと、仕切りを隠して下の領域を中身の高さにし、開くと元の大きさに戻る", () => {
+    const view = render(<Vertical />);
+    const area = (text: string) => present(screen.getByText(text).parentElement);
+    const before = area("端末").getBoundingClientRect().height;
+    view.rerender(<Vertical isSecondaryCollapsed />);
+    expect(screen.queryByRole("separator")).toBeNull();
+    const content = screen.getByText("端末");
+    expect(area("端末").getBoundingClientRect().height).toBeLessThan(before);
+    expect(area("端末").scrollHeight).toBe(area("端末").clientHeight);
+    expect(area("エディタ").getBoundingClientRect().bottom).toBeCloseTo(
+      area("端末").getBoundingClientRect().top,
+      0,
+    );
+    view.rerender(<Vertical />);
+    expect(screen.getByText("端末")).toBe(content);
+    expect(area("端末").getBoundingClientRect().height).toBeCloseTo(before, 0);
+  });
+
+  it("下の領域を畳んで中身を出せる story は、仕切りを出さない", () => {
+    render(<SecondaryCollapsed />);
+    expect(screen.queryByRole("separator")).toBeNull();
+  });
+
   it("左右の矢印のキーで仕切りが動き、両側の領域の幅が変わる", async () => {
     render(<Horizontal />);
     const separator = screen.getByRole("separator", { name: "エディタとプレビューの境界" });

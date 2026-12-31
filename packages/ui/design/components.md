@@ -87,6 +87,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `start` に渡した操作（ファイルの一覧の開閉ボタンなど）は、タブの並びの外の左に置く。並びを横に送っても左に残り、Tab のキーの順はタブの前になる。
   - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、入り切らないときは次の行の右端へ折り返す。Tab のキーの順はタブの後になる。`start` か `end` を持つ帯は、タブの並びに 4rem の最小幅を持つ。
   - `hideBar` に `true` を渡すと、タブの並びと左右の操作を隠し、パネルだけを残す。パネルは作り直さない。
+  - `hideSelection` に `true` を渡すと、どのタブにも筆の線、選んだタブの面の色、選んだタブの文字の色を出さず、`aria-selected` も全て `false` にする。  
+    `selectedId` のタブは Tab のキーが止まる位置に残る。  
+    パネルを畳む間に使う。
   - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。プレイグラウンドの作業画面の compact のタブに使う。
   - 書体の `labelFont`。`code` はタブの文字を等幅にし、太さを標準にする。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。触る端末（`pointer: coarse`）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
@@ -496,6 +499,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: 左右に分ける `horizontal` と、上下に分ける `vertical`。
   - 仕切りの値の単位を `unit` で選ぶ。`percent` は左か上の領域の割合（20〜80%、5% ずつ）、`px` は左か上の領域の幅か高さ（160〜480px、16px ずつ、既定 220px）である。画面の左に並べるファイルの一覧は、`px` で初期の幅を単独のページでは 240px、記事の埋め込みでは 200px にする。
   - `isPrimaryHidden` に `true` を渡すと、左か上の領域と仕切りを隠しつつ要素を残し、中身の状態と大きさを保つ。`primaryId` は、領域を開閉するボタンが `aria-controls` で指すときに渡す。
+  - `isSecondaryCollapsed` に `true` を渡すと、下の領域の高さを中身に合わせ、上の領域が残りを使い、仕切りを出さない。  
+    仕切りの値は残り、どちらの領域の要素も作り直さない。  
+    上下に並べるときに使う。
 - 状態: デフォルト、フォーカス、引いている間。
 - 内容の制約: `label` を仕切りの名前に渡す。
 - 押せる領域: 仕切りは場所を取らず、押せる幅 8px を、両側のペインに 4px ずつ重ねて置く。ペインの間は空けず、境に 1px の罫を引く（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)、[apps/playground の flush-panes](../../../apps/playground/adr/flush-panes.md)）。

@@ -58,6 +58,19 @@ describe("processes", () => {
     expect(handle.output.read()).toBe("ab");
   });
 
+  it("listen の記録を出したプロセスだけを、待ち受けたと答え、終了した後も変えない", async () => {
+    const { runtime, created } = await bootFake();
+    const server = await runtime.processes.start("node", ["server.js"]);
+    const other = await runtime.processes.start("node", ["client.js"]);
+    expect([server.hasListened(), other.hasListened()]).toStrictEqual([false, false]);
+    created.processes[1]?.emit('@@fd:console {"level":"log","args":[]}\r\n');
+    created.processes[0]?.emit('@@fd:http {"type":"listen","port":3000}\r\n');
+    expect([server.hasListened(), other.hasListened()]).toStrictEqual([true, false]);
+    created.processes[0]?.finish(0);
+    await server.exit;
+    expect(server.hasListened()).toBe(true);
+  });
+
   const emitRecords = async () => {
     const { runtime, created } = await bootFake();
     const handle = await runtime.processes.start("node", ["client.js"], { name: "クライアント" });

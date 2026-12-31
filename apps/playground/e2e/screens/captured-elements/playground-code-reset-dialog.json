@@ -120,6 +120,12 @@
       "ancestors": []
     },
     {
+      "name": "「畳む」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-panel-fold",
+      "ancestors": ["パネルのタブ"]
+    },
+    {
       "name": "テーブルの一覧の開閉ボタン",
       "kind": "操作",
       "testid": "playground-code-tables-toggle",
@@ -373,6 +379,12 @@
       "kind": "操作",
       "testid": "playground-code-panel-tabs",
       "ancestors": []
+    },
+    {
+      "name": "「畳む」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-panel-fold",
+      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "テーブルの一覧の開閉ボタン",
