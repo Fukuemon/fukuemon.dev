@@ -14,7 +14,7 @@ const SHELL_NAME = "シェル";
 function toHandle(
   id: string,
   process: BackendProcess,
-  hasListened: () => boolean,
+  listened: Pick<ProcessHandle, "hasListened" | "listenedPorts">,
   onExit: (code: number) => void,
 ) {
   const output = createOutputLog();
@@ -31,7 +31,7 @@ function toHandle(
     resize: process.resize,
     kill: process.kill,
     exit,
-    hasListened,
+    ...listened,
   };
   return { handle, stop };
 }
@@ -43,10 +43,10 @@ function trackProcess(
   { list, tracked }: { list: WritableStore<readonly ProcessInfo[]>; tracked: Tracked },
   process: BackendProcess,
   info: Pick<ProcessInfo, "kind" | "name">,
-  hasListened: () => boolean,
+  listened: Pick<ProcessHandle, "hasListened" | "listenedPorts">,
 ): ProcessHandle {
   const id = String(tracked.size + 1);
-  const entry = toHandle(id, process, hasListened, (code) =>
+  const entry = toHandle(id, process, listened, (code) =>
     list.set(
       list
         .getSnapshot()
@@ -75,12 +75,16 @@ export function createProcesses(
   const list = createStore<readonly ProcessInfo[]>([]);
   const tracked: Tracked = new Map();
   const track = (process: BackendProcess, info: Pick<ProcessInfo, "kind" | "name">) => {
-    let listened = false;
+    const ports: number[] = [];
     const filtered = withoutRecordLines(process, (line, kind) => {
-      if (!listened && kind === "http" && parseHttpLine(line)?.type === "listen") listened = true;
+      const record = kind === "http" ? parseHttpLine(line) : undefined;
+      if (record?.type === "listen") ports.push(record.port);
       onRecordLine(line, info, kind);
     });
-    return trackProcess({ list, tracked }, filtered, info, () => listened);
+    return trackProcess({ list, tracked }, filtered, info, {
+      hasListened: () => ports.length > 0,
+      listenedPorts: () => ports,
+    });
   };
 
   return {

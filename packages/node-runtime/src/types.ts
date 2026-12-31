@@ -26,7 +26,7 @@ export type BootStage = "disk" | "kernel";
 
 /**
  * packages-reset はバージョンが変わって、packages-reset-after-failure は永続のディスクでの起動が一度も完了しないうちに記録にあるディスクを捨てて起動したとき、追加のパッケージが消えたこと。残りの 2 つは追加のパッケージが保存されないことで、
- * not-persisted は別のタブがディスクを使っているとき、not-persisted-browser はブラウザがディスクを開かせないときである。
+ * not-persisted はディスクが使用中のとき（別のタブか、同じページの前の実行環境が使っている）、not-persisted-browser はブラウザがディスクを開かせないときである。
  */
 export type BootNotice =
   | "packages-reset"
@@ -94,6 +94,8 @@ export type ProcessHandle = {
   exit: Promise<number>;
   /** このプロセスの `node:http` のサーバーが、待ち受けを始めたことがあるか。`exit` が解決した後も読める。 */
   hasListened: () => boolean;
+  /** このプロセスの `node:http` のサーバーが待ち受けたポート。待ち受けをやめた後も、`exit` が解決した後も残る。 */
+  listenedPorts: () => readonly number[];
 };
 
 /** startScript で起動したプロセス。出力は、最初に subscribe したときから読む。 */
@@ -214,7 +216,12 @@ export type NodeRuntime = {
   };
   ports: Store<readonly OpenPort[]> & {
     /** port のプレビューを開いた iframe の窓を登録し、登録を解除する関数を返す。iframe を破棄するときに解除する。 */
-    attachPreview: (port: number, contentWindow: MessageEventSource) => () => void;
+    /** onLoadFailed は、読み込みの知らせを受けた時に、そのページの画面の遷移の要求が失敗していれば呼ぶ。サーバーが返した 4xx と 5xx は失敗にしない。 */
+    attachPreview: (
+      port: number,
+      contentWindow: MessageEventSource,
+      onLoadFailed?: () => void,
+    ) => () => void;
   };
   /** HTTP の記録。リクエストを受けた順に並べ、古いものから捨てる。 */
   httpExchanges: Store<readonly HttpRecord[]>;
