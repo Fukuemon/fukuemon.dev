@@ -209,7 +209,7 @@ fukuemon.dev はダークテーマを持つ。
 - 通常の影には `--app-shadow-raised`、角丸には `--app-radius-control` を使う。実装済みのコードを動かす画面と未実装の図・スライドのエディタでは、`--app-radius-control-compact` を使う。
   - 例外として、浮く操作の面と引き上がる面には透過ガラスの影とぼかしを使う（[radius-shadow-and-stitch](../adr/radius-shadow-and-stitch.md)）。使う変数は `--app-shadow-glass-inset`、`--app-shadow-floating`、`--app-blur-glass`。
   - 例外の面の角丸には `--app-radius-pill`、`--app-radius-menu`、`--app-radius-sheet`、`--app-radius-sheet-mobile` を使う。
-  - `--app-radius-control` は、操作できる要素と通常の重なる面だけに付ける。`Tabs` のタブ、下罫だけの検索欄、メニュー項目、`Notice`、`StatusBadge`、`Table`、コードブロックには付けない。
+  - `--app-radius-control` は、操作できる要素と通常の重なる面だけに付ける。`Tabs` のタブ、下罫だけの検索欄、メニュー項目、`StatusBadge`、`Table`、コードブロックには付けない。
   - `--app-shadow-raised` は通常の重なる面だけに、`--app-shadow-floating` は浮く操作の面と引き上がる面だけに付ける。  
     ボタンと入力欄には付けない。
     - 例外として、内容の上に浮かべる件数ボタン（`NoticeCountButton` の `isFloating`）には `--app-shadow-raised` を付ける。

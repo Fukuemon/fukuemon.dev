@@ -455,6 +455,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   `isAlert` で、出たときに読み上げる。
   - 面の色と線は付けず、印、題、本文をこの順で中央に縦に並べる。  
     そろえは `Notice` が決め、置いた画面の指定に依らない。
+    - 例外として、SQL の実行の失敗の知らせ（`ResultView`）は、印と題を中央のままにし、長い本文は左にそろえる。  
+      短い本文は題の下の中央寄りに置き、その中で行の始まりをそろえる。
   - 密度の `default` と `compact`（余白 8px、13px）。  
     `compact` はプレイグラウンドの作業画面のコンポーネントだけに使う。
     - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
@@ -1199,7 +1201,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   `urlPlaceholder` を渡すと、URL が空のときに薄い文を出す。
 - 状態: 中身あり、空、起動を待つ空（`pending`）、読み込み中、エラー。
   - 読み込み中とエラーの知らせは枠の中央に置く（`isStatusCentered`）。  
-    ほかの `ToolPane` の知らせは左上に置く。
+    ほかの `ToolPane` では、読み込み中は左上、エラーの知らせは上端の左右中央に置く。
   - 帯には、再読み込み、URL の欄の順に並べる。
   - URL の欄とボタンは、上下の中央をそろえる。
   - 欄とボタンの間は 8px のままにする。  
