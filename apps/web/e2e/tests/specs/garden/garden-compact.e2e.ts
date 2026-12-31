@@ -41,7 +41,11 @@ const compactShape = {
   gear: [48, 48],
 };
 
-const expectCompact = (page: Page) => expect.poll(() => shape(page)).toStrictEqual(compactShape);
+// constraint: 寸法は遷移の始まりでは変わる前の値なので、属性も確かめる
+const expectCompact = async (page: Page) => {
+  await expect(htmlElement(page)).toHaveAttribute("data-bar-compact", "");
+  await expect.poll(() => shape(page)).toStrictEqual(compactShape);
+};
 
 const expectExpanded = async (page: Page) => {
   await expect(htmlElement(page)).not.toHaveAttribute("data-bar-compact");
@@ -151,8 +155,10 @@ test.describe("幅 390px の庭の下のナビの切り替え", () => {
     await gear(page).click();
     const dialog = page.getByTestId("site-settings-dialog");
     await expect(dialog).toBeVisible();
-    await page.keyboard.press("Shift");
-    await gear(page).focus();
+    // constraint: 押した歯車はフォーカスを持ったままなので、面の中へ移してから戻して focusin を起こす
+    await page.keyboard.press("Tab");
+    await expect(gear(page)).not.toBeFocused();
+    await page.keyboard.press("Shift+Tab");
     await expect(gear(page)).toBeFocused();
     await expectCompact(page);
     await page.keyboard.press("Enter");
