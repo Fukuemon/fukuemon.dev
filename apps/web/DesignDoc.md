@@ -250,7 +250,3 @@ ADR: [ink-background-as-css-mask](adr/ink-background-as-css-mask.md)
 
 ADR: [site-header-with-sign-logo](adr/site-header-with-sign-logo.md)  
 ADR: [mobile-bottom-bar](adr/mobile-bottom-bar.md)
-
-## Open Questions
-
-なし

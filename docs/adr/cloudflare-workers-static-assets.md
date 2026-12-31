@@ -11,7 +11,7 @@
 - Terraform の Pages project 設定が secret と binding を持ち、Wrangler の secret 投入と衝突する。
 - `wrangler deploy` が Worker を作成するため、運営者が事前に手動で作成する手順が不要になる。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: Cloudflare Pages は、ハンドラを追加するときに Pages Functions という別の仕組みを経ることになるため採用しない。
 - **受け入れた制約**: Workers の custom domain は Worker が存在することを前提にするため、初回は Wrangler の deploy を Terraform の apply より先に行う。

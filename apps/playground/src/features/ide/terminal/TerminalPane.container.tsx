@@ -36,7 +36,11 @@ export function TerminalPane() {
           state={
             reason === undefined
               ? undefined
-              : { kind: "error", title: "端末を開けません", message: bootFailureMessage(reason) }
+              : {
+                  kind: "error",
+                  title: "ターミナルを開けません",
+                  message: bootFailureMessage(reason),
+                }
           }
           themeName={themeName}
         >

@@ -12,7 +12,7 @@
 - Zensical とパッケージ docs-site の構成をそのまま使うと、Terraform の custom domain の設定を変えずに配信できる。
 - PRD の読み手は運営者であり、draft の設計文書を検索結果に表示しない必要がある。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: カタログを `design.fukuemon.dev` の別の Worker に置く案は、パッケージ docs-site の構成を使えず、deploy の workflow を 2 つ維持することになるため採用しない。
 - **不採用案**: Astro の Starlight でビルドする案は、運営者が保守するほかのリポジトリとは別の仕組みを保守することになり、同じリポジトリに Astro のビルド方法が 2 つ並ぶため採用しない。

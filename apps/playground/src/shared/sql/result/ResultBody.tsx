@@ -25,7 +25,7 @@ export function ResultBody({ result }: { result: SqlResult }) {
   if (result.fields.length === 0) {
     return (
       <p className={styles["affected"]}>
-        実行しました。{result.affectedRows.toLocaleString()} 行に影響しました。
+        実行しました（対象: {result.affectedRows.toLocaleString()} 行）。
       </p>
     );
   }

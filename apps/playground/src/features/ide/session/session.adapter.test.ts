@@ -2059,7 +2059,7 @@ describe("読み込み直しの知らせ", () => {
     expect(session.reloadNotice.getSnapshot()).toBeUndefined();
   });
 
-  it("「実行環境を起動し直す」を押すと、知らせを消す", async () => {
+  it("「実行環境を再起動」を押すと、知らせを消す", async () => {
     const { session } = setup({ kind: "saved", record: savedRecord }, { reloaded: true });
     await settle(session);
     await session.restart();
@@ -3368,7 +3368,7 @@ describe("install の前の注意", () => {
     expect(session.installWarning.shown.getSnapshot()).toBe(false);
   });
 
-  it("「実行環境を起動し直す」を押すと消す", async () => {
+  it("「実行環境を再起動」を押すと消す", async () => {
     const session = await shownWarning();
     await session.restart();
     expect(session.installWarning.shown.getSnapshot()).toBe(false);

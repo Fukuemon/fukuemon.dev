@@ -38,7 +38,7 @@ function SiteHeader({ current }: { current: "page" | "true" }) {
         />
         <div className={styles["headerEnd"]}>
           <nav
-            aria-label="サイトの中の移動"
+            aria-label="サイト内ナビゲーション"
             className={current === "page" ? styles["bottomBarNav"] : undefined}
           >
             <ul className={styles["nav"]}>

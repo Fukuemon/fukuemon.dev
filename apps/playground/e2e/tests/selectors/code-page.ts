@@ -292,7 +292,8 @@ export const keyBarClose = (page: Page) => page.getByRole("button", { name: "キ
 
 export const bannerRegion = (page: Page) => page.getByRole("banner");
 
-const siteNavigation = (page: Page) => page.getByRole("navigation", { name: "サイトの中の移動" });
+const siteNavigation = (page: Page) =>
+  page.getByRole("navigation", { name: "サイト内ナビゲーション" });
 
 export const bannerHeading = (page: Page) => bannerRegion(page).getByRole("heading", { level: 1 });
 
@@ -323,7 +324,7 @@ export const runButton = (page: Page | FrameLocator) => page.getByTestId("playgr
 
 /** 下のパネルの高さを変える仕切り。 */
 export const panelSeparator = (page: Page | FrameLocator) =>
-  page.getByRole("separator", { name: "端末の高さ" });
+  page.getByRole("separator", { name: "ターミナルの高さ" });
 
 /** スマホと高さの低い画面の「ログ」のタブ。 */
 export const narrowLogTab = (page: Page | FrameLocator) =>

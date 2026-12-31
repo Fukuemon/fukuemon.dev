@@ -58,7 +58,7 @@ export const Error: Story = {
     state: {
       kind: "error",
       title: "コンソールの記録を読めませんでした",
-      message: "実行環境を起動し直してください。",
+      message: "実行環境を再起動してください。",
     },
   },
 };

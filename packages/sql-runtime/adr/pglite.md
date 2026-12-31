@@ -10,7 +10,7 @@
 - DB の記事は Postgres のプランナの出力（`EXPLAIN ANALYZE` の cost、`Buffers:`、`Planning Time`）を主題とするため、本物の Postgres と同じ出力が必要になる。
 - PGlite は cross-origin isolation を求めないため、SQL だけを実行する記事に COOP と COEP のヘッダ制約を付けずに公開できる。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: SQLite WASM（`opfs-sahpool` などの VFS）を使う案は、配信サイズが小さい一方、`EXPLAIN QUERY PLAN` が見積もりやバッファ情報を返さないため採用しない。
 - **受け入れた制約**: 取得サイズが SQLite より大きくなるため、初回の読み込み待機表示と読み込みタイミングの制御が必要になる。

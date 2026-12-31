@@ -93,7 +93,3 @@ Web Worker は `run`、`exchange`、`probe` を 1 つのキューに並べ、PGl
 - `clear` は Web Worker を終了し、IndexedDB の DB を削除する。ほかのタブが同じ DB を開いていて削除が `blocked` になったときは失敗する。IndexedDB は止めた削除を取り消せないため、ほかのタブが DB を閉じた後に削除される。
 - ビルドは Web Worker の出力を `pglite-worker-<hash>.js` の 1 ファイルにまとめ、チャンクを分割しない。WebKit は Web Worker が読み込むスクリプトにも COEP を求めるため。`check:worker-imports` が、このファイルに読み込みが無いことを確認する。
 - React と、workspace のどの package にも dependencies で依存しない。
-
-## Open Questions
-
-- なし

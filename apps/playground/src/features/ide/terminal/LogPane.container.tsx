@@ -23,7 +23,7 @@ export function LogPane() {
           state={
             reason === undefined
               ? undefined
-              : { kind: "error", title: "端末を開けません", message: bootFailureMessage(reason) }
+              : { kind: "error", title: "ログを開けません", message: bootFailureMessage(reason) }
           }
           themeName={themeName}
         >

@@ -81,7 +81,7 @@ describe("LicensesView", () => {
     expect(testIds()).toStrictEqual(["not-found", "samples", "list"]);
   });
 
-  it("読み込めなかったときは、読み直すボタンを出す", async () => {
+  it("読み込めなかったときは、再読み込みボタンを出す", async () => {
     fetch.mockRejectedValue(new TypeError("offline"));
     await show("hono");
     expect(testIds()).toStrictEqual(["load-failed", "retry", "samples", "list"]);

@@ -44,7 +44,7 @@ function MaterialLicenses({ materialId }: { materialId: string }) {
         <>
           <p className={styles["text"]}>
             「{materialId}
-            」の実行環境のイメージに含まれる部品の、ライセンスとソースの場所です。
+            」の実行環境のイメージに含まれるソフトウェアのライセンスと、ソースコードの場所です。
           </p>
           <LicenseLinks links={load.links} />
           <Guides />
@@ -61,13 +61,13 @@ function MaterialLicenses({ materialId }: { materialId: string }) {
         >
           <p className={styles["text"]}>ライセンスの情報を読み込めませんでした。</p>
           <Button
-            data-element="「読み直す」ボタン"
+            data-element="読み込み失敗の「再読み込み」ボタン"
             data-kind="操作"
             data-testid="playground-licenses-retry"
             onClick={() => window.location.reload()}
             size="XS"
           >
-            読み直す
+            再読み込み
           </Button>
           <Guides />
         </div>

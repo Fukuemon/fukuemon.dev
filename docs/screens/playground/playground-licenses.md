@@ -89,7 +89,7 @@ URL の search params の `material` で教材を選び、指定が無いとき�
 | 15 | 「プレイグラウンドの一覧」リンク | 操作 | `playground-licenses-list` |
 | 16 | 見つからない旨の案内 | 表示 | `playground-licenses-not-found` |
 | 17 | 読み込み失敗の案内 | 表示 | `playground-licenses-load-failed` |
-| 17-1 | 「読み直す」ボタン | 操作 | `playground-licenses-retry` |
+| 17-1 | 読み込み失敗の「再読み込み」ボタン | 操作 | `playground-licenses-retry` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
@@ -252,7 +252,7 @@ URL の search params の `material` で教材を選び、指定が無いとき�
 
 - 状態 `load-failed` のときだけ表示する。
 
-### 「読み直す」ボタン
+### 読み込み失敗の「再読み込み」ボタン
 
 #### 表示
 

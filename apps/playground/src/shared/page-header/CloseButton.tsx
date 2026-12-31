@@ -1,7 +1,7 @@
 import styles from "./band.module.css";
 
 /**
- * 帯の右端に置く、記事のコードの面を閉じるボタン。
+ * 帯の右端に置く、記事のコードの画面を閉じるボタン。
  *
  * @param props - 押されたときの操作
  * @returns 「✕」だけを描く 44×44px の `<button>` 要素
@@ -9,7 +9,7 @@ import styles from "./band.module.css";
 export function CloseButton({ onClick }: { onClick: () => void }) {
   return (
     <button
-      aria-label="コードの面を閉じる"
+      aria-label="コードの画面を閉じる"
       className={styles["close"]}
       data-element="ツールバーの「✕」"
       data-focus-ring="inset"

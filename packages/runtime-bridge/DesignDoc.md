@@ -79,7 +79,3 @@ sequenceDiagram
 - 中継スクリプトは、実行環境が Node プロセスを動かすことを前提にする。Node プロセスを持たない実行環境に差し替えるときは、このスクリプトも修正する。
 - `@fukuemon/sql-runtime` からは型だけを import する。`@fukuemon/node-runtime` からは型とソケットパスの定数（`DATABASE_SOCKET_PATH`）を import する。
 - React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しない。
-
-## Open Questions
-
-- なし
