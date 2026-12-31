@@ -179,7 +179,8 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 | `pnpm run check:css-modules` | `*.module.css` の、原則に反する書き方。原則の ID がこの文書にあるか                                                            | `SPACING-SCALE`、`TEXT-MIN-SIZE`、`MOTION-TOKEN`、`FOCUS-ONE`、`FOCUS-VISIBLE` |
 | `pnpm run check:contrast`    | セマンティックトークンの組のコントラスト比                                                                                     |                                                                                |
 | `pnpm run check:raw-values`  | 画面のコードの色の値とプリミティブトークンの名前                                                                               | `COLOR-TOKEN`                                                                  |
-| `pnpm run lint`              | 型と規則の違反（`COLOR-TOKEN` を含む Oxlint の規則）                                                                           | `COLOR-TOKEN`                                                                  |
+| `pnpm run lint`              | 規則の違反（`COLOR-TOKEN` を含む Oxlint の規則）                                                                               | `COLOR-TOKEN`                                                                  |
+| `pnpm run typecheck`         | 型の検査                                                                                                                       |                                                                                |
 | `pnpm run test:ui`           | コンポーネントの状態、押せる領域の大きさ、コードを動かす画面の幅ごとのページの横方向のオーバーフロー、story のアクセシビリティ | `TARGET-SIZE`、`LAYOUT-OVERFLOW`                                               |
 
 ### 受け入れ条件
