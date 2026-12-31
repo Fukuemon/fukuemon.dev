@@ -10,20 +10,20 @@
 ## 理由（Why）
 
 - `buddy` と同じ書き方にそろえると、2 つのリポジトリで同じ規約と同じ検査を使える。
-- `agent-harness` の `design-system` パッケージの規則と検査を、そのまま使える。
+- `agent-harness` の `design-system` パッケージの規則と検査をそのまま使える。
 
 ## 捨てた案とトレードオフ
 
-- **不採用案:** Tailwind CSS v4 と `better-tailwindcss` を維持する案は、`buddy` と書き方が分かれ、design-system の stylelint の例をそのまま使えないので採らない。
-- **不採用案:** utility と手書きの CSS Modules を恒久的に併用する案は、従う規約がファイルごとに変わるので採らない。
-- **不採用案:** Tailwind CSS を採らずに素の CSS で書く案は、CSS Modules を使わずに class 名の衝突を自前で防ぐことになるので採らない。
-- **受け入れた制約:** stylelint 18.2.0 の要件により、Node.js は `>=24.15.0`（または `^22.22.2 || >=26.0.0`）を保つ。
-- **受け入れた制約:** 初期化とフォーカス表示を、共有の `base.css` で管理する。
-- **受け入れた制約:** トークンの変更時に `build-tokens-css.mts` で CSS を再生成し、生成物をコミットする手間が残る。
+- **不採用案**: Tailwind CSS v4 と `better-tailwindcss` を維持する案は、`buddy` と書き方が分かれ、design-system の stylelint の例をそのまま使えないため採用しない。
+- **不採用案**: utility と手書きの CSS Modules を恒久的に併用する案は、従う規約がファイルごとに変わるため採用しない。
+- **不採用案**: Tailwind CSS を採用せずに素の CSS で書く案は、CSS Modules を使わずに class 名の衝突を自前で防ぐことになるため採用しない。
+- **受け入れた制約**: stylelint 18.2.0 の要件により、Node.js は `>=24.15.0`（または `^22.22.2 || >=26.0.0`）を保つ。
+- **受け入れた制約**: 初期化とフォーカス表示を共有の `base.css` で管理する。
+- **受け入れた制約**: トークンの変更時に `build-tokens-css.mts` で CSS を再生成し、生成物をコミットする手間が残る。
 
 ## 見直す条件
 
-- `agent-harness` の `design-system` が、推奨するスタイル方式や検査手段を変えたときは、この決定を決め直す。
+- `agent-harness` の `design-system` が推奨するスタイル方式や検査手段を変えたときは、この決定を決め直す。
 - CSS Modules と共有の CSS 変数では表現できない制約が生じたときは、この決定を決め直す。
 
 ## 関連
