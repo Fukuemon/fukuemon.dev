@@ -120,13 +120,9 @@ zone_name  = "fukuemon.dev"
 `https://dev-preview.fukuemon.dev/__relay/5173` は 200 を返す。  
 `prod` の Worker の初回の配信と `preview.fukuemon.dev` の作成は、まだ行っていない。  
 `https://preview.fukuemon.dev/__relay/5173` が 200 を返すことは未確認。  
-`prod` は次の順で作る。
-
-1. `main` へ昇格する。  
-   `main` の Check の成功で、**Deploy Preview** が `prod` の Worker を配信する。
-2. `infra/cloudflare/workers_domain.tf` に `preview.<zone>` の custom domain の定義を追加し、`develop` へマージする。
-3. 下の「CI から apply する」の手順で、plan が配信済みの Worker の custom domain の作成だけであることを確認して apply する。
-4. `https://preview.fukuemon.dev/__relay/5173` が 200 を返すことを確認する。
+`prod` の `fukuemon-dev-preview` は、初回だけ `main` へのマージの前にローカル環境からビルドして配信する。  
+`fukuemon-dev-runtime-images` と合わせて custom domain の作成と確認まで済ませてから、`develop` から `main` へマージする。  
+詳しい手順は [context/operations/deploy.md](../context/operations/deploy.md#本番の-runtime-images-と-preview-の初回作成) にある。
 
 ## CI から apply する
 
