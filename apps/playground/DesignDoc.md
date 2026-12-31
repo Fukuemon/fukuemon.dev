@@ -69,7 +69,9 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
 - `code` と `licenses` の画面は、`@fukuemon/ui/color-theme` の `themeScript()` を `head` に埋め込み、最初の描画の前に実行する。
   - `vite.config.ts` の `colorThemeScript` が `head` の末尾に置く。先頭に置くと `meta charset` が先頭の 1,024 バイトより後ろへ押し出される。
-  - 明るさの切り替えは `@fukuemon/ui` の `useThemeItems` と `shared/theme/ThemeButton.tsx` が持ち、サイトへのリンクの `theme` パラメータは `useThemeChoice.ts` が付ける。
+  - 明るさのボタンのメニューは `@fukuemon/ui` の `ThemeMenu`、「…」の項目は `useThemeItems` が持つ。  
+    `shared/theme/ThemeButton.tsx` は `data-testid` を渡し、帯での大きさ（44×44px）を指定する。
+  - サイトへのリンクの `theme` パラメータは `useThemeChoice.ts` が付ける。
   - 選んだ明るさは `localStorage` の `fd-theme` に保存する。`light` と `dark` は `html` の `data-theme` に当てる。ハイコントラストの設定（`forced-colors: active`）では `data-theme` を付けない。
   - エディタの色は CSS のトークンで決まる。ログとターミナルは `features/ide/terminal/color-scheme.adapter.ts` が `html` の `data-theme`（無ければ OS の設定）で配色を決める。
   - ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
@@ -380,7 +382,8 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 - 保存したファイルが無い訪問では、訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
 - サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
   - `record-saver.adapter.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
-  - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。
+  - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。  
+    単独の画面では、削除と名前変更は、呼んだ時点より前に始めた書き込みの失敗だけを外す。
   - 訪問者が操作したかの印（`session-state.logic.ts` の `visitorActed`）は、ファイルの変更、ターミナルの入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
   - DB を変えたかは、Node の画面と SQL だけの画面のどちらも `watchDatabaseWrites` で判定する。  
     `watchDatabaseWrites` は `src/infrastructure/database/database-write-watch.adapter.ts` に置く。  
@@ -581,6 +584,14 @@ sequenceDiagram
     - それ以外でロックを取れなかったときは `not-persisted` のままにする。ブラウザが保存を制限しているときの知らせ（`not-persisted-browser`）は別に扱う。
   - 記事の枠だけで `createWorkspaceFiles` が `editRefusalOf`（`draft-table.logic.ts`）で操作を断る。単独のページには当てない。
   - エディタは起動や起動し直しで作り直さず、初期の状態に戻したときだけ `key` を替える。
+- 単独の画面では、`write-order.adapter.ts` と `visitor-files.adapter.ts` が、同じパスか配下の関係にあるパスへの書き込み、ディレクトリの作成、名前の変更、削除を、呼んだ順に 1 つずつ実行する。
+  - エディタの読み込みは、先に呼んだそれらの操作の後に実行し、待ち時間の上限は無い。  
+    先に呼んだ操作が終わらない間は読み込みも終わらず、エディタは読み取り専用のままになるが、起動し直すと開ける。
+  - 起動し直しと初期の状態に戻す操作で捨てた操作は実行せず、`useFileOperations.ts` はツリーの選択とタブも動かさない。
+  - ファイルの名前の変更が前の書き込みを待つ間にさらに打った文字は、名前の変更の後に元のパスへ書く。  
+    元の名前のファイルがもう一度でき、後から打った文字はそのファイルに入る動きを受け入れる。
+  - ファイルの削除が前の書き込みを待つ間にさらに打った文字は、削除の後に同じパスへ書く。  
+    消したファイルが打った中身でもう一度できる動きを受け入れる。
 - 単独の画面でも記事の枠でも、上下か左右に並べる配置と、タブで切り替える配置の間で替わるときに、ファイルのエディタと SQL の入力欄は作り直される。
   - 狭い配置と低い配置の間では、同じ部品（`NarrowPanes` と `SqlConsoleTabs`）を使うので作り直さない。
   - 元に戻す履歴とカーソルの位置は、配置より上で持つ `editorStates` と `sqlEditorStates` に残す。
@@ -612,7 +623,10 @@ sequenceDiagram
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 起動のコマンドの終了を待ち切れないときの出力の切り離しは `log-terminal.adapter.ts` の `detach` が行う。自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
 - 「実行環境を起動し直す」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
-  - 読めないときと、5 秒で読み終わらないときは、最後に読めた結果で起動する。最後に読めた結果が無ければ、前に起動したときのファイルで起動する。
+  - 単独の画面では、読む前に待っている書き込みが終わるのを、読み込みの 5 秒とは別に 5 秒まで待つ。  
+    書き込みの待ちが上限を過ぎたときも、読み込みができれば読んだ中身で起動する。
+  - 読めないときと、5 秒で読み終わらないときは、最後に読めた結果で起動する。  
+    最後に読めた結果が無ければ、前に起動したときのファイルで起動する。
   - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
 - 訪問者は、ターミナルで実行環境のシェルを制限なしで使う。
   - ADR: [訪問者に Node の実行環境のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)

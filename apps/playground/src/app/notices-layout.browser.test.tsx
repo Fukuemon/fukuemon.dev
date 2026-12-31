@@ -448,7 +448,7 @@ describe("記事の枠で起動に失敗したとき", () => {
       startup: createStore<Startup>({ kind: "installing", autoStart: false }),
       bootFailed: createStore(true),
       versionChanged: createStore(true),
-      restartReadFailed: createStore(true),
+      restartWarning: createStore("read-failed" as const),
       commandFailed: createStore(true),
       bootNotice: createStore("not-persisted" as const),
       ...state,

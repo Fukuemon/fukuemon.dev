@@ -123,7 +123,7 @@ describe("起動の段階と知らせ", () => {
         installWarning: false,
         reloadNotice: undefined,
         resetFailed: false,
-        restartReadFailed: false,
+        restartWarning: undefined,
         versionChanged: false,
         onRestart: () => undefined,
         onShowLog: () => undefined,

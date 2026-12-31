@@ -79,6 +79,22 @@ export const TextButtonCompact: Story = {
   decorators: startDecorator,
 };
 
+export const TriggerLarge: Story = {
+  name: "大きい開くボタン",
+  args: { density: "compact", triggerSize: "large" },
+};
+export const TextButtonInherit: Story = {
+  name: "周りの字を引き継ぐ文字のボタン",
+  args: { ...TextButton.args, density: "compact", triggerSize: "large", triggerFont: "inherit" },
+  decorators: [
+    (Story) => (
+      <div className={styles["frameTitle"]}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 export const LinkAndGroups: Story = {
   name: "リンクと見出し",
   args: {

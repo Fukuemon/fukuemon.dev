@@ -57,8 +57,10 @@ export type RecordSaver = {
    * failedPath を渡した操作が失敗したときは、エディタに未反映の入力が残るため、そのパスへの新しい書き込みが成功するまで savePending を保つ。
    */
   beginWrite: (failedPath?: string) => (outcome: WriteOutcome) => void;
-  /** 削除や名前変更で消えたパスの、未反映の書き込み失敗の印を外す。 */
-  clearFailedWrite: (path: string) => void;
+  /** 削除や名前変更を呼んだ時点を表す番号を作る。clearFailedWrite に渡す。 */
+  writeBoundary: () => number;
+  /** 削除や名前変更で消えたパスの、boundary より前に始めた書き込みの、未反映の失敗の印を外す。boundary を省くと全て外す。 */
+  clearFailedWrite: (path: string, boundary?: number) => void;
   /** 実行環境の再起動でエディタを作り直すときに、未反映の書き込み失敗の印をすべて外す。 */
   clearFailedWrites: () => void;
   /** これまでに記録した変更の数。読む前に取り、persist に渡す。 */
@@ -266,12 +268,12 @@ export function createRecordSaver({
         updateSavePending();
       };
     },
-    clearFailedWrite: (targetPath) => {
-      const seq = ++writeSeq;
-      invalidatedUpTo.set(targetPath, seq);
+    writeBoundary: () => ++writeSeq,
+    clearFailedWrite: (targetPath, boundary = ++writeSeq) => {
+      invalidatedUpTo.set(targetPath, Math.max(invalidatedUpTo.get(targetPath) ?? 0, boundary));
       const prefix = `${targetPath}/`;
-      for (const failedPath of failedWrites.keys()) {
-        if (failedPath === targetPath || failedPath.startsWith(prefix)) {
+      for (const [failedPath, seq] of failedWrites) {
+        if (seq < boundary && (failedPath === targetPath || failedPath.startsWith(prefix))) {
           failedWrites.delete(failedPath);
         }
       }
