@@ -99,6 +99,8 @@ fukuemon.dev はダークを持つ。
 | ダーク（選んだ指定） | 訪問者か Storybook が「ダーク」を選び、`[data-theme="dark"]` のとき | `pnpm run check:contrast` の 3 つ目の条件 |
 
 - 画面とコンポーネントのコードに、テーマの条件（`dark:` の変種、`prefers-color-scheme`）を書かない。テーマはセマンティックトークンの参照先だけで替える。
+  - 例外として、明暗で画像を替える条件は `ThemedImage` の CSS だけに書く。  
+    画面は `ThemedImage` を使う。
 - サイトとコードの実行環境にテーマの切り替えを置き、訪問者が選んだ値を `html` の `data-theme` に書く。自動を選んだときと、まだ選んでいないときは、`data-theme` を書かない。Storybook はツールバーで `data-theme` を書く。強制色の間は、選んだ値を `data-theme-setting` にだけ書き、`data-theme` を書かない。
 
 ## 文字
