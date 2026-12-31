@@ -288,6 +288,54 @@
         "$value": 0
       }
     },
+    "layer": {
+      "$type": "number",
+      "menu": {
+        "$value": 10
+      },
+      "suggestions": {
+        "$value": 10
+      },
+      "header": {
+        "$value": 20
+      },
+      "popover": {
+        "$value": 20
+      },
+      "page-loading": {
+        "$value": 20
+      },
+      "article-scrim": {
+        "$value": 25
+      },
+      "article-pane": {
+        "$value": 30
+      },
+      "garden-header": {
+        "$value": 30
+      },
+      "garden-footer": {
+        "$value": 30
+      },
+      "garden-nav": {
+        "$value": 30
+      },
+      "garden-skip": {
+        "$value": 30
+      },
+      "article-offer": {
+        "$value": 35
+      },
+      "bottom-bar": {
+        "$value": 40
+      },
+      "toast": {
+        "$value": 45
+      },
+      "notice": {
+        "$value": 52
+      }
+    },
     "space": {
       "$type": "dimension",
       "2xs": {
