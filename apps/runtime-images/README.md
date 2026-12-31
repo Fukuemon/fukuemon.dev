@@ -1,17 +1,23 @@
-# apps/shell
+# apps/runtime-images
 
-`shell.fukuemon.dev` の Worker である。
+`runtime-images.fukuemon.dev` の Worker である。
 R2 のバケットのイメージを、Node のペインの unkernel に返す。
 設計は [packages/node-runtime/DesignDoc.md](../../packages/node-runtime/DesignDoc.md#イメージの配信) にある。
 
 ## 環境
 
-| 項目                    | prod                        | dev                             |
-| ----------------------- | --------------------------- | ------------------------------- |
-| Worker                  | `fukuemon-dev-shell`        | `fukuemon-dev-shell-dev`        |
-| custom domain           | `shell.fukuemon.dev`        | `dev-shell.fukuemon.dev`        |
-| R2 のバケット           | `fukuemon-dev-shell-images` | `fukuemon-dev-shell-images-dev` |
-| 許可する play の origin | `https://play.fukuemon.dev` | `https://dev-play.fukuemon.dev` |
+| 項目                    | prod                                      | dev                               |
+| ----------------------- | ----------------------------------------- | --------------------------------- |
+| Worker                  | `fukuemon-dev-runtime-images`             | `fukuemon-dev-runtime-images-dev` |
+| custom domain           | `runtime-images.fukuemon.dev`（定義なし） | `dev-runtime-images.fukuemon.dev` |
+| R2 のバケット           | `fukuemon-dev-runtime-images`             | `fukuemon-dev-runtime-images-dev` |
+| 許可する play の origin | `https://play.fukuemon.dev`               | `https://dev-play.fukuemon.dev`   |
+
+- `prod` の custom domain（`runtime-images.fukuemon.dev`）は、Terraform に定義が無い。
+  - `prod` で公開するときは、Worker を配信した後に、`infra/cloudflare/workers_domain.tf` へ定義を足して apply する。
+- `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.fukuemon.dev`）も動いており、プレイグラウンドは `dev-shell.fukuemon.dev` を読む。
+  - 古い Worker は CI から配信されない。
+  - `dev` に配るイメージを足すときは、`fukuemon-dev-runtime-images-dev` と `fukuemon-dev-shell-images-dev` の両方のバケットに置く。
 
 ## 返すパス
 

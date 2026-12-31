@@ -36,7 +36,7 @@ verified_commit: unverified
 ```mermaid
 flowchart LR
     base["packages/config/<br/>tsconfig/base.json"]
-    pkgs["packages/ の package と<br/>apps/playground と apps/shell"]
+    pkgs["packages/ の package と<br/>apps/playground と apps/runtime-images"]
     uie2e["packages/ui/e2e"]
     ui["packages/ui/tsconfig.json"]
     e2e["apps/web/e2e と<br/>apps/docs-site/e2e"]

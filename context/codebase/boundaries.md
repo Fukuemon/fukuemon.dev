@@ -20,7 +20,7 @@ verified_commit: 84353119
 
 - 共有の設定は、tsconfig を `@fukuemon/config` に、Oxlint の設定をルートの `oxlint.config.ts` に、vitest の設定を各 package に置く。
 - `infra/` はどこからも import されないため、`packages/` に入れず workspace の package にもしない。
-- `apps/` には 1 つの Worker に deploy するアプリを 1 つずつ置く（`apps/web`、`apps/playground`、`apps/docs-site`、`apps/shell`、`apps/preview`）。
+- `apps/` には 1 つの Worker に deploy するアプリを 1 つずつ置く（`apps/web`、`apps/playground`、`apps/docs-site`、`apps/runtime-images`、`apps/preview`）。
   - ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../../docs/adr/subdomains-and-workers.md)
 - ドキュメントサイトの `zensical.toml` と Python の依存（`pyproject.toml`、`uv.lock`）はルートに置く。Zensical が設定ファイル外の `docs/` を読まないため。
 - ルートの `scripts/` が使い、テストで検証する処理は、`src/` の外の `apps/web/scripts/` に置く（`lighthouse-judge.ts`）。ルートの `scripts/` には Vitest がないため。
@@ -90,8 +90,9 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - ADR: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../../docs/adr/no-reader-identity.md)
   - ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../../docs/adr/terraform-wrangler-boundary.md)
 - `apps/web`、`apps/playground`、`apps/docs-site` の Worker は `main` を持たず、ビルド済みの静的アセットだけを配信する。
-- `apps/shell` と `apps/preview` の Worker は `src/index.ts` の処理を持つが、訪問者のデータは保存しない。
-  - `apps/shell` は、R2 バケット（`IMAGES`）に置いた unkernel のイメージと関連ファイルを、許可する形のパスに対して返す。`Range` や `ALLOWED_ORIGIN` に応じた CORS ヘッダも処理する。
+- `apps/runtime-images` と `apps/preview` の Worker は `src/index.ts` の処理を持つが、訪問者のデータは保存しない。
+  - `apps/runtime-images` は、R2 バケット（`IMAGES`）に置いた unkernel のイメージと関連ファイルを、許可する形のパスに対して返す。
+    `Range` や `ALLOWED_ORIGIN` に応じた CORS ヘッダも処理する。
     - ADR: [シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す](../../docs/adr/shell-pane-with-unkernel.md)
   - `apps/preview` は、中継のページ（`/__relay/<port>`）と `ASSETS` のスクリプトを返す。Service Worker のスコープの外へ出たリクエストは、ポートを特定できるときだけ `/__uk/<port>/` の下へ戻し、特定できないときは 404 を返す。
     - packages/node-runtime の ADR: [unkernel のプレビューを、ツールのページと同じサイトの別の origin に置き、その origin の Service Worker で受ける](../../packages/node-runtime/adr/preview-on-sibling-origin.md)

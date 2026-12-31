@@ -531,7 +531,8 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
 
 ### 手元で Node の実行環境を動かす
 
-配信中の 2 つの origin は、`localhost` のページからの要求を受けない。手元では、`apps/shell` と `apps/preview` を HTTPS で起動して、その origin を渡す。
+配信中の 2 つの origin は、`localhost` のページからの要求を受けない。
+手元では、`apps/runtime-images` と `apps/preview` を HTTPS で起動して、その origin を渡す。
 コマンドは、リポジトリのルートで実行する。
 
 1. `localhost` の自己署名の証明書を作る。
@@ -559,7 +560,7 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
          *) encoding=identity ;;
        esac
        curl -fsS -H "Accept-Encoding: $encoding" "$base/$key" -o "/tmp/fukuemon-https/images/$key"
-       pnpm --filter @fukuemon/shell exec wrangler r2 object put "fukuemon-dev-shell-images-dev/images/$key" \
+       pnpm --filter @fukuemon/runtime-images exec wrangler r2 object put "fukuemon-dev-runtime-images-dev/images/$key" \
          --env dev --local --file "/tmp/fukuemon-https/images/$key"
      done
    done
@@ -568,7 +569,7 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
 3. 1 つ目の端末で、イメージの origin を起動する。
 
    ```sh
-   pnpm --filter @fukuemon/shell exec wrangler dev --env dev --port 8791 \
+   pnpm --filter @fukuemon/runtime-images exec wrangler dev --env dev --port 8791 \
      --local-protocol https \
      --https-key-path /tmp/fukuemon-https/key.pem --https-cert-path /tmp/fukuemon-https/cert.pem \
      --var ALLOWED_ORIGIN:http://localhost:5173
