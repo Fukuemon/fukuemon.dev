@@ -7,9 +7,11 @@ import { colorScheme } from "./color-scheme.adapter";
 import { LogView } from "./LogView.container";
 import styles from "./Pane.module.css";
 
-/** 読み込みを待つ間の、ログと端末。 */
-export const terminalFallback = (
-  <TerminalFrame state={{ kind: "pending" }}>{() => null}</TerminalFrame>
+/** 読み込みを待つ間の、ログ。 */
+export const logFallback = (
+  <TerminalFrame state={{ kind: "pending" }} title="ログ">
+    {() => null}
+  </TerminalFrame>
 );
 
 /** ログのペイン。起動のコマンドと npm の出力を、時刻を付けて 1 行ずつ出す。入力は受けない。 */
@@ -26,6 +28,7 @@ export function LogPane() {
               : { kind: "error", title: "ログを開けません", message: bootFailureMessage(reason) }
           }
           themeName={themeName}
+          title="ログ"
         >
           {(theme) => log && <LogView log={log} theme={theme} />}
         </TerminalFrame>

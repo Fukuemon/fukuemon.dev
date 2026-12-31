@@ -16,6 +16,13 @@ import { TerminalView } from "./TerminalView.container";
 /** 端末が、フォーカスが入ったか外れたかを知らせる報告。 */
 const FOCUS_REPORTS: ReadonlySet<string> = new Set(["\u001B[I", "\u001B[O"]);
 
+/** 読み込みを待つ間の、ターミナル。 */
+export const terminalFallback = (
+  <TerminalFrame state={{ kind: "pending" }} title="ターミナル">
+    {() => null}
+  </TerminalFrame>
+);
+
 /** ターミナルのペイン。シェルの出力を出し、コマンドを入力できる。 */
 export function TerminalPane() {
   const { embedded, terminal, reason } = useRuntime();
@@ -43,6 +50,7 @@ export function TerminalPane() {
                 }
           }
           themeName={themeName}
+          title="ターミナル"
         >
           {(theme) =>
             terminal && (
