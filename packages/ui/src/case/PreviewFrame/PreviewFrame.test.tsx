@@ -1,13 +1,45 @@
 import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { PreviewFrame } from "./PreviewFrame";
 import * as stories from "./PreviewFrame.stories";
 
 const { Default, Empty, Error, Pending } = composeStories(stories);
 
+/** 再読み込みを押すと、ボタンが消えて欄が使えなくなる枠。 */
+function Locking() {
+  const [locked, setLocked] = useState(false);
+  return (
+    <PreviewFrame
+      onNavigate={locked ? undefined : () => undefined}
+      onReload={locked ? undefined : () => setLocked(true)}
+      url={locked ? "" : "localhost:3000/"}
+    >
+      <iframe title="画面" />
+    </PreviewFrame>
+  );
+}
+
 describe("PreviewFrame", () => {
+  it("キーボードで押してボタンが消えると、フォーカスを使えない間の URL の欄に移す", async () => {
+    render(<Locking />);
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "再読み込み" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+    expect(field).toHaveAttribute("readonly");
+    expect(field).toHaveFocus();
+  });
+
+  it("マウスで押してボタンが消えても、URL の欄にフォーカスを移さない", async () => {
+    render(<Locking />);
+    await userEvent.click(screen.getByRole("button", { name: "再読み込み" }));
+    expect(screen.getByRole("textbox", { name: "プレビューの URL" })).not.toHaveFocus();
+  });
+
   beforeEach(() => {
     for (const spy of [Default.args.onNavigate, Default.args.onReload]) {
       vi.mocked(spy)?.mockClear();
