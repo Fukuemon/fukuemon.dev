@@ -6434,6 +6434,18 @@ describe("手動の保存", () => {
     expect(commands.map((handle) => handle.killed)).toStrictEqual([false, false]);
   });
 
+  it("切り替え前の保存が重なっても、「保存」が求めた実行し直しをする", async () => {
+    const page = setup();
+    await written(page);
+    const commands = page.latest().handles.slice(2);
+    const pressed = page.session.save();
+    const switching = page.session.saveForSwitch();
+    await expect(pressed).resolves.toStrictEqual({ result: "saved", reruns: true });
+    await expect(switching).resolves.toBe("saved");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(commands.map((handle) => handle.killed)).toStrictEqual([true, true]);
+  });
+
   it("保存の途中の切り替え前の判定は、書き終えてから ready を返す", async () => {
     const page = setup();
     await written(page);
@@ -6801,6 +6813,18 @@ describe("確認を出さない初期の状態に戻す", () => {
 
     await expect(prepareNodeSwitch(session)).resolves.toStrictEqual({ result: "ready" });
 
+    expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([1, 2]);
+    expect(session.pendingReset.state.getSnapshot()).toBe("none");
+  });
+
+  it("記事の切り替えは、保存の間に始まった確定待ちを戻し終えてから ready にする", async () => {
+    const { session, workspace, runtimes } = setup(saved);
+    await settle(session);
+
+    const decision = prepareNodeSwitch(session);
+    session.pendingReset.start();
+
+    await expect(decision).resolves.toStrictEqual({ result: "ready" });
     expect([workspace.clear.mock.calls.length, runtimes.length]).toStrictEqual([1, 2]);
     expect(session.pendingReset.state.getSnapshot()).toBe("none");
   });
