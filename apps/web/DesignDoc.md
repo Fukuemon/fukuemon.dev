@@ -142,6 +142,7 @@ URL は、トップの HTML が読む CSS と埋め込みの `<style>` の `@fon
 
 サンプルの行には `@fukuemon/ui` の `LinkRow` を使う。  
 画面ができていない実行環境（Go、シェル）のサンプルは、画面ができてから並べる。  
+一覧からコードの画面へ渡す URL には、`runtimes` と `sample` のクエリを付け、`project` は付けない。  
 画面の挙動は [playground-list](../../docs/screens/site/playground-list.md) にある。
 
 `play.fukuemon.dev` のツールへのリンクは、サイト内のリンクとして扱う。  
