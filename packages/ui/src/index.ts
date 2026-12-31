@@ -152,6 +152,8 @@ export type {
   ToastProviderProps,
   ToastViewportProps,
 } from "./case/ToastProvider/ToastProvider";
+export { ThemeMenu } from "./case/ThemeMenu/ThemeMenu";
+export type { ThemeMenuProps } from "./case/ThemeMenu/ThemeMenu";
 export { useThemeItems } from "./case/useThemeItems/useThemeItems";
 export type { ThemeItem } from "./case/useThemeItems/useThemeItems";
 export { toVsCodeTheme } from "./tokens/code-theme";

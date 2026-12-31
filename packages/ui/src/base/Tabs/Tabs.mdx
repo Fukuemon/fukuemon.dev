@@ -49,6 +49,14 @@ apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
 
 <Canvas of={Stories.CodeLabel} />
 
+### Toast が避けるタブの列
+
+画面の下の面に置くタブに使う。  
+`toastAvoid="bottom"` を指定すると、タブの並びに `data-toast-avoid="bottom"` が付き、Toast はタブの列に重ならない位置に出る。  
+見た目は変わらない。
+
+<Canvas of={Stories.ToastAvoid} />
+
 ## props
 
 <ArgTypes of={Tabs} />

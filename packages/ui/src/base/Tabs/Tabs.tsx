@@ -61,6 +61,8 @@ export type TabsProps = {
   revealKey?: number | undefined;
   /** true のときは、どのタブも選択中と示さず、読み上げにも伝えない。パネルを畳む間に使う。`selectedId` のタブは、Tab のキーが止まる位置に残す。 */
   hideSelection?: boolean | undefined;
+  /** bottom は、タブの並び（`tablist`）に `data-toast-avoid="bottom"` を付け、画面の下の面のタブの列を Toast に避けさせる。 */
+  toastAvoid?: "bottom" | undefined;
 };
 
 /**
@@ -97,6 +99,7 @@ export function Tabs({
   mark,
   revealKey,
   hideSelection = false,
+  toastAvoid,
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
@@ -191,6 +194,7 @@ export function Tabs({
       aria-label={label}
       className={clsx(styles["list"], hasBar ? styles["listWithEnd"] : [bordered, bandColor])}
       data-testid={testId}
+      data-toast-avoid={toastAvoid}
       {...mark}
       hidden={hideBar}
       ref={listRef}
