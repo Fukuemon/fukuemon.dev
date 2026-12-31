@@ -471,8 +471,10 @@ for (const [width, height, keyboard, font] of [
       page,
     }) => {
       await typeLines(page, font, keyboard, FIVE_LINES);
+      await expect(sqlActiveLine(page)).toHaveText(FIVE_LINES.at(-1)!);
       await expectLineReadable(page, sqlLines(page).last());
       for (let count = 1; count < FIVE_LINES.length; count++) await page.keyboard.press("ArrowUp");
+      await expect(sqlActiveLine(page)).toHaveText(FIVE_LINES[0]!);
       await expectLineReadable(page, sqlLines(page).first());
     });
 
