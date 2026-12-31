@@ -277,7 +277,6 @@ describe("useFileOperations", () => {
     const state = fakeSessionState();
     const { files } = forVisitor(state, state.current, target);
     await show(files);
-    // 前の書き込みが終わらないので、後の操作は始まらずに順番を待つ
     void files.write("src", "").catch(() => undefined);
     void files.write("b.js", "").catch(() => undefined);
     void files.write("new.js", "").catch(() => undefined);
