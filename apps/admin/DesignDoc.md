@@ -13,13 +13,13 @@ status: draft
 本番は `admin.fukuemon.dev`、`dev` 環境は `dev-admin.fukuemon.dev` の独立した Worker として、実装時に構築し配信する。  
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) に、目的と要求は [PRD](../../docs/PRD.md) にある。
 
-- ルートの ADR: [執筆アプリを admin.fukuemon.dev に置き、Cloudflare Access と Worker の認証のもと GitHub App で専用ブランチの記事と画像だけを書く](../../docs/adr/admin-app-auth-and-permissions.md)
-- ルートの ADR: [記事の下書きを非公開のリポジトリ fukuemon.dev-drafts に contentId ごとのディレクトリで置き、公開後に削除する](../../docs/adr/drafts-in-private-repo.md)
-- ルートの ADR: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../../docs/adr/no-reader-identity.md)
+- ルートの ADR: [admin-app-auth-and-permissions](../../docs/adr/admin-app-auth-and-permissions.md)
+- ルートの ADR: [drafts-in-private-repo](../../docs/adr/drafts-in-private-repo.md)
+- ルートの ADR: [no-reader-identity](../../docs/adr/no-reader-identity.md)
 
 ## Scope
 
-持つものは次のとおり。
+対象は次のとおり。
 
 - 記事と下書きの一覧、執筆画面、競合時の選択画面の構成
 - 認証の検証と GitHub REST API の呼び出しを担う Worker の API
@@ -27,11 +27,11 @@ status: draft
 - レスポンスヘッダと CSP の方針
 - 鍵やセッションが漏れたときの影響範囲と停止手順
 
-持たないものは次のとおり。
+対象外は次のとおり。
 
-- 公開記事のビルドと配信。[サイト（apps/web）の Design Doc](../web/DesignDoc.md) が持つ。
-- 記事とシリーズの schema と不変条件。[Content Model の Design Doc](../../packages/content-model/DesignDoc.md) が持つ。
-- Cloudflare の zone、custom domain、Access のアプリケーションとポリシーの Terraform 定義。[基盤の Design Doc](../../infra/DesignDoc.md) が持つ。
+- 公開記事のビルドと配信。[サイト（apps/web）の Design Doc](../web/DesignDoc.md) にある。
+- 記事とシリーズの schema と不変条件。[Content Model の Design Doc](../../packages/content-model/DesignDoc.md) にある。
+- Cloudflare の zone、custom domain、Access のアプリケーションとポリシーの Terraform 定義。[基盤の Design Doc](../../infra/DesignDoc.md) にある。
 - 公開リポジトリ側の `article-gate` ワークフローと、ブランチ保護およびルールセットの設定。
 - 訪問者向けの認証、図とスライドの編集、教材のコードの編集、記事の削除と改名、予約公開。
 
@@ -68,7 +68,7 @@ flowchart TD
 本文の読み込みと保存は未実装である。  
 執筆画面の本文の入力には CodeMirror 6 を使い、Markdown の記号を表示したまま編集する。
 
-- ADR: [書く画面の本文の編集に CodeMirror 6 を使い、Markdown の記号を表示し、CSP の style-src に応答ごとの nonce を足す](adr/editor-with-codemirror.md)
+- ADR: [editor-with-codemirror](adr/editor-with-codemirror.md)
 
 本文を文字列のまま扱うため、記事の原本である Markdown を意図せず書き換えない。  
 既存の記事 6 本を開いて何も書かずに Markdown に戻し、末尾の改行をそろえて整形前の形で比べた結果、差分は 0 本になる。  
@@ -132,9 +132,7 @@ API が担う操作は次のとおり。
   - 出典: [List check runs for a Git reference](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference)
 - 公開後の下書き削除（公開リポジトリの `main` へマージされたことを確認した後、下書きが公開したバージョンと同じときだけ `drafts/<contentId>/` を削除し、公開を依頼した後に変わっていたときは残す）
 
-次の図は、下書きの保存で競合が起きたときに処理を止めて競合の選択画面へ返し、競合がないときに保存して公開と進捗の取得へ進む流れを示す。  
-ブラウザが取得時のファイル SHA を付けて保存リクエストを送り、Worker が検証後に GitHub API へ書き込む。  
-pull request の作成後、ブラウザは別のリクエストで進捗を問い合わせ、Worker が対象のコミットの Checks を取得して返す。
+次の図は、下書きの保存で競合が起きたときに処理を止めて競合の選択画面へ返し、競合がないときに保存して公開と進捗の取得へ進む流れを示す。
 
 ```mermaid
 sequenceDiagram
@@ -218,7 +216,7 @@ Worker はすべての API リクエストで次を検証し、条件を満た�
   - クリックジャッキングと任意のスクリプト実行を防ぎ、外部の配信元からスクリプトを読み込まない。
   - `style-src` には CodeMirror 6 が挿入する `<style>` を許可するためレスポンスごとの nonce を追加し、`unsafe-inline` で緩めない。
     - レスポンスごとの nonce を Worker から配布する手順は未確認である。
-    - ADR: [書く画面の本文の編集に CodeMirror 6 を使い、Markdown の記号を表示し、CSP の style-src に応答ごとの nonce を足す](adr/editor-with-codemirror.md)
+    - ADR: [editor-with-codemirror](adr/editor-with-codemirror.md)
 
 ## Constraints
 

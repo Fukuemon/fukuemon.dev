@@ -18,26 +18,26 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 トークンの層とコンポーネントの分け方は、運営者が保守するほかのリポジトリの `packages/ui` と同じ形にする。
 
 画面とコンポーネントのコードを書くときの規則は [DESIGN.md](DESIGN.md) と [design/](design/) の 3 つの文書にあり、DADS から外れる点と理由は外れる規則の隣にある。  
-この文書は、パッケージの構成と、規則の文書が指す判断を持つ。  
+この文書には、パッケージの構成と、規則の文書が指す判断を書く。  
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
-- ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/components-and-catalog.md)
+- ADR: [components-and-catalog](adr/components-and-catalog.md)
 
 ## Scope
 
-持つもの。
+対象。
 
 - プリミティブトークンとセマンティックトークンの 2 層と、ライト・ダークのテーマ
 - コードの色（記事のコードブロック、エディタ、ターミナル）と、HTTP の流れおよびコンソールのログレベルへの色の当て方
 - ドメインを持たない Base と Case のコンポーネント
 - Storybook のカタログと、デザインシステムの文書（`DESIGN.md` と `design/` の 3 つの文書）
 
-持たないもの。
+対象外。
 
 - Domain コンポーネント。サイトのバーと記事一覧の行は `apps/web` の `features/<機能>/` に、プレイグラウンドの画面配置は `apps/playground/src/` の関心ごとのディレクトリに置く。
-- エディタとターミナルのエンジン（CodeMirror、xterm.js など）の選択と結合。`apps/playground` が持ち、`packages/ui` は枠とテーマだけを持つ。
-- 記事の Markdown の描画と、Mermaid の図の SVG への変換。`apps/web` が持つ。
+- エディタとターミナルのエンジン（CodeMirror、xterm.js など）の選択と結合。`apps/playground` で扱い、`packages/ui` では枠とテーマだけを扱う。
+- 記事の Markdown の描画と、Mermaid の図の SVG への変換。`apps/web` で扱う。
 - 縦組み。
 - トップの立体の庭の場面の色。
   - 時間帯ごとに 20 個を超える色を使い、場面のほかでは使わないため、トークンにしない。値は `apps/web/src/features/garden-scene/ink/scene-colors.logic.ts` だけに書く。
@@ -67,24 +67,24 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 | セマンティックトークン | `src/tokens/app.tokens.json`、`src/tokens/app-dark.tokens.json`                   | 役割の名前。プリミティブトークンを参照し、テーマごとに参照先を替える |
 | 生成した CSS           | `src/tokens/app.gen.css`（生成物）、`src/tokens/app-dark.css`（手書きの割り当て） | `--base-…`、`--app-…`、`--app-dark-…` の変数と、ダークの切り替え     |
 
-- ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
+- ADR: [tokens-of-fukuemon-dev](adr/tokens-of-fukuemon-dev.md)
 
 ライトとダークのテーマは、セマンティックトークンの参照先を替えて作る。  
 `app-dark.css` が、OS の設定がダークのときと `[data-theme="dark"]` のときに、`--app-…` へ `--app-dark-…` を割り当てる。  
 コントラストチェックは、このブロックごとに読み取る。  
 `[data-theme="light"]` のときは `color-scheme` を `light` にし、OS がダークでもスクロールバーとフォームをライトにする。  
-訪問者が選択した値の保存、検証、適用は `src/platform/color-theme.ts` が持ち、サイトとプレイグラウンドが使う。  
+訪問者が選択した値の保存、検証、適用は `src/platform/color-theme.ts` で扱い、サイトとプレイグラウンドが使う。  
 強制色（`forced-colors: active`）の間は `data-theme` を書かず、選択した値は `data-theme-setting` と保存した値に持つ。
 
-- ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
+- ルートの ADR: [theme-passed-by-url](../../docs/adr/theme-passed-by-url.md)
 
 コードの色は、生成スクリプト（`scripts/build-code-theme.mjs`）がセマンティックトークンをテーマごとに色の値まで解決し、`src/tokens/code-theme.gen.json` に書き出す。  
 `src/tokens/code-theme.ts` の `toVsCodeTheme` がこの JSON から VS Code 形式のテーマを生成し、Expressive Code と Shiki が読み込む。  
 CSS 変数を読める描画（CodeMirror のクラスで当てる色）では、CSS 変数を直接使う。
 
-- ADR: [コードの色を、セマンティックトークンから生成したテーマで、コードブロック、エディタ、端末に配る](adr/code-colors-from-tokens.md)
+- ADR: [code-colors-from-tokens](adr/code-colors-from-tokens.md)
 
-### コンポーネントの分類と置き場
+### コンポーネントの分類と配置先
 
 コンポーネントは BCD Design で分類し、名前はドメイン、場面、基本の語の順に並べる。  
 `packages/ui` には Base（`src/base/<名前>/`）と Case（`src/case/<名前>/`）だけを置く。  
@@ -108,7 +108,7 @@ DADS にない `Switch`、`TreeView`、`SplitPane` は、WAI-ARIA Authoring Prac
 
 カタログは `packages/ui` の Storybook にし、ドキュメントサイトの `catalog/` に並べて `docs.fukuemon.dev/catalog/` で公開する。
 
-- apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
+- apps/docs-site の ADR: [zensical-with-catalog](../../apps/docs-site/adr/zensical-with-catalog.md)
 
 ページ構成と載せてよいものは [カタログの文書](design/catalog.md) にある。  
 MDX ページと、ページに iframe で埋め込んだ story は、ツールバーで選択したテーマで描画する。  
@@ -122,13 +122,13 @@ Storybook の Docs ページは固定の色で描画され、iframe の story �
   - Zen Old Mincho と BIZ UDGothic は、その書体を当てる要素で使う字を 1 つも含まない分割の `@font-face` を、apps/web のビルドで CSS から削除する。レンダリングを妨げる CSS の転送量が減る。
   - apps/web のビルドは、BIZ UDGothic の `@font-face` をレンダリングを妨げる CSS から別の CSS へ移し、ページの読み込み後に追加する。JavaScript が無効のときは `noscript` の `<link>` で読み込む。
   - BIZ UDGothic のファイルは作り直さない。下のルートの ADR が、等幅の和文は Fontsource の分割ファイルを self-host すると決めているため。
-  - ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする](../../docs/adr/system-font-for-body.md)
+  - ルートの ADR: [system-font-for-body](../../docs/adr/system-font-for-body.md)
   - 和文の分割は preload しない。
   - 欧文の分割は、トップの HTML で見出し `h1#profile` を描く Zen Old Mincho 600 の latin の 1 つだけを preload する。トップの LCP 要素が先に Web フォントで描画されるようにするため。
 - 状態の色のライトの値は、どれも和紙の背景（`surface`）の上で選ぶ。
 - 通常の重なる面の影は、ぼかさずに右下へ 4px ずらす。ぼかした影はダークの面の上でほぼ見えないため。例外として、浮く操作の面と引き上がる面には透過ガラスのぼかした影と 1px の輪郭（`--app-shadow-floating`）を使う。
   - 影は重なる面と浮く面だけに付け、ボタンと入力欄には付けない。
-  - ADR: [操作できる要素と重なる面の角を 4px で丸め、浮く操作の面と引き上がる面には透過ガラスと専用の角丸と影を例外として使う](adr/radius-shadow-and-stitch.md)
+  - ADR: [radius-shadow-and-stitch](adr/radius-shadow-and-stitch.md)
 - ヘッダーと本文の外枠は旧サイトの一覧の幅にそろえる。ヘッダーのロゴの左端と本文の左端は、余白を外枠の外側に置いてそろえる。
 - 押せる領域を 44px に広げたリンク（`isLargeTarget`）は、下線と罫を中の文字の `<span>` に引く。高さ 44px の箱に罫を描くと、罫が下線から離れて箱の下端に出るため。
 - `Button` の読み込み中は罫ではなく 3 つの点で示す。罫はボタンの中では「—」に見えるため。
@@ -145,7 +145,7 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 運営者が、黄と黒は和の感じに合わないため墨の輪にすると決めた。  
 1 重の輪は、輪と明るさの近い面の上では見えにくい。
 
-- ADR: [フォーカスの表示を、要素から 2px 離した墨の 2px の 1 重の輪にする](adr/sumi-focus-ring.md)
+- ADR: [sumi-focus-ring](adr/sumi-focus-ring.md)
 
 トップの庭の上に出すサイトのロゴだけは、2 色の枠（`data-focus-ring="double"`）を使う。  
 要素から 2px 離した 2px の輪のすぐ外に、`::after` の `box-shadow` で `--app-focus-halo` の色の線 2px を追加する。  
@@ -153,7 +153,7 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 `--app-focus-halo` を設定しない画面と、ハイコントラスト（`forced-colors: active`）では外側の線が出ず、1 重の輪になる。  
 ほかのコンポーネントには、この例外を使わない。
 
-- apps/web の ADR: [全ページに署名ロゴとカプセル形ナビのヘッダーを置き、40px 超スクロールで透過ガラスの帯を出す](../../apps/web/adr/site-header-with-sign-logo.md)
+- apps/web の ADR: [site-header-with-sign-logo](../../apps/web/adr/site-header-with-sign-logo.md)
 
 コードを動かす画面の詰めたペインの中の行と `FileTree` の名前の欄は、同じ輪を要素の内側に 2px 入れて引く（`data-focus-ring="inset"`）。  
 隙間なく並べた 24px の行では、外へ広がる輪が隣の行に掛かるため。  
@@ -161,7 +161,7 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 領域自身の輪は、中の行やバーの背景に隠れて欠け、領域の端で切れるため。
 
 - コンソールは行の領域をフォーカスできなくし、輪を行の `data-focus-ring="inset"` で引く。
-- ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/inset-focus-ring.md)
+- ADR: [inset-focus-ring](adr/inset-focus-ring.md)
 
 検索欄（`TextField` の `appearance="underline"`）は標準の輪を出さず、フォーカスすると緑（`primary`）の筆の線を左から 1 回引く。  
 墨の下罫だけで組んだ欄を輪で囲むと、罫の版面が崩れるためである。  
@@ -179,7 +179,7 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 
 - 操作に応える動き（色、濃度、山形の回転）は 150ms 以下にする。
 - 罫と筆の線を引く動きは 320ms 以下で 1 回にする。
-  - ADR: [罫を引く動きを筆の線にする](adr/brush-line-motion.md)
+  - ADR: [brush-line-motion](adr/brush-line-motion.md)
 - 墨のにじみは 480ms 以下で消す。押した結果を待たせない装飾のため、操作に応える動きの長さの外に置く。
 - 繰り返す動きは、処理中のインジケーター（`Button` の読み込み中、`Loading`、`PageLoading`）だけにする。
 - スクロールに合わせた動き（`scroll-fade-end`）は、スクロール位置で濃さが決まり、時間は持たない。

@@ -21,7 +21,7 @@ verified_commit: unverified
 運営者が設計の文書とカタログをビルドしたサイトとして読めるようにするためである（[PRD の Goals](../../docs/PRD.md#goals)）。  
 サイトは誰でも開ける。
 
-- ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/zensical-with-catalog.md)
+- ADR: [zensical-with-catalog](adr/zensical-with-catalog.md)
 
 画面一覧・遷移フロー・Desktop/Mobile 切り替えを俯瞰する `/screens/` の独立ビューアーと、Story 上で要素単位の仕様を確認できる `/catalog/` の仕様パネルで役割を分ける。  
 `/catalog/` の仕様パネルは公開版では閲覧専用で、ローカル環境のみ編集できる。
@@ -31,18 +31,18 @@ verified_commit: unverified
 
 ## Scope
 
-持つものは次のとおり。
+対象は次のとおり。
 
 - `docs/` のコピーを作成してリンクを書き換え、Zensical でビルドし、Storybook の出力と 3 ペインビューアーを並べて 1 つの出力にする手順
 - 出力を配信する Worker の設定（`wrangler.jsonc`）とレスポンスヘッダ（`public/_headers`）
 - Worker を custom domain だけで開けることを確認するスクリプト（`scripts/check-closed-urls.sh`）
 
-持たないものは次のとおり。
+対象外は次のとおり。
 
-- 掲載する文書の中身。`docs/` と、`docs/design/` と `docs/adr/` のシンボリックリンクが指す Design Doc、デザインシステムの文書、単位の ADR が持つ。
-- カタログの中身。[デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md) が持つ。
-- 3 ペインビューアーの中身と描画方法。`docs/screens/` の画面仕様書と、スキル write-screen-spec の `build-screen-spec.mts` が持つ。
-- custom domain の `docs.<zone>`。[基盤の Design Doc](../../infra/DesignDoc.md) が持つ。
+- 掲載する文書の中身。`docs/` と、`docs/design/` と `docs/adr/` のシンボリックリンクが指す Design Doc、デザインシステムの文書、単位の ADR にある。
+- カタログの中身。[デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md) にある。
+- 3 ペインビューアーの中身と描画方法。`docs/screens/` の画面仕様書と、スキル write-screen-spec の `build-screen-spec.mts` にある。
+- custom domain の `docs.<zone>`。[基盤の Design Doc](../../infra/DesignDoc.md) にある。
 
 ## Structure and Flow
 
@@ -69,8 +69,7 @@ flowchart LR
 ```
 
 `scripts/build-docs-source.mjs` はシンボリックリンクをたどって `docs/` を `.docs-source/` にコピーし、コピーした Markdown の相対リンクを書き換える。  
-サイトに掲載した文書へのリンクは配置位置からの相対パスに、掲載していないファイルへのリンクは develop の GitHub の URL にする。  
-Zensical は `.docs-source/` をビルドする。
+サイトに掲載した文書へのリンクは配置位置からの相対パスに、掲載していないファイルへのリンクは develop の GitHub の URL にする。
 
 `build-screen-spec.mts` は画面仕様書から 3 ペインビューアーの `index.html` を生成し、`apps/docs-site/.screens-viewer/` に出力する。  
 スナップショット画像は同じディレクトリの `snapshots/` にコピーする。  
@@ -95,7 +94,7 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
 - `context/` はサイトに掲載しない。
 - Worker は custom domain だけで開く。
   - `workers_dev` と `preview_urls` を `false` にし、`route` と `routes` を書かない。`pnpm run check:closed-urls` がこの設定と noindex を確認する。
-  - ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/zensical-with-catalog.md)
+  - ADR: [zensical-with-catalog](adr/zensical-with-catalog.md)
 - 検索結果に載せない。全てのパスに noindex を返す。
   - PRD の読み手は運営者で、draft の文書を検索に出さないため。
 - 返すレスポンスヘッダとその理由は [context/operations/headers.md](../../context/operations/headers.md) にある。

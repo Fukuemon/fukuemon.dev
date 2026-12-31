@@ -19,15 +19,15 @@ verified_commit: unverified
 
 ## Scope
 
-持つもの。
+対象。
 
 - 型チェックの強さとモジュール解決の方法を定める tsconfig（`tsconfig/base.json`）
 
-持たないもの。
+対象外。
 
-- Oxlint の設定。ルートの `oxlint.config.ts` が持つ。
-- vitest の設定。各 package が持つ。
-- package ごとの `include`、`lib`、`types`。各 package の `tsconfig.json` が持つ。
+- Oxlint の設定。ルートの `oxlint.config.ts` にある。
+- vitest の設定。各 package で扱う。
+- package ごとの `include`、`lib`、`types`。各 package の `tsconfig.json` にある。
 
 ## Structure and Flow
 

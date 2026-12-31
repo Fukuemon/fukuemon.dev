@@ -83,5 +83,5 @@ Bun と Biome は使わない。
 ## Scaffolding
 
 - 新しい package を作るときは `packages/config` の共有設定を参照し、設定を複製しない（置き場は [共有設定とチェックの規約](conventions/checks.md#shared-configuration) にある）。
-- shadcn/ui は使わない。対話コンポーネント（`Dialog`、`ActionMenu` など）は `packages/ui` の Base に React と clsx で書く（使わないライブラリ一覧は [packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#コンポーネントの分類と置き場) にある）。
+- shadcn/ui は使わない。対話コンポーネント（`Dialog`、`ActionMenu` など）は `packages/ui` の Base に React と clsx で書く（使わないライブラリ一覧は [packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#コンポーネントの分類と配置先) にある）。
 - 新しい package を切り出す条件は [配置規則と URL 規約](codebase/placement.md#packages) にある。

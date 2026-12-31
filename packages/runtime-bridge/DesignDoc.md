@@ -1,14 +1,14 @@
 ---
 type: feature-design
-title: 実行環境のつなぎ
-description: 実行環境を登録する口と、訪問者の Node のコードの DB の接続を、実行環境の中の中継のプロセスを通してページの PGlite につなぐ処理の目的、範囲、構成、制約
+title: 実行環境のブリッジ
+description: 実行環境を登録するインターフェースと、訪問者の Node のコードの DB の接続を、実行環境の中の中継のプロセスを通してページの PGlite に接続する処理の目的、範囲、構成、制約
 status: draft
 governs:
   - packages/runtime-bridge/
 verified_commit: unverified
 ---
 
-# 実行環境のつなぎ
+# 実行環境のブリッジ
 
 ## Purpose
 
@@ -16,21 +16,21 @@ verified_commit: unverified
 現在接続するのは、訪問者の Node コード（`pg`）とページの Web Worker の PGlite の間。  
 実行環境ごとの package は互いに依存せず、相互接続の処理だけをこの package に集める。
 
-- ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
-- ルートの ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
+- ルートの ADR: [runtime-packages-and-bridge](../../docs/adr/runtime-packages-and-bridge.md)
+- ルートの ADR: [shared-pglite](../../docs/adr/shared-pglite.md)
 
 ## Scope
 
-持つもの。
+対象。
 
 - 実行環境を登録するインターフェース（`createRuntimeBridge`）
 - 実行環境内の Node が動かす DB 中継スクリプト（`src/relay/`）と中継行の形式
 - 中継スクリプトを文字列にバンドルする Vite プラグイン（`runtimeScripts`）
 
-持たないもの。
+対象外。
 
-- PGlite の実行とキュー。[@fukuemon/sql-runtime](../sql-runtime/DesignDoc.md) が持つ。
-- プロセスの起動と実行環境内のファイル。[@fukuemon/node-runtime](../node-runtime/DesignDoc.md) が持つ。
+- PGlite の実行とキュー。[@fukuemon/sql-runtime](../sql-runtime/DesignDoc.md) で扱う。
+- プロセスの起動と実行環境内のファイル。[@fukuemon/node-runtime](../node-runtime/DesignDoc.md) で扱う。
 
 ## Structure and Flow
 
