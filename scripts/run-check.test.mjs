@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { items, jobs } from "./check-items.mjs";
-import { buildMatrix, findProblems, planCommands } from "./run-check.mjs";
+import { buildMatrix, findBase, findProblems, planCommands } from "./run-check.mjs";
 
 const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
@@ -24,9 +27,40 @@ describe("check の項目の一覧", () => {
 
   it("CI の matrix のジョブを合わせると、全ての項目を実行する", () => {
     const planned = buildMatrix(jobs).flatMap(({ job, shard }) =>
-      planCommands(items, jobs, job, shard || undefined).map(([, script]) => script),
+      planCommands(items, jobs, job, shard || undefined, "abc").map(([, script]) => script),
     );
     assert.deepEqual(new Set(planned), new Set(items.map(({ script }) => script)));
+  });
+
+  it("CI の check:doctor は、基点を渡して実行する", () => {
+    assert.deepEqual(
+      planCommands(items, jobs, "static", undefined, "abc").find(
+        ([, script]) => script === "check:doctor",
+      ),
+      ["run", "check:doctor", "--base", "abc"],
+    );
+  });
+});
+
+describe("findBase", () => {
+  it("分岐点の SHA を返し、空の ref と無い ref は失敗にする", (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), "run-check-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const git = (...args) =>
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
+        cwd,
+        encoding: "utf8",
+      }).trim();
+    const commit = () => git("commit", "--quiet", "--allow-empty", "--no-verify", "--message", "c");
+    git("init", "--quiet");
+    commit();
+    const first = git("rev-parse", "HEAD");
+    commit();
+
+    assert.equal(findBase("HEAD^1", cwd), first);
+    assert.throws(() => findBase("", cwd), /CHECK_BASE/);
+    assert.throws(() => findBase(undefined, cwd), /CHECK_BASE/);
+    assert.throws(() => findBase("origin/", cwd));
   });
 });
 
@@ -57,6 +91,22 @@ describe("planCommands", () => {
     assert.deepEqual(planCommands(list, map, "garden", "2/2"), [
       ["run", "build"],
       ["run", "e2e", "--shard=2/2", "--fully-parallel"],
+    ]);
+  });
+
+  it("基点は、ジョブを指定したときに base の項目にだけ渡し、無ければ失敗にする", () => {
+    const based = [
+      { script: "a", job: "build", base: true },
+      { script: "b", job: "build" },
+    ];
+    assert.deepEqual(planCommands(based, map, "build", undefined, "abc"), [
+      ["run", "a", "--base", "abc"],
+      ["run", "b"],
+    ]);
+    assert.throws(() => planCommands(based, map, "build"));
+    assert.deepEqual(planCommands(based, map, undefined, undefined, "abc"), [
+      ["run", "a"],
+      ["run", "b"],
     ]);
   });
 
