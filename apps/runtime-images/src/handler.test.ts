@@ -52,12 +52,12 @@ describe("200 の応答", () => {
     [EROFS, "application/octet-stream", IMMUTABLE],
     [NM, "application/octet-stream", IMMUTABLE],
     [MANIFEST, "application/json; charset=utf-8", "no-cache"],
-    ["/images/os/node/os01/NOTICE.md", "text/markdown; charset=utf-8", IMMUTABLE],
-    ["/images/nm/react/nm01/NOTICE.md", "text/markdown; charset=utf-8", IMMUTABLE],
-    ["/images/kernel/0.3.0/NOTICE.md", "text/markdown; charset=utf-8", IMMUTABLE],
-    ["/images/os/node/os01/sbom.json", "application/json; charset=utf-8", IMMUTABLE],
-    ["/images/nm/react/nm01/sbom.json", "application/json; charset=utf-8", IMMUTABLE],
-    ["/images/kernel/0.3.0/sbom.json", "application/json; charset=utf-8", IMMUTABLE],
+    ["/images/os/node/os01/NOTICE.md", "text/markdown; charset=utf-8", "no-cache"],
+    ["/images/nm/react/nm01/NOTICE.md", "text/markdown; charset=utf-8", "no-cache"],
+    ["/images/kernel/0.3.0/NOTICE.md", "text/markdown; charset=utf-8", "no-cache"],
+    ["/images/os/node/os01/sbom.json", "application/json; charset=utf-8", "no-cache"],
+    ["/images/nm/react/nm01/sbom.json", "application/json; charset=utf-8", "no-cache"],
+    ["/images/kernel/0.3.0/sbom.json", "application/json; charset=utf-8", "no-cache"],
   ])(
     "%s は Content-Type と Cache-Control を返し、Content-Encoding を付けない",
     async (path, type, cache) => {
@@ -549,6 +549,8 @@ describe("事前 head 省略（1 往復経路とフォールバック）", () =>
   it.each<[string, string, RequestInit, number]>([
     ["HEAD", EROFS, { method: "HEAD" }, 200],
     ["no-cache JSON", MANIFEST, {}, 200],
+    ["NOTICE.md", "/images/os/node/os01/NOTICE.md", {}, 200],
+    ["sbom.json", "/images/os/node/os01/sbom.json", {}, 200],
     ["If-None-Match", EROFS, { headers: { "If-None-Match": ETAG } }, 304],
     ["If-Range", EROFS, { headers: { Range: "bytes=0-9", "If-Range": ETAG } }, 206],
     ["suffix Range", EROFS, { headers: { Range: "bytes=-10" } }, 206],

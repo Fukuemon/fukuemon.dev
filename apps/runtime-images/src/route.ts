@@ -43,12 +43,12 @@ const PATTERNS: readonly Pattern[] = [
   {
     regexp: new RegExp(`^/images/(?:os/node/${ID}|nm/${ID}/${ID}|kernel/${ID})/NOTICE\\.md$`),
     contentType: "text/markdown; charset=utf-8",
-    cacheControl: IMMUTABLE,
+    cacheControl: "no-cache",
   },
   {
     regexp: new RegExp(`^/images/(?:os/node/${ID}|nm/${ID}/${ID}|kernel/${ID})/sbom\\.json$`),
     contentType: "application/json; charset=utf-8",
-    cacheControl: IMMUTABLE,
+    cacheControl: "no-cache",
   },
   {
     regexp: new RegExp(`^/images/node/${ID}\\.json$`),
