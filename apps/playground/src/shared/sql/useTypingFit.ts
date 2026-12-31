@@ -11,10 +11,14 @@ export type SqlTabBand = {
 /** 高さ height のペインで、入力欄の見える範囲に 1 行の全体が収まるか。カーソルの位置とスクロールの量は使わない。 */
 function fitsLine(pane: Element, editor: Element, height: number): boolean {
   const scroller = editor.querySelector(".cm-scroller");
-  const line = scroller?.querySelector(".cm-line");
-  if (!scroller || !line) return true;
+  const content = scroller?.querySelector(".cm-content");
+  const line = content?.querySelector(".cm-line");
+  if (!scroller || !content || !line) return true;
   const top = scroller.getBoundingClientRect().top - pane.getBoundingClientRect().top;
-  return height - top >= Number.parseFloat(getComputedStyle(line).lineHeight);
+  const lineBottom =
+    Number.parseFloat(getComputedStyle(content).paddingTop) +
+    Number.parseFloat(getComputedStyle(line).lineHeight);
+  return height - top >= lineBottom;
 }
 
 type FitParts = {
@@ -61,12 +65,14 @@ function watchFit(
   if (!(editor instanceof HTMLElement) || !body || !(row instanceof HTMLElement)) return;
   const tabs = band?.root.current?.querySelector<HTMLElement>('[role="tablist"]');
   const measure = (focused: Element | null = document.activeElement) => {
-    if (pane.clientHeight === 0) return;
+    if (pane.getClientRects().length === 0) return;
     const hidden = judgeHidden({ pane, editor, body, row, tabs }, focused);
     onRow(hidden.row);
     band?.onHidden(hidden.band);
   };
   const onFocusOut = (event: FocusEvent) => {
+    // constraint: ウィンドウが非アクティブになる focusout では、要素にフォーカスが残る
+    if (!event.relatedTarget && !document.hasFocus()) return;
     measure(event.relatedTarget instanceof Element ? event.relatedTarget : null);
   };
   const resize = new ResizeObserver(() => measure());

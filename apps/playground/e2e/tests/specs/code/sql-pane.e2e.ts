@@ -331,6 +331,50 @@ for (const [width, height, keyboard, font, tabsHidden] of [
   });
 }
 
+/**
+ * キーボード keyboard px の表示を測り、行と帯が切り替わる高さの前後 12px の範囲を返す。重なる範囲は 1 つにする。
+ */
+async function switchingRanges(page: Page, keyboard: number) {
+  const edges = await sqlRunButton(page).evaluate((button, start) => {
+    let pane = button.parentElement;
+    while (pane && !pane.firstElementChild?.querySelector(".cm-scroller"))
+      pane = pane.parentElement;
+    const editor = pane?.firstElementChild;
+    const body = pane?.lastElementChild;
+    const row = body?.firstElementChild;
+    const scroller = editor?.querySelector(".cm-scroller");
+    const content = scroller?.querySelector(".cm-content");
+    const line = content?.querySelector(".cm-line");
+    if (!pane || !editor || !body || !(row instanceof HTMLElement) || !scroller) {
+      throw new Error("入力欄と実行の行を持つペインが無い");
+    }
+    if (!content || !line) throw new Error("入力欄の行が無い");
+    const px = (element: Element, name: string) =>
+      Number.parseFloat(getComputedStyle(element).getPropertyValue(name));
+    const { height, top } = pane.getBoundingClientRect();
+    const rowNeeds = px(editor, "min-height") + px(body, "padding-top") + row.offsetHeight;
+    const lineNeeds =
+      scroller.getBoundingClientRect().top -
+      top +
+      px(content, "padding-top") +
+      px(line, "line-height");
+    return [start + height - rowNeeds, start + height - lineNeeds];
+  }, keyboard);
+  const ranges: [number, number][] = [];
+  for (const edge of [...edges].sort((a, b) => a - b)) {
+    const [from, to] = [Math.floor(edge - 12), Math.ceil(edge + 12)];
+    const last = ranges.at(-1);
+    if (last && from <= last[1]) last[1] = to;
+    else ranges.push([from, to]);
+  }
+  // constraint: キーボードが 120px 以下の間は入力中にならず、行も帯も隠れない
+  expect(
+    ranges[0]?.[0],
+    `範囲の始まりが 120px 以下で、入力中にならない（測った境目 ${edges.join(", ")}px）`,
+  ).toBeGreaterThan(120);
+  return ranges;
+}
+
 test.describe("入力欄の高さの下限", () => {
   test.use({ viewport: { width: 320, height: 520 }, hasTouch: true, isMobile: true });
 
@@ -344,21 +388,18 @@ test.describe("入力欄の高さの下限", () => {
     await expectCenterHit(sqlRunButton(page));
   });
 
-  // constraint: 文字 32px は行と帯の切り替わる高さが離れているので、2 つの範囲を続けて動かす
-  for (const [font, ranges] of [
-    [16, [[320, 385]]],
-    [
-      32,
-      [
-        [130, 155],
-        [265, 290],
-      ],
-    ],
+  // constraint: 320×520px の文字 32px は、「?」が折り返すと行の境目が入力中にならない高さになるので、画面を高くする
+  for (const [font, height] of [
+    [16, 520],
+    [32, 620],
   ] as const) {
     test(`文字 ${font}px でキーボードの高さを 1px ずつ変えると、行と帯の出し隠しが 1 回ずつ切り替わること`, async ({
       page,
     }) => {
-      await typeWithKeyboard(page, font, ranges[0][0]);
+      await page.setViewportSize({ width: 320, height });
+      await typeWithKeyboard(page, font, font === 16 ? 320 : 200);
+      // constraint: 文字 32px は行と帯の高さがフォントで変わるので、測った値から範囲を決める
+      const ranges = font === 16 ? [[320, 385] as const] : await switchingRanges(page, 200);
       const row: boolean[] = [];
       const tabs: boolean[] = [];
       for (const [from, to] of ranges) {
@@ -383,6 +424,20 @@ test.describe("入力欄の高さの下限", () => {
       if (font === 16) expect(tabs).not.toContain(false);
     });
   }
+});
+
+test.describe("キーボードを一度に開いて、ペインの高さが 0 になる画面", () => {
+  test.use({ viewport: { width: 320, height: 520 }, hasTouch: true, isMobile: true });
+
+  test("行と帯を隠し、打っている行が見えること", async ({ page }) => {
+    await typeWithKeyboard(page, 32, 330);
+    await expect(sqlRunButton(page)).toBeHidden();
+    await expect(sqlSwitchTabs(page)).toBeHidden();
+    await expectLineInView(sqlActiveLine(page), sqlScroller(page), {
+      top: 0,
+      bottom: (await boxOf(page.getByTestId("playground-code-key-bar"))).y,
+    });
+  });
 });
 
 test.describe("帯を操作している間に高さが足りなくなるとき", () => {
@@ -441,9 +496,11 @@ test.describe("記事の枠の中の入力中", () => {
     await articleFrameElement(page).evaluate((element) => {
       element.style.height = "100px";
     });
-    await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
     await expect(sqlHelpButton(frame)).toHaveCount(1);
-    await expect(sqlRunButton(frame)).toBeVisible();
+    // constraint: 枠では「?」が消えることで、set-typing が届いたと分かる
+    await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: true });
+    await expect(sqlHelpButton(frame)).toHaveCount(0);
+    expect(await sampleVisibility(sqlRunButton(frame))).not.toContain(false);
   });
 });
 

@@ -1,10 +1,13 @@
 import { cleanup, render } from "@testing-library/react";
-import { useMemo, useRef, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { Activity, useMemo, useRef, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useTypingFit } from "./useTypingFit";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 type FixtureProps = {
   height: number;
@@ -35,8 +38,10 @@ function Fixture({ height, active = true, withRow = true, withEditor = true }: F
         <div style={{ blockSize: 100, flexShrink: 0 }}>
           {withEditor && (
             <div className="cm-scroller">
-              <div className="cm-line" style={{ lineHeight: "20px" }}>
-                select 1;
+              <div className="cm-content">
+                <div className="cm-line" style={{ lineHeight: "20px" }}>
+                  select 1;
+                </div>
               </div>
             </div>
           )}
@@ -52,6 +57,54 @@ function Fixture({ height, active = true, withRow = true, withEditor = true }: F
   );
 }
 
+/** 帯 30px とペインを高さ 40px の縦の flex に並べ、帯を隠すとペインが 10px から 40px になる */
+function Stacked({ onHidden }: { onHidden: (hidden: boolean) => void }) {
+  const paneRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
+  const [bandHidden, setBandHidden] = useState(false);
+  const band = useMemo(
+    () => ({
+      root: bandRef,
+      onHidden: (hidden: boolean) => {
+        onHidden(hidden);
+        setBandHidden(hidden);
+      },
+    }),
+    [onHidden],
+  );
+  useTypingFit(paneRef, true, band);
+  return (
+    <div style={{ blockSize: 40, display: "flex", flexDirection: "column" }}>
+      <div ref={bandRef}>
+        <div role="tablist" style={{ position: bandHidden ? "absolute" : "static", blockSize: 30 }}>
+          帯
+        </div>
+      </div>
+      <div ref={paneRef} style={{ flex: 1, minBlockSize: 0, overflow: "hidden" }}>
+        <div>
+          <div className="cm-scroller">
+            <div className="cm-content">
+              <div className="cm-line" style={{ lineHeight: "20px" }}>
+                select 1;
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style={{ blockSize: 40 }}>行</div>
+        </div>
+      </div>
+      <output>{String(bandHidden)}</output>
+    </div>
+  );
+}
+
+/** ResizeObserver の通知と描き直しが済むまで待つ */
+const nextFrames = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
 const show = (props: FixtureProps) => {
   const view = render(<Fixture {...props} />);
   const state = () => view.container.querySelector("output")?.textContent;
@@ -64,6 +117,7 @@ describe("useTypingFit", () => {
     [200, "false false"],
     [120, "true false"],
     [10, "true true"],
+    [0, "true true"],
   ])("高さ %ipx のペインでは、行と帯を隠すかが %s になる", async (height, expected) => {
     const { state } = show({ height });
     await expect.poll(state).toBe(expected);
@@ -76,6 +130,50 @@ describe("useTypingFit", () => {
     await expect.poll(view.state).toBe("true false");
     view.tab().blur();
     await expect.poll(view.state).toBe("true true");
+  });
+
+  it("display: none にすると、直前の値を保つ", async () => {
+    const view = show({ height: 10 });
+    await expect.poll(view.state).toBe("true true");
+    view.container.style.display = "none";
+    await nextFrames();
+    expect(view.state()).toBe("true true");
+  });
+
+  it("Activity で隠して戻すと、行の値を保ち、帯を測り直す", async () => {
+    const tree = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Fixture height={10} />
+      </Activity>
+    );
+    const view = render(tree("visible"));
+    const state = () => view.container.querySelector("output")?.textContent;
+    await expect.poll(state).toBe("true true");
+    view.rerender(tree("hidden"));
+    await expect.poll(state).toBe("true false");
+    view.rerender(tree("visible"));
+    await expect.poll(state).toBe("true true");
+  });
+
+  it("ウィンドウが非アクティブになる focusout では、隠さない", async () => {
+    const view = show({ height: 200 });
+    view.tab().focus();
+    view.rerender(<Fixture height={10} />);
+    await expect.poll(view.state).toBe("true false");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    view.tab().dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await nextFrames();
+    expect(view.state()).toBe("true false");
+  });
+
+  it("帯を隠すとペインが高くなる配置で、帯は隠れたままになる", async () => {
+    const onHidden = vi.fn();
+    const view = render(<Stacked onHidden={onHidden} />);
+    const state = () => view.container.querySelector("output")?.textContent;
+    await expect.poll(state).toBe("true");
+    await nextFrames();
+    expect(state()).toBe("true");
+    expect(onHidden).not.toHaveBeenCalledWith(false);
   });
 
   it("使わなくなると、行と帯を出す", async () => {
