@@ -101,7 +101,7 @@ const restartEmbedded = async (
   state: SessionState,
   runtimeStore: WritableStore<Promise<RuntimeResult>>,
 ) => {
-  const { busy, commandFailed, recordSaver, restartReadFailed, draft, workspaceFiles } = state;
+  const { busy, commandFailed, recordSaver, restartWarning, draft, workspaceFiles } = state;
   if (!draft || !workspaceFiles || busy.getSnapshot()) return;
   busy.set(true);
   try {
@@ -111,7 +111,7 @@ const restartEmbedded = async (
       await saveDraftBeforeRelaunch(state, old);
       old.stopSaving();
       commandFailed.set(false);
-      restartReadFailed.set(false);
+      restartWarning.set(undefined);
       old.disposed = true;
       old.cancelPendingWrites();
       recordSaver.clearFailedWrites();
@@ -137,7 +137,7 @@ const restartEmbedded = async (
       let recorder = workspaceFiles.recordEdits();
       old.stopSaving();
       commandFailed.set(false);
-      restartReadFailed.set(false);
+      restartWarning.set(undefined);
       let readAt = recordSaver.changeCount();
       const readStartedAt = Date.now();
       const remainingReadMs = () => readStartedAt + READ_TIMEOUT_MS - Date.now();
@@ -176,7 +176,7 @@ const restartEmbedded = async (
         if (wasTouched) recordSaver.persist({ kind: "read", entries }, readAt);
       } catch (error) {
         console.error("起動し直す前に作業ディレクトリを読めない", error);
-        restartReadFailed.set(true);
+        restartWarning.set("read-failed");
         recordSaver.rewriteIfUnsaved();
         files = state.lastRead ?? state.bootFiles;
       }
@@ -230,12 +230,12 @@ const restartEmbedded = async (
  * 読めなかった案内は読み始めるときに消し、続けて読めなかったときも出し直す。
  */
 const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared> => {
-  const { recordSaver, restartReadFailed } = state;
+  const { recordSaver, restartWarning } = state;
   if (!old.runtime) {
     recordSaver.rewriteIfUnsaved();
     return { files: state.bootFiles, touched: old.touched };
   }
-  restartReadFailed.set(false);
+  restartWarning.set(undefined);
   const written = await withTimeout(visitorWritesSettled(old), READ_TIMEOUT_MS).then(
     () => true,
     (error: unknown) => {
@@ -249,11 +249,11 @@ const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared
     const files = filesForRestart(entries);
     state.lastRead = files;
     if (old.touched) recordSaver.persist({ kind: "read", entries }, readAt);
-    if (!written) restartReadFailed.set(true);
+    if (!written) restartWarning.set("write-unfinished");
     return { files, touched: old.touched };
   } catch (error) {
     console.error("起動し直す前に作業ディレクトリを読めない", error);
-    restartReadFailed.set(true);
+    restartWarning.set("read-failed");
     recordSaver.rewriteIfUnsaved();
     return { files: state.lastRead ?? state.bootFiles, touched: old.touched };
   }
@@ -300,10 +300,10 @@ const bumpSqlResets = (state: SessionState) => {
 
 /** 画面の状態を初期に戻す（sqlResets の増加を除く）。戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない。 */
 const resetViewState = (state: SessionState) => {
-  const { versionChanged, restartReadFailed, sqlQuery } = state;
+  const { versionChanged, restartWarning, sqlQuery } = state;
   state.lastRead = undefined;
   versionChanged.set(false);
-  restartReadFailed.set(false);
+  restartWarning.set(undefined);
   sqlQuery.set(SQL_PANE_QUERY);
   state.sqlChangedWhileRelaunching = false;
   state.visitorActed = false;

@@ -338,6 +338,73 @@ describe("syncFile", () => {
     expect(s.getDoc()).toBe("typed");
   });
 
+  it("最初の読み込みの中身を取った後に入力があれば、後の読み込みが失敗しても置き換えない", async () => {
+    const s = setup("old");
+    const first = pendingRead(s.files);
+    let fail: () => void = () => undefined;
+    vi.mocked(s.files.read).mockImplementationOnce(
+      () => new Promise<string>((_, reject) => (fail = () => reject(new Error("読めない")))),
+    );
+    const sync = syncFile(s.files, "index.js", s.document);
+    s.changeFromCommand("old");
+    first.resolve("old");
+    await flush();
+    s.setDoc("typed");
+    sync.input("typed");
+    fail();
+    await flush();
+    expect(s.document.replace).not.toHaveBeenCalled();
+    expect(s.getDoc()).toBe("typed");
+  });
+
+  /** 開いた後に通知を 2 回出し、先の読み込みは成功させ、後の読み込みは失敗させる関数を返す。 */
+  const reloadTwice = async () => {
+    const s = await opened("v0");
+    const older = pendingRead(s.files);
+    let fail: () => void = () => undefined;
+    vi.mocked(s.files.read).mockImplementationOnce(
+      () => new Promise<string>((_, reject) => (fail = () => reject(new Error("読めない")))),
+    );
+    s.changeFromCommand("v1");
+    s.changeFromCommand("v2");
+    return { ...s, succeed: () => older.resolve("v1"), fail: () => fail() };
+  };
+
+  it.each(["先の成功が先", "後の失敗が先"])(
+    "読めた後に後の読み直しだけが失敗したら、先に読めた中身を出す（%s）",
+    async (order) => {
+      const s = await reloadTwice();
+      const steps = [s.succeed, s.fail];
+      for (const step of order === "先の成功が先" ? steps : [...steps].reverse()) {
+        step();
+        await flush();
+      }
+      expect(s.getDoc()).toBe("v1");
+    },
+  );
+
+  it("読めた後の読み直しの間に入力があれば、先に読めた中身を出さない", async () => {
+    const s = await reloadTwice();
+    s.succeed();
+    await flush();
+    s.setDoc("typed");
+    s.sync.input("typed");
+    s.fail();
+    await flush();
+    expect(s.getDoc()).toBe("typed");
+  });
+
+  it("後に始めた読み込みを出した後に届いた古い成功には戻さない", async () => {
+    const s = await opened("v0");
+    const older = pendingRead(s.files);
+    s.changeFromCommand("v1");
+    s.changeFromCommand("v2");
+    await flush();
+    older.resolve("v1");
+    await flush();
+    expect(s.getDoc()).toBe("v2");
+  });
+
   it("書き込みの途中で閉じたときは、書き込みの後に読み直さない", async () => {
     const s = await opened("");
     vi.mocked(s.files.read).mockClear();

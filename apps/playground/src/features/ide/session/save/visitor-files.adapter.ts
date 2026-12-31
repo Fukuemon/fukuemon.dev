@@ -3,73 +3,13 @@ import { type NodeRuntime, isExcludedPath } from "@fukuemon/node-runtime";
 import type { WriteOutcome } from "./record-saver.adapter";
 import { RESTART_READ, isExcludedFromSave } from "../../../../domain/project/save-rules.logic";
 import type { Instance, SessionState } from "../session-state.logic";
+import { createWriteOrder } from "./write-order.adapter";
 
 type WriteScope = {
   state: SessionState;
   instance: Instance;
   pending: Set<() => void>;
   touch: () => void;
-};
-
-const overlaps = (a: string, b: string) =>
-  a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
-
-type OrderedOperation = { paths: readonly string[]; done: Promise<void>; discard: () => void };
-
-/**
- * ファイル操作を、パスが同じか配下の関係にある前の操作が終わってから、呼んだ順に実行する。関わる操作が無ければ、呼んだ時点で実行する。
- * discard は、まだ始めていない操作を実行せずに解決する。
- */
-const createWriteOrder = () => {
-  const operations = new Set<OrderedOperation>();
-  const run = (paths: readonly string[], operation: () => Promise<void>): Promise<void> => {
-    const blockers = [...operations]
-      .filter((other) => other.paths.some((a) => paths.some((b) => overlaps(a, b))))
-      .map((other) => other.done);
-    let discard: () => void = () => undefined;
-    const result =
-      blockers.length === 0
-        ? operation()
-        : new Promise<void>((resolve, reject) => {
-            let discarded = false;
-            let started = false;
-            discard = () => {
-              if (started) return;
-              discarded = true;
-              resolve();
-            };
-            void Promise.all(blockers)
-              .then(() => {
-                if (discarded) return undefined;
-                started = true;
-                return operation();
-              })
-              .then(resolve, reject);
-          });
-    const done = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    const entry = { paths, done, discard: () => discard() };
-    operations.add(entry);
-    void done.then(() => operations.delete(entry));
-    return result;
-  };
-  /** matches に当たるパスの操作が、待つ間に呼ばれたものを含めて無くなるまで待つ。 */
-  const settled = async (matches: (path: string) => boolean): Promise<void> => {
-    for (;;) {
-      const pending = [...operations]
-        .filter(({ paths }) => paths.some(matches))
-        .map(({ done }) => done);
-      if (pending.length === 0) return;
-      await Promise.all(pending);
-    }
-  };
-  const discard = () => {
-    for (const operation of operations) operation.discard();
-    operations.clear();
-  };
-  return { run, settled, discard };
 };
 
 const writeOrders = new WeakMap<Instance, ReturnType<typeof createWriteOrder>>();
@@ -82,6 +22,12 @@ export const visitorWritesSettled = (instance: Instance): Promise<void> =>
   writeOrders.get(instance)?.settled((path) => !isExcludedPath(path, RESTART_READ.exclude ?? [])) ??
   Promise.resolve();
 
+const discardCounts = new WeakMap<NodeRuntime["files"], () => number>();
+
+/** 単独の画面の files で、起動し直しと初期の状態に戻すときに操作を捨てた回数を返す。ほかの files では 0 を返す。 */
+export const visitorDiscardCount = (files: NodeRuntime["files"]): number =>
+  discardCounts.get(files)?.() ?? 0;
+
 /**
  * 訪問者のファイル操作を包む。保存しないパス以外の操作は、呼んだ時点で保存待ちにし、終わった後に変更を数えて保存を予約する。
  * 書き込みの完了前に先行の保存が通っても、実行中の操作が終わるまで保存待ちを戻さない。
@@ -93,7 +39,8 @@ const trackWrite =
     pathsOf: (...args: A) => readonly string[],
     options?: {
       failedPathOf?: (...args: A) => string;
-      onSuccess?: (...args: A) => void;
+      /** 操作を呼んだ時点で呼び、返す関数を成功の後に呼ぶ。 */
+      accept?: (...args: A) => () => void;
     },
   ) =>
   (...args: A) => {
@@ -109,6 +56,7 @@ const trackWrite =
     };
     const cancel = () => settleWrite("cancelled");
     pending.add(cancel);
+    const onSuccess = options?.accept?.(...args);
     let result: Promise<void>;
     try {
       result = operation(...args);
@@ -121,7 +69,7 @@ const trackWrite =
         const active = isActive();
         settleWrite(active ? "succeeded" : "cancelled");
         if (active) {
-          options?.onSuccess?.(...args);
+          onSuccess?.();
           instance.requestSave();
         }
       },
@@ -134,7 +82,8 @@ const trackWrite =
 
 /**
  * 画面に渡すファイル操作。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける。
- * 単独の画面では、同じパスか配下の関係にあるパスへの書き込み、ディレクトリの作成、名前の変更、削除を、呼んだ順に 1 つずつ実行する。記事の枠では、createWorkspaceFiles が書き込みを並べる。
+ * 単独の画面では、同じパスか配下の関係にあるパスへの書き込み、ディレクトリの作成、名前の変更、削除を、呼んだ順に 1 つずつ実行する。editorFiles の read は、先に呼んだそれらの操作の後に実行する。
+ * 記事の枠では、createWorkspaceFiles が書き込みを並べる。
  */
 export const forVisitor = (
   state: SessionState,
@@ -153,7 +102,8 @@ export const forVisitor = (
     if (state.current === instance && !instance.disposed) state.visitorActed = true;
   };
   const scope = { state, instance, pending, touch };
-  let { write, createDirectory, rename, remove } = files;
+  let { read, write, createDirectory, rename, remove } = files;
+  let discards = 0;
   // constraint: 記事の枠でも並べると、終わらない書き込みの後の削除と名前の変更が終わらなくなる
   if (!state.embedded) {
     const order = createWriteOrder();
@@ -161,32 +111,45 @@ export const forVisitor = (
     const cancelTracked = instance.cancelPendingWrites;
     instance.cancelPendingWrites = () => {
       cancelTracked();
+      discards += 1;
       order.discard();
+    };
+    read = (path) => {
+      // constraint: 順番に足さない。足すと、後の書き込みと起動し直しが読み込みを待つ
+      const waiting = order.waitingFor([path]);
+      return waiting ? waiting.then(() => files.read(path)) : files.read(path);
     };
     write = (path, contents) => order.run([path], () => files.write(path, contents));
     createDirectory = (path) => order.run([path], () => files.createDirectory(path));
     rename = (from, to) => order.run([from, to], () => files.rename(from, to));
     remove = (path) => order.run([path], () => files.remove(path));
   }
+  // constraint: 単独の画面だけ、呼んだ時点より後の書き込みの失敗を残す。記事の枠は構造の操作と書き込みを並べないので、全て外す
+  const clearingFailedWrite = (path: string) => {
+    const boundary = state.embedded ? undefined : recordSaver.writeBoundary();
+    return () => recordSaver.clearFailedWrite(path, boundary);
+  };
   const visitorFiles: NodeRuntime["files"] = {
     ...files,
     // constraint: ツリーからの新規作成は、失敗したときにエディタへ開かないので、失敗を保持しない
     write: trackWrite(scope, write, (path) => [path]),
     createDirectory: trackWrite(scope, createDirectory, (path) => [path]),
     rename: trackWrite(scope, rename, (from, to) => [from, to], {
-      onSuccess: (from) => recordSaver.clearFailedWrite(from),
+      accept: clearingFailedWrite,
     }),
     remove: trackWrite(scope, remove, (path) => [path], {
-      onSuccess: (path) => recordSaver.clearFailedWrite(path),
+      accept: clearingFailedWrite,
     }),
   };
   const editorFiles: NodeRuntime["files"] = {
     ...visitorFiles,
+    read,
     // constraint: エディタからの書き込みは、失敗したときに未反映の入力が画面に残るので、パスごとに失敗を保持する
     write: trackWrite(scope, write, (path) => [path], {
       failedPathOf: (path) => path,
     }),
   };
+  discardCounts.set(visitorFiles, () => discards);
   return {
     files: visitorFiles,
     editorFiles,

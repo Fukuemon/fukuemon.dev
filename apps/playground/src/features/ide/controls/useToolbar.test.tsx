@@ -32,7 +32,7 @@ const fakeSession = ({
     overLimit: createStore(false),
     savePending: createStore(false),
     commandFailed: createStore(false),
-    restartReadFailed: createStore(false),
+    restartWarning: createStore(undefined),
     bootFailed: createStore(false),
     reloadNotice: createStore(undefined),
   });

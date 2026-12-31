@@ -7,7 +7,7 @@ import type { EditorConnection, EditorDocument } from "./CodeEditor.container";
  * 最初に読めるまで、エディタは入力を受け付けない。読めないファイルは、読み取り専用のまま空で出す。
  * 返す input は、訪問者の入力のたびに呼び、ファイルに書き込む。最後の書き込みが成功したら 1 回読み直し、失敗したら次の通知まで読み直さない。
  * 読み直しの結果は、後に始めた読み直しがあるときと、開始時か途中に input の書き込みがあったときは使わない。
- * ただし、最初に読めるまでは、全ての読み込みが終わって後に始めた読み込みが失敗していたら、読めた中で後に始めたものを使う。
+ * ただし、後に始めた読み込みが失敗したか使えないときは、全ての読み込みが終わった後に、後に入力が無く、出した中身より後に始めて読めたものがあれば使う。
  */
 export function syncFile(
   files: NodeRuntime["files"],
@@ -21,9 +21,11 @@ export function syncFile(
   let loaded = false;
   let closed = false;
   let loading = 0;
-  let fallback: { version: number; text: string } | undefined;
+  let shownVersion = 0;
+  let fallback: { version: number; inputVersion: number; text: string } | undefined;
 
-  const show = (text: string) => {
+  const show = (text: string, version: number) => {
+    shownVersion = version;
     if (text !== document.read()) document.replace(text, { initial: !loaded });
     if (!loaded) {
       loaded = true;
@@ -43,11 +45,18 @@ export function syncFile(
     loading--;
     if (closed) return;
     const usable = text !== undefined && !writingAtStart && inputVersion === inputVersionAtStart;
-    if (usable && version === loadVersion) show(text);
-    // constraint: 読めた後は使わない。入力した中身を、それより古い中身に置き換えないためである
-    if (loaded) return;
-    if (usable && version > (fallback?.version ?? 0)) fallback = { version, text };
-    if (loading === 0 && fallback) show(fallback.text);
+    if (usable && version === loadVersion) show(text, version);
+    if (usable && version > (fallback?.version ?? 0)) {
+      fallback = { version, inputVersion: inputVersionAtStart, text };
+    }
+    // constraint: 後に入力があるか、後に始めた読み込みを出した後は使わない。新しい中身を古い中身に置き換えないためである
+    if (
+      loading === 0 &&
+      fallback?.inputVersion === inputVersion &&
+      fallback.version > shownVersion
+    ) {
+      show(fallback.text, fallback.version);
+    }
   };
 
   void load();

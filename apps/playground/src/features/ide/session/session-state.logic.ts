@@ -74,6 +74,9 @@ export type ReloadNotice = "restored" | "missing";
 /** セッションが画面へ出す起動の知らせ。埋め込み枠で同じタブの前の実行環境がまだディスクを使っているときだけ not-persisted-previous で区別する。 */
 export type SessionBootNotice = BootNotice | "not-persisted-previous";
 
+/** 起動し直しの知らせ。write-unfinished は書き込みが終わらないまま読めたとき、read-failed は作業ディレクトリを読めなかったときである。 */
+export type RestartWarning = "write-unfinished" | "read-failed";
+
 /** 起動した 1 つの実行環境と、その上で起動したもの。 */
 export type Instance = {
   runtime?: NodeRuntime;
@@ -127,7 +130,7 @@ export type SessionState = {
   bootFailed: WritableStore<boolean>;
   /** 今の実行環境が起動で出した知らせ。 */
   bootNotice: WritableStore<SessionBootNotice | undefined>;
-  restartReadFailed: WritableStore<boolean>;
+  restartWarning: WritableStore<RestartWarning | undefined>;
   versionChanged: WritableStore<boolean>;
   busy: WritableStore<boolean>;
   sqlQuery: WritableStore<string>;
