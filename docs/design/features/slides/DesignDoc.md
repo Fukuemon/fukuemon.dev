@@ -72,9 +72,11 @@ status: draft
 apps/playground/
   slides/index.html       スライドのエディタのエントリーポイント
   src/
-    slides/               スライドのエディタのページ。レイアウト、プレビュー、書き出し、ファイルを開く処理、documents/ に Markdown を渡す時点を決める React の外のモジュール
-    documents/            名前を付けた図とスライドの保存、開いているものの状態、一覧のコンポーネント。キャンバスのツールと共有する
-    code-editor/          CodeMirror 6 の拡張の組み立てと、エディタの状態の保持。Node の実行環境のページ、Go を動かすツールのページ、sql/ と共有する
+    features/
+      slides/             スライドのエディタのページ。レイアウト、プレビュー、書き出し、ファイルを開く処理、documents/ に Markdown を渡す時点を決める React の外のモジュール
+    shared/
+      documents/          名前を付けた図とスライドの保存、開いているものの状態、一覧のコンポーネント。キャンバスのツールと共有する
+      code-editor/        CodeMirror 6 の拡張の組み立てと、エディタの状態の保持。Node の実行環境のページ、Go を動かすツールのページ、sql/ と共有する
 
 apps/web/
   src/content/slides/     運営者が公開するスライドの Markdown
@@ -92,9 +94,9 @@ ADR: [スライドのテーマ、テンプレート、Marp の設定、ページ
 
 ```mermaid
 flowchart TB
-  page["apps/playground の src/slides"]
-  documents["apps/playground の src/documents"]
-  editor["apps/playground の src/code-editor"]
+  page["apps/playground の src/features/slides"]
+  documents["apps/playground の src/shared/documents"]
+  editor["apps/playground の src/shared/code-editor"]
   web["apps/web のビルド"]
   slides["@fukuemon/slides"]
   ui["@fukuemon/ui"]

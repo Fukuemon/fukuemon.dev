@@ -80,10 +80,12 @@ apps/playground/
   drawio/index.html       draw.io のツールのエントリーポイント
   excalidraw/index.html   Excalidraw のツールのエントリーポイント
   src/
-    drawio/               draw.io のツールのページ。iframe との postMessage、XML の読み書き
-    excalidraw/           Excalidraw のツールのページ。scene の読み書き、書体の配信の設定
-    documents/            図とスライドの保存、一覧のダイアログ、名前を変える操作と消す操作のコンポーネント
-    figures/              記事の図の名前をクエリから読む処理、記事の図の読み込み
+    features/
+      drawio/             draw.io のツールのページ。iframe との postMessage、XML の読み書き
+      excalidraw/         Excalidraw のツールのページ。scene の読み書き、書体の配信の設定
+    shared/
+      documents/          図とスライドの保存、一覧のダイアログ、名前を変える操作と消す操作のコンポーネント
+      figures/            記事の図の名前をクエリから読む処理、記事の図の読み込み
 
 packages/
   figures/src/           図の名前の規則、ファイルの名前と URL のパスの形
@@ -98,10 +100,10 @@ ADR: [記事の図は、元データ入りの SVG を content/figures/ に置い
 
 ```mermaid
 flowchart TB
-  drawio["src/drawio"]
-  excalidraw["src/excalidraw"]
-  documents["documents"]
-  figures["figures"]
+  drawio["src/features/drawio"]
+  excalidraw["src/features/excalidraw"]
+  documents["src/shared/documents"]
+  figures["src/shared/figures"]
   ui["@fukuemon/ui"]
   fp["@fukuemon/figures"]
 
