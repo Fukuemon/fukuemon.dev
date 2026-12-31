@@ -234,6 +234,10 @@ const TARGETS: Target[] = [
       "執筆の項目",
       "ポートフォリオセクション",
       "作品の項目",
+      "作品の題のリンク",
+      "「大きく見る」ボタン",
+      "拡大の面",
+      "拡大の面の閉じるボタン",
       "巻末セクション",
       "巻末「記事一覧」リンク",
       "巻末「プレイグラウンド一覧」リンク",
@@ -275,6 +279,10 @@ const TARGETS: Target[] = [
       "経歴セクション",
       "ポートフォリオセクション",
       "作品の項目",
+      "作品の題のリンク",
+      "「大きく見る」ボタン",
+      "拡大の面",
+      "拡大の面の閉じるボタン",
       "巻末セクション",
       "巻末「記事一覧」リンク",
       "巻末「プレイグラウンド一覧」リンク",
@@ -288,7 +296,13 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await openGarden(page, { garden: "off" });
     },
-    absent: () => [...unbuiltNames("top-garden"), ...GARDEN_ONLY, LIVE_REGION],
+    absent: () => [
+      ...unbuiltNames("top-garden"),
+      ...GARDEN_ONLY,
+      LIVE_REGION,
+      "拡大の面",
+      "拡大の面の閉じるボタン",
+    ],
   },
   {
     screenId: "site-settings-dialog",
