@@ -15,9 +15,6 @@ R2 バケットのイメージを Node のペインの unkernel に返す。
 
 - `prod` の custom domain（`runtime-images.fukuemon.dev`）は Terraform に定義が無い。
   - `prod` で公開するときは、Worker を配信した後に `infra/cloudflare/workers_domain.tf` へ定義を追加して apply する。
-- `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.fukuemon.dev`）も動いているが、プレイグラウンドは `dev-runtime-images.fukuemon.dev` を読む。
-  - 古い Worker は CI から配信されない。
-  - `dev` に配信するイメージを追加するときは、`fukuemon-dev-runtime-images-dev` と `fukuemon-dev-shell-images-dev` の両方のバケットに置く。
 
 ## 返すパス
 

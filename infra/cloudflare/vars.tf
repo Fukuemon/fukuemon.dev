@@ -58,12 +58,6 @@ variable "runtime_images_worker_name" {
   default     = "fukuemon-dev-runtime-images"
 }
 
-variable "dev_shell_worker_name" {
-  description = "dev 環境のシェルのイメージを配信する Worker の名前"
-  type        = string
-  default     = "fukuemon-dev-shell-dev"
-}
-
 variable "dev_runtime_images_worker_name" {
   description = "dev 環境の実行環境のイメージを配信する Worker の名前 (apps/runtime-images/wrangler.jsonc の env.dev.name と一致させる)"
   type        = string
