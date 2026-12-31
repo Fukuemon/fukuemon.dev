@@ -54,6 +54,7 @@ export const fakeRuntime = (overrides: Partial<NodeRuntime> = {}): NodeRuntime =
   ports: Object.assign(createStore([]), { attachPreview: unsubscribe }),
   httpExchanges: createStore([]),
   consoleEntries: createStore([]),
+  consoleErrors: createStore(0),
   startScript: pending,
   dispose: done,
   ...overrides,

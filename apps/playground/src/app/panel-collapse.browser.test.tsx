@@ -27,8 +27,6 @@ const tab = (name: string | RegExp) => panels().getByRole("tab", { name });
 const fold = () => byId("panel-fold");
 const separator = () => screen.queryByRole("separator", { name: "端末の高さ" });
 const selectedTabs = () => panels().queryAllByRole("tab", { selected: true });
-const spoken = () =>
-  [...document.querySelectorAll("output")].map((node) => node.textContent ?? "").join("");
 const click = (element: Element) =>
   act(async () => {
     fireEvent.click(element);
@@ -80,29 +78,34 @@ const record = (id: number, level: ConsoleRecord["level"]): ConsoleRecord => ({
 /** コンソールの記録と、起動のコマンドの失敗と、件数を消す操作を、テストから起こせるセッション。 */
 const setup = (overrides: Partial<NodeSession> = {}) => {
   const consoleEntries = createStore<readonly ConsoleRecord[]>([]);
+  const consoleErrors = createStore(0);
   const startFailures = createStore(0);
   const errorClears = createStore(0);
   const log = createStore<readonly LogLine[]>([]);
-  const runtime = fakeRuntime({
-    consoleEntries,
-    ports: Object.assign(createStore([PORT]), { attachPreview: () => () => undefined }),
-  });
-  const session = nodeSession({
-    runtime: createStore(
-      Promise.resolve({
-        kind: "running" as const,
-        runtime,
-        log,
-        terminal: fakeShellTerminal(),
+  const running = (errors: typeof consoleErrors) =>
+    Promise.resolve({
+      kind: "running" as const,
+      runtime: fakeRuntime({
+        consoleEntries,
+        consoleErrors: errors,
+        ports: Object.assign(createStore([PORT]), { attachPreview: () => () => undefined }),
       }),
-    ),
+      log,
+      terminal: fakeShellTerminal(),
+    });
+  const first = running(consoleErrors);
+  const runtimeStore = createStore(first);
+  const session = nodeSession({
+    runtime: runtimeStore,
     startFailures,
     errorClears,
     ...overrides,
   });
   let ids = 0;
+  const addError = () => consoleErrors.set(consoleErrors.getSnapshot() + 1);
   const emit = (level: ConsoleRecord["level"] = "error") =>
     act(async () => {
+      if (level === "error") addError();
       consoleEntries.set([...consoleEntries.getSnapshot(), record(ids++, level)]);
     });
   return {
@@ -110,6 +113,16 @@ const setup = (overrides: Partial<NodeSession> = {}) => {
     emit,
     consoleEntries,
     log,
+    /** 記録を store に入れる前に、error の直後の起動のコマンドの失敗を届ける。 */
+    failAfterError: () =>
+      act(async () => {
+        addError();
+        startFailures.set(startFailures.getSnapshot() + 1);
+      }),
+    /** 累計が errors の新しい実行環境に替える。 */
+    replaceRuntime: (errors: number) =>
+      act(async () => runtimeStore.set(running(createStore(errors)))),
+    restoreRuntime: () => act(async () => runtimeStore.set(first)),
     failStart: () => act(async () => startFailures.set(startFailures.getSnapshot() + 1)),
     clear: () => act(async () => errorClears.set(errorClears.getSnapshot() + 1)),
   };
@@ -264,31 +277,71 @@ describe("下の面を畳む", () => {
 });
 
 describe("畳んでいる間のエラーの件数", () => {
-  it("畳んだ後の error だけを数え、読み上げる", async () => {
+  it("畳んだ後の error だけを数え、件数が増えるたびに通知を 1 回だけ替える", async () => {
     const { session, emit } = setup();
     await open(session);
     await emit();
     await click(fold());
     expect(errorsText()).toBeUndefined();
+    const added: string[] = [];
+    const observer = new MutationObserver((mutations) => {
+      for (const node of mutations.flatMap((mutation) => [...mutation.addedNodes])) {
+        if (node.textContent?.startsWith("エラー")) added.push(node.textContent);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const notices = () =>
+      [...document.querySelectorAll("output > span")]
+        .map((node) => node.textContent ?? "")
+        .filter((text) => text.startsWith("エラー"));
 
     await emit("log");
     await emit();
-    expect([errorsText(), spoken().includes("エラー 1 件")]).toStrictEqual(["✕エラー 1 件", true]);
+    expect([errorsText(), notices()]).toStrictEqual(["✕エラー 1 件", ["エラー 1 件"]]);
     await emit();
-    expect([errorsText(), spoken().includes("エラー 2 件")]).toStrictEqual(["✕エラー 2 件", true]);
+    expect([errorsText(), notices()]).toStrictEqual(["✕エラー 2 件", ["エラー 2 件"]]);
+    observer.disconnect();
+
+    expect(added).toStrictEqual(["エラー 1 件", "エラー 2 件"]);
     expect(fold().getAttribute("aria-expanded")).toBe("false");
     expect(tab(/コンソール/u).textContent).toBe("コンソール（4）");
   });
 
-  it("古い記録が捨てられて長さが変わらなくても、新しい error を数える", async () => {
-    const { session, consoleEntries } = setup();
+  it("起動し直した実行環境は、購読の前に受け付けた error も数える", async () => {
+    const { session, emit, replaceRuntime } = setup();
     await open(session);
-    await act(async () => consoleEntries.set([record(1, "log"), record(2, "log")]));
+    await click(fold());
+    await emit();
+
+    await replaceRuntime(2);
+
+    await waitFor(() => expect(errorsText()).toBe("✕エラー 3 件"));
+  });
+
+  it("同じ実行環境の累計を購読し直しても、数え直さない", async () => {
+    const { session, emit, replaceRuntime, restoreRuntime } = setup();
+    await open(session);
+    await click(fold());
+    await emit();
+
+    await replaceRuntime(0);
+    await restoreRuntime();
+    await emit();
+
+    await waitFor(() => expect(errorsText()).toBe("✕エラー 2 件"));
+  });
+
+  it("記録を入れる前に、error の直後に起動のコマンドが失敗すると、件数は「ログ」を開く", async () => {
+    const { session, failAfterError } = setup();
+    await open(session);
+    await click(tab("ターミナル"));
     await click(fold());
 
-    await act(async () => consoleEntries.set([record(2, "log"), record(3, "error")]));
+    await failAfterError();
+    expect(errorsText()).toBe("✕エラー 2 件");
+    await click(byId("panel-errors"));
 
-    expect(errorsText()).toBe("✕エラー 1 件");
+    expect(tab(/^ログ/u).getAttribute("aria-selected")).toBe("true");
   });
 
   it.each([
@@ -433,5 +486,7 @@ describe("畳んでいる間のエラーの件数", () => {
     await resize(1280);
 
     await waitFor(() => expect(errorsText()).toBe("✕エラー 1 件"));
+    await emit();
+    expect(errorsText()).toBe("✕エラー 2 件");
   });
 });

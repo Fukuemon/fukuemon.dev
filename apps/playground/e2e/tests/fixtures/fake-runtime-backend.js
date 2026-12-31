@@ -25,9 +25,11 @@ const createRuntime = ({ files: initial }) => {
   const listeners = new Set();
   const handles = [];
   const consoleEntries = createStore([]);
+  const consoleErrors = createStore(0);
   log.exitCommand = (code) =>
     handles.findLast((created) => created.command !== "npm")?.finish(code);
-  log.emitConsole = (level, text) =>
+  log.emitConsole = (level, text) => {
+    if (level === "error") consoleErrors.set(consoleErrors.getSnapshot() + 1);
     consoleEntries.set([
       ...consoleEntries.getSnapshot(),
       {
@@ -38,6 +40,7 @@ const createRuntime = ({ files: initial }) => {
         args: [{ kind: "string", value: text }],
       },
     ]);
+  };
   const tree = () => [...contents.keys()].map((path) => ({ path, kind: "file" }));
   const treeStore = createStore(tree());
   const changed = (path) => {
@@ -104,6 +107,7 @@ const createRuntime = ({ files: initial }) => {
     ports: Object.assign(createStore([]), { attachPreview: () => () => undefined }),
     httpExchanges: createStore([]),
     consoleEntries,
+    consoleErrors,
     startScript: never,
     dispose: async () => undefined,
   };

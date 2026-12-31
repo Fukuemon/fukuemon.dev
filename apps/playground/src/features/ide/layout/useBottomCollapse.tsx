@@ -1,9 +1,9 @@
+import type { NodeRuntime } from "@fukuemon/node-runtime";
 import { LiveRegion } from "@fukuemon/ui";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { errorCountLabel } from "../session/messages.logic";
 import type { NodeSession } from "../session/session.adapter";
-import { createSeenRecords, watchNewErrors } from "./watch-new-errors.adapter";
 import { useRuntime } from "../state/useRuntimeContext";
 
 /** 畳んでいる間に届いたエラーの件数。種類ごとに持ち、last は最後に届いた種類である。 */
@@ -28,11 +28,31 @@ export type BottomCollapse = {
   expand: () => void;
 };
 
-/** コンソールの記録を見張る。何も描かない。 */
-function ConsoleErrorWatch({ onErrors }: { onErrors: (count: number) => void }) {
-  const store = useRuntime({ keepsInput: true }).runtime?.consoleEntries;
-  const [seen] = useState(createSeenRecords);
-  useLayoutEffect(() => store && watchNewErrors(store, seen, onErrors), [store, seen, onErrors]);
+/** error の累計の store ごとの、読んだ累計。 */
+type ReadTotals = WeakMap<NodeRuntime["consoleErrors"], number>;
+
+/** error の累計を見張り、読んだ累計からの増分を知らせる。何も描かない。 */
+function ConsoleErrorWatch({
+  read,
+  onErrors,
+}: {
+  read: ReadTotals;
+  onErrors: (count: number) => void;
+}) {
+  const store = useRuntime({ keepsInput: true }).runtime?.consoleErrors;
+  useLayoutEffect(() => {
+    if (!store) return;
+    const readTotal = () => {
+      const total = store.getSnapshot();
+      const count = total - (read.get(store) ?? 0);
+      read.set(store, total);
+      if (count > 0) onErrors(count);
+    };
+    // constraint: 起動し直した store は、購読の前に受け付けた分を持つことがあるので、購読してすぐ 1 回読む
+    const stop = store.subscribe(readTotal);
+    readTotal();
+    return stop;
+  }, [store, read, onErrors]);
   return null;
 }
 
@@ -49,6 +69,8 @@ export function useBottomCollapse(session: NodeSession, collapsible: boolean) {
   const [collapsed, setCollapsed] = useState(false);
   const [errors, setErrors] = useState(NO_ERRORS);
   const counting = useRef(false);
+  // constraint: 見張りを Suspense で付け直しても同じ error を数え直さないよう、見張りの外で持つ
+  const [readTotals] = useState<ReadTotals>(() => new WeakMap());
   useLayoutEffect(() => {
     counting.current = collapsed && collapsible;
   }, [collapsed, collapsible]);
@@ -87,7 +109,7 @@ export function useBottomCollapse(session: NodeSession, collapsible: boolean) {
   const watcher = (
     <>
       <Suspense fallback={null}>
-        <ConsoleErrorWatch onErrors={addConsole} />
+        <ConsoleErrorWatch read={readTotals} onErrors={addConsole} />
       </Suspense>
       <LiveRegion
         announcement={
