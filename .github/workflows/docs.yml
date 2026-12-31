@@ -59,6 +59,9 @@ jobs:
           # 画面仕様書は、「」の中を外す設定で見る。ルートの設定は .textlintignore で docs/screens を外している
           grep -z '^docs/screens/' changed.txt > changed-screens.txt || true
           if [ -s changed-screens.txt ]; then xargs -0 pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens < changed-screens.txt; fi
+          # constraint: 記事は「です・ます」調で、ルートの設定と文体が違う。サンプル記事は .textlintignore.articles が外す
+          grep -z '^apps/web/src/content/articles/' changed.txt > changed-articles.txt || true
+          if [ -s changed-articles.txt ]; then xargs -0 pnpm exec textlint --config .textlintrc.articles.json --ignore-path .textlintignore.articles < changed-articles.txt; fi
       - run: node .claude/hooks/docs/hooks/check-history.mts
       # サイトの原稿はサイト内の URL を持ち、ファイルのリンクではない
       - run: node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/

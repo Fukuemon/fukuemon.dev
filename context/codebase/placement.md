@@ -77,7 +77,7 @@ package を切り出すのは、次のどちらかに当てはまるときとす
 - `apps/playground/src/features/ide/` の配下にコードを置くときは、`features/ide/` の直下にファイルを置かず、`layout/`、各ペインのディレクトリ、`state/`、`session/` に分ける。
   - `oxlint.config.ts` の `fvsa/layer-dependencies` は `features/ide/` 直下のファイルをエラーにする。
 - 外部のエージェントへ操作を公開する共通処理、許可の画面（スイッチと確認の画面）、操作の記録の欄は、`apps/playground/src/shared/ai-operations/` に役割ごとのファイルとしてまとめて置く。
-  - 全ツール横断の共通機能のため `shared/` の例外とする（[AI からの操作](../../docs/design/features/ai-operations/DesignDoc.md#コードの置き場)）。
+  - 全ツール横断の共通機能のため `shared/` の例外とする（[AI からの操作](../../docs/design/features/ai-operations/DesignDoc.md#ディレクトリ)）。
 
 ## infra
 

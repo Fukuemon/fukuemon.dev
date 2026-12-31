@@ -1,0 +1,355 @@
+{
+  "components": [
+    {
+      "purl": "pkg:apk/alpine/ada-libs@4.0.0-r0?arch=aarch64",
+      "ref": "v4.0.0 (b12a893a45809da8103bb4f1e2f6f5ee13f9100b)",
+      "copyrights": ["Copyright 2023 Yagiz Nizipli and Daniel Lemire"],
+      "incomplete": true,
+      "files": [
+        {
+          "name": "LICENSE-APACHE",
+          "path": "texts/ada/LICENSE-APACHE.txt",
+          "url": "https://github.com/ada-url/ada/archive/v4.0.0/ada-4.0.0.tar.gz",
+          "sha256": "508d4676d4083e874df706f302d9d42e5e7f9aed3f5a7ea614dc6d2b2252a22f"
+        },
+        {
+          "name": "LICENSE-MIT",
+          "path": "texts/ada/LICENSE-MIT.txt",
+          "url": "https://github.com/ada-url/ada/archive/v4.0.0/ada-4.0.0.tar.gz",
+          "sha256": "af0d7d2cef91fc243cf4ad98570b03d1f26f5e0227cad0f5f4a7376e2feb3160"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/brotli-libs@1.2.1-r0?arch=aarch64",
+      "ref": "v1.2.1 (db24a98aed38a16de78cc05ca15cdd8dc2a0d92d)",
+      "copyrights": ["Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors."],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/brotli/LICENSE.txt",
+          "url": "https://github.com/google/brotli/archive/refs/tags/v1.2.1.tar.gz",
+          "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/c-ares@1.34.9-r0?arch=aarch64",
+      "ref": "v1.34.9 (bc91829cce983a35ec01f5dbc05465858a3df469)",
+      "copyrights": [
+        "Copyright (c) 1998 Massachusetts Institute of Technology",
+        "Copyright (c) 2007 - 2023 Daniel Stenberg with many contributors, see AUTHORS"
+      ],
+      "files": [
+        {
+          "name": "LICENSE.md",
+          "path": "texts/c-ares/LICENSE.md.txt",
+          "url": "https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz",
+          "sha256": "460f5e768fda3752ca2169a95df062578a10fb126bfd65f3b9b1a1bed2f84807"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/doas@6.8.2-r8?arch=aarch64",
+      "ref": "v6.8.2 (7f0205fe2f06221d76243342d299851f48c2b83c)",
+      "copyrights": [
+        "Copyright (c) 2015 Ted Unangst",
+        "Copyright (c) 2015 Nathan Holstein",
+        "Copyright (c) 2016 Duncan Overbruck"
+      ],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/doas/LICENSE.txt",
+          "url": "https://github.com/Duncaen/OpenDoas/archive/v6.8.2.tar.gz",
+          "sha256": "293e7f2bc3a06396b200956cd660cd101bdb3c109f31c9ab6f2547f2105b38af"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/doas-sudo-shim@0.2.0-r0?arch=noarch",
+      "ref": "v0.2.0 (efd341357de0c5f6838ca7cf5f87e7cb5ee559c4)",
+      "copyrights": ["Copyright (c) 2021-present Jakub Jirutka <jakub@jirutka.cz>."],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/doas-sudo-shim/LICENSE.txt",
+          "url": "https://github.com/jirutka/doas-sudo-shim/archive/v0.2.0/doas-sudo-shim-0.2.0.tar.gz",
+          "sha256": "fb4751f19c89499a4289449b8250db6965603d2e1c01c67468bd3870ddd4215f"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/musl@1.2.6-r3?arch=aarch64",
+      "ref": "v1.2.6 (9fa28ece75d8a2191de7c5bb53bed224c5947417)",
+      "copyrights": ["Copyright © 2005-2020 Rich Felker, et al."],
+      "files": [
+        {
+          "name": "COPYRIGHT",
+          "path": "texts/musl/COPYRIGHT.txt",
+          "url": "https://musl.libc.org/releases/musl-1.2.6.tar.gz",
+          "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/musl-utils@1.2.6-r3?arch=aarch64",
+      "ref": "v1.2.6 (9fa28ece75d8a2191de7c5bb53bed224c5947417)",
+      "copyrights": [
+        "Copyright © 2005-2020 Rich Felker, et al.",
+        "Copyright (c) 2004-2006 The NetBSD Foundation, Inc.（aports の `main/musl/getent.c`）",
+        "Copyright (c) 1996, 1998 The NetBSD Foundation, Inc.（aports の `main/musl/getconf.c`）",
+        "Copyright © 2011 Rich Felker（aports の `main/musl/iconv.c`）"
+      ],
+      "incomplete": true,
+      "files": [
+        {
+          "name": "COPYRIGHT",
+          "path": "texts/musl/COPYRIGHT.txt",
+          "url": "https://musl.libc.org/releases/musl-1.2.6.tar.gz",
+          "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/nghttp2-libs@1.70.0-r0?arch=aarch64",
+      "ref": "v1.70.0 (85e300c79fb6dbcfa9c1013215c8710c1c2cd3d2)",
+      "copyrights": [
+        "Copyright (c) 2012, 2014, 2015, 2016 Tatsuhiro Tsujikawa",
+        "Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors"
+      ],
+      "files": [
+        {
+          "name": "COPYING",
+          "path": "texts/nghttp2/COPYING.txt",
+          "url": "https://github.com/nghttp2/nghttp2/releases/download/v1.70.0/nghttp2-1.70.0.tar.xz",
+          "sha256": "6b94f3abc1aabd0c72a7c7d92a77f79dda7c8a0cb3df839a97890b4116a2de2a"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/nodejs@24.24.0-r0?arch=aarch64",
+      "ref": "v24.24.0 (5ce7963b998f5e944b6f18def1dbe23e7e2e164d)",
+      "copyrights": [
+        "Copyright Node.js contributors. All rights reserved.",
+        "Copyright Joyent, Inc. and other Node contributors. All rights reserved."
+      ],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/nodejs/LICENSE.txt",
+          "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0.tar.gz",
+          "sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/libcrypto3@3.5.9-r0?arch=aarch64",
+      "ref": "openssl-3.5.9 (45e844fa2a14ec92d146bd8f5778ac130b6625fb)",
+      "copyrights": [
+        "Copyright (c) 1998-2026 The OpenSSL Project Authors",
+        "Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson"
+      ],
+      "copyrightFrom": "README.md",
+      "files": [
+        {
+          "name": "LICENSE.txt",
+          "path": "texts/openssl/LICENSE.txt.txt",
+          "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
+          "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/libssl3@3.5.9-r0?arch=aarch64",
+      "ref": "openssl-3.5.9 (45e844fa2a14ec92d146bd8f5778ac130b6625fb)",
+      "copyrights": [
+        "Copyright (c) 1998-2026 The OpenSSL Project Authors",
+        "Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson"
+      ],
+      "copyrightFrom": "README.md",
+      "files": [
+        {
+          "name": "LICENSE.txt",
+          "path": "texts/openssl/LICENSE.txt.txt",
+          "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
+          "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/simdjson@4.2.4-r0?arch=aarch64",
+      "ref": "v4.2.4 (980f2ad3afb12729157b44ed33d2bac41b67b54b)",
+      "copyrights": ["Copyright 2018-2025 The simdjson authors"],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/simdjson/LICENSE.txt",
+          "url": "https://github.com/simdjson/simdjson/archive/v4.2.4/simdjson-4.2.4.tar.gz",
+          "sha256": "5fa8894e890bd77958f93b165433e0fb0dffa5bc982bfb147e4748e95bad24e5"
+        },
+        {
+          "name": "LICENSE-MIT",
+          "path": "texts/simdjson/LICENSE-MIT.txt",
+          "url": "https://github.com/simdjson/simdjson/archive/v4.2.4/simdjson-4.2.4.tar.gz",
+          "sha256": "9ed0a34979f22fc33fc13d942233f22d44906c236d876bd05fadf18cb5abf7da"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/zlib@1.3.2-r1?arch=aarch64",
+      "ref": "v1.3.2 (da607da739fa6047df13e66a2af6b8bec7c2a498)",
+      "copyrights": ["(C) 1995-2026 Jean-loup Gailly and Mark Adler"],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/zlib/LICENSE.txt",
+          "url": "https://zlib.net/fossils/zlib-1.3.2.tar.gz",
+          "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:apk/alpine/zstd-libs@1.6.0-r1?arch=aarch64",
+      "ref": "v1.6.0 (916e8e70b33317d469a41ee837e47317807815c8)",
+      "copyrights": ["Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved."],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/zstd/LICENSE.txt",
+          "url": "https://github.com/facebook/zstd/archive/v1.6.0.tar.gz",
+          "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+        },
+        {
+          "name": "COPYING",
+          "path": "texts/zstd/COPYING.txt",
+          "url": "https://github.com/facebook/zstd/archive/v1.6.0.tar.gz",
+          "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:npm/lightningcss@1.33.0",
+      "ref": "v1.33.0",
+      "upstreamSource": {
+        "repository": "https://github.com/parcel-bundler/lightningcss",
+        "tag": "v1.33.0",
+        "commit": "c6a0c3cebf3395635e61075d2c81a96a710d4910"
+      }
+    },
+    {
+      "purl": "pkg:npm/lightningcss-linux-arm64-musl@1.33.0",
+      "ref": "v1.33.0",
+      "upstreamSource": {
+        "repository": "https://github.com/parcel-bundler/lightningcss",
+        "tag": "v1.33.0",
+        "commit": "c6a0c3cebf3395635e61075d2c81a96a710d4910"
+      }
+    },
+    {
+      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.3.4",
+      "ref": "v1.3.4 (7b6091df36258c6c908243ec15549872275e4413)",
+      "copyrights": ["Copyright (c) 2024-present VoidZero Inc. & Contributors"],
+      "files": [
+        {
+          "name": "LICENSE",
+          "path": "texts/rolldown/LICENSE.txt",
+          "url": "https://raw.githubusercontent.com/rolldown/rolldown/7b6091df36258c6c908243ec15549872275e4413/LICENSE",
+          "sha256": "23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734"
+        }
+      ]
+    },
+    {
+      "purl": "pkg:generic/busybox@1.37.0",
+      "unkernelVersion": "0.3.0-261211-8c60aa6",
+      "ref": "busybox-static 1.37.0-r32",
+      "aportsCommit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+      "copyrights": [
+        "Copyright (C) tons of folks.  Tracking down who wrote what",
+        "isn't something I'm going to worry about...  If you wrote something",
+        "here, please feel free to acknowledge your work.",
+        "Based in part on code from sash, Copyright (c) 1999 by David I. Bell"
+      ],
+      "copyrightFrom": "libbb/appletlib.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:generic/linux@7.3",
+      "unkernelVersion": "0.3.0-261211-8c60aa6",
+      "ref": "Linux 7.3.8",
+      "copyrights": ["Copyright (C) 1991, 1992  Linus Torvalds"],
+      "copyrightFrom": "init/main.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/busybox@1.37.0-r31?arch=aarch64",
+      "ref": "BusyBox 1.37.0",
+      "copyrights": [
+        "Copyright (C) tons of folks.  Tracking down who wrote what",
+        "isn't something I'm going to worry about...  If you wrote something",
+        "here, please feel free to acknowledge your work.",
+        "Based in part on code from sash, Copyright (c) 1999 by David I. Bell"
+      ],
+      "copyrightFrom": "libbb/appletlib.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=aarch64",
+      "ref": "BusyBox 1.37.0",
+      "copyrights": [
+        "Copyright (c) 1989, 1991, 1993, 1994",
+        "The Regents of the University of California.  All rights reserved.",
+        "Copyright (c) 1997-2005 Herbert Xu <herbert@gondor.apana.org.au>"
+      ],
+      "copyrightFrom": "shell/ash.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/apk-tools@3.0.9-r0?arch=aarch64",
+      "ref": "apk-tools v3.0.9",
+      "copyrights": [
+        "Copyright (C) 2005-2008 Natanael Copa <n@tanael.org>",
+        "Copyright (C) 2008-2011 Timo Teräs <timo.teras@iki.fi>",
+        "All rights reserved."
+      ],
+      "copyrightFrom": "src/apk.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/libapk@3.0.9-r0?arch=aarch64",
+      "ref": "apk-tools v3.0.9",
+      "copyrights": [
+        "Copyright (C) 2005-2008 Natanael Copa <n@tanael.org>",
+        "Copyright (C) 2008-2011 Timo Teräs <timo.teras@iki.fi>",
+        "All rights reserved."
+      ],
+      "copyrightFrom": "src/database.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/scanelf@1.3.9-r1?arch=aarch64",
+      "ref": "pax-utils 1.3.9",
+      "copyrights": [
+        "Copyright 2003-2024 Gentoo Foundation",
+        "Copyright 2003-2012 Ned Ludd        - <solar@gentoo.org>",
+        "Copyright 2004-2024 Mike Frysinger  - <vapier@gentoo.org>"
+      ],
+      "copyrightFrom": "scanelf.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/libgcc@15.2.0-r5?arch=aarch64",
+      "ref": "GCC 15.2.0",
+      "copyrights": ["Copyright (C) 1989-2025 Free Software Foundation, Inc."],
+      "copyrightFrom": "libgcc/libgcc2.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/libstdc++@15.2.0-r5?arch=aarch64",
+      "ref": "GCC 15.2.0",
+      "copyrights": ["Copyright (C) 1997-2025 Free Software Foundation, Inc."],
+      "copyrightFrom": "libstdc++-v3/libsupc++/new_op.cc",
+      "representative": true
+    }
+  ]
+}
