@@ -71,6 +71,15 @@ for (const width of [320, 390]) {
       await scrollThrough(page, 90);
       await expectExpanded(page);
     });
+
+    test("縮んだ形は、強制カラーでも項目の幅がそろうこと", async ({ page }) => {
+      await openGarden(page);
+      await scrollThrough(page, 100);
+      await expectCompact(page);
+      await page.emulateMedia({ forcedColors: "active" });
+      await expect(stations(page).nth(0)).toHaveCSS("border-top-width", "2px");
+      await expectCompact(page);
+    });
   });
 }
 

@@ -55,7 +55,9 @@ for (const width of [320, 390]) {
             box.width >= 44 &&
             box.height >= 44 &&
             label !== null &&
-            label.scrollWidth <= el.clientWidth
+            label.scrollWidth <= label.clientWidth &&
+            label.scrollHeight <= label.clientHeight &&
+            getComputedStyle(label).opacity === "1"
           );
         }),
       );

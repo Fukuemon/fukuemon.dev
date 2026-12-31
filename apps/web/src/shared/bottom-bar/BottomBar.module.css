@@ -123,3 +123,15 @@
     opacity: 0;
   }
 }
+
+/* constraint: 強制カラーでは今いる項目の枠とバーの枠が幅の配り方に入るので、縮んだ形は項目の幅を決めて、バーの枠の 1px を左右の余白から引く */
+@media (forced-colors: active) and (not (min-width: 48rem)) {
+  :global(html[data-bar-compact]) .bar {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 余白の段からバーの枠の 1px を引いた値で、段のトークンに無い */
+    padding-inline: calc(var(--app-space-2xs) - 1px);
+  }
+
+  :global(html[data-bar-compact]) .item {
+    flex: 1 0 4rem;
+  }
+}

@@ -92,7 +92,12 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
       delete root.dataset["barCompact"];
     };
 
-    const isSettingsOpen = () => document.querySelector("[data-site-settings]:popover-open") !== null;
+    // constraint: popover を使えないブラウザは :popover-open で例外を投げ、後のリスナーの登録まで進まないので、使えることを確かめてから調べる
+    const isSettingsOpen = () => {
+      const settings = document.querySelector<HTMLElement>("[data-site-settings]");
+      if (typeof settings?.showPopover !== "function") return false;
+      return settings.matches(":popover-open");
+    };
 
     const syncBar = (y: number, direction: "down" | "up" | null) => {
       // constraint: 表示の設定の面は歯車の位置から置くので、開いている間は形を変えない。

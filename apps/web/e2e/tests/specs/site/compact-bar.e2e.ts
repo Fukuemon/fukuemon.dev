@@ -128,6 +128,22 @@ test.describe("幅 390px の一覧の下のバーの切り替え", () => {
     await page.emulateMedia({ forcedColors: "active" });
     await expect(bottomArticlesLink(page)).toHaveCSS("border-top-width", "2px");
     await expect(bottomBarIcon(bottomArticlesLink(page))).toBeVisible();
+    await expectCompact(page);
+  });
+
+  test(":popover-open を解釈できないブラウザでも、下へ送るとヘッダーが隠れること", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const original = Document.prototype.querySelector;
+      Document.prototype.querySelector = function (this: Document, selector: string) {
+        if (selector.includes(":popover-open")) throw new DOMException(selector, "SyntaxError");
+        return original.call(this, selector);
+      };
+    });
+    await page.goto("/articles");
+    await scrollThrough(page, 100);
+    await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
   });
 
   for (const { name, motion } of [
