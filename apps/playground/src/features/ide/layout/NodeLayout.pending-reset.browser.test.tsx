@@ -5,7 +5,7 @@ import { EditorView } from "@codemirror/view";
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 import { ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
@@ -72,6 +72,7 @@ const open = async (beforeStart: () => Promise<void> = async () => undefined) =>
   const gate = new Promise<void>((resolve) => (release = resolve));
   const booted: ReturnType<typeof runtimeOf>[] = [];
   let boots = 0;
+  const run = vi.fn(async () => ({ results: [], ms: 0 }));
   const session = createNodeSession({
     project: { ...nodeDefaultProject, database: true },
     saved: { kind: "empty" },
@@ -87,7 +88,7 @@ const open = async (beforeStart: () => Promise<void> = async () => undefined) =>
       booted.push(next);
       return next.runtime;
     },
-    createDatabase: () => fakeWorkerSqlDatabase({ probe: async () => ["10", "f"] }),
+    createDatabase: () => fakeWorkerSqlDatabase({ run, probe: async () => ["10", "f"] }),
     bridge: { register: () => () => undefined, ready: async () => undefined, dispose: () => {} },
   });
   // constraint: 起動の Promise の解決と打鍵の更新を、act を通さずに描かせる
@@ -114,7 +115,7 @@ const open = async (beforeStart: () => Promise<void> = async () => undefined) =>
   session.pendingReset.start();
   await expect.poll(() => session.pendingReset.files.getSnapshot()).toBeDefined();
   const state = () => session.pendingReset.state.getSnapshot();
-  return { session, release: () => release(), booted, input, file, state };
+  return { session, release: () => release(), booted, input, file, state, run };
 };
 
 const TYPED = "abcdefghijklmnopqrstuvwxyz";
@@ -179,6 +180,7 @@ describe("単独の画面の、確定の起動し直しの間の入力", () => {
 
     const notice = () => document.querySelector('[data-testid="playground-code-resetting"]');
     await expect.poll(() => notice()?.textContent ?? "").toContain("初期の状態に戻しています");
+    expect(screen.run).not.toHaveBeenCalled();
     screen.release();
     await expect.poll(screen.state).toBe("none");
     await expect.poll(notice).toBeNull();

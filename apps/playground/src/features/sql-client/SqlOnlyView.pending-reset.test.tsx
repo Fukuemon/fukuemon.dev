@@ -213,6 +213,8 @@ describe("確定の途中の操作", () => {
   it("サンプルの切り替えは、知らせを出して切り替えない", async () => {
     const { pendingReset, release } = gatedReset();
     const value = session({ pendingReset });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign });
     await act(async () => {
       render(
         <ToastProvider>
@@ -235,6 +237,7 @@ describe("確定の途中の操作", () => {
     await press(`playground-code-sample-item-${OTHER_SAMPLE_ID}`);
 
     expect(toastText()).toContain(RESETTING_TITLE);
+    expect(assign).not.toHaveBeenCalled();
     await release();
     expect(toastText()).not.toContain(RESETTING_TITLE);
   });
@@ -264,6 +267,20 @@ describe("確定した後の画面", () => {
 
     expect(screen.queryByTestId("playground-code-reset")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "SQL を実行" }));
+  });
+
+  it("枠の外にフォーカスがあるまま確定すると、移さない", async () => {
+    await open(removingSession());
+    const reset = screen.getByTestId("playground-code-reset");
+    act(() => reset.focus());
+    await press("playground-code-reset");
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+
+    await advance(5_000);
+
+    expect(screen.queryByTestId("playground-code-reset")).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    hasFocus.mockRestore();
   });
 
   it("戻すボタンの外にフォーカスがあるまま確定しても、移さない", async () => {

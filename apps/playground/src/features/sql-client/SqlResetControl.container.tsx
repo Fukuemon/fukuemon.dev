@@ -96,7 +96,8 @@ export function useSqlReset({
   const followRemovedButton = (node: HTMLButtonElement | null) => {
     if (!node) return undefined;
     return () => {
-      if (document.activeElement !== node) return;
+      // constraint: 記事の側にフォーカスが移った後も、枠の activeElement はボタンのまま残る
+      if (!document.hasFocus() || document.activeElement !== node) return;
       // constraint: ref は描画のたびに付け替わるので、DOM から外れたときだけ移す
       queueMicrotask(() => {
         if (!node.isConnected) onReset();

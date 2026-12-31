@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ToastProvider, ToastViewport } from "@fukuemon/ui";
+import { NoticePanel, ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,8 +9,13 @@ import {
 } from "../../../shared/notices/NoticeCenterBridge";
 import { createStore } from "../../../shared/store/store";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { nodeHttpSample } from "../../../domain/samples/samples";
+import { RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { fakeNodeSession } from "../session/fake-session.adapter";
+import { FAILED_EDITS_TITLE } from "../session/messages.logic";
+import { createNodePendingReset } from "../session/pending-reset.adapter";
+import { createDraftFiles } from "../session/save/draft-files.adapter";
 import type { NodeSession } from "../session/session.adapter";
 import type { Startup } from "../session/session-state.logic";
 import { ProjectSaveProvider } from "../state/useProjectSave";
@@ -33,6 +38,7 @@ const open = async (session: NodeSession) => {
             shortcutsRef={{ current: {} }}
           />
         </ProjectSaveProvider>
+        <NoticePanel testIds={{ panel: "panel" }} />
         <ToastViewport testIds={{ toast: "toast", undo: "undo" }} />
       </ToastProvider>,
     );
@@ -132,6 +138,17 @@ describe("Toolbar の確定待ち", () => {
     },
   );
 
+  it("確認のダイアログから戻すと、当てられなかった書き換えのパスを空にする", async () => {
+    const { session } = node({ databaseWritten: createStore(true) });
+    await open(session);
+    await act(async () => session.pendingReset.failedPaths.set(["a.js"]));
+    await startReset();
+
+    await press(RESET_DIALOG_TEST_IDS.confirm);
+
+    expect(session.pendingReset.failedPaths.getSnapshot()).toStrictEqual([]);
+  });
+
   it("「取り消す」にフォーカスがある間は、5 秒を超えても戻さない", async () => {
     const { reset, session } = node();
     await open(session);
@@ -217,6 +234,48 @@ describe("確定の途中の操作", () => {
     expect(toasts()).toContain("終わってから、もう一度操作してください。");
     await release();
     expect(toasts()).not.toContain(RESETTING_TITLE);
+  });
+
+  it("当てられなかった知らせを出した後、戻している途中の知らせを履歴に残さない", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const target = createDraftFiles(nodeDefaultProject.files);
+    const pendingReset = createNodePendingReset({
+      initialFiles: nodeDefaultProject.files,
+      isDirty: () => false,
+      reset: () => gate,
+      discard: async () => undefined,
+      currentFiles: async () => ({
+        ...target.files,
+        write: async () => {
+          throw new Error("当てられない");
+        },
+      }),
+      applySql: () => undefined,
+    });
+    const session: NodeSession = fakeNodeSession({
+      hasSaved: createStore(true),
+      pendingReset,
+      save: async () => ({
+        result: (await pendingReset.commit()) ? "saved" : "failed",
+        reruns: false,
+      }),
+    });
+    await open(session);
+    await startReset();
+    await act(async () => pendingReset.files.getSnapshot()?.write("a.js", "1"));
+    await pressSaveKey();
+    expect(toasts()).toContain(RESETTING_TITLE);
+
+    // constraint: act の中で解くと描画がまとまり、知らせの出る順が実際の画面と変わる
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
+    release();
+    await vi.waitFor(() => expect(toasts()).toContain(FAILED_EDITS_TITLE));
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    act(() => center.open());
+
+    expect(screen.getByTestId("panel").textContent).not.toContain(RESETTING_TITLE);
   });
 
   it("確定を始めた操作には、知らせを出さない", async () => {

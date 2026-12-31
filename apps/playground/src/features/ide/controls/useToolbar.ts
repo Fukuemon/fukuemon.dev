@@ -61,6 +61,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     setResetting(true);
     setResetFailed(false);
     session.pendingReset.failed.set(false);
+    session.pendingReset.failedPaths.set([]);
     session
       .reset()
       .then(() => {
