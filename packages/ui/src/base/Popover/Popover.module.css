@@ -10,7 +10,7 @@
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの下端に面の上端を合わせる割合で、段のトークンに無い */
   inset-block-start: 100%;
   inset-inline-end: 0;
-  z-index: 20;
+  z-index: var(--app-layer-popover);
   margin-block-start: var(--app-space-xs);
   animation: var(--app-motion-animation-fade-in);
   border: 1px solid var(--app-color-border-field);

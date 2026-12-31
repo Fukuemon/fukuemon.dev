@@ -27,6 +27,8 @@ export const items = [
   { script: "check:worker-imports", job: "build" },
   { script: "test:garden", job: "garden" },
   { script: "check:deploy", job: "build" },
+  // constraint: apps/web/dist を本番向けに作り直すので、dist を読む項目より後に置く
+  { script: "check:sample-content", job: "build" },
 ];
 
 /**

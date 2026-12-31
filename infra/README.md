@@ -68,10 +68,10 @@ state_bucket_name = "<バケット名>"
 deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check が成功したときと、各ブランチからの手動起動のときに実行する。  
 `dev` 環境の `X-Robots-Tag: noindex` は deploy workflow が `dist/_headers` に付与する。  
 そのため、`dev` はローカル環境から `deploy:dev` を実行せず deploy workflow で配信する。  
-`prod` をローカル環境から実行する場合は次のとおり。
+`prod` をローカル環境から配信する場合は次のとおり。  
+`predeploy` が本番向けにビルドするため、事前の `run build` は要らない。
 
 ```sh
-pnpm --filter @fukuemon/web run build
 pnpm --filter @fukuemon/web run deploy
 ```
 
