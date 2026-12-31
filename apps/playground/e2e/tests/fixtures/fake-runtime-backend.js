@@ -25,7 +25,6 @@ const createRuntime = ({ files: initial }) => {
   const listeners = new Set();
   const handles = [];
   const consoleEntries = createStore([]);
-  // テストから、起動のコマンドを終わらせ、コンソールに記録を足す口
   log.exitCommand = (code) =>
     handles.findLast((created) => created.command !== "npm")?.finish(code);
   log.emitConsole = (level, text) =>
