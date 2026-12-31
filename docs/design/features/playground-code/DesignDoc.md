@@ -113,24 +113,24 @@ PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB 
 ### origin と配信
 
 コードの画面は `play.fukuemon.dev` で配信し、Go のプログラムは `go-sandbox.fukuemon.dev` の iframe に隔離する。
-distro のイメージと許したホストの応答は、`shell.fukuemon.dev` の Worker から受ける。
+distro のイメージと許したホストの応答は、`runtime-images.fukuemon.dev` の Worker から受ける。
 unkernel の Node の実行環境は、同じ Worker から Node のイメージとカーネルを受け、プレビューを `preview.fukuemon.dev` に表示する。
 次の図は、origin ごとに何を配り、ゲストの外への HTTP がどこを通るかを示す。
 
 ![コードの実行環境の origin と配信](diagrams/origins.drawio.svg)
 
-| ホスト名                  | 配るもの                                                                                                                                         | レスポンスヘッダ                                                                                 | ADR                                                                                                                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                                                                  | `/code/*` に COOP、COEP、CORP。DB の Web Worker のスクリプトの `/assets/pglite-worker-*` に COEP | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)、[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md) |
-| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                                                         | CSP（`default-src 'none'`）、COEP、CORP                                                          | [go-sandbox-origin](../../../adr/go-sandbox-origin.md)                                                                                                                                   |
-| `shell.fukuemon.dev`      | `/images/` で distro のイメージと、unkernel の Node のイメージとカーネル（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                                                     |
-| `preview.fukuemon.dev`    | unkernel の Node のプレビューの中継のページと Service Worker                                                                                     | COEP、CORP、中継のページに `frame-ancestors`                                                     | [packages/node-runtime の preview-on-sibling-origin](../../../../packages/node-runtime/adr/preview-on-sibling-origin.md)                                                                 |
+| ホスト名                      | 配るもの                                                                                                                                         | レスポンスヘッダ                                                                                 | ADR                                                                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `play.fukuemon.dev`           | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                                                                  | `/code/*` に COOP、COEP、CORP。DB の Web Worker のスクリプトの `/assets/pglite-worker-*` に COEP | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)、[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md) |
+| `go-sandbox.fukuemon.dev`     | sandbox の iframe の文書                                                                                                                         | CSP（`default-src 'none'`）、COEP、CORP                                                          | [go-sandbox-origin](../../../adr/go-sandbox-origin.md)                                                                                                                                   |
+| `runtime-images.fukuemon.dev` | `/images/` で distro のイメージと、unkernel の Node のイメージとカーネル（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                                                     |
+| `preview.fukuemon.dev`        | unkernel の Node のプレビューの中継のページと Service Worker                                                                                     | COEP、CORP、中継のページに `frame-ancestors`                                                     | [packages/node-runtime の preview-on-sibling-origin](../../../../packages/node-runtime/adr/preview-on-sibling-origin.md)                                                                 |
 
 - `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
 - ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、シェルのゲストからは直接取りに行く。
   - unkernel の Node の `npm install` は、registry の応答を Edge でキャッシュする（[packages/node-runtime の unkernel の実装](../../../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。未実装である。
-  - `dl-cdn.alpinelinux.org` は、`shell.fukuemon.dev` の `/fetch/` を通す。
+  - `dl-cdn.alpinelinux.org` は、`runtime-images.fukuemon.dev` の `/fetch/` を通す。
   - ほかのホスト、`https://` の URL、`POST` は断る。
 
 ### 要求の流れ

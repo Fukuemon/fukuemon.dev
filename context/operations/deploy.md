@@ -72,7 +72,7 @@ verified_commit: 356ef733
           - 変更していない本文は、参照先のファイルをその pull request が変更または削除したときに、その参照だけを確認する。
           - 変更した本文にある `data:` の svg の画像は失敗する。
         - 変更した記事（シリーズの `index.md` と `playground/` の下を除く）の `status` が `published` か `archived` であること。
-        - 変更した記事または教材が関わる、`published` な記事の Node の教材のイメージが `https://shell.fukuemon.dev` にあること。
+        - 変更した記事または教材が関わる、`published` な記事の Node の教材のイメージが `https://runtime-images.fukuemon.dev` にあること。
           - 本番のイメージの ID の前半が、教材の `package-lock.json` の SHA-256 の先頭 8 桁と一致すること。
           - イメージが無いときと一致しないときは、先にイメージを配置する。
           - `package-lock.json` 以外の教材のファイルの違いは比べない。
@@ -111,7 +111,7 @@ verified_commit: 356ef733
     - 対象は次の 8 つ。
       - `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>`
       - `dev-shell.<zone>`・`dev-runtime-images.<zone>`・`dev-preview.<zone>`
-    - `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.<zone>`）が動き、プレイグラウンドは `dev-shell.<zone>` を読む。
+    - `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.<zone>`）が動いているが、プレイグラウンドは `dev-runtime-images.<zone>` を読む。
       新しい Worker `fukuemon-dev-runtime-images-dev`（`dev-runtime-images.<zone>`）も並び、CI が配信するのは新しい Worker だけである。
   - `apps/runtime-images` の Worker は R2 のバケットをバインドする。
     バケットは `infra/bootstrap/r2_runtime_images.tf` が作る。
@@ -124,25 +124,28 @@ verified_commit: 356ef733
     - 古い Worker が使うバケット（`fukuemon-dev-shell-images` と `fukuemon-dev-shell-images-dev`）は `r2_shell_images.tf` が作る。
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
     - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手で確認する。ネットワークに依存するので、`pnpm run check` には入れない。
-      - `dev` は `pnpm run check:unkernel-manifests https://dev-shell.fukuemon.dev --include-drafts` を実行する。
-      - `prod` は `pnpm run check:unkernel-manifests https://shell.fukuemon.dev` を実行する。`draft` の記事は本番に出ないので、確認しない。
-        - `prod` の確認は、初回は `shell.<zone>` を apply で作った後に行い、2 回目からは昇格の前に行う。
+      - `dev` は `pnpm run check:unkernel-manifests https://dev-runtime-images.fukuemon.dev --include-drafts` を実行する。
+      - `prod` は `pnpm run check:unkernel-manifests https://runtime-images.fukuemon.dev` を実行する。  
+        `draft` の記事は本番に出ないので、確認しない。
+        - `prod` の確認は、初回は `runtime-images.<zone>` を apply で作った後に行い、2 回目からは昇格の前に行う。
       - 教材の一覧は、[scripts/unkernel-materials.mts](../../scripts/unkernel-materials.mts) がサンプルと記事の原稿から計算する。
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
-    - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-shell.<zone>` への到達である。
-    - `prod` の初回の配信と `shell.<zone>` の作成は、まだ行っていない。`prod` の R2 バケットにイメージを置いた後の疎通は未確認である。確認項目は [apps/runtime-images/README.md](../../apps/runtime-images/README.md) にある。
+    - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-runtime-images.<zone>` への到達である。
+    - `prod` の初回の配信と `runtime-images.<zone>` の作成は、まだ行っていない。  
+      `prod` の R2 バケットにイメージを置いた後の疎通は未確認である。  
+      確認項目は [apps/runtime-images/README.md](../../apps/runtime-images/README.md) にある。
   - 環境ごとの origin は、ビルド時の環境変数で切り替える。未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
     - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
       - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
       - `PUBLIC_PLAYGROUND_ORIGIN=https://dev-play.fukuemon.dev`
     - `deploy-playground.yml` は、`dev` のビルドだけ `VITE_DEPLOY_TARGET=dev` と次の 3 つを渡す。
       - `VITE_SITE_ORIGIN=https://dev.fukuemon.dev`
-      - `VITE_SHELL_ORIGIN=https://dev-shell.fukuemon.dev`
+      - `VITE_RUNTIME_IMAGES_ORIGIN=https://dev-runtime-images.fukuemon.dev`
       - `VITE_PREVIEW_ORIGIN=https://dev-preview.fukuemon.dev`
     - 両 workflow は、ビルドの後、配信の前に `dist/` を検査する。
       - `prod` は、`dev.fukuemon.dev` と `dev-play.fukuemon.dev` が 0 件であることを確認する。
-        プレイグラウンドでは、`dev-shell.fukuemon.dev` と `dev-preview.fukuemon.dev` も 0 件であることを確認する。
+        プレイグラウンドでは、`dev-runtime-images.fukuemon.dev` と `dev-preview.fukuemon.dev` も 0 件であることを確認する。
       - `dev` は、`_headers`・`_redirects`・ビルドの出力に `dev` の origin が入り、`prod` の origin が残っていないことを確認する。
     - 切り替わる 9 か所と仕組みは [レスポンスヘッダ](headers.md#環境ごとの-origin) にある。
 
