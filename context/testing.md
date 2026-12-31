@@ -51,7 +51,7 @@ verified_commit: 59bbee52
 - E2E を追加するのは、ビルドは通るが表示の意味が誤るケースに限る。[PRD](../docs/PRD.md#success-metrics) の成功条件に対応しない E2E は書かない。
   - 例外として、E2E ヘルパーを実際のブラウザで確認する spec に限り、`apps/web/e2e/tests/specs/e2e-helpers/` に置く。
 - E2E の配置と共有境界は次の ADR に従う。
-  - ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../docs/adr/e2e-per-app.md)
+  - ADR: [e2e-per-app](../docs/adr/e2e-per-app.md)
 - カタログの Show code と仕様パネルの E2E は `.github/workflows/e2e.yml` でサイトの E2E と並べて実行し、`pnpm run check` には含めない。
 - `scroll-box-fade.e2e.ts`・`code-copy-feedback.e2e.ts`・`garden-background.e2e.ts` は記事 `article-elements/body-and-figure` に依存する。本文を改訂するときは参照語を残す。
 - `ink-gate/` で墨の絵の線を変更したら、`pnpm --filter @fukuemon/web exec vitest run src/features/ink-gate -u` で背景 SVG を書き出し直す。
@@ -74,7 +74,7 @@ verified_commit: 59bbee52
 - 明示列挙方式は `content-model`・`playground-project`（100%）と `apps/web`・`sql-runtime`・`go-runtime`（90%）で採用する。列挙し忘れたファイルは検査されない。
 - `src/**/*.ts` の glob で対象を取る方式は `apps/playground`（90%）、`packages/node-runtime`（90%）、`packages/runtime-bridge`（90%）で採用する。`packages/runtime-bridge` は `vite.ts` も対象にする。対象外は `coverage.exclude` に書く。
 - `packages/content-model` の 3 ファイルに 100% を求める理由は、未解決や両方向の `related`・逆参照・`contentId` 重複の誤りが目視で見抜けないため。
-  - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../packages/content-model/adr/astro-independence.md)
+  - packages/content-model の ADR: [astro-independence](../packages/content-model/adr/astro-independence.md)
 - Node.js 上で動かない起動ファイルと `apps/playground` の `.tsx` はカバレッジ対象から外し、ロジックを別ファイルへ分けてテストする。
   - 対象外は `sql-runtime`・`go-runtime` の `src/worker/{index,worker}.ts` とする。`node-runtime` の `src/index.ts` と `runtime-bridge` の `src/relay/main.ts` も外す。
 - `packages/go-runtime` の `test` は Vitest の後に `go test` を実行するため `mise.toml` の Go が必要。

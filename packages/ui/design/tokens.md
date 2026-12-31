@@ -126,7 +126,6 @@ fukuemon.dev はダークを持つ。
 | `--app-text-body-compact-*`              | 13px のスタイル         | 実装済みのコードを動かす画面と未実装の図・スライドのエディタのファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文、保存の状態のラベル、SQL のペインの影響した行の数とページの番号と実行計画のツリーと時間の文 |
 | `--app-text-code-compact-*`              | 等幅の 13px のスタイル  | 実装済みのコードを動かす画面と未実装の図・スライドのエディタで使う、コードのエディタ、端末、HTTP のメソッドと URL とヘッダと本文、SQL のペインのテキストの実行計画                                                                                                         |
 | `--app-text-course-title-*`              | 18px と 17px のスタイル | プレイグラウンドの教材の名前（狭い画面では `size-mobile` を使う）と `LinkRow` の名前。明朝の 700 で描く                                                                                                                                                                    |
-| `--app-text-run-*`                       | 14px と 15px のスタイル | プレイグラウンドの「実行」。太さは `--app-text-label-weight` を使う。幅 48rem 以上の狭い配置では `size-mobile` を使い、幅 48rem 未満の狭い配置では `--app-text-label-compact-*` を使う                                                                                     |
 | `--app-text-notice-*`                    | 14px のスタイル         | プレイグラウンドの通知（Toast と `NoticePanel`）。`--app-text-notice-panel-line-height` は `NoticePanel` と `LinkRow` の説明の行高に使う                                                                                                                                   |
 | `--app-text-compact-summary-line-height` | 行高 140%               | コードを動かす画面の SQL の結果の見出し。大きさは `--app-text-compact-size` を使う                                                                                                                                                                                         |
 | `--app-text-table-grid-line-height`      | 行高 150%               | コードを動かす画面の SQL の結果の表の行                                                                                                                                                                                                                                    |
@@ -144,7 +143,7 @@ fukuemon.dev はダークを持つ。
 - プリミティブトークンは、書体では本文の `font-family` だけを持つ。
   `--app-text-font-playground`、`--app-text-font-heading`、`--app-text-font-mono` は、書体の名前を直に持つ。
   - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
-- 14px の文字は `--app-text-caption-*`、`--app-text-code-dense-*`、通知用の `--app-text-notice-*`、「実行」用の `--app-text-run-*` だけにする。
+- 14px の文字は `--app-text-caption-*`、`--app-text-code-dense-*`、通知用の `--app-text-notice-*` だけにする。
   `--app-text-code-dense-*` は本文でない 14px の文字（`TEXT-MIN-SIZE`）。
 - 名前に `dense` が付くスタイルは 14px 以上で行高を詰め、`compact` が付くスタイルは 14px より小さい例外にする。
 - 12px と 13px の文字は、実装済みのコードを動かす画面、未実装の図とスライドのエディタのコンポーネント、および `LinkRow` の技術の名前にだけ使う。公開するスライドと記事に埋め込んだスライドは対象に含めない。

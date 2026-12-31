@@ -16,13 +16,13 @@ verified_commit: unverified
 E2E テストは、開くアプリの `apps/<アプリ>/e2e` に置く。  
 共有するものをここに残すのは、プレイグラウンドの E2E を追加するときに、字幕関数と lint 規則を移動せずに済むため。
 
-- ルートの ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../../docs/adr/e2e-per-app.md)
+- ルートの ADR: [e2e-per-app](../../docs/adr/e2e-per-app.md)
 
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 ## Scope
 
-持つもの。
+対象。
 
 - アプリを配信するポートを決める関数と、エビデンス撮影用の設定を生成する関数（`config.ts`）
 - spec 用の字幕関数（`tests/fixtures/caption.ts`）
@@ -36,10 +36,10 @@ E2E テストは、開くアプリの `apps/<アプリ>/e2e` に置く。
   - `readMarkedElement`、`scopeElement`、`duplicatedErrors`、`isMarked`: 目印を持つ要素を構成要素に変換し、記述の誤りを収集する。
 - 撮影時に開いた画面の目印を読み取って画面仕様書の表と照合する関数と、撮影対象の画面一覧を画面仕様書と比較する関数（`screens/captured-elements.ts`、`checkScreenList`）
 
-持たないもの。
+対象外。
 
-- E2E テスト。`apps/web/e2e/`、`apps/playground/e2e/`、`packages/ui/e2e/` が持つ。
-- アプリごとの Playwright 設定と、lint 規則に渡す値。各アプリの E2E が持つ。
+- E2E テスト。`apps/web/e2e/`、`apps/playground/e2e/`、`packages/ui/e2e/` で扱う。
+- アプリごとの Playwright 設定と、lint 規則に渡す値。各アプリの E2E で扱う。
 
 ## Structure and Flow
 

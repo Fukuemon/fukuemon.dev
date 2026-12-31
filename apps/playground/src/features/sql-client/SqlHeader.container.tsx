@@ -82,7 +82,7 @@ export function SqlHeader({
           )}
         </div>
         <div className={bandStyles["actions"]}>
-          <RunButton isLoading={running} narrow={narrow} onClick={onRun} ref={runButtonRef} />
+          <RunButton isLoading={running} onClick={onRun} ref={runButtonRef} />
           <MenuWithHelp
             hasHelp
             helpLines={SQL_SAVE_HELP_LINES}

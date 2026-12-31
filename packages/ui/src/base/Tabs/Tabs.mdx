@@ -11,9 +11,9 @@ import * as Stories from "./Tabs.stories";
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Tabs」
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「Tabs」
 
 ## 状態
 
@@ -31,8 +31,10 @@ import * as Stories from "./Tabs.stories";
 
 ### compact
 
-コードを動かす画面に使う（apps/playground/adr/dense-text-and-targets.md）。  
-タブの高さは 32px、文字は 13px、閉じるボタンは 28px、選んだタブの筆の線は 3px である。
+コードを動かす画面に使う。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
+
+タブの高さは 32px、文字は 13px、閉じるボタンは 28px、選択したタブの筆の線は 3px。
 
 <Canvas of={Stories.Compact} />
 

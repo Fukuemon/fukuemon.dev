@@ -19,13 +19,13 @@ verified_commit: 05e491d5
 
 ## Scope
 
-Vite+（`vite-plus`）は、次の 3 つだけに使う。  
+Vite+（`vite-plus`）は、次の用途だけに使う。  
 撤退手順（Turborepo への切り替えを含む）は次の ADR にある。
 
 - `apps/web` の build を `vp run` でキャッシュする。
 - `apps/playground` の dev・build・preview を `vp` で実行する。
 - `packages/ui` のテストを `vp test` で実行する。
-- ADR: [Vite+ を、apps/web の build のキャッシュ、apps/playground の実行、packages/ui のテストに限って使う](../../docs/adr/vite-plus-scope.md)
+- ADR: [vite-plus-scope](../../docs/adr/vite-plus-scope.md)
 
 `vp lint`、`vp fmt`、`vp check`、`vp install`、`vp env` は使わない。  
 `vp test` は `packages/ui` だけが使う。
@@ -60,7 +60,7 @@ Vite+（`vite-plus`）は、次の 3 つだけに使う。
   - `vite-plus` を更新するときは `packages/ui/package.json` の `vitest` と `@vitest/browser-playwright` も同梱バージョンに合わせる。
 - `vite-plus` と `@voidzero-dev/vite-plus-core` はバージョン番号が異なる。`pnpm-workspace.yaml` の catalog の `vite` には、`npm view vite-plus@<バージョン> dependencies.vite` が返す値を書く。
 
-`vite-plus` か Astro を更新するとき、または `apps/web/vite.config.ts` のタスクを変更するときは、build キャッシュを次の 4 点で確認する。  
+`vite-plus` か Astro を更新するとき、または `apps/web/vite.config.ts` のタスクを変更するときは、build キャッシュを次のとおり確認する。  
 どれかを満たさなければキャッシュを無効にするか、Turborepo へ切り替える。
 
 1. `apps/web/src/` のファイルを 1 つ変更して `pnpm --filter @fukuemon/web run build` を実行し、キャッシュが外れることを確認する。

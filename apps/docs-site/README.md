@@ -78,4 +78,4 @@ Access による保護を掛けるときは、次のコマンドで保護を確�
 node scripts/check-docs-site-protection.mts <サイトの URL> <保護した中身にだけある文字列> <認証の画面のホスト>
 ```
 
-- ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/zensical-with-catalog.md)
+- ADR: [zensical-with-catalog](adr/zensical-with-catalog.md)

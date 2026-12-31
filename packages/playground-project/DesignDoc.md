@@ -16,12 +16,12 @@ verified_commit: unverified
 このパッケージは、プロジェクトの形式と、記事ページ・埋め込み枠間のメッセージの型、バージョン、検証を 1 つの schema にそろえる。  
 `apps/web` と `apps/playground` の両方が同じ schema を使う。
 
-- ルートの ADR: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/playground-projects-as-json.md)
-- ルートの ADR: [記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える](../../docs/adr/article-bar-controls-embed-frame.md)
+- ルートの ADR: [playground-projects-as-json](../../docs/adr/playground-projects-as-json.md)
+- ルートの ADR: [article-bar-controls-embed-frame](../../docs/adr/article-bar-controls-embed-frame.md)
 
 ## Scope
 
-持つもの。
+対象。
 
 - プロジェクト JSON の型と schema
 - 運営者が書く `playground.json` の型と schema
@@ -29,12 +29,12 @@ verified_commit: unverified
 - 埋め込み ID と埋め込み名の形式
 - `files` のキーに指定できるパスの規則（`isSafeFilePath`）
 
-持たないもの。
+対象外。
 
-- JSON を出力するビルド。`apps/web` が持つ。
-- JSON の取得、読み込めないときの表示、デフォルトのプロジェクト。[プレイグラウンドの Design Doc の「プロジェクト」](../../apps/playground/DesignDoc.md#プロジェクト)が持つ。
-- メッセージの送受信と送信元（origin と window）の確認。`apps/web` と `apps/playground` がそれぞれ持つ。
-- 原稿の配置先と書き方。[context/conventions.md](../../context/conventions.md) が持つ。
+- JSON を出力するビルド。`apps/web` で扱う。
+- JSON の取得、読み込めないときの表示、デフォルトのプロジェクト。[プレイグラウンドの Design Doc の「プロジェクト」](../../apps/playground/DesignDoc.md#プロジェクト)にある。
+- メッセージの送受信と送信元（origin と window）の確認。`apps/web` と `apps/playground` でそれぞれ扱う。
+- 原稿の配置先と書き方。[context/conventions.md](../../context/conventions.md) にある。
 
 ## Structure and Flow
 

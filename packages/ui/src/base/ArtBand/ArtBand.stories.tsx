@@ -13,7 +13,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 版画風の挿絵は、記事の一覧の冒頭だけに置く（apps/web/adr/sumi-gate-and-garden.md）。 */
+/** 版画風の挿絵はカタログだけで見せ、サイトのページには置かない（apps/web/adr/ink-background-as-css-mask.md）。 */
 function ListHead({ motif, title }: { motif: ArtMotif; title: string }) {
   return (
     <div className={styles["head"]}>
@@ -28,19 +28,19 @@ function ListHead({ motif, title }: { motif: ArtMotif; title: string }) {
 }
 
 export const Seigaiha: Story = {
-  name: "青海波（記事の一覧の冒頭）",
+  name: "青海波",
   args: { motif: "seigaiha", layout: "band" },
   render: (args) => <ListHead motif={args.motif} title="記事" />,
 };
 
 export const Kasumi: Story = {
-  name: "霞の山並み（記事の一覧の冒頭）",
+  name: "霞の山並み",
   args: { motif: "kasumi", layout: "band" },
   render: (args) => <ListHead motif={args.motif} title="記事" />,
 };
 
 export const MoonPine: Story = {
-  name: "月と松（記事の一覧の冒頭）",
+  name: "月と松",
   args: { motif: "moonPine", layout: "band" },
   render: (args) => <ListHead motif={args.motif} title="記事" />,
 };

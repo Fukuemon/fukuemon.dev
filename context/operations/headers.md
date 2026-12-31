@@ -51,7 +51,7 @@ verified_commit: 2e832180
 プレビューの Worker は `_headers` を持たず、Worker のコード（`apps/preview/src/worker/`）がヘッダを返す。  
 返すパスは [apps/preview/README.md](../../apps/preview/README.md) にある。
 
-- 全てのレスポンスに、次の 3 つのヘッダを返す。
+- 全てのレスポンスに、次のヘッダを返す。
   - `Cross-Origin-Embedder-Policy: require-corp`
   - `Cross-Origin-Resource-Policy: cross-origin`
   - `X-Content-Type-Options: nosniff`
@@ -90,11 +90,11 @@ verified_commit: 2e832180
   - 全体に返すと、CORP を返さない第三者のリソースが一律にブロックされる。
   - `apps/web` のビルドが出力 HTML から Node 実行環境を埋め込むページを集め、`COOP: same-origin` と `COEP: require-corp` の規則を出力 `_headers` の末尾へ追加する。`apps/web/public/_headers` には書かない。
   - ビルドは末尾のスラッシュがある URL と無い URL の両方に規則を追加する。
-  - ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
+  - ADR: [cross-origin-isolation-scope](../../docs/adr/cross-origin-isolation-scope.md)
 - `/playground-projects/*` には `Access-Control-Allow-Origin: https://play.fukuemon.dev` を返す。
   - `play.fukuemon.dev` のツールページがプロジェクト JSON を読むため。
   - `dev` のビルドは `https://dev-play.fukuemon.dev` を返す。
-  - ADR: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/playground-projects-as-json.md)
+  - ADR: [playground-projects-as-json](../../docs/adr/playground-projects-as-json.md)
 - HTML に `Cache-Control` を書かない。Workers Static Assets のデフォルト値に任せる。
 - `/_astro/*` には `immutable` を書く。ファイル名にハッシュが入るため。
 - 全パスに `X-Content-Type-Options: nosniff`、`Referrer-Policy`、`Permissions-Policy`、HSTS（`includeSubDomains` 付き）を返す。CSP は `frame-ancestors 'self'` とする。
@@ -104,7 +104,7 @@ verified_commit: 2e832180
 
 - cross-origin isolation のヘッダ（`COOP: same-origin`・`COEP: require-corp`・`CORP: cross-origin`）はコード実行環境のパス（`/code/*`）にだけ返す。
   - ほかのパスに返すと、別の origin のページを iframe で埋め込むツールが動かない。
-  - ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
+  - ADR: [cross-origin-isolation-scope](../../docs/adr/cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には `Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/*` のページは COEP を返さない Web Worker のスクリプトを読まないため。
 - すべてのパスに `fukuemon.dev` と同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
   - `Strict-Transport-Security` は `play.fukuemon.dev` を直接開いた訪問者にも届くように返す。apex の `includeSubDomains` は先に `fukuemon.dev` を開いた訪問者にしか届かない。
@@ -125,7 +125,7 @@ verified_commit: 2e832180
   - 画面仕様書の 3 ペインビューアー（`/screens/`）にも `'none'` を返す。ビューアーは画像をページ内に描画し、iframe として埋め込まれることがないため。
 - カタログには `Content-Security-Policy: frame-ancestors 'self'` を返す。カタログが `iframe.html` を iframe で埋め込むため。
   - `/*` のヘッダを `! Content-Security-Policy` で外してから追加する。外さないと 2 つのヘッダが返り、ブラウザが `'none'` で埋め込みを止める。
-  - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
+  - apps/docs-site の ADR: [zensical-with-catalog](../../apps/docs-site/adr/zensical-with-catalog.md)
 - Mermaid の図と画像の拡大表示は、実行時に `unpkg.com` から読み込む。SRI は付かず、CSP でスクリプトの読み込み元を絞らない。
   - Zensical のテーマが `https://unpkg.com/mermaid@12/dist/mermaid.min.js` を実行時に読んで Mermaid を描く。
   - `zensical.toml` で `[project.plugins.glightbox]` を有効にしており、実行時に `unpkg.com` の `glightbox@3` から JavaScript と CSS を読む。

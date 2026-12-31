@@ -18,11 +18,11 @@ Content Model は、記事を同じ一覧に載せ、シリーズにまとめ、
 
 パッケージを `apps/web` から分けるのは、Astro を起動せずに単体テストでき、データソースを差し替えても使い続けられるようにするため。
 
-- ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/astro-independence.md)
+- ADR: [astro-independence](adr/astro-independence.md)
 
 ## Scope
 
-持つものは次のとおり。
+対象は次のとおり。
 
 - 記事の schema とシリーズの schema
 - 安定した識別子 `contentId` と、一意であることのチェック
@@ -30,12 +30,12 @@ Content Model は、記事を同じ一覧に載せ、シリーズにまとめ、
 - 相互参照のグラフの構築、解決できない参照の検出、逆参照の導出
 - 一覧ページに渡す `ContentRef` 型と、記事の目次の組み立て
 
-持たないものは次のとおり。
+対象外は次のとおり。
 
-- ページの表示と、collection と loader の結線。`apps/web` が持つ。
+- ページの表示と、collection と loader の結線。`apps/web` で扱う。
 - 分類ごとの索引ページ。分類は一覧での絞り込みにだけ使う。
 - CMS や別のデータソースの実装。
-- プレイグラウンドのプロジェクト。`@fukuemon/playground-project` が持つ。
+- プレイグラウンドのプロジェクト。`@fukuemon/playground-project` で扱う。
 
 ## Structure and Flow
 
@@ -82,13 +82,13 @@ flowchart TD
 
 - `contentId` は発行した後に変えない。ファイルを改名すると URL は変わり、`contentId` は変わらない。不変条件は [context/domain/content.md](../../context/domain/content.md) にある。
 - 記事の関係は片方向だけを書き、逆方向はグラフが導出する。
-  - ADR: [記事の関係を contentId から contentId への片方向の辺として持ち、Astro の reference() を使わない](adr/related-as-one-way-edges.md)
+  - ADR: [related-as-one-way-edges](adr/related-as-one-way-edges.md)
 - 記事の集合を読み込む関数を追加するときは、グラフを構築する関数を通す。通さないと、そのページだけを書き出すビルドでグラフのチェックが抜ける。
 - 解決できない参照は警告ではなく失敗にする。静的なサイトでは「関連が表示されない」形で、目視で気づけずに誤るため。
 - グラフから下書きを除外しない。下書きを指す `related` が、解決できない参照として扱われるため。
 - `tags` を 1 つ以上必須にする。一覧の分類列に必ず値が入る状態を保つため。
 - schema は実装済みの形式の値だけを受け付ける。実装していない形式を受け付けると、ビルドを通った記事が表示時に崩れるため。
-  - ルートの ADR: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../../docs/adr/single-content-type.md)
+  - ルートの ADR: [single-content-type](../../docs/adr/single-content-type.md)
 - 記事とシリーズは別の collection にする。1 つの schema にまとめると、記事の必須項目が欠けた原稿がシリーズの schema で通るため。
 - このパッケージは Astro に依存しない。チェックは [context/codebase.md](../../context/codebase.md#dependency-rules) の規約 2 にある。
 
