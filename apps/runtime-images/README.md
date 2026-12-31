@@ -58,7 +58,10 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 
 ### 著作権表示とライセンス文書を補う
 
-イメージの生成では、`scripts/build-unkernel-images.mts` に `--require-os-licenses npm,simdutf,icu-libs,icu-data-en,sqlite-libs` を渡す。
+イメージの生成では、`scripts/build-unkernel-images.mts` に `--require-os-licenses npm,simdutf,icu-libs,icu-data-en,sqlite-libs` を渡す。  
+GPL、LGPL、AGPL の部品に控えの組が無いと、生成は「`<名前> <バージョン>`: ソースの控えがない」で失敗し、`NOTICE.md` はできない。  
+MPL の部品は対象外である。  
+GPL と LGPL の部品のバージョンか `unkernel` を更新するときは、先に「ソースの控えを更新する」の一覧を直す。
 
 1. 生成した `NOTICE.md` で「配布ファイルに著作権の表示なし」となった部品を確認する。
    - バージョンが変わった部品は `scripts/unkernel-license-overrides/overrides.json` に一致しないため、ここに出る。
@@ -66,17 +69,34 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 3. 文書を `scripts/unkernel-license-overrides/texts/<名前>/<元のファイル名>.txt` に、内容を変えずに置く。
 4. `scripts/unkernel-license-overrides/overrides.json` に purl、著作権表示、取得元の URL、コミットかタグ、SHA-256 を書く。
    - 文書がライセンスの式の一部だけを覆うときは `"incomplete": true` を付ける。
-5. `unkernel` を更新するときは、BusyBox の `unkernelVersion` と `aportsCommit` を新しい値に替える。
+   - `"representative": true` の部品は、新しいバージョンの `copyrightFrom` のファイルと照らして、`copyrights` と `ref` を直す。
+   - `copyrightFrom` だけを持つ部品（`libcrypto3`、`libssl3`）も同じように直す。  
+     `NOTICE.md` には `ref` と `copyrightFrom` が取得元として出る。
+   - `musl-utils` の `copyrights` の 2 行目から 4 行目は、aports の `main/musl/getent.c`、`getconf.c`、`iconv.c` の先頭の表示である。  
+     `musl` の組のコミットを替えたら照らし直す。
+   - `lightningcss` と `lightningcss-linux-arm64-musl` は、npm の tarball にコンパイル前のソースがない。  
+     `NOTICE.md` は `overrides.json` の `upstreamSource` から上流のタグへのリンクを出す。
+     - バージョンを替えるときは、2 件の `purl`、`ref`、`upstreamSource` の `tag` と `commit` を替える。  
+       コミットは `git ls-remote https://github.com/parcel-bundler/lightningcss 'refs/tags/v<バージョン>*'` で確認する。
+     - `purl` が合わないと、生成は成功し、リンクと案内の行が出ない。
+     - `scripts/unkernel-sources.test.mjs` のテストのバージョン（`1.33.0`）とコミットも替える。
+     - 教材の lock のバージョンが `overrides.json` の `purl` か `upstreamSource.tag` と合わないと、`scripts/unkernel-sources.test.mjs` のテストが失敗する。  
+       失敗の文に、lock のパスと直す値が出る。
+5. `unkernel` を更新するときは、BusyBox と Linux の `unkernelVersion` を新しい値に替える。  
+   BusyBox は `aportsCommit` も替える。
 6. `node --test scripts/unkernel-images.test.mjs` を実行して通す。
-   - `overrides.json` の件数のテスト（24 件）を、実際の件数に合わせる。
+   - `overrides.json` の件数のテスト（26 件）を、実際の件数に合わせる。
+   - 控えの組のバージョンを替えたら、`KERNEL_VERSION` と `CLI_APK` の BusyBox のバージョンも替える。
 
 ### ソースの控えを更新する
 
 1. `scripts/unkernel-sources.json` の組のバージョン、コミット、purl、ファイルの URL と SHA-256 を新しい値に替える。
+   - `unkernel` を更新するときは、`unkernelVersion` を持つ 3 組の `unkernelVersion` も替える。
 2. `node scripts/build-unkernel-sources.mts --out <出力先> [--sources-dir <dir>]` で tar を作成し、失敗のメッセージに出るサイズと SHA-256 を `tar` に書く。
    - 同じコマンドをもう一度実行し、一覧と一致することを確認する。
 3. 組を追加するときは、`apps/runtime-images/src/route.ts` の `SOURCE_GROUPS` にも同じ名前を追加する。
 4. `node --test scripts/unkernel-sources.test.mjs` と `pnpm --filter @fukuemon/runtime-images test` を実行して通す。
+   - 控えの組のバージョンを替えたら、`scripts/unkernel-sources.test.mjs` の `VERSION` と `COPYLEFT_PURLS` も替える。
 5. R2 へ配置するときは、ソースの控えの tar を先に置いてから `NOTICE.md` を反映する。
 
 ## 実際の Cloudflare での未確認の項目
