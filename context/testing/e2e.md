@@ -42,8 +42,8 @@ E2E は Playwright（`@playwright/test`）で書く。
 ## Test IDs
 
 - testid は `<画面 ID>-<領域>-<役割>` の形にそろえる。画面ごとの一覧は画面仕様書（`docs/screens/<機能>/<画面 ID>.md`）の `## 構成要素` の表が正で、付け方は [画面仕様書の規約](../../docs/screens/rules.md#要素-id-の付け方) にある。
-- 画面をまたぐ部品は画面 ID を前に付けない。薄墨の背景には `ink-background` を付ける。
-  - ヘッダーには `site-header`・`site-header-bar`・`site-header-logo`、リンクには `site-header-nav-<id>` を付ける。
+- 画面をまたぐ部品は画面 ID を前に付けない。薄墨の背景は `ink-background`。
+  - ヘッダーは `site-header`・`site-header-bar`・`site-header-logo`、リンクは `site-header-nav-<id>`。
   - 付与先は `apps/web/src/shared/site-header/SiteHeader.astro`。
   - ヘッダーの「記事」と「プレイグラウンド」は、リンクの役割と表示名も確認するため `selectors/site-header.ts` の関数で指す。
 - 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。
@@ -51,7 +51,7 @@ E2E は Playwright（`@playwright/test`）で書く。
   - 記事の詳細の終わりにあるシリーズのページへのリンクには `article-detail-series-link` を付ける。
   - `@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
 - 記事本文の実行環境の埋め込みは、`rehype-playground.adapter.ts`（`apps/web/src/features/playground-catalog/`）が付ける。
-  - 埋め込み枠は `article-detail-embed-<name>`、起動ボタンは `article-detail-playground-open-<name>` とする。
+  - 埋め込み枠は `article-detail-embed-<name>`、起動ボタンは `article-detail-playground-open-<name>`。
 - 表示設定の testid は `apps/web/src/features/site-settings/` の `SiteSettingsButton.container.tsx` と `SiteSettingsPopover.astro` に付ける。
   - 開くボタンは `top-garden-settings-open`、設定ダイアログは `site-settings-dialog`。
   - スイッチとボタンは `site-settings-dialog-motion`・`site-settings-dialog-garden`・`site-settings-dialog-intro-again`。
