@@ -102,6 +102,30 @@ describe("prepareSqlSwitch", () => {
     expect(session.pendingReset.state.getSnapshot()).toBe("none");
   });
 
+  it("保存の間に始まった確定待ちは、戻し終えてから ready にする", async () => {
+    let finish = () => {};
+    const { session, removeSaved } = real(() => new Promise<void>((resolve) => (finish = resolve)));
+    session.setQuery("select 2;");
+
+    const decision = prepareSqlSwitch(session);
+    await new Promise((resolve) => setTimeout(resolve));
+    session.pendingReset.start();
+    finish();
+
+    await expect(decision).resolves.toStrictEqual({ result: "ready" });
+    expect(removeSaved.mock.calls.length).toBe(1);
+    expect(session.pendingReset.state.getSnapshot()).toBe("none");
+  });
+
+  it("確認の文は、SQL で変えたデータも消えることを伝える", async () => {
+    await expect(
+      prepareSqlSwitch(fakeSqlSession({ databaseWritten: createStore(true) })),
+    ).resolves.toStrictEqual({
+      result: "confirm",
+      reason: "切り替えると、保存していない変更や、SQL で変えたデータは消えます。",
+    });
+  });
+
   it("確定で DB の書き換えが分かったら、何も消さずに blocked にする", async () => {
     const { session, removeSaved, clear } = real();
     session.pendingReset.start();
@@ -117,14 +141,15 @@ describe("prepareSqlSwitch", () => {
   it("確定待ちの間の保存と実行は、確定してから働く", async () => {
     const saving = real();
     saving.session.pendingReset.start();
-    await saving.session.save();
+    await expect(saving.session.save()).resolves.toBe("saved");
     const running = real();
     running.session.pendingReset.start();
-    await running.session.execute("select 1;");
+    await expect(running.session.execute("select 1;")).resolves.toStrictEqual(response);
 
     expect([saving, running].map(({ removeSaved }) => removeSaved.mock.calls.length)).toStrictEqual(
       [1, 1],
     );
+    expect(running.run.mock.calls).toStrictEqual([["select 1;"]]);
   });
 });
 

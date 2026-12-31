@@ -221,6 +221,30 @@ fukuemon.dev はダークテーマを持つ。
 
 ADR: [radius-shadow-and-stitch](../adr/radius-shadow-and-stitch.md)
 
+### 重なりの順
+
+ページの層の `z-index` は役割の名前のトークン（`var(--app-layer-…)`）で指定する。  
+トークン名は、下の表の名前に接頭辞 `--app-layer-` を付けた形になる。  
+部品の中の前後だけを決める値は、トークンにせず数字で書く。
+
+| 名前            | 値  | 使う場面                               |
+| --------------- | --- | -------------------------------------- |
+| `menu`          | 10  | `ActionMenu`                           |
+| `suggestions`   | 10  | `SearchBox` の候補の一覧               |
+| `header`        | 20  | サイトヘッダー                         |
+| `popover`       | 20  | `Popover`（ボタンの下に開く面）        |
+| `page-loading`  | 20  | `PageLoading`                          |
+| `article-scrim` | 25  | 記事の面の覆い                         |
+| `article-pane`  | 30  | 記事の面                               |
+| `garden-header` | 30  | 庭の上に重ねるヘッダー                 |
+| `garden-footer` | 30  | 庭を描いた後のトップのフッター（歯車） |
+| `garden-nav`    | 30  | トップの庭の移動帯                     |
+| `garden-skip`   | 30  | イントロを飛ばすボタン                 |
+| `article-offer` | 35  | 記事の面で節のコードを切り替えるボタン |
+| `bottom-bar`    | 40  | 下のバー（記事の面の下のバーを含む）   |
+| `toast`         | 45  | `Toast`                                |
+| `notice`        | 52  | `NoticePanel`（「お知らせ」の面）      |
+
 ## ハイコントラスト
 
 `forced-colors: active` で消える枠と塗りを、システムの色で引く。  

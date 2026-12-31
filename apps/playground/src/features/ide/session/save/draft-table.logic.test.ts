@@ -883,19 +883,24 @@ describe("draft-table.logic", () => {
         (["flat", "nested"] as const).flatMap((name) =>
           EXPECTED[name].map((expected, first) => ({ name, first, expected })),
         ),
-      )("$name の最初の操作 $first", ({ name, first, expected }) => {
-        checkedCases = 0;
-        exactCheckedCases = 0;
-        skippedConditionCases = 0;
-        writeOverlapCases = 0;
-        const { initial, paths, length } = LAYOUTS[name];
-        const observed1 = uiActions(initial, paths, 1).length;
-        explore(initial, initial, paths, [], [], [], length, first);
-        expect([
-          observed1,
-          [checkedCases, exactCheckedCases, skippedConditionCases, writeOverlapCases],
-        ]).toStrictEqual([EXPECTED[name].length, expected]);
-      });
+      )(
+        "$name の最初の操作 $first",
+        // constraint: CI の実行環境が遅い回は 1 件が既定の 5 秒を超える
+        { timeout: 20_000 },
+        ({ name, first, expected }) => {
+          checkedCases = 0;
+          exactCheckedCases = 0;
+          skippedConditionCases = 0;
+          writeOverlapCases = 0;
+          const { initial, paths, length } = LAYOUTS[name];
+          const observed1 = uiActions(initial, paths, 1).length;
+          explore(initial, initial, paths, [], [], [], length, first);
+          expect([
+            observed1,
+            [checkedCases, exactCheckedCases, skippedConditionCases, writeOverlapCases],
+          ]).toStrictEqual([EXPECTED[name].length, expected]);
+        },
+      );
     });
   });
 

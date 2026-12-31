@@ -5,7 +5,11 @@ import {
   type PaneId,
 } from "@fukuemon/playground-project/messages";
 
-import { type SwitchDecision, switchDecision } from "../../domain/project/article-switch.logic";
+import {
+  type SwitchDecision,
+  type SwitchTool,
+  switchDecision,
+} from "../../domain/project/article-switch.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
 import { lowArticleWindowStore } from "../../shared/layout/article-window";
 import { NOT_TYPING, type Typing, typingStore } from "../../shared/layout/typing";
@@ -73,20 +77,25 @@ export function sendToArticle(
  * @param pending - 「初期の状態に戻す」の確定待ち
  * @param save - 実行せずに保存する関数
  * @param losesData - 保存の後に、切り替えると消えるデータがあるかを返す関数
+ * @param tool - 教材の種類。確認の文が伝える、消えるデータを決める
  * @returns 確認のダイアログを出したときは blocked、戻せなかったときは confirm で、ほかは保存の結末と消えるデータで決める
  */
 export async function decideSwitch(
   pending: PendingReset,
   save: () => Promise<ManualSaveResult>,
   losesData: () => boolean,
+  tool: SwitchTool,
 ): Promise<SwitchDecision> {
-  const settled = await settlePendingReset(pending);
-  if (settled === "dirty") return { result: "blocked" };
-  if (settled === "failed") {
-    return { result: "confirm", reason: "初期の状態に戻せませんでした。" };
+  for (;;) {
+    const settled = await settlePendingReset(pending);
+    if (settled === "dirty") return { result: "blocked" };
+    if (settled === "failed") {
+      return { result: "confirm", reason: "初期の状態に戻せませんでした。" };
+    }
+    const saved = await save();
+    // constraint: 保存を待つ間に始まった確定待ちは、確定して保存し直してから応答する。応答の後に切り替わると、戻らない
+    if (pending.state.getSnapshot() === "none") return switchDecision(saved, losesData(), tool);
   }
-  const saved = await save();
-  return switchDecision(saved, losesData());
 }
 
 /**

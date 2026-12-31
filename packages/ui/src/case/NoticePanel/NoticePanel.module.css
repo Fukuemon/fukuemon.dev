@@ -18,7 +18,7 @@
 
 .anchored {
   position: fixed;
-  z-index: 52;
+  z-index: var(--app-layer-notice);
 }
 
 .inline {

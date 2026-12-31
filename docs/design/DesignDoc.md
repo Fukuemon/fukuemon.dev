@@ -19,7 +19,7 @@ fukuemon.dev は、訪問者がコードを書いて動かしながら、技術�
 訪問者は、シリーズにまとまった記事を読む。運営者（1 名）は、Markdown を書いて push する。  
 誰のどの課題を解くかは [PRD](../PRD.md) にある。
 
-実装は pnpm workspace の monorepo にし、Astro のサイト、ドキュメントサイト、UI、Content Model を package に分ける。  
+実装は pnpm workspace の monorepo にし、Astro のサイト、プレイグラウンド、ドキュメントサイト、実行環境のイメージとプレビューの Worker、UI、Content Model を package に分ける。  
 ADR: [docs-and-symlinks](../adr/docs-and-symlinks.md)  
 E2E は、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `@fukuemon/e2e` に置く。  
 ADR: [e2e-per-app](../adr/e2e-per-app.md)
@@ -27,7 +27,10 @@ ADR: [e2e-per-app](../adr/e2e-per-app.md)
 記事は静的なページとして配信し、React は island として局所に使う。  
 apps/web の ADR: [astro-without-starlight](../../apps/web/adr/astro-without-starlight.md)
 
-配信は Cloudflare Workers Static Assets で行い、基盤のリソースを Terraform が、deploy を Wrangler が管理する。  
+サイト、プレイグラウンド、ドキュメントサイトは、Cloudflare Workers Static Assets で配信する。  
+実行環境のイメージは、Worker が R2 のバケットから返す。  
+プレビューの中継ページは Worker が生成し、スクリプトは静的アセットから返す。  
+基盤のリソースは Terraform が、deploy は Wrangler が管理する。  
 ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)
 
 ## Goals and Non-Goals
@@ -50,7 +53,7 @@ ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)
 ## Architecture
 
 全体の L1 の図は [PRD の System Context](../PRD.md#system-context) にある。  
-次の図は、原稿、UI、文書が monorepo の中でビルドされ、アプリごとの Worker から配信されるまでと、未実装の執筆アプリの構成を示す。  
+次の図は、原稿、UI、文書が monorepo の中でビルドされ、アプリごとの Worker から配信されるまでと、プレイグラウンドの画面が読む実行環境のイメージとプレビューの配信元、未実装の執筆アプリの構成を示す。  
 執筆アプリの Worker（`admin.fukuemon.dev`、未実装）は Cloudflare Access を通った運営者のリクエストを受け、GitHub のリポジトリへ記事と下書きを読み書きする。
 
 ```mermaid
@@ -60,6 +63,9 @@ flowchart TD
     dev["運営者 (Browser)"] --> docsw["Worker: docs.fukuemon.dev<br/>Static Assets"]
     dev -->|"Cloudflare Access"| adminw["Worker: admin.fukuemon.dev<br/>Static Assets と API（未実装）"]
     adminw -->|"記事と下書きの読み書き"| gh["GitHub"]
+    playw -->|"ブラウザがイメージを読む"| imagesw["Worker: runtime-images.fukuemon.dev"]
+    imagesw -->|"読み取り"| r2[("R2: 実行環境のイメージ")]
+    playw -->|"ブラウザが中継ページを読む"| previeww["Worker: preview.fukuemon.dev<br/>Static Assets と中継ページの生成"]
 
     subgraph repo ["fukuemon.dev monorepo"]
         md["記事の原稿 (Markdown)"] --> web["apps/web (Astro)"]
@@ -69,16 +75,22 @@ flowchart TD
         ui --> sb["Storybook"]
         docs["docs/ (PRD / Design Doc / ADR)"] --> ds["apps/docs-site (Zensical)"]
         infra["infra/ (Terraform)"]
+        imagesapp["apps/runtime-images"]
+        previewapp["apps/preview"]
     end
 
     web -->|"astro build と wrangler deploy"| site
     playapp -->|"vite build と wrangler deploy"| playw
     sb -->|"catalog/ に並べる"| ds
     ds -->|"wrangler deploy"| docsw
+    imagesapp -->|"wrangler deploy"| imagesw
+    previewapp -->|"vite build と wrangler deploy"| previeww
     infra -->|"terraform apply"| cfbase["Zone / custom domain"]
     cfbase -.-> site
     cfbase -.-> playw
     cfbase -.-> docsw
+    cfbase -.-> imagesw
+    cfbase -.-> previeww
 ```
 
 | 構成要素                       | 責務                                                                                                                                                             | 対象外                                                                                                                                                                                  | 設計の文書                                                                                                                                                      |
@@ -86,6 +98,8 @@ flowchart TD
 | `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                                                    | トークンとコンポーネントの定義                                                                                                                                                          | [サイト（apps/web）](../../apps/web/DesignDoc.md): ページとビルドの出力、表示の設定、動きの規則の例外                                                           |
 | `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み                           | 実行環境の処理と、`unkernel` への直接の依存                                                                                                                                             | [プレイグラウンド](../../apps/playground/DesignDoc.md): パスと runtimes、ディレクトリ、React のツリーと状態、プロジェクトの読み込み、保存、起動の流れ           |
 | `apps/docs-site`               | `docs/` をビルドしたドキュメントサイトの Worker の設定、レスポンスヘッダ、ビルドと配信の script                                                                  | 文書の原本と、Zensical の設定（ルートの `zensical.toml`）                                                                                                                               | [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信                                                                           |
+| `apps/runtime-images`          | 実行環境のイメージを R2 のバケットから返す Worker。Range リクエストと CORS の処理                                                                                | R2 のバケットの作成と、イメージのアップロード                                                                                                                                           | [イメージを配る Worker](../../apps/runtime-images/README.md): 環境、返すパス                                                                                    |
+| `apps/preview`                 | Node のプレビューの中継ページと Service Worker を配信する Worker                                                                                                 | ツールのページの側の中継の処理                                                                                                                                                          | [プレビューの Worker](../../apps/preview/README.md): 環境、配信するパス、ビルドと配信                                                                           |
 | `apps/admin`（未実装）         | 運営者向けの執筆アプリ。記事と下書きの一覧、執筆画面、競合時の選択画面、認証とリクエストの検証、GitHub REST API を呼び出す Worker の API、レスポンスヘッダと CSP | 公開記事のビルドと配信、記事とシリーズの schema、基盤と Access の Terraform 定義、`article-gate` とブランチ保護、訪問者向けの認証、図・スライド・教材の編集、記事の削除と改名、予約公開 | [執筆アプリ（apps/admin）](../../apps/admin/DesignDoc.md): 運営者がブラウザで記事の下書きを編集し公開するアプリの画面、API、リクエストの検証、CSP、鍵の停止手順 |
 | `@fukuemon/ui`                 | トークン、Base と Case のコンポーネント、挿絵、コードの配色、カタログ                                                                                            | ページと原稿                                                                                                                                                                            | [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ                                                                                        |
 | `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                                            | Astro への依存                                                                                                                                                                          | [Content Model](../../packages/content-model/DesignDoc.md): schema、`contentId`、関係グラフ、`ContentRef` への正規化                                            |
@@ -130,6 +144,11 @@ ADR: [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)
 
 - サーバー側の永続的な状態を持たず、訪問者向けの動的な機能は、静的な生成とブラウザの中の処理で表せる範囲に限る。この条件は動かせない。
   - 運営者だけが使う執筆アプリ（`admin.fukuemon.dev`、未実装）は静的アセットの配信以外の処理を行う例外とし、記事と下書きの状態は GitHub が持つ。
+  - `runtime-images.fukuemon.dev` と `preview.fukuemon.dev` も例外とする。  
+    静的アセットの配信以外の処理を許可する Worker は、この 2 つと執筆アプリの Worker に限り、いずれも訪問者の状態を持たない。
+    - `runtime-images.fukuemon.dev` は、イメージの配信と、許可したホストへの HTTP 取得を認める。  
+      許可したホストへの HTTP 取得は未実装である。
+    - `preview.fukuemon.dev` は、Node のプレビューの中継ページとスクリプトを配信する。
   - ADR: [no-reader-identity](../adr/no-reader-identity.md)
 - 記事のページでブラウザが動かす処理は、どれもブラウザの中で閉じ、サーバーへ問い合わせない。
 
@@ -178,12 +197,16 @@ cross-origin isolation のヘッダは、コードの実行環境のパス（`/c
 ADR: [cross-origin-isolation-scope](../adr/cross-origin-isolation-scope.md)  
 ツールのパスは、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#アプリとパス) にある。
 
-| ホスト名             | 置くもの                                                                                | アクセスできる人                                     |
-| -------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `fukuemon.dev`       | トップ、記事、シリーズ、プレイグラウンドの一覧                                          | 誰でも                                               |
-| `play.fukuemon.dev`  | プレイグラウンドの全てのツール                                                          | 誰でも                                               |
-| `docs.fukuemon.dev`  | ドキュメントサイト、`catalog/` のカタログ、`screens/` の画面仕様書の 3 ペインビューアー | 誰でも。検索エンジンにインデックスさせない           |
-| `admin.fukuemon.dev` | 執筆アプリ（未実装）                                                                    | 運営者だけ。Cloudflare Access のログインを通って使う |
+| ホスト名                      | 置くもの                                                                                | アクセスできる人                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `fukuemon.dev`                | トップ、記事、シリーズ、プレイグラウンドの一覧                                          | 誰でも                                                 |
+| `play.fukuemon.dev`           | プレイグラウンドの全てのツール                                                          | 誰でも                                                 |
+| `runtime-images.fukuemon.dev` | 実行環境のイメージ                                                                      | 誰でも                                                 |
+| `preview.fukuemon.dev`        | Node のプレビューの中継ページと Service Worker                                          | 誰でも。中継ページは検索エンジンにインデックスさせない |
+| `docs.fukuemon.dev`           | ドキュメントサイト、`catalog/` のカタログ、`screens/` の画面仕様書の 3 ペインビューアー | 誰でも。検索エンジンにインデックスさせない             |
+| `admin.fukuemon.dev`          | 執筆アプリ（未実装）                                                                    | 運営者だけ。Cloudflare Access のログインを通って使う   |
+
+本番に配信しているかは、[インフラの構成](../guide/infrastructure.md#インフラ構成) にある。
 
 ドキュメントサイトのビルドの方法と、公開する URL は、次の ADR にある。  
 apps/docs-site の ADR: [zensical-with-catalog](../../apps/docs-site/adr/zensical-with-catalog.md)
@@ -295,7 +318,9 @@ deploy と apply の条件は [context/operations/deploy.md](../../context/opera
 ├── apps/
 │   ├── web/            記事とシリーズのサイト（fukuemon.dev）
 │   ├── playground/     プレイグラウンドのツール（play.fukuemon.dev）
-│   └── docs-site/      ドキュメントサイト（docs.fukuemon.dev）
+│   ├── docs-site/      ドキュメントサイト（docs.fukuemon.dev）
+│   ├── runtime-images/ 実行環境のイメージの配信（runtime-images.fukuemon.dev）
+│   └── preview/        プレビューの中継（preview.fukuemon.dev）
 ├── packages/
 │   ├── ui/
 │   ├── content-model/

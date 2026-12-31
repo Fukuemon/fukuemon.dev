@@ -1,7 +1,7 @@
 .header {
   position: sticky;
   inset-block-start: 0;
-  z-index: 20;
+  z-index: var(--app-layer-header);
   isolation: isolate;
   padding-inline: var(--app-space-sm);
   pointer-events: none;

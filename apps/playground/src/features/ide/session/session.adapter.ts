@@ -518,6 +518,11 @@ export function createNodeSession({
       if (reruns) void queueCommands(state, instance, runtime).catch(() => undefined);
       return { result, reruns };
     },
+    // constraint: 重なった保存のどれかが再実行を求めたら、後の保存が求めなくても再実行する
+    (previous, next) => ({
+      instance: next.instance,
+      ran: next.ran || (previous.ran && previous.instance === next.instance),
+    }),
   );
 
   return {
