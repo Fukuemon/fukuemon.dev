@@ -377,8 +377,9 @@ test.describe("行を操作している間に高さが足りなくなるとき",
   ] as const) {
     test(`${name}にフォーカスがある間は行を隠さず、外れると隠すこと`, async ({ page }) => {
       await typeWithKeyboard(page, 16, 300);
+      // constraint: 入力欄の外へ移るとキーの列が消えてペインが高くなるので、その分もキーボードを高くする
       await control(page).focus();
-      await openKeyboard(page, 340);
+      await openKeyboard(page, 420);
       expect(await sampleVisibility(sqlRunButton(page))).not.toContain(false);
       await expect(control(page)).toBeFocused();
       await sqlContent(page).focus();
@@ -407,7 +408,7 @@ test.describe("記事の枠の中の入力中", () => {
   test("高さが足りなくても、行を隠さないこと", async ({ page, baseURL }) => {
     const { frame, send } = await openFrame(page, baseURL ?? "", { controlsPanes: true });
     await articleFrameElement(page).evaluate((element) => {
-      element.style.height = "200px";
+      element.style.height = "100px";
     });
     await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
     await expect(sqlHelpButton(frame)).toHaveCount(1);
