@@ -25,6 +25,7 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 - 薄墨の背景は `ink-background` である。
 - testid の付与先は次のファイルである。
   - `apps/web/src/features/profile/`（`ProfileSection.astro`、`CareerSection.astro`、`PortfolioSection.astro`、`activities.logic.ts`）
+  - `apps/web/src/features/profile/AchievementList.astro`
   - `apps/web/src/features/profile/ColophonSection.astro`
   - `apps/web/src/features/garden-scene/`（`GardenStage.astro`、`overlay/GardenNav.astro`、`overlay/GardenSkip.astro`）
   - `apps/web/src/features/site-settings/SiteSettingsButton.container.tsx`

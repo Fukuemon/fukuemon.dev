@@ -13,13 +13,13 @@ export const UNBUILT_ELEMENTS: readonly UnbuiltElement[] = [
   },
   {
     screenId: "top-garden",
-    name: "作品の項目",
+    name: "「ほかの N 件」",
     kind: "操作",
-    testid: "top-garden-work-{index}",
-    parent: "ポートフォリオセクション",
-    after: "ポートフォリオセクション",
+    testid: "top-garden-more-achievements-{list}",
+    parent: "経歴セクション",
+    after: "登壇と執筆の項目",
     reason: "not-captured",
-    note: "作品が 0 件の間は出ない",
+    note: "一覧が 4 件以下の間は出ない",
   },
 ];
 

@@ -1,13 +1,22 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
 import {
+  achievementItems,
+  achievementLinks,
+  achievementListItems,
+  achievementMores,
   careerDetails,
   careerHeading,
   careerSummaries,
   metaDescription,
   portfolioHeading,
   profileHeading,
+  workHeadings,
+  workImages,
+  workItems,
+  workLinks,
 } from "../../selectors/garden";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 
@@ -42,9 +51,24 @@ test.describe("トップの本文と巻末セクション", () => {
       await expect(careerDetails(page).last()).toHaveAttribute("open", "");
       await expect(page.getByTestId("top-garden-career")).toContainText("農業分野のサービス開発");
       await expect(portfolioHeading(page)).toBeVisible();
-      await expect(page.getByTestId("top-garden-portfolio")).toContainText(
-        "整備中です。公開まで、しばらくお待ちください。",
-      );
+      await expect(achievementListItems(page, "登壇と運営")).toContainText([
+        "Go Workshop Conference 2025 IN KOBE",
+        "メモ整理が苦手な者による頑張らないObsidian活用術",
+      ]);
+      await expect(achievementListItems(page, "執筆")).toContainText([
+        "Playwright の E2E テストの整備を通して気づいた",
+        "今日からはじめる知識管理",
+        "GDG Greater Kwansai の紹介",
+        "OpenAPIの仕様書から指定した",
+      ]);
+      await expect(achievementMores(page)).toHaveCount(0);
+      await expect(workHeadings(page)).toHaveText([
+        "fukuemon.dev",
+        "depwalk",
+        "訪問看護施設の業務改善",
+        "agent-harness",
+      ]);
+      await expect(page.getByTestId("top-garden-portfolio")).not.toContainText("整備中です。");
       await expect(page.getByTestId("top-garden-colophon")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon")).toHaveText(
         "記事一覧 プレイグラウンド一覧",
@@ -61,6 +85,77 @@ test.describe("トップの本文と巻末セクション", () => {
         "/playground",
       );
     });
+  });
+
+  test.describe("登壇と執筆の一覧と、作品の一覧", () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("リンクのある 1 件は日付、種類、題を含む 1 つのリンクになり、リンクの無い 1 件はリンクを持たないこと", async ({
+      page,
+    }) => {
+      await openPlainTop(page);
+      const talks = achievementListItems(page, "登壇と運営");
+      await expect(achievementLinks(talks.first())).toHaveCount(0);
+      await expect(achievementLinks(talks.last())).toHaveAccessibleName(
+        /2025\/07\/25\s+登壇\s+メモ整理が苦手な者による頑張らないObsidian活用術/,
+      );
+    });
+
+    test("登壇と運営が 2 件、執筆が 4 件出て、5 件のリンクがそれぞれの記事を指すこと", async ({
+      page,
+    }) => {
+      await openPlainTop(page);
+      await expect(achievementListItems(page, "登壇と運営")).toHaveCount(2);
+      await expect(achievementListItems(page, "執筆")).toHaveCount(4);
+      const hrefs = [
+        "https://speakerdeck.com/optim/20250725-obsidian-fukuura",
+        "https://tech-blog.optim.co.jp/entry/2026/12/23/100000",
+        "https://tech-blog.optim.co.jp/entry/2025/12/25/100000",
+        "https://qiita.com/fukuemon0709/items/cd8e6de4e1269458dcd3",
+        "https://zenn.dev/fukuemon/articles/1a918a5ade7cf7",
+      ];
+      const links = achievementLinks(achievementItems(page));
+      await expect(links).toHaveCount(hrefs.length);
+      for (const [index, href] of hrefs.entries()) {
+        await expect(links.nth(index)).toHaveAttribute("href", href);
+      }
+    });
+
+    test("画像は 1 件目の作品だけに出て、遅れて読み込み、各作品のリンクが同じタブで開く先を指すこと", async ({
+      page,
+    }) => {
+      await openPlainTop(page);
+      await expect(workImages(workItems(page))).toHaveCount(1);
+      const image = workImages(workItems(page).first());
+      await expect(image).toHaveAccessibleName("fukuemon.dev のトップの、秋の昼の庭");
+      await expect(image).toHaveAttribute("loading", "lazy");
+      const hrefs = [
+        "https://github.com/Fukuemon/fukuemon.dev",
+        "https://github.com/Fukuemon/depwalk",
+        "https://youtu.be/2rlU68ikCJs",
+        "https://agent-harness-docs.emon-apps.workers.dev",
+      ];
+      await expect(workLinks(workItems(page))).toHaveCount(hrefs.length);
+      for (const [index, href] of hrefs.entries()) {
+        const link = workLinks(workItems(page).nth(index));
+        await expect(link).toHaveAttribute("href", href);
+        await expect(link).not.toHaveAttribute("target", /.*/);
+      }
+    });
+
+    for (const colorScheme of ["light", "dark"] as const) {
+      test(`経歴とポートフォリオの axe の違反が 0 件であること（${colorScheme}）`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme });
+        await openPlainTop(page);
+        const result = await new AxeBuilder({ page })
+          .include('[data-testid="top-garden-career"]')
+          .include('[data-testid="top-garden-portfolio"]')
+          .analyze();
+        expect(result.violations).toStrictEqual([]);
+      });
+    }
   });
 
   test.describe("PC の幅（1280px）の通常ページ表示", () => {
@@ -151,7 +246,7 @@ test.describe("トップの本文と巻末セクション", () => {
     });
   });
 
-  for (const width of [320, 375, 1280] as const) {
+  for (const width of [320, 375, 390, 1280] as const) {
     test.describe(`幅 ${width}px のプロフィールのリンクと折り返し・横スクロール`, () => {
       test.use({ viewport: { width, height: 800 }, colorScheme: "light" });
 
@@ -167,6 +262,12 @@ test.describe("トップの本文と巻末セクション", () => {
             const rect = el.getBoundingClientRect();
             return { width: rect.width, height: rect.height };
           }),
+        );
+        const achievementHeights = await achievementLinks(achievementItems(page)).evaluateAll(
+          (els) => els.map((el) => el.getBoundingClientRect().height),
+        );
+        const workHeights = await workLinks(workItems(page)).evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().height),
         );
         const headingLines = await profileHeading(page).evaluate((el) => {
           const range = document.createRange();
@@ -187,6 +288,10 @@ test.describe("トップの本文と巻末セクション", () => {
           smallSocials: socialBoxes.filter((b) => b.width < 44 || b.height < 44).length,
           headingLines,
           overflow,
+          achievementCount: achievementHeights.length,
+          smallAchievements: achievementHeights.filter((h) => h < 44).length,
+          workCount: workHeights.length,
+          smallWorks: workHeights.filter((h) => h < 44).length,
         }).toStrictEqual({
           activityCount: 2,
           smallActivities: 0,
@@ -194,6 +299,10 @@ test.describe("トップの本文と巻末セクション", () => {
           smallSocials: 0,
           headingLines: 1,
           overflow: false,
+          achievementCount: 5,
+          smallAchievements: 0,
+          workCount: 4,
+          smallWorks: 0,
         });
       });
     });

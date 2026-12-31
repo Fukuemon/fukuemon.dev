@@ -1,4 +1,5 @@
 import { z } from "astro/zod";
+import fukuemonDevImage from "./work-fukuemon-dev.webp?url";
 
 const MIN_SENTENCES = 1;
 const MAX_SENTENCES = 2;
@@ -55,16 +56,21 @@ export const workSchema = z
           .trim()
           .refine(isSafeLink, "画像のパスはサイト内の相対パスか https:// の URL にする"),
         alt: z.string().trim().min(1, "画像の代替テキストが空である"),
+        caption: z.string().trim().min(1, "画像の下の説明が空である").optional(),
       })
-      .readonly(),
+      .readonly()
+      .optional(),
     href: z
       .string()
       .trim()
-      .refine(isSafeLink, "作品のリンクはサイト内の相対パスか https:// の URL にする"),
+      .refine(isSafeLink, "作品のリンクはサイト内の相対パスか https:// の URL にする")
+      .optional(),
+    status: z.string().trim().min(1, "状態の語が空である").optional(),
     technologies: z
       .array(z.string().trim().min(1, "技術名が空である"))
       .min(1, "使った技術を 1 つ以上書く")
-      .readonly(),
+      .readonly()
+      .optional(),
   })
   .readonly();
 
@@ -109,5 +115,46 @@ export function hasGardenGapAfter(index: number, total: number): boolean {
   return index + 1 < total && GARDEN_GAP_AFTER_INDICES.includes(index);
 }
 
-/** 本番のトップに載せる作品一覧。1 件目を足すまでは空にし、整備中の文を表示する */
-export const works: Works = parseWorks([]);
+/** 本番のトップに載せる作品一覧。並びの順に表示し、空のときは整備中の文を表示する */
+export const works: Works = parseWorks([
+  {
+    id: "fukuemon-dev",
+    title: "fukuemon.dev",
+    description:
+      "季節と時間帯で変わる立体の庭と、ブラウザで Node.js と SQL を動かせるプレイグラウンドを備えた、このサイトです。",
+    image: { src: fukuemonDevImage, alt: "fukuemon.dev のトップの、秋の昼の庭" },
+    href: "https://github.com/Fukuemon/fukuemon.dev",
+    technologies: ["Astro", "React", "TypeScript", "Three.js", "Go", "Cloudflare Workers"],
+  },
+  {
+    id: "depwalk",
+    title: "depwalk",
+    description:
+      "Java と Spring Boot のメソッドの呼び出し元と呼び出し先を調べ、変更の影響が及ぶ範囲を確かめる CLI ツールです。v1 は未リリースです。",
+    href: "https://github.com/Fukuemon/depwalk",
+    technologies: ["Go", "Java"],
+  },
+  {
+    id: "visiting-nurse-improvement",
+    title: "訪問看護施設の業務改善",
+    description:
+      "専門学校の 2 年次に、訪問看護ステーションの業務を効率化するプロジェクトに取り組みました。",
+    href: "https://youtu.be/2rlU68ikCJs",
+  },
+  {
+    id: "agent-harness",
+    title: "agent-harness",
+    description:
+      "Claude Code と Codex CLI に、プロジェクト固有の知識と、機械で確認できる規則を与えるパッケージ群です。",
+    href: "https://agent-harness-docs.emon-apps.workers.dev",
+    technologies: [
+      "TypeScript",
+      "apm",
+      "ESLint",
+      "textlint",
+      "Zensical",
+      "Cloudflare Workers",
+      "GitHub Actions",
+    ],
+  },
+]);

@@ -1,5 +1,5 @@
 ---
-// 3 つ目のセクション。ポートフォリオ。作品が 0 件の間は整備中の文を表示し、1 件目を入れたら一覧に替える
+// 3 つ目のセクション。ポートフォリオ。作品が 0 件の間は整備中の文を表示し、1 件以上あれば一覧にする
 import { hasGardenGapAfter, works, type Works } from "./works.logic";
 import styles from "./paper.module.css";
 
@@ -25,39 +25,65 @@ const { items = works } = Astro.props;
         <p>整備中です。公開まで、しばらくお待ちください。</p>
       ) : (
         <ul class={styles["workList"]}>
-          {items.map((work, index) => (
-            <li
-              class={styles["workItem"]}
-              data-element="作品の項目"
-              data-kind="操作"
-              data-repeat="top-garden-work-{index}"
-              data-testid={`top-garden-work-${index}`}
-              data-garden-gap={hasGardenGapAfter(index, items.length) ? "" : undefined}
-            >
-              <a class={styles["workLink"]} data-focus-ring="outer" href={work.href}>
-                <img
-                  src={work.image.src}
-                  alt={work.image.alt}
-                  width="640"
-                  height="336"
-                  loading="lazy"
-                  decoding="async"
-                  class={styles["workImage"]}
-                />
-                <div class={styles["workBody"]}>
-                  <h3 class={styles["workTitle"]}>
-                    <span class={styles["rule"]}>{work.title}</span>
-                  </h3>
-                  <p class={styles["workDescription"]}>{work.description}</p>
-                  <ul class={styles["workTechs"]} aria-label="使った技術">
-                    {work.technologies.map((tech) => (
-                      <li class={styles["workTech"]}>{tech}</li>
-                    ))}
-                  </ul>
-                </div>
-              </a>
-            </li>
-          ))}
+          {items.map((work, index) => {
+            const Tag = work.href === undefined ? "div" : "a";
+            return (
+              <li
+                class={styles["workItem"]}
+                data-element="作品の項目"
+                data-kind="操作"
+                data-repeat="top-garden-work-{index}"
+                data-testid={`top-garden-work-${index}`}
+                data-garden-gap={hasGardenGapAfter(index, items.length) ? "" : undefined}
+              >
+                <Tag
+                  class={styles["workLink"]}
+                  data-focus-ring={work.href === undefined ? undefined : "outer"}
+                  href={work.href}
+                >
+                  {work.image !== undefined && (
+                    <div>
+                      <img
+                        src={work.image.src}
+                        alt={work.image.alt}
+                        width="640"
+                        height="336"
+                        loading="lazy"
+                        decoding="async"
+                        class={styles["workImage"]}
+                      />
+                      {work.image.caption !== undefined && (
+                        <p class={styles["workCaption"]}>{work.image.caption}</p>
+                      )}
+                    </div>
+                  )}
+                  <div class={styles["workBody"]}>
+                    <h3
+                      class:list={[
+                        styles["workTitle"],
+                        work.href === undefined && styles["workPlain"],
+                      ]}
+                    >
+                      <span class={work.href === undefined ? undefined : styles["rule"]}>
+                        {work.title}
+                      </span>
+                      {work.status !== undefined && (
+                        <span class={styles["workStatus"]}>{work.status}</span>
+                      )}
+                    </h3>
+                    <p class={styles["workDescription"]}>{work.description}</p>
+                    {work.technologies !== undefined && (
+                      <ul class={styles["workTechs"]} aria-label="使った技術">
+                        {work.technologies.map((tech) => (
+                          <li class={styles["workTech"]}>{tech}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </Tag>
+              </li>
+            );
+          })}
         </ul>
       )
     }

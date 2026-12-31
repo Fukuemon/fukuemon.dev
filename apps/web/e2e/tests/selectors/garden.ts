@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 export const htmlElement = (page: Page) => page.locator("html");
 
@@ -22,9 +22,12 @@ export const careerHeading = (page: Page) => page.getByRole("heading", { level: 
 export const portfolioHeading = (page: Page) =>
   page.getByRole("heading", { level: 2, name: "ポートフォリオ" });
 
-/** 経歴の details 要素 */
+/** 経歴の年表の項目の details 要素。年表の下の「ほかの N 件」は含まない */
 export const careerDetails = (page: Page) =>
-  page.getByTestId("top-garden-career").locator("details");
+  page
+    .getByTestId("top-garden-career")
+    .locator("details")
+    .filter({ has: page.getByTestId(/^top-garden-career-item-\d+$/) });
 
 /** 経歴の本文のまとまり。余白を描く要素で、testid を持たないので属性で拾う */
 export const careerBody = (page: Page) =>
@@ -66,3 +69,30 @@ export const settingsSurface = (page: Page) => page.getByTestId("top-garden-sett
 /** プロフィールの本文のまとまり。余白を描く要素で、testid を持たないので属性で拾う */
 export const profileText = (page: Page) =>
   page.getByTestId("top-garden-profile").locator("[data-garden-margin]").first();
+
+/** 経歴の中の、見出しと同じ名前の一覧の 1 件ずつ。見出しとの対応がアクセシビリティツリーに載ることを確かめるので、役割で拾う */
+export const achievementListItems = (page: Page, heading: "登壇と運営" | "執筆") =>
+  page.getByTestId("top-garden-career").getByRole("list", { name: heading }).getByRole("listitem");
+
+/** 経歴の中の一覧の 1 件 */
+export const achievementItems = (page: Page) =>
+  page.getByTestId(/^top-garden-achievement-(talks|writings)-\d+$/);
+
+/** 経歴の中の一覧の 1 件のリンク。1 件が 1 つのリンクになることを確かめるので、役割で拾う */
+export const achievementLinks = (items: Locator) => items.getByRole("link");
+
+/** 一覧の残りを開閉する行 */
+export const achievementMores = (page: Page) =>
+  page.getByTestId(/^top-garden-more-achievements-.+$/);
+
+/** ポートフォリオの作品の項目 */
+export const workItems = (page: Page) => page.getByTestId(/^top-garden-work-\d+$/);
+
+/** 作品の題。見出しの段がアクセシビリティツリーに載ることを確かめるので、役割で拾う */
+export const workHeadings = (page: Page) => workItems(page).getByRole("heading", { level: 3 });
+
+/** 作品の項目の中のリンク */
+export const workLinks = (items: Locator) => items.getByRole("link");
+
+/** 作品の画像。代替テキストがアクセシビリティツリーに載ることを確かめるので、役割で拾う */
+export const workImages = (items: Locator) => items.getByRole("img");

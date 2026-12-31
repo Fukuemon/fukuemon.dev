@@ -162,6 +162,7 @@
 }
 
 .activityLink:hover .rule,
+.achLink:hover .rule,
 .workLink:hover .rule,
 .colophonLink:hover .rule {
   background-size: 100% 2px;
@@ -180,6 +181,59 @@
   align-items: center;
   justify-content: flex-start;
   color: var(--app-color-text);
+}
+
+/* 経歴の年表の下の、登壇と運営、執筆の一覧 */
+.achGroup {
+  margin-block-start: var(--app-space-xl);
+}
+
+.achHeading {
+  margin-block-end: var(--app-space-xs);
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-md-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-md-line-height);
+}
+
+.achItem {
+  padding-block: var(--app-space-sm);
+  border-block-start: 1px solid var(--app-color-border);
+}
+
+.achLink,
+.achText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2xs);
+  min-block-size: 2.75rem;
+  line-height: var(--app-text-body-dense-line-height);
+  overflow-wrap: anywhere;
+}
+
+.achLink {
+  color: var(--app-color-link-external);
+}
+
+.achLink .rule {
+  text-underline-offset: var(--app-space-2xs);
+}
+
+.achNote {
+  margin-block-start: var(--app-space-2xs);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.achMore {
+  border-block-start: 1px solid var(--app-color-border);
+}
+
+.achSummary {
+  min-block-size: 2.75rem;
+  padding-block: var(--app-space-sm);
+  cursor: pointer;
 }
 
 /* ポートフォリオの作品一覧 */
@@ -229,6 +283,25 @@
   font-weight: var(--app-text-heading-weight);
   line-height: var(--app-text-heading-md-line-height);
   color: var(--app-color-link);
+}
+
+.workPlain {
+  color: var(--app-color-text);
+}
+
+.workStatus {
+  margin-inline-start: var(--app-space-sm);
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-body);
+  font-size: var(--app-text-caption-size);
+  font-weight: 400;
+}
+
+.workCaption {
+  margin-block-start: var(--app-space-xs);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
 }
 
 .workDescription {
