@@ -38,7 +38,10 @@ verified_commit: 356ef733
 - `main` への push で Check workflow が成功すると、5 つの deploy workflow が `prod` の Worker を配信する。
 - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
 - `workflow_run` はデフォルトブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
-- 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの再配信は、対象のブランチから各 deploy workflow を `workflow_dispatch` で手動起動する。
+- 初回の `dev` 配信と、`fukuemon-dev-runtime-images` と `fukuemon-dev-preview` を除く `prod` の初回配信は、各ブランチへの push 後の Check 成功で自動実行される。
+  - `fukuemon-dev-runtime-images` と `fukuemon-dev-preview` は、初回だけ `main` へのマージの前にローカル環境から配信する。2 回目からは `main` の Check 成功で自動で配信する。
+  - 手順は [本番の runtime-images と preview の初回作成](#本番の-runtime-images-と-preview-の初回作成) にある。
+- 失敗したときの再配信は、対象のブランチから各 deploy workflow を `workflow_dispatch` で手動起動する。
 
 `dev` の Worker 名とホスト名は次のとおり。  
 Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
@@ -111,18 +114,41 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 ### 本番の runtime-images と preview の初回作成
 
 - プレビューは、`dev` の Worker `fukuemon-dev-preview-dev` の配信と `dev-preview.<zone>` の作成が済んでいる。`https://dev-preview.<zone>/__relay/5173` が 200 を返すことを確認済みである。
-- `prod` の Worker `fukuemon-dev-preview` の初回の配信と `preview.<zone>` の作成は、まだ行っていない。`https://preview.<zone>/__relay/5173` が 200 を返すことは未確認。手順は [infra/README.md](../../infra/README.md#プレビューの-worker-を足す) にある。
+- `prod` の Worker `fukuemon-dev-preview` の初回の配信と `preview.<zone>` の作成は、まだ行っていない。`https://preview.<zone>/__relay/5173` が 200 を返すことは未確認。
 - custom domain の定義が指す Worker が無いと作成に失敗するため、その Worker が無い間は、ほかの変更のためであっても apply しない。  
   `infra/cloudflare/workers_domain.tf` には本番の `runtime-images.<zone>` と `preview.<zone>` の定義が無い。  
   実行環境のイメージとプレビューについて plan に含まれるのは、`dev` の custom domain（`dev-runtime-images.<zone>`、`dev-preview.<zone>`）だけ。
 
-昇格で `deploy-runtime-images.yml` が `prod` の Worker `fukuemon-dev-runtime-images` を配信した後に、初回だけ次の順で `runtime-images.<zone>` を作る。  
-`preview.<zone>` も、`deploy-preview.yml` が `fukuemon-dev-preview` を配信した後に同じ順で作る。
+`main` の Check が成功すると、プレイグラウンドを含む配信が同時に始まる。  
+本番のプレイグラウンドは `runtime-images.<zone>` と `preview.<zone>` を使う。  
+`main` へマージした後に作ると、ドメインができるまで本番の Node の実行環境が起動しない。  
+そのため、`prod` の `fukuemon-dev-runtime-images` と `fukuemon-dev-preview` は、初回だけ `main` へのマージの前に次の順で作成する。  
+2 回目からは、ほかの Worker と同じく `main` の Check の成功で自動で配信する。
 
-1. `infra/cloudflare/workers_domain.tf` に custom domain の定義を追加し、`develop` へマージする。
-2. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
-3. plan が、配信済みの Worker の custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
-4. `mode=apply` で起動し直し、`https://runtime-images.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。`/` は配信対象外のパスなので、404 が正常である。
+1. 本番の R2 バケット（`fukuemon-dev-runtime-images`）にイメージを配置する。
+2. 本番へ出すコミットをチェックアウトし、ローカル環境から 2 つの Worker を配信する。`apps/preview` の `deploy` はビルドを行わないため、配信の前にビルドする。
+
+   ```sh
+   pnpm install --frozen-lockfile
+   pnpm run check:closed-workers-dev
+   pnpm run check:worker-name
+   pnpm --filter @fukuemon/runtime-images exec wrangler login
+   pnpm --filter @fukuemon/runtime-images run deploy
+   pnpm --filter @fukuemon/preview run build
+   pnpm --filter @fukuemon/preview run deploy
+   pnpm --filter @fukuemon/runtime-images exec wrangler logout
+   ```
+
+   - 2 つの `deploy` に引数を追加しない。出力の Worker 名が `fukuemon-dev-runtime-images` と `fukuemon-dev-preview` であることを確認する。
+
+3. `infra/cloudflare/workers_domain.tf` に `runtime-images.<zone>` と `preview.<zone>` の custom domain の定義を追加し、`develop` へマージする。
+4. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動し、2 つの custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
+5. `develop` ブランチから `mode=apply` で起動する。
+6. 次を確認する。
+   - `https://runtime-images.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返す。`/` は配信対象外のパスなので、404 が正常である。
+   - `https://preview.fukuemon.dev/__relay/5173` が HTTP 200 を返す。
+   - `pnpm run check:unkernel-manifests https://runtime-images.fukuemon.dev` が成功する。
+7. `develop` から `main` への pull request をマージする。
 
 ### apps/runtime-images の R2 バケットと疎通確認
 
@@ -138,7 +164,7 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手動で確認する。ネットワークに依存するため、`pnpm run check` には入れない。
   - `dev` は `pnpm run check:unkernel-manifests https://dev-runtime-images.fukuemon.dev --include-drafts` を実行する。
   - `prod` は `pnpm run check:unkernel-manifests https://runtime-images.fukuemon.dev` を実行する。`draft` の記事は本番に出ないため、確認しない。
-    - `prod` の確認は、初回は `runtime-images.<zone>` を apply で作った後に行い、2 回目からは昇格の前に行う。
+    - 初回も、`runtime-images.<zone>` を apply で作った後、`main` へのマージの前に確認する。
   - 教材の一覧は、[scripts/unkernel-materials.mts](../../scripts/unkernel-materials.mts) がサンプルと記事の原稿から計算する。
 - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。`prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev`。
 - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-runtime-images.<zone>` への到達。

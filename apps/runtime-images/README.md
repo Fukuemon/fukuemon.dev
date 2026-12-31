@@ -54,7 +54,7 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 
 次の項目は、自動テストのフェイクでは確認できない。  
 項目 1〜10 は、バケットに印を付けたファイルを置いて `dev-runtime-images.fukuemon.dev` に対して確認する。  
-項目 11 は、`prod` の初回の配信で確認する。
+項目 11 は、`prod` への deploy workflow による初回の配信で確認する。
 
 1. 強い `ETag` が返り、`W/` が付かない。
    - `curl -sI https://dev-runtime-images.fukuemon.dev/images/os/node/<os-id>/pruned.erofs`
@@ -84,4 +84,4 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
    - ローカルのエミュレーターでは、本文が R2 のバイト列と一致し、`Range` の長さが圧縮後の位置になることを確認した。
 10. `%2e%2e` と `\` を含む URL が、実際のエッジでどう届くか。
     - `curl --path-as-is` で確認する。
-11. `prod` の初回の deploy が、deploy 用の token と `--experimental-provision=false` で失敗しない。
+11. `prod` への deploy workflow による初回の deploy が、deploy 用の token と `--experimental-provision=false` で失敗しない。
