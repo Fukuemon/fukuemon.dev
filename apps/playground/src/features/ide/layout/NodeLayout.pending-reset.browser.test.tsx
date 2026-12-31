@@ -37,6 +37,7 @@ const runtimeOf = (files: Readonly<Record<string, string>>) => {
     resize: () => undefined,
     kill: () => undefined,
     hasListened: () => true,
+    listenedPorts: () => [3000],
   };
   const runtime = fakeRuntime({
     files: fakeRuntimeFiles({

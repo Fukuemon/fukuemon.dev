@@ -35,6 +35,8 @@ export { Notice } from "./base/Notice/Notice";
 export type { NoticeProps, NoticeTone } from "./base/Notice/Notice";
 export { PageLoading } from "./base/PageLoading/PageLoading";
 export type { PageLoadingProps } from "./base/PageLoading/PageLoading";
+export { PlaceholderLines } from "./base/PlaceholderLines/PlaceholderLines";
+export type { PlaceholderLinesProps } from "./base/PlaceholderLines/PlaceholderLines";
 export { Select } from "./base/Select/Select";
 export type { SelectProps } from "./base/Select/Select";
 export { SplitPane } from "./base/SplitPane/SplitPane";

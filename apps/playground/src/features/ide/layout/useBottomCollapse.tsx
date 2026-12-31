@@ -13,6 +13,8 @@ type BottomErrors = {
   last: "console" | "command";
   /** 件数が増えるたびに増える。同じ文を続けて読み上げるための番号である。 */
   sequence: number;
+  /** true の間は、件数を読み上げない。起動の失敗の題を読んだ回である。 */
+  silent?: boolean;
 };
 
 const NO_ERRORS: BottomErrors = { console: 0, command: 0, last: "console", sequence: 0 };
@@ -91,13 +93,14 @@ export function useBottomCollapse(session: NodeSession, collapsible: boolean) {
   }, [collapsed, collapsible]);
 
   const add = useCallback(
-    (kind: BottomErrors["last"], count: number) => {
+    (kind: BottomErrors["last"], count: number, silent = false) => {
       if (!counting.current || session.replacing.getSnapshot()) return;
       setErrors((current) => ({
         ...current,
         [kind]: current[kind] + count,
         last: kind,
         sequence: current.sequence + 1,
+        silent,
       }));
     },
     [session],
@@ -107,7 +110,10 @@ export function useBottomCollapse(session: NodeSession, collapsible: boolean) {
     let read = session.startFailures.getSnapshot();
     return session.startFailures.subscribe(() => {
       const next = session.startFailures.getSnapshot();
-      if (next > read) add("command", next - read);
+      const failure = session.serverFailure.getSnapshot();
+      // constraint: 起動の失敗の題を読む回の件数は読まない。同じ失敗が 2 回聞こえる
+      const announced = failure?.kind === "exited" && failure.startFailures === next;
+      if (next > read) add("command", next - read, announced);
       read = next;
     });
   }, [session, add]);
@@ -128,7 +134,7 @@ export function useBottomCollapse(session: NodeSession, collapsible: boolean) {
       </Suspense>
       <LiveRegion
         announcement={
-          errorCount === 0
+          errorCount === 0 || errors.silent
             ? undefined
             : { id: errors.sequence, text: errorCountLabel(errorCount), urgency: "status" }
         }

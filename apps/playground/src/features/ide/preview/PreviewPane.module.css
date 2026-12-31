@@ -1,3 +1,13 @@
 .timeout {
   padding: var(--app-space-lg);
 }
+
+/* 起動の段階を、読み込み中の iframe の上に重ねる。iframe は隠さず、30 秒の時間切れを数え続ける */
+.cover {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane);
+}

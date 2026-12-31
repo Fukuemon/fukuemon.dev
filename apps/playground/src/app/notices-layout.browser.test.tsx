@@ -1444,7 +1444,7 @@ describe("プレビューの案内の位置", () => {
 
   it.each([
     ["起動の失敗", "プレビューを開けません"],
-    ["サーバーの待ち受けを待つ状態", "サーバーが待ち受けるのを待っています"],
+    ["サーバーの待ち受けを待つ状態", "開発サーバーを起動しています。"],
   ])("%sは、ペインの中央に置く", async (kind, text) => {
     await page.viewport(1280, 800);
     const session =
@@ -1463,8 +1463,15 @@ describe("プレビューの案内の位置", () => {
 
     const body = found(section.lastElementChild);
     const content = found(body.firstElementChild?.firstElementChild);
-    expect(Math.abs(center(content).x - center(body).x)).toBeLessThanOrEqual(2);
-    expect(Math.abs(center(content).y - center(body).y)).toBeLessThanOrEqual(2);
+    // constraint: 起動の段階は題と段階の 2 つを並べるので、中の要素を囲む矩形の中央を見る
+    const booting = screen.queryByTestId("playground-code-booting");
+    const parts = [...(booting?.children ?? [content])].map((element) => rect(element));
+    const middle = {
+      x: (Math.min(...parts.map((p) => p.left)) + Math.max(...parts.map((p) => p.right))) / 2,
+      y: (Math.min(...parts.map((p) => p.top)) + Math.max(...parts.map((p) => p.bottom))) / 2,
+    };
+    expect(Math.abs(middle.x - center(body).x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(middle.y - center(body).y)).toBeLessThanOrEqual(2);
   });
 });
 

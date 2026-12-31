@@ -42,3 +42,67 @@ export const fakeListeningCommands = (page: Page) =>
   page.addInitScript(() => {
     Object.assign(window, { __fakeListens: true });
   });
+
+/** 偽の実行環境の挙動を決めるフラグを、画面を開く前に立てる。 */
+export const fakeRuntimeFlags = async (
+  page: Page,
+  flags: Partial<
+    Record<
+      | "__fakeBootHangs"
+      | "__fakeBootFails"
+      | "__fakeInstallHangs"
+      | "__fakeStartFails"
+      | "__fakeKeepsPorts",
+      boolean
+    >
+  >,
+) => {
+  await page.addInitScript((values) => {
+    Object.assign(window, values);
+  }, flags);
+};
+
+/** 偽の中継のページを返す。画面の読み込みは、テストが showScreen を呼ぶまで知らせない。 */
+export const fakeRelayPage = (page: Page) =>
+  page.route("**/fake-relay.html", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      headers: {
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp",
+      },
+      body: `<!doctype html><title>中継</title><script>addEventListener("message", (event) => {
+        if (event.data?.type !== "preview:open") return;
+        const load = () => event.source.postMessage({ type: "preview:loaded" }, event.origin);
+        load.relayWindow = window;
+        parent.__fakeRelays.push(load);
+      });</script>`,
+    }),
+  );
+
+/** text を読み上げの領域に足した回数を、ページを開いた時から数える。回数は countAnnounced で読む。 */
+export const countAnnouncements = (page: Page, text: string) =>
+  page.addInitScript((wanted) => {
+    let count = 0;
+    Object.assign(window, { __announced: () => count });
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const target =
+          record.target instanceof Element ? record.target : record.target.parentElement;
+        const inStatus = target?.closest("output, [role=status]");
+        for (const node of record.addedNodes) {
+          const element = node instanceof Element ? node : undefined;
+          const statuses = element?.matches("output, [role=status]")
+            ? [element]
+            : [...(element?.querySelectorAll("output, [role=status]") ?? [])];
+          const added = inStatus ? [node] : statuses;
+          count += added.filter((item) => item.textContent?.includes(wanted)).length;
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  }, text);
+export const countAnnounced = (page: Page) => page.evaluate<number>("window.__announced()");
+
+/** 偽の実行環境を、code で操作する。例: `listen(3000)`。 */
+export const driveFakeRuntime = (page: Page | Frame, code: string) =>
+  page.evaluate(`window.__fakeRuntime.${code}`);

@@ -332,3 +332,24 @@ export const narrowLogTab = (page: Page | FrameLocator) =>
 /** コンソールのペインの記録。 */
 export const consolePane = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-console");
+
+/** 起動の段階、起動の案内、実行待ちの案内。 */
+export const startupSteps = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-startup-steps");
+export const bootingNotice = (page: Page) => page.getByTestId("playground-code-booting");
+export const waitingRunNotice = (page: Page) => page.getByTestId("playground-code-waiting-run");
+
+/** プレビューの帯と枠。 */
+export const previewFrame = (page: Page) => page.getByTestId("playground-code-preview");
+export const toolbarMenu = (page: Page) => page.getByTestId("playground-code-menu");
+export const restartMenuItem = (page: Page) => page.getByTestId("playground-code-menu-restart");
+export const previewReload = (page: Page) => page.getByTestId("playground-code-reload");
+export const previewUrl = (page: Page) => page.getByTestId("playground-code-url");
+export const placeholderLines = (page: Page) => page.locator("[data-placeholder-lines]");
+
+/** 起動の段階の 1 つずつ。 */
+export const startupStepItems = (page: Page | FrameLocator) =>
+  startupSteps(page).getByRole("listitem");
+
+/** 画面の文。 */
+export const textOnPage = (page: Page | FrameLocator, text: string) => page.getByText(text);

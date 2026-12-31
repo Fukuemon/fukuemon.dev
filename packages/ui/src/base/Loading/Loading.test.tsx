@@ -16,6 +16,12 @@ describe("Loading", () => {
     expect(status.querySelector("[aria-hidden]")).not.toBeNull();
   });
 
+  it("isAnnounced を false にすると、文を出すが status にしない", () => {
+    render(<Default isAnnounced={false} />);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("サーバーが待ち受けるのを待っています")).toBeVisible();
+  });
+
   it("印は、border の色の罫の上で、主の色の罫を loading の動きで動かす", () => {
     render(
       <>

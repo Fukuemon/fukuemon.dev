@@ -180,19 +180,25 @@ async function reply(
   data: object,
   channel: MessagePort,
 ): Promise<void> {
+  // constraint: 読み込みの知らせで navigation は新しくなるので、要求を始めた時の参照に成否を書く
+  const navigation = "navigate" in data && data.navigate === true ? frame.navigation : undefined;
+  if (navigation) navigation.pending += 1;
   const controller = new AbortController();
   frame.requests.add(controller);
   const timer = setTimeout(() => controller.abort(TIMED_OUT), REQUEST_TIMEOUT_MS);
   try {
     const response = await respond(relay, frame.port, data, controller.signal);
+    if (navigation && !REDIRECT_STATUSES.has(response.status)) navigation.page = true;
     channel.postMessage(response, response.body === null ? [] : [response.body]);
   } catch (error) {
+    if (navigation) navigation.failed = true;
     if (controller.signal.reason === TIMED_OUT) return;
     const text = isGuestError(error) ? String(error) : "Error: ゲストの応答を受け取れない";
     channel.postMessage({ error: text });
   } finally {
     clearTimeout(timer);
     frame.requests.delete(controller);
+    if (navigation) navigation.pending -= 1;
   }
 }
 
@@ -206,6 +212,24 @@ type Frame = {
   connections: Set<Connection>;
   /** 返事をしていない要求。 */
   requests: Set<AbortController>;
+  /** 前の読み込みの知らせの後の、画面の遷移の要求の成否。page は、転送でない応答を返したことである。 */
+  navigation: Navigation;
+  onLoadFailed: (() => void) | undefined;
+};
+
+type Navigation = { pending: number; failed: boolean; page: boolean };
+
+const newNavigation = (): Navigation => ({ pending: 0, failed: false, page: false });
+
+/**
+ * 読み込みの知らせを受けたときに、画面の遷移の失敗を登録した先へ伝える。
+ * 返事をしていない要求が残るのは、Service Worker の 504 が、こちらの期限より先に届いたときである。
+ * page を優先するのは、ページの中の iframe の失敗を、ページの失敗にしないためである。
+ */
+const settleNavigation = (frame: Frame) => {
+  const { page, failed, pending } = frame.navigation;
+  frame.navigation = newNavigation();
+  if (!page && (failed || pending > 0)) frame.onLoadFailed?.();
 };
 
 const closeConnection = (frame: Frame, connection: Connection) => {
@@ -297,14 +321,18 @@ function register(
   frames: Map<MessageEventSource, Frame>,
   port: number,
   contentWindow: MessageEventSource,
+  onLoadFailed: (() => void) | undefined,
 ) {
   const frame = frames.get(contentWindow) ?? {
     port,
     loads: 0,
     connections: new Set(),
     requests: new Set(),
+    navigation: newNavigation(),
+    onLoadFailed,
   };
   frame.port = port;
+  frame.onLoadFailed = onLoadFailed;
   frames.set(contentWindow, frame);
   return () => {
     closeAll(frame);
@@ -340,7 +368,11 @@ function createReceiver(options: {
   const { relay, previewOrigin, frames, listeners } = options;
   const deliver = (frame: Frame, data: unknown, channel: MessagePort | undefined) => {
     if (typeof data !== "object" || data === null || !("type" in data)) return;
-    if (data.type === "preview:loaded") closePreviousPage(frame);
+    if (data.type === "preview:loaded") {
+      closePreviousPage(frame);
+      // constraint: この受信は起動時に登録するので、ツールの側の受信より先に動く。onLoadFailed は、ツールが同じ知らせを受ける前に呼ばれる
+      settleNavigation(frame);
+    }
     if (channel && answer(relay, frame, data, channel)) return;
     for (const listener of listeners) listener(data, frame.port);
   };
@@ -374,8 +406,8 @@ export function createPreviewRelay(options: {
   const receive = createReceiver({ relay, previewOrigin, frames, listeners });
   target.addEventListener("message", receive);
   return {
-    attachPreview: (port: number, contentWindow: MessageEventSource) =>
-      register(frames, port, contentWindow),
+    attachPreview: (port: number, contentWindow: MessageEventSource, onLoadFailed?: () => void) =>
+      register(frames, port, contentWindow, onLoadFailed),
     subscribe: (onMessage: (message: unknown, port: number) => void) => {
       listeners.add(onMessage);
       return () => void listeners.delete(onMessage);

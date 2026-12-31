@@ -75,6 +75,15 @@
   min-block-size: 0;
 }
 
+/* constraint: 行を隠している入力中は、ペインより高い入力欄の下がキーの列に隠れ、スクロールでも出せないので、ペインの高さで止める。下限の min() の 1 つ目の値は useTypingFit が読む */
+.denseEditor:has(+ .runRowHidden) {
+  max-block-size: 100%;
+}
+
+.denseEditor.bare:has(+ .runRowHidden) {
+  min-block-size: min(3rem, 100%);
+}
+
 .wide {
   display: flex;
   min-block-size: 0;

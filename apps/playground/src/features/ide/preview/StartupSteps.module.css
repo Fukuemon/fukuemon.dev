@@ -1,0 +1,82 @@
+.steps {
+  display: grid;
+  gap: var(--app-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+  text-align: left;
+}
+
+.steps li {
+  display: flex;
+  gap: var(--app-space-sm);
+  align-items: flex-start;
+  color: var(--app-color-text-secondary);
+}
+
+.mark {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-pill);
+  font-size: var(--app-text-compact-size);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.steps li.current {
+  color: var(--app-color-text);
+  font-weight: 700;
+}
+
+.current .mark {
+  border: 2px solid var(--app-color-primary);
+  color: var(--app-color-primary);
+}
+
+.done .mark {
+  border-color: var(--app-color-primary);
+  background-color: var(--app-color-primary);
+  color: var(--app-color-text-inverse);
+}
+
+.steps li.failed {
+  color: var(--app-color-danger);
+  font-weight: 700;
+}
+
+.failed .mark {
+  border-color: var(--app-color-danger);
+  background-color: var(--app-color-danger);
+  color: var(--app-color-text-inverse);
+}
+
+.hint {
+  display: block;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  font-weight: 400;
+  line-height: var(--app-text-compact-line-height);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ハイコントラストでは背景の色が消えるので、終わりと失敗の印は太い枠で分ける */
+@media (forced-colors: active) {
+  .done .mark,
+  .failed .mark {
+    border-width: 3px;
+  }
+}
