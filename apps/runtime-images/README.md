@@ -20,16 +20,18 @@ R2 バケットのイメージを Node のペインの unkernel に返す。
 
 R2 のキーは、URL のパスから先頭の `/` を除いた文字列である。
 
-| パス（`/images/` の下）                       | `Content-Type`                    | `Content-Encoding` | `Cache-Control`                       |
-| --------------------------------------------- | --------------------------------- | ------------------ | ------------------------------------- |
-| `os/node/<os-id>/pruned.erofs`                | `application/octet-stream`        | 付けない           | `public, max-age=31536000, immutable` |
-| `nm/<material-id>/<nm-id>/nm-pb.erofs`        | `application/octet-stream`        | 付けない           | `public, max-age=31536000, immutable` |
-| `kernel/<unkernel-version>/unkernel-smp.wasm` | `application/wasm`                | `br`               | `public, max-age=31536000, immutable` |
-| 各 ID の下の `NOTICE.md`                      | `text/markdown; charset=utf-8`    | 付けない           | `public, max-age=31536000, immutable` |
-| 各 ID の下の `sbom.json`                      | `application/json; charset=utf-8` | 付けない           | `public, max-age=31536000, immutable` |
-| `node/<material-id>.json`                     | `application/json; charset=utf-8` | 付けない           | `no-cache`                            |
+| パス（`/images/` の下）                               | `Content-Type`                    | `Content-Encoding` | `Cache-Control`                       |
+| ----------------------------------------------------- | --------------------------------- | ------------------ | ------------------------------------- |
+| `os/node/<os-id>/pruned.erofs`                        | `application/octet-stream`        | 付けない           | `public, max-age=31536000, immutable` |
+| `nm/<material-id>/<nm-id>/nm-pb.erofs`                | `application/octet-stream`        | 付けない           | `public, max-age=31536000, immutable` |
+| `kernel/<unkernel-version>/unkernel-smp.wasm`         | `application/wasm`                | `br`               | `public, max-age=31536000, immutable` |
+| 各 ID の下の `NOTICE.md`                              | `text/markdown; charset=utf-8`    | 付けない           | `no-cache`                            |
+| 各 ID の下の `sbom.json`                              | `application/json; charset=utf-8` | 付けない           | `no-cache`                            |
+| `sources/<組>/<バージョン>-<SHA-256 の先頭 8 桁>.tar` | `application/x-tar`               | 付けない           | `public, max-age=31536000, immutable` |
+| `node/<material-id>.json`                             | `application/json; charset=utf-8` | 付けない           | `no-cache`                            |
 
 - `GET`、`HEAD`、`OPTIONS` だけを受け付ける。ほかの method は 405 を返す。
+- `sources/<組>/` は、`apps/runtime-images/src/route.ts` の `SOURCE_GROUPS` に列挙した 10 組の名前だけを許可する。
 - `%`、`..`、空のセグメントを含むパスは 400 を返す。対象外のパスは 404 を返す。
   - `\` と `%2e%2e` は、`Request` が解析時に `/` とドットのセグメントへ正規化することがある。正規化後のキーが許可するパターンに一致したときだけ、そのキーを返す。
   - 別のキーを読むことはない。キーは許可するパターンに一致した文字列だけである。
@@ -37,7 +39,7 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
   - 条件ヘッダは `If-None-Match` と `If-Range` を指し、単純範囲は `bytes=start-end` と `bytes=start-` を指す。
   - 範囲外（開始位置がオブジェクトのサイズ以上）は、通常は `get` が例外を投げ、`head` 経由で 416 と `Content-Range: bytes */<size>` を返す。本文が返った場合に限り、ストリームを閉じて 416 と `Content-Range: bytes */<size>` を返す。
   - そのほか `get` が例外を投げたときや本文が無いときも、`head` 経由の経路へフォールバックする。
-- `HEAD`、`no-cache` の JSON、条件ヘッダ付き、suffix Range や不正な `Range` では、R2 の `head` を先に呼ぶ。
+- `HEAD`、`no-cache` のオブジェクト（起点 JSON、`NOTICE.md`、`sbom.json`）、条件ヘッダ付き、suffix Range や不正な `Range` では、R2 の `head` を先に呼ぶ。
   - `head` で得たサイズ、`httpEtag`、`uploaded` を使い、`If-None-Match`、`Range`、`If-Range` を Worker が判定する。
   - `If-None-Match` が一致すると 304 を返す。
   - 正しい `Range` は 206 と `Content-Range` で返し、範囲外は 416 と `Content-Range: bytes */<size>` で返す。
@@ -49,6 +51,31 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 - `ETag` は強い形で返し、`Last-Modified` と `Accept-Ranges: bytes` を付ける。
 - `Origin` が `ALLOWED_ORIGIN` と完全に一致したときだけ、`Access-Control-Allow-Origin` と `Access-Control-Expose-Headers` を返す。`Vary: Origin` は常に返す。
 - preflight は 204 を返す。許可する origin には、`Access-Control-Allow-Methods`、`Access-Control-Allow-Headers`、`Access-Control-Max-Age` を付ける。
+
+## イメージを更新するとき
+
+### 著作権表示とライセンス文書を補う
+
+イメージの生成では、`scripts/build-unkernel-images.mts` に `--require-os-licenses npm,simdutf,icu-libs,icu-data-en,sqlite-libs` を渡す。
+
+1. 生成した `NOTICE.md` で「配布ファイルに著作権の表示なし」となった部品を確認する。
+   - バージョンが変わった部品は `scripts/unkernel-license-overrides/overrides.json` に一致しないため、ここに出る。
+2. 上流の本体を aports の `APKBUILD` のバージョンで取得し、`sha512sums` と照合する。
+3. 文書を `scripts/unkernel-license-overrides/texts/<名前>/<元のファイル名>.txt` に、内容を変えずに置く。
+4. `scripts/unkernel-license-overrides/overrides.json` に purl、著作権表示、取得元の URL、コミットかタグ、SHA-256 を書く。
+   - 文書がライセンスの式の一部だけを覆うときは `"incomplete": true` を付ける。
+5. `unkernel` を更新するときは、BusyBox の `unkernelVersion` と `aportsCommit` を新しい値に替える。
+6. `node --test scripts/unkernel-images.test.mjs` を実行して通す。
+   - `overrides.json` の件数のテスト（24 件）を、実際の件数に合わせる。
+
+### ソースの控えを更新する
+
+1. `scripts/unkernel-sources.json` の組のバージョン、コミット、purl、ファイルの URL と SHA-256 を新しい値に替える。
+2. `node scripts/build-unkernel-sources.mts --out <出力先> [--sources-dir <dir>]` で tar を作成し、失敗のメッセージに出るサイズと SHA-256 を `tar` に書く。
+   - 同じコマンドをもう一度実行し、一覧と一致することを確認する。
+3. 組を追加するときは、`apps/runtime-images/src/route.ts` の `SOURCE_GROUPS` にも同じ名前を追加する。
+4. `node --test scripts/unkernel-sources.test.mjs` と `pnpm --filter @fukuemon/runtime-images test` を実行して通す。
+5. R2 へ配置するときは、ソースの控えの tar を先に置いてから `NOTICE.md` を反映する。
 
 ## 実際の Cloudflare での未確認の項目
 

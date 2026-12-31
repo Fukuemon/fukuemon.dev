@@ -165,12 +165,15 @@ registry のレスポンスの Edge キャッシュは未実装。
 
 - ルートの ADR: [shell-pane-with-unkernel](../../docs/adr/shell-pane-with-unkernel.md)
 
-| パス（`/images/` の下）                       | 中身                                                         | `Cache-Control`                       |
-| --------------------------------------------- | ------------------------------------------------------------ | ------------------------------------- |
-| `os/node/<os-id>/pruned.erofs`                | 教材で共有する OS イメージ                                   | `public, max-age=31536000, immutable` |
-| `nm/<material-id>/<nm-id>/nm-pb.erofs`        | 教材ごとの `node_modules` と事前バンドル                     | `public, max-age=31536000, immutable` |
-| `kernel/<unkernel-version>/unkernel-smp.wasm` | Brotli で圧縮したカーネル                                    | `public, max-age=31536000, immutable` |
-| `node/<material-id>.json`                     | 現在の `os-id`、`nm-id`、サイズ、SHA-256、`NOTICE.md` のパス | `no-cache`                            |
+| パス（`/images/` の下）                               | 中身                                                         | `Cache-Control`                       |
+| ----------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------- |
+| `os/node/<os-id>/pruned.erofs`                        | 教材で共有する OS イメージ                                   | `public, max-age=31536000, immutable` |
+| `nm/<material-id>/<nm-id>/nm-pb.erofs`                | 教材ごとの `node_modules` と事前バンドル                     | `public, max-age=31536000, immutable` |
+| `kernel/<unkernel-version>/unkernel-smp.wasm`         | Brotli で圧縮したカーネル                                    | `public, max-age=31536000, immutable` |
+| 各 ID の下の `NOTICE.md`                              | 各イメージの著作権表示、ライセンス全文、ソースの入手先       | `no-cache`                            |
+| 各 ID の下の `sbom.json`                              | 各イメージの CycloneDX 形式の SBOM                           | `no-cache`                            |
+| `sources/<組>/<バージョン>-<SHA-256 の先頭 8 桁>.tar` | コピーレフトの部品のソースの控え                             | `public, max-age=31536000, immutable` |
+| `node/<material-id>.json`                             | 現在の `os-id`、`nm-id`、サイズ、SHA-256、`NOTICE.md` のパス | `no-cache`                            |
 
 - `<os-id>` と `<nm-id>` は、元のバージョンと SHA-256 の先頭 8 桁から作る。
 - `<material-id>` は、サンプルでは `sample` の ID、記事の教材では埋め込み ID の `/` を `.` に替えた値にする。
@@ -178,7 +181,7 @@ registry のレスポンスの Edge キャッシュは未実装。
 - 起動の起点は `node/<material-id>.json` だけにする。ファイルのパスはこの JSON から決める。
 - Worker は、`immutable` なパスの単純な `GET` を、事前 `head` なしの R2 `get` 1 往復で返す。
   - 対象は `If-None-Match` と `If-Range` が無く、`Range` 無しか `bytes=start-end`・`bytes=start-` のリクエストである。
-  - `HEAD`、`no-cache` の JSON、条件ヘッダ付き、suffix Range や不正な `Range`、`get` 失敗時は `head` を先に読む。
+  - `HEAD`、`no-cache` のオブジェクト（起点 JSON、`NOTICE.md`、`sbom.json`）、条件ヘッダ付き、suffix Range や不正な `Range`、`get` 失敗時は `head` を先に読む。
   - `head` 経由では、サイズと `httpEtag` と `uploaded` から `If-None-Match`、`Range`、`If-Range` を Worker が判定する。
   - どちらの経路でも `httpEtag` を強い `ETag`、`uploaded` を `Last-Modified` で返す。`Range` には 206、範囲外には 416 で応答する。
   - `head` 経由の本文は、決めた範囲と `onlyIf.etagMatches`（`head` で読んだ ETag）を付けた R2 の `get` で読む。
@@ -195,6 +198,25 @@ registry のレスポンスの Edge キャッシュは未実装。
   - 出典: [Cloudflare R2: Configure CORS](https://developers.cloudflare.com/r2/buckets/cors)
 - カーネル、BusyBox、Alpine のパッケージ、`node_modules` の依存は、GPL-2.0-only を含む複数のライセンスで配布する。イメージ作成スクリプトが、各 ID の隣に `NOTICE.md` と `sbom.json`（パッケージ名、バージョン、ライセンス、ソースの入手先）を作成する。プレイグラウンドのライセンスページは、この 2 つと unkernel のソースのタグ、Alpine のソースの場所へリンクする。
   - 出典: [unkernel の THIRD-PARTY.md](https://github.com/pithings/unkernel/blob/main/THIRD-PARTY.md)
+  - 配布ファイルに無い著作権表示と文書は、`scripts/unkernel-license-overrides/overrides.json` と `texts/` から補う。
+  - `scripts/build-unkernel-images.mts` は引数なしでこのディレクトリを常に読む。
+  - `overrides.json` の 1 件は purl の 1 つに対応し、バージョンが違う部品には当てない。
+  - カーネルの部品は `unkernel` のバージョンも一致するときだけ当てる。
+  - 配布ファイルから取れた著作権表示と文書は、上流のコピーで置き換えない。
+  - 文書のコピーと `overrides.json` の SHA-256 が一致しないときは、生成を失敗にする。
+  - カーネルの BusyBox の aports のリンクは `aportsCommit` で固定し、`unkernel` のバージョンが変わるとブランチの先頭のリンクに戻る。
+  - OS と `node_modules` の `NOTICE.md` は、そのイメージの組み立てスクリプトを案内する。
+- コピーレフトの部品のソースの控えは、組ごとの tar として `/images/sources/<組>/<バージョン>-<SHA-256 の先頭 8 桁>.tar` で配信する。
+  - Worker は `apps/runtime-images/src/route.ts` の `SOURCE_GROUPS` にある 10 組だけを許可する。
+  - 応答には `Content-Type: application/x-tar` と `Cache-Control: public, max-age=31536000, immutable` を付ける。
+  - 組、バージョン、コミット、取得元の URL、各ファイルの SHA-256、tar のサイズと SHA-256 は `scripts/unkernel-sources.json` にまとめる。
+  - tar は `node scripts/build-unkernel-sources.mts --out <出力先> [--sources-dir <dir>]` で作成する。
+  - ファイルまたは作成した tar が一覧と一致しないときは、作成を失敗にする。
+  - tar は名前順の ustar 形式にし、時刻と所有者を 0、権限を 0644 に固定し、中の圧縮ファイルは再圧縮しない。
+  - `NOTICE.md` に「ソースの控え」の節を足し、カーネルの組は `unkernel` のバージョンが一致するときだけ当てる。
+  - 一部のファイルから取った著作権表示を載せる部品には、取得元とソースの控えへのリンクを併記する。
+  - Linux の生成後の `.config` は上流が公開していないため、ソースの控えには含めない。
+  - R2 へ配置するときは、ソースの控えの tar を先に置いてから `NOTICE.md` を反映する。
 
 #### OPFS ディスクの識別と破棄
 
