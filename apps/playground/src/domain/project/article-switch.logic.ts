@@ -16,19 +16,27 @@ const SAVE_FAILURE_REASONS: Record<Exclude<ManualSaveResult, "saved">, string> =
   failed: "保存できませんでした。切り替えると、保存していない変更は消えます。",
 };
 
+/** 切り替える教材の種類。node の DB は切り替えても残り、sql の DB は消える。 */
+export type SwitchTool = "node" | "sql";
+
+const LOSS_REASONS: Record<SwitchTool, string> = {
+  node: "切り替えると、保存していない変更は消えます。",
+  sql: "切り替えると、保存していない変更や、SQL で変えたデータは消えます。",
+};
+
 /**
  * 切り替える前の保存の結末と、消えるデータがあるかから、記事への答えを決める。
  *
  * @param saved - 切り替える前の保存の結末
  * @param losesData - needsSwitchConfirm の結果
+ * @param tool - 教材の種類
  */
-export const switchDecision = (saved: ManualSaveResult, losesData: boolean): SwitchDecision => {
+export const switchDecision = (
+  saved: ManualSaveResult,
+  losesData: boolean,
+  tool: SwitchTool,
+): SwitchDecision => {
   if (saved !== "saved") return { result: "confirm", reason: SAVE_FAILURE_REASONS[saved] };
-  if (losesData) {
-    return {
-      result: "confirm",
-      reason: "切り替えると、保存していない変更や、SQL で変えたデータは消えます。",
-    };
-  }
+  if (losesData) return { result: "confirm", reason: LOSS_REASONS[tool] };
   return { result: "ready" };
 };
