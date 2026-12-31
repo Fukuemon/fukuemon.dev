@@ -1,6 +1,7 @@
 /**
  * `pnpm run check` の項目の一覧。端末と CI（.github/workflows/check.yml）の両方がここから実行する。
  * 項目を足すときは `items` に足し、CI で動かすジョブを `job` に書く。端末では上から順に実行する。
+ * `base` の付いた項目は、CI では `CHECK_BASE` との差分だけを調べる（`scripts/run-check.mjs`）。
  */
 export const items = [
   { script: "lint", job: "static" },
@@ -8,7 +9,7 @@ export const items = [
   { script: "typecheck", job: "static" },
   { script: "check:materials", job: "static" },
   { script: "knip", job: "static" },
-  { script: "check:doctor", job: "static" },
+  { script: "check:doctor", job: "static", base: true },
   { script: "check:similarity", job: "static" },
   { script: "check:contrast", job: "static" },
   { script: "check:raw-values", job: "static" },
