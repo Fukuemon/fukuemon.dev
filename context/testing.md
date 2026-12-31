@@ -72,7 +72,7 @@ verified_commit: 59bbee52
 カバレッジの対象ファイル・除外ファイル・閾値の一次情報は各 package の `vitest.config.ts` にある。
 
 - 明示列挙方式は `content-model`・`playground-project`（100%）と `apps/web`・`sql-runtime`・`go-runtime`（90%）で採用する。列挙し忘れたファイルは検査されない。
-- `src/**/*.ts` の glob で対象を取る方式は `apps/playground`（90%）、`packages/node-runtime`（90%）、`packages/runtime-bridge`（90%）で採用する。対象外は `coverage.exclude` に書く。
+- `src/**/*.ts` の glob で対象を取る方式は `apps/playground`（90%）、`packages/node-runtime`（90%）、`packages/runtime-bridge`（90%）で採用する。`packages/runtime-bridge` は `vite.ts` も対象にする。対象外は `coverage.exclude` に書く。
 - `packages/content-model` の 3 ファイルに 100% を求める理由は、未解決や両方向の `related`・逆参照・`contentId` 重複の誤りが目視で見抜けないため。
   - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../packages/content-model/adr/astro-independence.md)
 - Node.js 上で動かない起動ファイルと `apps/playground` の `.tsx` はカバレッジ対象から外し、ロジックを別ファイルへ分けてテストする。
