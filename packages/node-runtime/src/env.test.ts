@@ -10,10 +10,11 @@ const files = {
 };
 
 describe("visitorEnv", () => {
-  it("DB を使わないときは、ポートの URL を書くファイルと、HTTP とコンソールを記録する preload を渡す", () => {
+  it("DB を使わないときは、ポートの URL を書くファイル、HTTP とコンソールを記録する preload、npm の取り直しを止める設定を渡す", () => {
     expect(visitorEnv({ database: false, ...files })).toStrictEqual({
       PLAYGROUND_PORTS_FILE: "/tmp/r/ports.json",
       NODE_OPTIONS: "--require /tmp/r/http-trace.cjs --require /tmp/r/console-trace.cjs",
+      npm_config_fetch_retries: "0",
     });
   });
 
@@ -25,6 +26,7 @@ describe("visitorEnv", () => {
       PGHOST: "/tmp",
       PGUSER: "postgres",
       PGDATABASE: "postgres",
+      npm_config_fetch_retries: "0",
       DATABASE_URL: "postgres://postgres@%2Ftmp/postgres",
     });
   });
