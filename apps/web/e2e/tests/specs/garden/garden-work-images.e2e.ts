@@ -4,7 +4,9 @@ import { htmlElement } from "../../selectors/garden";
 import { itemImages, zoomButton, zoomImages } from "../../selectors/works";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { presetTheme } from "../../widgets/actions/preset-theme";
+import { recordWorkImages } from "../../widgets/actions/record-work-images";
 import { seenBefore } from "../../widgets/actions/seen-before";
+import { loadShownImages } from "../../widgets/waits/shown-work-images";
 
 test.describe("庭の中の作品の画像", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
@@ -19,8 +21,17 @@ test.describe("庭の中の作品の画像", () => {
       await seenBefore(page);
       await presetSettings(page, { motion: "off", season: "autumn", time });
       await presetTheme(page, theme);
+      const loaded = recordWorkImages(page);
       await page.goto("/");
       await page.waitForFunction(() => document.documentElement.classList.contains("garden-ready"));
+      let navigations = 0;
+      page.on("framenavigated", () => (navigations += 1));
+      await loadShownImages(page);
+      const tone = time === "day" ? "light" : "dark";
+      const night = time === "day" ? "" : "-night";
+      expect([...new Set(loaded)].sort()).toStrictEqual(
+        [`work-depwalk-${tone}`, `work-editor-${tone}`, `work-fukuemon-dev${night}`].sort(),
+      );
       const garden = itemImages(page, 0).first();
       await expect(garden).toHaveAccessibleName(name);
       const other = time === "day" ? "night" : "day";
@@ -31,6 +42,7 @@ test.describe("庭の中の作品の画像", () => {
         "src",
         new RegExp(`work-depwalk-full-${zoomTone}\\.`),
       );
+      expect(navigations).toBe(0);
     });
   }
 });

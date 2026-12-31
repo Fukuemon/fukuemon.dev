@@ -81,6 +81,15 @@ describe("worksSchema と検証用データ", () => {
     ["寸法が 0", [{ ...SINGLE, width: 0 }]],
     ["暗い側の無い明暗の組", [{ kind: "tone", light: RASTER }]],
     ["SVG でない図", [{ kind: "diagram", svg: "/a.svg", alt: "図" }]],
+    [
+      "大きく見る画像が 2 枚",
+      Array.from({ length: 2 }, () => ({
+        kind: "tone",
+        light: RASTER,
+        dark: RASTER,
+        zoom: { light: RASTER, dark: RASTER },
+      })),
+    ],
   ])("%sの作品を拒否する", (_name, images) => {
     const first = WORK_FIXTURES.three[0];
     expect(workSchema.safeParse({ ...first, images }).success).toBe(false);

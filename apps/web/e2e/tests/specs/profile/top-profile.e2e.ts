@@ -67,6 +67,8 @@ test.describe("トップの本文と巻末セクション", () => {
         "agent-harness",
       ]);
       await expect(page.getByTestId("top-garden-portfolio")).not.toContainText("整備中です。");
+      await expect(page.getByTestId(/^top-garden-zoom-open-\d+$/)).toHaveCount(1);
+      await expect(page.getByTestId(/^top-garden-zoom-open-\d+$/)).toBeHidden();
       await expect(page.getByTestId("top-garden-colophon")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon")).toHaveText(
         "記事一覧 プレイグラウンド一覧",

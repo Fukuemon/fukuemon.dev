@@ -96,7 +96,16 @@ export const workSchema = z
         },
         { message: "作品の説明は 1〜2 文で書く" },
       ),
-    images: z.array(workImageSchema).min(1, "画像の一覧が空である").readonly().optional(),
+    images: z
+      .array(workImageSchema)
+      .min(1, "画像の一覧が空である")
+      .refine(
+        (images) =>
+          images.filter((image) => image.kind === "tone" && image.zoom !== undefined).length <= 1,
+        "大きく見る画像は 1 件の作品に 1 枚までにする",
+      )
+      .readonly()
+      .optional(),
     href: z
       .string()
       .trim()

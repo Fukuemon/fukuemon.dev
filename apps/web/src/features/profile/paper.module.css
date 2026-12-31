@@ -270,6 +270,12 @@
   font-weight: 400;
 }
 
+.workText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
 .workDescription {
   color: var(--app-color-text);
 }

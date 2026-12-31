@@ -35,27 +35,27 @@ const { items = works } = Astro.props;
               data-testid={`top-garden-work-${index}`}
               data-garden-gap={hasGardenGapAfter(index, items.length) ? "" : undefined}
             >
-              <div class={styles["workBody"]}>
-                <h3 class={styles["workTitle"]}>
-                  {work.href === undefined ? (
-                    <span class={styles["workPlain"]}>{work.title}</span>
-                  ) : (
-                    <a
-                      class={styles["workLink"]}
-                      data-focus-ring="outer"
-                      href={work.href}
-                      data-element="作品の題のリンク"
-                      data-kind="操作"
-                      data-repeat="top-garden-title-link-{index}"
-                      data-testid={`top-garden-title-link-${index}`}
-                    >
-                      <span class={styles["rule"]}>{work.title}</span>
-                    </a>
-                  )}
-                  {work.status !== undefined && (
-                    <span class={styles["workStatus"]}>{work.status}</span>
-                  )}
-                </h3>
+              <h3 class={styles["workTitle"]}>
+                {work.href === undefined ? (
+                  <span class={styles["workPlain"]}>{work.title}</span>
+                ) : (
+                  <a
+                    class={styles["workLink"]}
+                    data-focus-ring="outer"
+                    href={work.href}
+                    data-element="作品の題のリンク"
+                    data-kind="操作"
+                    data-repeat="top-garden-title-link-{index}"
+                    data-testid={`top-garden-title-link-${index}`}
+                  >
+                    <span class={styles["rule"]}>{work.title}</span>
+                  </a>
+                )}
+                {work.status !== undefined && (
+                  <span class={styles["workStatus"]}>{work.status}</span>
+                )}
+              </h3>
+              <div class={styles["workText"]}>
                 <p class={styles["workDescription"]}>{work.description}</p>
                 {work.technologies !== undefined && (
                   <ul class={styles["workTechs"]} aria-label="使った技術">

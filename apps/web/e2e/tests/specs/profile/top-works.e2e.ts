@@ -18,33 +18,19 @@ import {
 } from "../../selectors/works";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { presetTheme } from "../../widgets/actions/preset-theme";
+import { recordWorkImages } from "../../widgets/actions/record-work-images";
+import { loadShownImages } from "../../widgets/waits/shown-work-images";
 
 const DAY_GARDEN = "fukuemon.dev のトップの、秋の昼の庭";
 const NIGHT_GARDEN = "fukuemon.dev のトップの、秋の夜の庭";
 
 /** 通常のページでトップを開き、読み込んだ作品の画像のファイル名を集める */
 const openWorks = async (page: Page) => {
-  const loaded: string[] = [];
-  page.on("request", (request) => {
-    const name = /\/_astro\/(work-[a-z-]+)\./.exec(request.url())?.[1];
-    if (name) loaded.push(name);
-  });
+  const loaded = recordWorkImages(page);
   await presetSettings(page, { garden: "off" });
   await page.clock.setFixedTime(AUTUMN_NOON);
   await page.goto("/");
   return loaded;
-};
-
-/** 作品の画像を全て画面に入れて、表示している画像の読み込みを待つ */
-const loadShownImages = async (page: Page) => {
-  for (const index of (await workItems(page).all()).keys()) {
-    for (const image of await itemImages(page, index).all()) {
-      await image.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => image.evaluate((el) => !(el instanceof HTMLImageElement) || el.complete))
-        .toBe(true);
-    }
-  }
 };
 
 test.describe("ポートフォリオの作品の画像", () => {
@@ -116,9 +102,19 @@ test.describe("ポートフォリオの作品の画像", () => {
       await expect(link).toHaveAttribute("href", href);
       await expect(link).not.toHaveAttribute("target", /.*/);
     }
+    const requested: string[] = [];
+    await page.route(
+      (url) => hrefs.includes(url.href),
+      (route) => {
+        requested.push(route.request().url());
+        return route.fulfill({ body: "", contentType: "text/html" });
+      },
+    );
     await workDescription(page, 0).click();
     await itemImages(page, 0).first().click();
-    await expect(page).toHaveURL(/\/$/);
+    expect(requested).toStrictEqual([]);
+    await workLinks(workItem(page, 0)).click();
+    await expect.poll(() => requested).toStrictEqual([hrefs[0]]);
   });
 
   for (const open of ["click", "Enter", " "] as const) {
@@ -129,6 +125,7 @@ test.describe("ポートフォリオの作品の画像", () => {
       if (open === "click") await zoomButton(page).click();
       else await zoomButton(page).press(open);
       await expect(zoomDialog(page)).toBeVisible();
+      await expect(zoomDialog(page)).not.toHaveCSS("border-top-left-radius", "0px");
       await expect(zoomFocused(page)).toHaveCount(1);
       await expect(zoomImages(page)).toHaveCount(1);
       await expect.poll(() => loaded).toContain("work-depwalk-full-light");
