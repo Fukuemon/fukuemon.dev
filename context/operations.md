@@ -25,7 +25,7 @@ verified_commit: e7ff1200
 
 環境は `dev`（開発・検証、`develop` 向け）と `prod`（本番、`main` 向け）の 2 つにする。
 
-- ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../docs/adr/two-environments-dev-and-prod.md)
+- ADR: [two-environments-dev-and-prod](../docs/adr/two-environments-dev-and-prod.md)
 
 環境構成の制約は次のとおり。
 
@@ -40,7 +40,7 @@ verified_commit: e7ff1200
 1 つのリソースを両方から管理しない。  
 管轄は次の表で決め、リソースが増減したら表を更新する。
 
-- ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/terraform-wrangler-boundary.md)
+- ADR: [terraform-wrangler-boundary](../docs/adr/terraform-wrangler-boundary.md)
 
 | リソース                                                                   | 管轄                                                                                                                                                                                                      | 使うか          |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
