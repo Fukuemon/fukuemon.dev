@@ -77,7 +77,8 @@ test.describe("幅 390px の庭の下のナビの切り替え", () => {
     await openGarden(page);
     await stations(page).nth(1).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-    await scrollThrough(page);
+    // constraint: 移動の scroll イベントを受けた後に確かめるため、今の位置へ移して 2 コマ待つ
+    await scrollThrough(page, await page.evaluate(() => window.scrollY));
     await expectExpanded(page);
     await scrollThrough(page, (await page.evaluate(() => window.scrollY)) + 20);
     await expectCompact(page);
@@ -118,6 +119,45 @@ test.describe("幅 390px の庭の下のナビの切り替え", () => {
     await expect(dialog).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+  });
+
+  for (const { name, y, after } of [
+    { name: "先頭まで送って閉じた場合、元の形に戻ること", y: 0, after: expectExpanded },
+    { name: "中ほどまで送って閉じた場合、形が変わらないこと", y: 300, after: expectCompact },
+  ]) {
+    test(`縮んだ形で表示の設定を開き、${name}`, async ({ page }) => {
+      await openGarden(page);
+      await scrollThrough(page, 100);
+      await expectCompact(page);
+      await gear(page).click();
+      const dialog = page.getByTestId("site-settings-dialog");
+      await expect(dialog).toBeVisible();
+      await scrollThrough(page, y);
+      await expectCompact(page);
+      // constraint: Esc はフォーカスが歯車へ戻る処理だけで形が変わりうるので、歯車を押して閉じる
+      await gear(page).click();
+      await expect(dialog).toBeHidden();
+      await scrollThrough(page, y);
+      await after(page);
+    });
+  }
+
+  test("表示の設定を開いている間は歯車にキーボードのフォーカスが入っても形が変わらず、閉じると元の形に戻ること", async ({
+    page,
+  }) => {
+    await openGarden(page);
+    await scrollThrough(page, 100);
+    await expectCompact(page);
+    await gear(page).click();
+    const dialog = page.getByTestId("site-settings-dialog");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Shift");
+    await gear(page).focus();
+    await expect(gear(page)).toBeFocused();
+    await expectCompact(page);
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expectExpanded(page);
   });
 });
 

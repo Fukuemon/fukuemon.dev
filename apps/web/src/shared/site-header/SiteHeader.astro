@@ -92,9 +92,11 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
       delete root.dataset["barCompact"];
     };
 
+    const isSettingsOpen = () => document.querySelector("[data-site-settings]:popover-open") !== null;
+
     const syncBar = (y: number, direction: "down" | "up" | null) => {
       // constraint: 表示の設定の面は歯車の位置から置くので、開いている間は形を変えない。
-      if (document.querySelector("[data-site-settings]:popover-open") !== null) return;
+      if (isSettingsOpen()) return;
       const isAtEnd = y >= root.scrollHeight - window.innerHeight - 1;
       if (wide.matches || y < SCROLL_THRESHOLD_PX || isAtEnd || hasBarFocus() || direction === "up") {
         expandBar();
@@ -139,7 +141,13 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
     reduced.addEventListener("change", sync);
     root.addEventListener(SETTINGS_CHANGE, sync);
     document.addEventListener("focusin", () => {
-      if (hasBarFocus()) expandBar();
+      if (!isSettingsOpen() && hasBarFocus()) expandBar();
+    });
+    // constraint: 開いている間に位置が先頭か一番下へ移っても形は変わらないので、閉じたときに今の位置で判定し直す。向きを渡さず、閉じただけでは縮めない。
+    document.querySelector("[data-site-settings]")?.addEventListener("toggle", (event) => {
+      if ("newState" in event && event.newState === "closed") {
+        syncBar(Math.max(0, window.scrollY), null);
+      }
     });
     // constraint: 項目を押した移動は読み進めた操作でないので、移った先から距離を数え直す。
     document.addEventListener(SCROLL_JUMP, () => {
