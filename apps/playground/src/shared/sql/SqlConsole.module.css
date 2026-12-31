@@ -124,3 +124,8 @@
   background-color: var(--app-color-surface-pane);
   padding: var(--app-space-md);
 }
+
+/* constraint: 失敗の知らせの印、題、本文の 1 行目が欠けないように、段に実行の行 2rem、余白と間の 3 つ分、結果の欄 5rem を残し、入力欄を縮める */
+.denseEditor.bare + .denseBody:not(.runRowHidden):has([role="alert"]) {
+  min-block-size: calc(2rem + 3 * var(--app-space-sm) + 5rem);
+}

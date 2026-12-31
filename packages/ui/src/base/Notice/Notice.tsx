@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 
 import styles from "./Notice.module.css";
 
-const COMPACT_ICON_SIZE_PX = 16;
-const ICON_SIZE_PX = 20;
+const ICON_SIZE_PX = 24;
 
 /** 知らせの種類。色と印のほかに、題の文で種類を伝える。 */
 export type NoticeTone = "info" | "success" | "warning" | "danger";
@@ -16,7 +15,7 @@ export type NoticeProps = {
   children?: ReactNode;
   /** true のときは `role="alert"` にし、出た時点で読み上げる。実行のエラーのように、後から出す知らせに使う。 */
   isAlert?: boolean;
-  /** compact は、余白を 8px、題と本文を 13px、印を 16px にする。コードを動かす画面の領域の中に使う（apps/playground/adr/dense-text-and-targets.md）。 */
+  /** compact は、余白を 8px、題と本文を 13px にする。コードを動かす画面の領域の中に使う（apps/playground/adr/dense-text-and-targets.md）。 */
   density?: "default" | "compact";
 };
 
@@ -35,7 +34,7 @@ const ICON_PATH: Record<NoticeTone, string> = {
 };
 
 /**
- * 題と本文を持つ注意の枠。DADS のノティフィケーションバナーを元にする。
+ * 印、題、本文を中央に縦に並べる知らせ。DADS のノティフィケーションバナーを元にする。
  * 記事の注意書きは、ページを開いたときに読み上げると本文の流れを切るので、`role` を付けない。
  *
  * @param props - 知らせの種類、題、本文
@@ -61,9 +60,9 @@ export function Notice({
       <svg
         aria-hidden="true"
         className={styles["icon"]}
-        height={isCompact ? COMPACT_ICON_SIZE_PX : ICON_SIZE_PX}
+        height={ICON_SIZE_PX}
         viewBox="0 0 20 20"
-        width={isCompact ? COMPACT_ICON_SIZE_PX : ICON_SIZE_PX}
+        width={ICON_SIZE_PX}
       >
         <circle cx="10" cy="10" fill="none" r="8.5" stroke="currentColor" strokeWidth="1.5" />
         <path d={ICON_PATH[tone]} fill="none" stroke="currentColor" strokeWidth="1.5" />

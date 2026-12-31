@@ -79,7 +79,11 @@
 }
 
 .notice {
+  min-height: 0;
+  overflow: auto;
   padding: var(--app-space-md);
+  /* constraint: 下の余白を足すと、コードを動かす画面で最小のコンソールは、末尾まで送ったときに本文の行の上が欠ける */
+  padding-bottom: 0;
 }
 
 .noticeCentered {
@@ -87,7 +91,9 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* constraint: safe を外すと、欄より高い知らせの上端がはみ出て、送っても読めない */
+  justify-content: safe center;
+  padding-bottom: var(--app-space-md);
   text-align: center;
 }
 

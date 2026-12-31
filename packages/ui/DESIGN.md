@@ -75,7 +75,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 - `STATE-NOT-COLOR-ONLY`: 状態を色だけで伝えない。エラーと注意には、文と印を色と一緒に出す。
   - 確認: レビューで、色を見分けられない人がエラーの場所と内容を読み取れるかを見る。
 - `TEXT-MIN-SIZE`: 14px より小さい文字を使わない。本文と操作の文字は 16px にし、14px は補足だけに使う。
-  - 例外: 実装済みのコードを動かす画面と、未実装の図（draw.io、Excalidraw）およびスライドのエディタのコンポーネントは、コンソールの値と補足を 12px まで小さくしてよい。コードと操作のラベル、ファイルツリーの行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文は 13px まで小さくしてよい。SQL の結果の文（影響した行の数、ページの番号、実行計画のツリーと時間）も 13px まで小さくしてよい。公開するスライドと記事に埋め込んだスライドは対象に含めない。DevTools とコードエディタに近い密度で、多くの行を見渡すためである（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。
+  - 例外: 実装済みのコードを動かす画面と、未実装の図（draw.io、Excalidraw）およびスライドのエディタのコンポーネントは、コンソールの値と補足を 12px まで小さくしてよい。コードと操作のラベル、ファイルツリーの行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、知らせの本文、読み込み中の文は 13px まで小さくしてよい。SQL の結果の文（影響した行の数、ページの番号、実行計画のツリーと時間）も 13px まで小さくしてよい。公開するスライドと記事に埋め込んだスライドは対象に含めない。DevTools とコードエディタに近い密度で、多くの行を見渡すためである（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。
     - 使うトークンは、`text-compact`、`text-label-compact`、`text-body-compact`、`text-code-compact` の 4 つである。
     - apps/playground の ADR: [dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)
   - 例外: 一覧の行（`LinkRow`）の技術の名前は、`--app-text-compact-*`（12px）を使う。
