@@ -72,6 +72,13 @@ export const Five: Story = {
   },
 };
 
+export const Floating: Story = {
+  name: "浮かべる",
+  args: {
+    isFloating: true,
+  },
+};
+
 export const Expanded: Story = {
   name: "開いている",
   args: {
