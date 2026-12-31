@@ -92,6 +92,8 @@ jobs:
       - env:
           JOB: ${{ matrix.job }}
           SHARD: ${{ matrix.shard }}
+          # constraint: react-doctor はこの基点が無いと HEAD と HEAD を比べ、何も調べない
+          CHECK_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^1' }}
         run: node scripts/run-check.mjs --job "$JOB" --shard "$SHARD"
 
       # トップの庭の見た目の回帰が落ちたときに、CI で描いた絵と差分を取り出せるようにする（context/testing/e2e-garden.md）

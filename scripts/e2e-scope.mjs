@@ -22,7 +22,7 @@ export const UNRELATED = [
   /^\.github\/pull_request_template\.md$/,
   /^infra\/README\.md$/,
   /^materials\/README\.md$/,
-  /^apps\/(docs-site|preview|shell|web)\/README\.md$/,
+  /^apps\/(docs-site|preview|runtime-images|web)\/README\.md$/,
   /^packages\/(config|content-model|e2e|go-runtime|node-runtime)\/README\.md$/,
   /^packages\/(playground-project|runtime-bridge|sql-runtime|ui)\/README\.md$/,
 ];

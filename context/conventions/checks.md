@@ -46,7 +46,10 @@ verified_commit: 356ef733
 
 ## チェックの実行点とツールに合わせる書き方
 
-- `pnpm run check` が品質チェックをつなぎ、CI も `check` を実行する（順序はルート `package.json` の `check` にある）。`vp run` のキャッシュを使うのは build だけで、ほかは毎回実行する。
+- `pnpm run check` の項目と順序は `scripts/check-items.mjs` にある。
+  - ローカル環境の `pnpm run check` は全ての項目を上から順に実行する。
+  - CI（`.github/workflows/check.yml`）は項目をジョブに分けて実行する。
+  - `vp run` のキャッシュを使うのは build だけで、ほかは毎回実行する。
 - `pnpm run lint` は、`apps/web` の `astro sync` を実行してから Oxlint を実行する。
   - `typescript/no-unsafe-*` は、`astro:content` と `import.meta.env` の型を参照する。型は Git で追跡しない `apps/web/.astro/` に生成され、無いと lint が失敗する。
 - pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、`*.module.css` の `check:css-modules`、textlint だけを実行する。lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
@@ -117,7 +120,14 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
   - 「」の中は文体のほか、`prh` と `ai-words-ja` の点検からも外れる。ルートの規則か `allows` を変えたら画面仕様書用設定もそろえる。
 - textlint の `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md) と PRD に使うため。比喩の `門` はレビューで防ぐ。
-- react-doctor: `--scope changed` で基点ブランチとの差分だけを見る。既存指摘が残っているため新規増加分だけを止める。
+- react-doctor: 既存の指摘が残っているため、`check:doctor` は `--scope changed` で基点より新しく増えた指摘だけを調べ、エラーがあるときに失敗する。
+  - CI では `HEAD` との分岐点の SHA を `--base` に渡す。
+    分岐点の計算には、pull request では `origin/<base のブランチ>`、`develop` と `main` への push では `HEAD^1` を使う。
+  - CI で基点を取得できないときは、ジョブが失敗する。
+  - ローカル環境の `pnpm run check` と `pnpm run check:doctor` は基点を渡さず、react-doctor が基点を決める。
+    CI 用の環境変数 `CHECK_BASE` は参照しない。
+  - ローカル環境で基点を指定するときは `pnpm run check:doctor --base <ref>` を使う。
+    react-doctor 0.9.17 は `^` を含む ref を受け付けない。
   - `react-doctor rules disable` は設定ファイルを書き換えるが理由を残さないため、Design System と衝突して無効化した規則は下の表に記録する。
 - Oxlint の型の書き方の規則は、当てる範囲が 2 通りある（`oxlint.config.ts`）。
   - `typescript/no-unsafe-*` の 5 規則（`argument`、`assignment`、`call`、`member-access`、`return`）は、`.ts`、`.mts`、`.tsx`、`.astro` にだけ当てる。

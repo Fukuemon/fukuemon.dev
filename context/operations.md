@@ -24,19 +24,23 @@ verified_commit: e7ff1200
 ## Environments
 
 環境は `dev`（開発・検証、`develop` 向け）と `prod`（本番、`main` 向け）の 2 つにする。
-ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../docs/adr/two-environments-dev-and-prod.md)
+
+- ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../docs/adr/two-environments-dev-and-prod.md)
+
+環境構成の制約は次のとおり。
 
 - Cloudflare のアカウントは 1 つ、zone は 1 つ、Terraform の state は 1 つにする。
 - `workers_dev` と `preview_urls` は両環境で閉じ、URL の公開先は custom domain に限る。
-- 環境をディレクトリで分けない（`envs/staging/` のような構成を採らない）。
+- 環境をディレクトリで分けない（`envs/staging/` のような構成を採用しない）。
   - 出典: [Cloudflare Terraform Best Practices](https://developers.cloudflare.com/terraform/advanced-topics/best-practices/)
 
 ### Terraform と Wrangler の管轄
 
 基盤の設定は Terraform が、アプリの deploy と runtime の設定は Wrangler が管理する。  
 1 つのリソースを両方から管理しない。  
-ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/terraform-wrangler-boundary.md)  
-管轄はこの表で決め、リソースが増減したら表を直す。
+管轄は次の表で決め、リソースが増減したら表を更新する。
+
+- ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/terraform-wrangler-boundary.md)
 
 | リソース                                                                   | 管轄                                                                                                                                                                                                                                  | 使うか          |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
@@ -58,12 +62,12 @@ ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設�
 3. 変更が本番の可用性かドメインへの到達に影響するなら、Terraform にする。
 4. どれにも当たらなければ、Terraform にする。変更の履歴とレビューを残せる。
 
-- `cloudflare_workers_script` で静的アセットを配らない。deploy が Terraform を経由し、apply の権限が日常の CI へ降りる。
-- Terraform が作ったリソースの識別子を Wrangler へ渡す方法は、次のとおりにする。
+- `cloudflare_workers_script` で静的アセットを配信しない。deploy が Terraform を経由することになり、apply の権限が日常の CI へ渡ってしまうため。
+- Terraform が作成したリソースの識別子を Wrangler へ渡す方法は次のとおり。
   - R2 のバケット名は、`infra/bootstrap/vars.tf` の `runtime_images_bucket_name` と `dev_runtime_images_bucket_name` の `default` を正とする。
   - `apps/runtime-images/wrangler.jsonc` の `bucket_name`（トップレベルが prod、`env.dev` が dev）は、その `default` と同じ値を書く。
   - `scripts/check-worker-name.sh`（`pnpm run check:worker-name`）が、2 つの値の一致と、dev が `-dev` で終わること、prod と dev が重複しないことを確認する。
-  - D1 の database id など、名前以外の識別子を渡すときは、この節に方法を足してから使う。
+  - D1 の database id など、名前以外の識別子を渡すときは、このセクションに方法を追加してから使う。
 
 ## Deployment Conditions
 
@@ -71,9 +75,9 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 ## Health and Monitoring
 
-- アクセス解析が要るときは Cloudflare Web Analytics を使い、自前のログ収集エンドポイントを作らない。
+- アクセス解析が必要なときは Cloudflare Web Analytics を使い、自前のログ収集エンドポイントを作らない。
 - 外部監視サービスは使わない。
-  - 動的な API を足すときは、外部監視サービスを入れるかを見直す。
+  - 動的な API を追加するときは、外部監視サービスを導入するかを見直す。
 
 正常かどうかは、次の観測点で判断する。
 
@@ -87,10 +91,10 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 - Terraform の state を失ったときは `terraform import` で戻す。
   - provider の `cloudflare_r2_bucket` に versioning の引数がないため、state バケットのバージョニングは設定しない。
 
-Worker の deploy は、次の 2 段で戻す。
+Worker の deploy は次の 2 段階で戻す。
 
-1. 緊急時は、対象のアプリのディレクトリで手元から `wrangler rollback` を実行する。
-   - 対象は `apps/web`、`apps/playground`、`apps/docs-site`、`apps/runtime-images`、`apps/preview` である。
+1. 緊急時は、対象のアプリのディレクトリでローカル環境から `wrangler rollback` を実行する。
+   - 対象は `apps/web`、`apps/playground`、`apps/docs-site`、`apps/runtime-images`、`apps/preview`。
    - `dev` 環境を戻すときは `--env dev` を付ける（`wrangler deployments list --env dev` と `wrangler rollback --env dev`）。
    - 認証は長期トークンを置かず、都度 `wrangler login` でログインし、作業直後に `wrangler logout` する（`operations/deploy.md#secrets`）。
    - 実行前に `wrangler deployments list` で戻し先のバージョンを確認する。
@@ -101,4 +105,4 @@ Worker の deploy は、次の 2 段で戻す。
 2. 恒久対応として、原因のコミットを `git revert` で取り消し、対象のブランチから deploy workflow で配信し直す。
    - `git revert` の前に `main` または `develop` で Check が成功すると、再配信で切り戻した状態が上書きされる。
 
-状態を変える変更（データベースの移行、アセットの削除など）は、後方互換を保つ 2 段の移行で行い、適用の前にバックアップを取る。
+状態を変える変更（データベースの移行、アセットの削除など）は、後方互換を保つ 2 段階の移行で行い、適用の前にバックアップを取る。

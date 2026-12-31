@@ -226,14 +226,18 @@ test.describe("下のバー", () => {
       });
     }
 
-    test("一覧を下へ 40px を超えて送った場合、バーが同じ位置に出たままであること", async ({
+    test("一覧を下へ 40px を超えて送った場合、バーは隠れず、アイコンだけの高さで画面の下に出たままであること", async ({
       page,
     }) => {
       await page.goto("/playground");
-      const before = await bottomBar(page).boundingBox();
       await page.evaluate(() => window.scrollTo(0, 200));
       await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
-      expect(await bottomBar(page).boundingBox()).toStrictEqual(before);
+      await expect
+        .poll(async () => {
+          const box = await bottomBar(page).boundingBox();
+          return box && [box.height, 360 - (box.y + box.height)];
+        })
+        .toStrictEqual([48, 12]);
     });
   });
 

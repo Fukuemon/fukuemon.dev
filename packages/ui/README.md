@@ -47,9 +47,10 @@ Story の `parameters.screens` にある `screenId` と `stateId` が、`docs/sc
 
 ## Code Generation
 
-トークンを変更したら、リポジトリのルートで次を実行して生成物を作り直し、同じコミットに含める。
+トークンを変更したら、リポジトリのルートで CSS は `pnpm run build:tokens-css`、JSON は `pnpm run build:tokens` を実行して生成物を作り直し、同じコミットに含める。
 
 ```sh
+pnpm run build:tokens-css
 pnpm run build:tokens
 ```
 
@@ -80,7 +81,7 @@ pnpm run test:ui
 - `check:raw-values` は `packages/ui/src` に色の値とプリミティブトークン名がないかを確認する。
 - `check:css-modules` は `*.module.css` に `packages/ui/DESIGN.md` の原則に反する書き方（14px より小さい文字、段にない余白など）がないかを確認する。
 - `check:tokens` は生成物がトークンと一致するかを確認する。生成物は [Code Generation](#code-generation) にある。
-- `lint` は `packages/ui/src` の型エラーと Oxlint の規則違反をエラーにする。
+- `lint` は `packages/ui/src` の Oxlint の規則違反をエラーにする。型の検査は `pnpm run typecheck` が行う。
 
 ## Deployment
 
