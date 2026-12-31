@@ -36,7 +36,7 @@ const createRuntime = ({ files: initial }) => {
         level,
         source: { kind: "process", name: "node" },
         time: 0,
-        args: [{ type: "string", value: text }],
+        args: [{ kind: "string", value: text }],
       },
     ]);
   const tree = () => [...contents.keys()].map((path) => ({ path, kind: "file" }));

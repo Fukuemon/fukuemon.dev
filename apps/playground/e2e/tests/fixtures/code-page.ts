@@ -36,3 +36,9 @@ export const emitFakeConsole = (page: Page | Frame, level: "log" | "error", text
   page.evaluate(
     `window.__fakeRuntime.emitConsole(${JSON.stringify(level)}, ${JSON.stringify(text)})`,
   );
+
+/** 偽の実行環境のコマンドを、サーバーを待ち受けたものにする。画面を開く前に呼ぶ。 */
+export const fakeListeningCommands = (page: Page) =>
+  page.addInitScript(() => {
+    Object.assign(window, { __fakeListens: true });
+  });

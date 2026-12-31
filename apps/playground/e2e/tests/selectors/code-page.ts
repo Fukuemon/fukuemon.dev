@@ -313,3 +313,7 @@ export const panelSeparator = (page: Page | FrameLocator) =>
 /** スマホと高さの低い画面の「ログ」のタブ。 */
 export const narrowLogTab = (page: Page | FrameLocator) =>
   page.getByRole("tab", { name: "ログ" }).first();
+
+/** コンソールのペインの記録。 */
+export const consolePane = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-console");

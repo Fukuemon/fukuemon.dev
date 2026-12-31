@@ -1,9 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-import { emitFakeConsole, exitFakeCommand, fakeRuntimeBackend } from "../../fixtures/code-page";
+import {
+  emitFakeConsole,
+  exitFakeCommand,
+  fakeListeningCommands,
+  fakeRuntimeBackend,
+} from "../../fixtures/code-page";
 import { openEmbeddedNode } from "../../fixtures/embedded";
 import {
+  consolePane,
   editorContent,
   logPane,
   narrowLogTab,
@@ -51,6 +57,16 @@ test("畳んだ面に件数を出し、押すと面が開く。axe の違反が�
   await expect(panelFold(page)).toHaveAttribute("aria-expanded", "true");
 });
 
+test("コンソールの error の件数を押すと、コンソールにその error が出る", async ({ page }) => {
+  await openRunning(page);
+  await panelFold(page).click();
+  await emitFakeConsole(page, "error", "boom");
+
+  await panelErrors(page).click();
+
+  await expect(consolePane(page)).toContainText("boom");
+});
+
 test("「実行」を押すと、畳んだまま件数を消す", async ({ page }) => {
   await openRunning(page);
   await panelFold(page).click();
@@ -77,37 +93,48 @@ test("強制カラーでも、件数と「開く」の境を引き、タブに�
   await expect(panelTab(page, "ログ")).toHaveAttribute("aria-selected", "false");
 });
 
-for (const size of [
-  { name: "スマホ", width: 390, height: 664 },
-  { name: "高さ 500px 未満", width: 1280, height: 450 },
-]) {
-  test(`${size.name}の画面は「畳む」と件数を出さず、待ち受ける前の終了の行は「ログ」に出る`, async ({
+const ENDINGS = [
+  { name: "待ち受ける前", listens: false },
+  { name: "待ち受けた後、画面が出る前", listens: true },
+];
+
+for (const ending of ENDINGS) {
+  for (const size of [
+    { name: "スマホ", width: 390, height: 664 },
+    { name: "高さ 500px 未満", width: 1280, height: 450 },
+  ]) {
+    test(`${size.name}の画面は「畳む」と件数を出さず、${ending.name}の終了の行は「ログ」に出る`, async ({
+      page,
+    }) => {
+      if (ending.listens) await fakeListeningCommands(page);
+      await page.setViewportSize(size);
+      await openRunning(page);
+      await exitFakeCommand(page, 0);
+
+      await narrowLogTab(page).click();
+
+      await expect(logPane(page)).toContainText(FAILURE_LINE);
+      await expect(panelFold(page)).toBeHidden();
+      await expect(panelErrors(page)).toBeHidden();
+    });
+  }
+
+  test(`記事の中の枠は「畳む」と件数を出さず、${ending.name}の終了の行は「ログ」に出る`, async ({
     page,
   }) => {
-    await page.setViewportSize(size);
-    await openRunning(page);
-    await exitFakeCommand(page, 0);
+    if (ending.listens) await fakeListeningCommands(page);
+    const frame = await openEmbeddedNode(page);
+    await runButton(frame).click();
+    const child = page.frames().find((candidate) => candidate !== page.mainFrame());
+    if (!child) throw new Error("枠が無い");
+    await expect
+      .poll(() => child.evaluate("window.__fakeRuntime.starts.length"))
+      .toBeGreaterThan(1);
+    await exitFakeCommand(child, 0);
 
-    await narrowLogTab(page).click();
+    await panelTab(frame, "ログ").click();
 
-    await expect(logPane(page)).toContainText(FAILURE_LINE);
-    await expect(panelFold(page)).toBeHidden();
-    await expect(panelErrors(page)).toBeHidden();
+    await expect(logPane(frame)).toContainText(FAILURE_LINE);
+    await expect(panelFold(frame)).toBeHidden();
   });
 }
-
-test("記事の中の枠は「畳む」と件数を出さず、待ち受ける前の終了の行は「ログ」に出る", async ({
-  page,
-}) => {
-  const frame = await openEmbeddedNode(page);
-  await runButton(frame).click();
-  const child = page.frames().find((candidate) => candidate !== page.mainFrame());
-  if (!child) throw new Error("枠が無い");
-  await expect.poll(() => child.evaluate("window.__fakeRuntime.starts.length")).toBeGreaterThan(1);
-  await exitFakeCommand(child, 0);
-
-  await panelTab(frame, "ログ").click();
-
-  await expect(logPane(frame)).toContainText(FAILURE_LINE);
-  await expect(panelFold(frame)).toBeHidden();
-});
