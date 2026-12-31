@@ -3123,6 +3123,15 @@ describe("記事の埋め込み（embedded）", () => {
     ]).toStrictEqual([[], { kind: "idle" }, { kind: "idle" }, undefined, "a"]);
   });
 
+  it("確定待ちの間の起動し直しは、件数を 1 回だけ消す", async () => {
+    const { session } = setupEmbedded();
+    await settle(session);
+    session.pendingReset.start();
+    const before = session.errorClears.getSnapshot();
+    await session.restart();
+    expect(session.errorClears.getSnapshot() - before).toBe(1);
+  });
+
   it("起動途中の書き換えが、起動後の実行環境に入る", async () => {
     const { session, runtimes, releaseBoot } = setupEmbedded({ kind: "empty" }, { holdBoot: true });
     const starting = session.start();
@@ -6634,6 +6643,22 @@ describe("確定の前の DB の書き換えの確認", () => {
       false,
       { cleared: 0, confirm: true, failed: false },
       "after",
+    ]);
+  });
+
+  it("起動し直しからの確定で、消す直前に書き込みが来たときは、件数を消さない", async () => {
+    const page = await open();
+    page.session.pendingReset.start();
+    const before = page.session.errorClears.getSnapshot();
+
+    const result = page.session.restart();
+    page.run.mockImplementation(never);
+    page.send();
+    await result;
+
+    expect([page.outcome(), page.session.errorClears.getSnapshot() - before]).toStrictEqual([
+      { cleared: 0, confirm: true, failed: false },
+      0,
     ]);
   });
 

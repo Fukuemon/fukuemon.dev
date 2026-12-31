@@ -435,6 +435,8 @@ export function createNodeSession({
       recordSaver.persist({ kind: "over-limit" }, readAt);
     }
   };
+  /** 確定待ちの確定を待っている起動し直しの数。 */
+  let restartWaiting = 0;
   const pendingReset = createNodePendingReset({
     initialFiles: project.files,
     isDirty,
@@ -444,7 +446,12 @@ export function createNodeSession({
       !database.inTransaction.getSnapshot()
         ? database.judge(JUDGE_TIMEOUT_MS)
         : undefined,
-    reset: () => resetWith(assertClean),
+    reset: () =>
+      resetWith(() => {
+        assertClean();
+        // constraint: 単独のページの起動し直しは確定の起動し直しで終わるので、最後の確認を通った後、その起動の前に件数を消す
+        if (!embedded && restartWaiting > 0) clearErrors();
+      }),
     discard: () => discardSaved(state, database, assertClean),
     keepDraft,
     currentRuntime: () => runtimeStore.getSnapshot(),
@@ -575,11 +582,9 @@ export function createNodeSession({
     },
     restart: async () => {
       if (pendingReset.state.getSnapshot() !== "none") {
-        // constraint: 単独のページは確定の起動し直しで終わるので、その起動の前に件数を消す。確認が要るときは committing にならず、消さない
-        const stop = pendingReset.state.subscribe(() => {
-          if (pendingReset.state.getSnapshot() === "committing") clearErrors();
-        });
-        if ((await settlePending().finally(stop)) !== "proceed") return;
+        restartWaiting += 1;
+        const settled = await settlePending().finally(() => (restartWaiting -= 1));
+        if (settled !== "proceed") return;
       }
       runRequested = false;
       reloadNotice.set(undefined);
