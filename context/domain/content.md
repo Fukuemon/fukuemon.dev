@@ -1,7 +1,7 @@
 ---
 type: context
 title: コンテンツ
-description: 記事の公開の状態の遷移、contentId と関連とシリーズの不変条件、著者がしてはいけないこと
+description: 記事の公開状態の遷移、contentId と関連とシリーズの不変条件、著者がしてはいけないこと
 status: stable
 ---
 

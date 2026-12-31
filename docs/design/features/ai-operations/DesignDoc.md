@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: AI からの操作
-description: AI のエージェントに公開する操作の名前と入力と結果、許可のスイッチ、確認の画面、操作の記録の欄、localStorage のキーと期限、登録から実行までの流れ
+description: AI エージェントに公開する操作の名前・入力・結果、許可スイッチ、確認画面、操作記録の欄、localStorage のキーと期限、登録から実行までの流れ
 status: draft
 ---
 

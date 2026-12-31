@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: キャンバス
-description: draw.io と Excalidraw のツールのパスとページの構成、IndexedDB に保存する図の形、図の一覧の画面、保存と書き出しの流れ、記事の図の置き場と書き方、記事の図をキャンバスで開く流れ
+description: draw.io と Excalidraw のツールのパスとページ構成、IndexedDB に保存する図のデータ形式、図の一覧画面、保存と書き出しの流れ、記事の図の配置先と書き方、記事の図をキャンバスで開く流れ
 status: draft
 ---
 

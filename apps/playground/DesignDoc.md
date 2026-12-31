@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: プレイグラウンド
-description: apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React のツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約
+description: apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React ツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約
 status: draft
 governs:
   - apps/playground/

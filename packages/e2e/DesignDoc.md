@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: E2E の共有の層（packages/e2e）
-description: アプリの E2E が共有する Playwright の設定、字幕、E2E の lint の規則、画面仕様の撮影のヘルパーを持つパッケージの目的、範囲、使う側との関係、制約
+description: アプリの E2E が共有する Playwright 設定、字幕関数、E2E の lint 規則、画面仕様の撮影ヘルパーを持つパッケージの目的、範囲、使う側との関係、制約
 status: stable
 governs:
   - packages/e2e/
