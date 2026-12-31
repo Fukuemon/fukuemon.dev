@@ -12,124 +12,148 @@ verified_commit: unverified
 
 ## Purpose
 
-プレイグラウンドは、訪問者がブラウザの中でコードと SQL を動かすツールを、`play.fukuemon.dev` で提供するアプリである。  
-使う実行環境は、search params の `runtimes` で選ぶ。  
-記事は、ツールのページを iframe で埋め込み、訪問者は同じページをトップレベルでも開ける。
+プレイグラウンドは、訪問者がブラウザ上でコードと SQL を動かすツールを `play.fukuemon.dev` で提供するアプリである。  
+使う実行環境は search params の `runtimes` で選ぶ。  
+記事はツールのページを iframe で埋め込み、訪問者は同じページをトップレベルでも開ける。
 
-全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) に、実行環境の並べ方とつなぎは [プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
-実行環境ごとの処理は、次の package が持つ。
+全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) に、実行環境の並べ方と接続は [プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
+実行環境ごとの処理は、次の package で扱う。
 
-- [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): unkernel で動く Node と、記録の store
+- [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): unkernel で動く Node と記録の store
 - [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md): Web Worker の PGlite
-- [@fukuemon/runtime-bridge](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口と、Node のコードと PGlite のつなぎ
-- [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON と記事の枠で受け渡すメッセージの型と schema
+- [@fukuemon/runtime-bridge](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録するインターフェースと、Node のコードと PGlite の接続
+- [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON と、記事の埋め込み枠で受け渡すメッセージの型と schema
 
 ## Scope
 
-持つもの。
+対象は次のとおり。
 
 - アプリのパス、ディレクトリと import の向き
-- ツールのページの React のツリーと、状態の置き場
+- ツールのページの React ツリーと状態の置き場
 - プロジェクトの読み込みと、読めないときの表示
 - 訪問者のファイルの保存
 - 起動から実行までの流れと、動かせないブラウザでの表示
 
-持たないもの。
+対象外は次のとおり。
 
-- 実行環境ごとの型、store、記録の形。上の 4 つの package が持つ。
-- AI のエージェントからの操作の名前、許可、確認、記録。[AI からの操作の Design Doc](../../docs/design/features/ai-operations/DesignDoc.md) が持つ。
-- キャンバスとスライドのエディタの中の構成。ディレクトリを並べる位置だけを書く。
-- 画面の配置と見た目。[画面仕様書](../../docs/screens/playground/playground-code.md)と [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) が持つ。
+- 実行環境ごとの型、store、記録の形。上の 4 つの package で扱う。
+- AI エージェントからの操作の名前、許可、確認、記録。[AI からの操作の Design Doc](../../docs/design/features/ai-operations/DesignDoc.md) にある。
+- キャンバスとスライドのエディタの内部構成。ディレクトリを並べる位置だけを書く。
+- 画面の配置と見た目。[画面仕様書](../../docs/screens/playground/playground-code.md)と [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) にある。
 
 ## Structure and Flow
 
 ### アプリとパス
 
-`apps/playground` は、Vite の React のアプリである。HTML のエントリーポイントは `code/index.html` と `licenses/index.html` の 2 つで、それぞれが 1 つの React のツリーになる。  
-ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](adr/code-screen-and-runtimes.md)
+`apps/playground` は Vite の React アプリである。  
+HTML のエントリーポイントは `code/index.html` と `licenses/index.html` の 2 つで、それぞれが 1 つの React ツリーになる。  
+ADR: [code-screen-and-runtimes](adr/code-screen-and-runtimes.md)
 
-| パス         | 中身                                                    |
+| パス         | 内容                                                    |
 | ------------ | ------------------------------------------------------- |
 | `/code/`     | コードの実行環境。cross-origin isolation のヘッダを返す |
-| `/licenses/` | 配るイメージの部品のライセンスとソースの場所            |
+| `/licenses/` | 配布するイメージの部品のライセンスとソースの場所        |
 | `/`          | `https://fukuemon.dev/playground` へリダイレクトする    |
 
-- 開くプロジェクトは、クエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
-- `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
-- 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。
-- `project` が無いときは、search params の `sample` のサンプルを開く。
-  - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
+- 開くプロジェクトはクエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。  
+  無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
+- `runtimes` は `node`、`go`、`sql`、`shell` をカンマで並べる。  
+  無いときと、対応していない値だけのときは 4 つを選んだものとする。  
+  `go` は Node の実行環境も起動する。  
+  `shell` だけのときは `node` と `sql` を選んだものとする。
+- 表示するペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの共通部分にする。
+- `project` が無いときは search params の `sample` のサンプルを開く。
+  - 値と表示名: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
 - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
 - 埋め込みかどうかは `window.self !== window.top` で判定する。
-  - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
+  - ADR: [same-url-for-embed-and-top-level](adr/same-url-for-embed-and-top-level.md)
 - 記事のバーと接続していないときのペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` がページの幅と高さで決める。
-  - ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](adr/narrow-layout.md)
+  - ADR: [narrow-layout](adr/narrow-layout.md)
 - エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
-  - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
+  - ルートの ADR: [no-input-zoom-on-ios](../../docs/adr/no-input-zoom-on-ios.md)
 - `code` と `licenses` の画面は、`@fukuemon/ui/color-theme` の `themeScript()` を `head` に埋め込み、最初の描画の前に実行する。
   - `vite.config.ts` の `colorThemeScript` が `head` の末尾に置く。先頭に置くと `meta charset` が先頭の 1,024 バイトより後ろへ押し出される。
-  - 明るさのボタンのメニューは `@fukuemon/ui` の `ThemeMenu`、「…」の項目は `useThemeItems` が持つ。  
+  - 明るさのボタンのメニューは `@fukuemon/ui` の `ThemeMenu` で、「…」の項目は `useThemeItems` で扱う。  
     `shared/theme/ThemeButton.tsx` は `data-testid` を渡し、帯での大きさ（44×44px）を指定する。
   - サイトへのリンクの `theme` パラメータは `useThemeChoice.ts` が付ける。
-  - 選んだ明るさは `localStorage` の `fd-theme` に保存する。`light` と `dark` は `html` の `data-theme` に当てる。ハイコントラストの設定（`forced-colors: active`）では `data-theme` を付けない。
-  - エディタの色は CSS のトークンで決まる。ログとターミナルは `features/ide/terminal/color-scheme.adapter.ts` が `html` の `data-theme`（無ければ OS の設定）で配色を決める。
-  - ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
-- React Compiler を入れ、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
-  - ADR: [React Compiler を apps/playground にだけ入れる](adr/react-compiler.md)
+  - 選んだ明るさは `localStorage` の `fd-theme` に保存する。  
+    `light` と `dark` は `html` の `data-theme` に当てる。  
+    ハイコントラストの設定（`forced-colors: active`）では `data-theme` を付けない。
+  - エディタの色は CSS トークンで決まる。  
+    ログとターミナルは `features/ide/terminal/color-scheme.adapter.ts` が `html` の `data-theme`（無ければ OS の設定）で配色を決める。
+  - ルートの ADR: [theme-passed-by-url](../../docs/adr/theme-passed-by-url.md)
+- React Compiler を導入し、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
+  - ADR: [react-compiler](adr/react-compiler.md)
 
 画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) と [playground-licenses](../../docs/screens/playground/playground-licenses.md) にある。
 
 ### 記事との通信
 
-記事と枠は別々に配信するため、両方で使う [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) に、メッセージの型、バージョン、データを検証する schema を置く。  
+記事と埋め込み枠は別々に配信するため、両方で使う [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) に、メッセージの型、バージョン、データを検証する schema を置く。  
 埋め込みの ID やプロジェクトの JSON と同じく、両アプリが zod だけで検証できる。  
-送受信と送信元の確認は各アプリ（プレイグラウンド側は `infrastructure/article-link/`）が行い、実行環境どうしをつなぐ `@fukuemon/runtime-bridge` は経由しない。
+送受信と送信元の確認は各アプリ（プレイグラウンド側は `infrastructure/article-link/`）が行い、実行環境どうしを接続する `@fukuemon/runtime-bridge` は経由しない。
 
-- ルートの ADR: [記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える](../../docs/adr/article-bar-controls-embed-frame.md)
+- ルートの ADR: [article-bar-controls-embed-frame](../../docs/adr/article-bar-controls-embed-frame.md)
 
-接続するのは、URL に `project` がある埋め込みの枠だけとする。  
-枠は `event.origin` が記事の origin と、`event.source` が親の window と一致することを確認する。  
-送信元、バージョン、データの形のどれかが違うメッセージは捨てる。  
-記事も[枠の送信元を確認する](../web/DesignDoc.md#記事と埋め込み枠)。
+接続するのは URL に `project` がある埋め込み枠だけとする。  
+埋め込み枠は `event.origin` が記事の origin と、`event.source` が親の window と一致することを確認する。  
+送信元、バージョン、データの形のどれかが違うメッセージは破棄する。  
+記事も[埋め込み枠の送信元を確認する](../web/DesignDoc.md#記事と埋め込み枠)。
 
 - ペインの ID は `editor`、`preview`、`log`、`terminal`、`sql` とする。
-- 記事から枠へ送るメッセージは `connect`、`show-pane`、`place-actions`、`place-close`、`set-typing`、`set-window-height` である。  
-  ほかに `save`、`run`、`set-theme`、`prepare-switch` を送る。  
-  `connect` は `controlsPanes`、`show-pane` は `pane` と `focus`、`place-actions` は `inFrame` と `request` を持つ。  
-  `place-close` は `inFrame`、`set-typing` は `typing` と `hideFileTabs`、`set-window-height` は `low` を持つ。  
-  `set-theme` は `theme`、`prepare-switch` は `requestId` を持つ。
-- 枠から記事へ送るメッセージは `ready`（`project`、`panes`）、`state`、`install-state`、`actions-placed` である。  
-  ほかに `close-placed`、`close-pane`、`expand`、`switch-result` を送る。  
-  `state` は `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。  
-  `install-state` は `project` と `installing` を持つ。  
-  `actions-placed` は `project` と `request` を持つ。  
-  `close-placed` と `close-pane` は `project` を持つ。  
-  `switch-result` は `requestId` と `result`（`ready`、`confirm`（`reason` 付き）、`blocked`）を持つ。
-  - `install-state` は、`installing` が最後に知らせた値から変わったときに送る。
+- 記事から埋め込み枠へ送るメッセージと持つ値は次のとおり。
+  - `connect`: `controlsPanes`
+  - `show-pane`: `pane`、`focus`
+  - `place-actions`: `inFrame`、`request`
+  - `place-close`: `inFrame`
+  - `set-typing`: `typing`、`hideFileTabs`
+  - `set-window-height`: `low`
+  - `save`
+  - `run`
+  - `set-theme`: `theme`
+  - `prepare-switch`: `requestId`
+- 埋め込み枠から記事へ送るメッセージと持つ値は次のとおり。
+  - `ready`: `project`、`panes`
+  - `state`: `project`、`pane`、`boot`、`running`、`canRun`、`save`
+  - `install-state`: `project`、`installing`
+  - `actions-placed`: `project`、`request`
+  - `close-placed`: `project`
+  - `close-pane`: `project`
+  - `expand`
+  - `switch-result`: `requestId`、`result`（`ready`、`confirm`（`reason` 付き）、`blocked`）
+- `install-state` は、`installing` が最後に知らせた値から変わったときに送る。
   - `ready` の直後の値は `false` とみなし、`npm install` の途中のときだけ送り直す。
   - SQL だけの教材は `install-state` を送らない。
-- 画面を開く前に届いた `connect` は保持する。`save`、`run`、`prepare-switch` は、受ける登録が無い間は捨てる。
+- 画面を開く前に届いた `connect` は保持する。  
+  `save`、`run`、`prepare-switch` は、受ける登録が無い間は破棄する。
 - `expand` は、エディタの `.cm-scroller` を押すか `.cm-content` に入力したときに、`ready` を送った後だけ送る。
-- `prepare-switch` は確定待ちを確定し、実行せずに保存して判定する。確定で DB の確認ダイアログを出したときは `blocked`、戻せなかったときと判定が失敗したときは `confirm` を返す。
-- `controlsPanes: true` の枠は、`place-actions` の `inFrame` が真のとき、描いた後に同じ `request` で `actions-placed` を返す。幅 48rem 未満では、`place-actions` を受ける前は状態の行を残し、`inFrame` の値によらず `place-actions` を受けると状態の行を出さない。
-- `show-pane` で指定したペインを出し、要求があればフォーカスを移す。`save` は手動保存、`run` は「実行」と同じ処理を呼ぶ。
-- 記事のページは、接続した枠へ値が変わったときと入力中に `ready` を受けたときに `set-typing`（`typing`、`hideFileTabs`）を送る。枠は `connect` を受けると入力中でない状態に戻す。
-- `MESSAGE_VERSION` は 1 のままとし、`set-typing` を知らない枠は捨てて従来のまま操作できる。入力中に枠が隠す要素は [playground-code](../../docs/screens/playground/playground-code.md) にある。`hideFileTabs` は、キーボードを除く前の高さが 500px 未満のときの入力中に真になる。
-- 記事のページは、接続の後とウィンドウの高さが 500px の境目を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
-  枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
-  `MESSAGE_VERSION` は 1 のままとし、`set-window-height` を知らない枠はこのメッセージだけを捨てる。
+- `prepare-switch` は確定待ちを確定し、実行せずに保存して判定する。  
+  確定で DB の確認ダイアログを出したときは `blocked`、戻せなかったときと判定が失敗したときは `confirm` を返す。
+- `controlsPanes: true` の埋め込み枠は、`place-actions` の `inFrame` が真のとき、描いた後に同じ `request` で `actions-placed` を返す。  
+  幅 48rem 未満では、`place-actions` を受ける前は状態の行を残し、`inFrame` の値によらず `place-actions` を受けると状態の行を表示しない。
+- `show-pane` で指定したペインを表示し、要求があればフォーカスを移す。  
+  `save` は手動保存、`run` は「実行」と同じ処理を呼ぶ。
+- 記事ページは、接続した埋め込み枠へ値が変わったときと入力中に `ready` を受けたときに `set-typing`（`typing`、`hideFileTabs`）を送る。  
+  埋め込み枠は `connect` を受けると入力中でない状態に戻す。
+- `MESSAGE_VERSION` は 1 のままとし、`set-typing` に対応していない埋め込み枠は破棄して従来のまま操作できる。  
+  入力中に埋め込み枠が隠す要素は [playground-code](../../docs/screens/playground/playground-code.md) にある。  
+  `hideFileTabs` は、キーボードを除く前の高さが 500px 未満のときの入力中に真になる。
+- 記事ページは、接続の後とウィンドウの高さが 500px の境界を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
+  埋め込み枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
+  `MESSAGE_VERSION` は 1 のままとし、`set-window-height` に対応していない埋め込み枠はこのメッセージだけを破棄する。
 
-接続した枠の画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
+接続した埋め込み枠の画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
 ### ディレクトリ
 
-`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/conventions/code-layers.md)）で分ける。  
-`app/main.tsx` は `app/CodePage.tsx` を、`app/licenses-main.tsx` は `app/LicensesPage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
+`apps/playground/src/` は `fvsa` の層（[層と置き場](../../context/conventions/code-layers.md)）で分ける。  
+`app/main.tsx` は `app/CodePage.tsx` を、`app/licenses-main.tsx` は `app/LicensesPage.tsx` を描画する。  
+`CodePage.tsx` は `open.ts` で URL からセッションを開き、2 つの機能の画面と読み込み失敗の表示（`LoadError.tsx`）を切り替える。  
 2 つの機能のページのヘッダが共有する部品は `shared/page-header/` に置く。  
 共通のヘッダー、ページのヘッダー（`PageHeader.tsx`）、帯の左端の移動と「…」のサイト項目（`SiteRow.tsx`）、一覧へ戻る矢印、帯のクラスが当たる。  
 「実行」、「保存」、保存の状態、教材の名前、キーの一覧、「…」のメニュー（保存の状態のヘルプを含む）、サンプルを切り替えるメニューも置く。  
-実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
+実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）は作らない。
 
 ```text
 apps/playground/
@@ -154,7 +178,7 @@ apps/playground/
       sql-client/      SQL のパネルだけの画面と、その状態
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
     infrastructure/
-      article-link/    記事との postMessage 通信、接続とペイン要求の状態、操作の登録、切り替えの判定、枠の状態を計算するフック（useArticleFrame）、枠の中にフォーカスを保つフック（useArticleFrameFocus）
+      article-link/    記事との postMessage 通信、接続とペイン要求の状態、操作の登録、切り替えの判定、埋め込み枠の状態を計算するフック（useArticleFrame）、埋め込み枠の中にフォーカスを保つフック（useArticleFrameFocus）
       database/        DB の書き換えと未確定のトランザクションの監視
       project/         埋め込みの ID、プロジェクトの JSON の読み込み
       persistence/     訪問者のファイルの保存、保存するレコードの型、IndexedDB から読んだ値の検証
@@ -177,14 +201,18 @@ apps/playground/
 ```
 
 - 機能は互いに import せず、並べるのは `app/` だけとする。
-- `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。`@fukuemon/node-runtime/unkernel` を import するのは、`features/ide/session/launch/runtime-backend.adapter.ts` だけである。
-- 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
-- `shared/page-header/` は、`infrastructure/` と `domain/samples/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `domain/samples/` から読んで props で渡す。
-- キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
-- `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql/` が共有し、`documents/` を import しない。
-- `shared/layout/` は、React、`@fukuemon/ui`、および同じ `shared/` のモジュールだけを import する。
-- 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
-  - ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
+- `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。
+- `@fukuemon/node-runtime/unkernel` を import するのは `features/ide/session/launch/runtime-backend.adapter.ts` だけである。
+- 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は `shared/store/` に置く。
+- `shared/page-header/` は `infrastructure/` と `domain/samples/` の値を import しない。  
+  サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `domain/samples/` から読んで props で渡す。
+- キャンバスとスライドのエディタは `src/` の同じ階層に並べる。  
+  内部の依存の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
+- `shared/code-editor/` は 2 つの機能、スライドのエディタ、`shared/sql/` が共有し、`documents/` を import しない。
+- `shared/layout/` は React、`@fukuemon/ui`、および同じ `shared/` のモジュールだけを import する。
+- 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のブリッジは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。  
+  React のコンポーネントと、store を React で読む処理は `apps/playground` に置く。
+  - ルートの ADR: [runtime-packages-and-bridge](../../docs/adr/runtime-packages-and-bridge.md)
 
 次の図は、`src/` の各層と package の間で許可する import の向きを示す。  
 矢印がない組み合わせでは import しない。
@@ -241,64 +269,77 @@ flowchart TB
   domain --> runtime
 ```
 
-- 次の 2 つは、型だけを import する。
+- 型だけを import する組み合わせは次のとおり。
   - `shared/sql/` から `@fukuemon/sql-runtime`
   - `infrastructure/persistence/` から `infrastructure/project/`
 - `domain/` は `@fukuemon/node-runtime` から型と純粋な関数だけを import する。
 - `app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
-- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/ide/session/` が持つ。`shared/sql/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
-- `apps/playground` の `package.json` には、`unkernel` を依存として書かない。
+- 訪問者のファイルの保存と `@fukuemon/node-runtime` を接続する処理は `features/ide/session/` で扱う。  
+  `shared/sql/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
+- `apps/playground` の `package.json` には `unkernel` を依存として書かない。
 
 ### React のツリーと状態
 
 - Context は `src/features/ide/state/` に 3 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
-  - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。記事の枠では起動前からファイルを編集できるよう、エディタはこの Promise の完了を待たない。
+  - 実行環境のインスタンスを起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。記事の埋め込み枠では起動前からファイルを編集できるよう、エディタはこの Promise の完了を待たない。
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
-  - エディタの状態を渡す Context。`useEditorStatus.ts` の `EditorStatusContext` で、provider は `NodeLayout`（`features/ide/layout/NodeLayout.container.tsx`）に置く。`EditorStatusStore` が、ステータスバーに出す開いているファイルの情報と開いた直後のフォーカスを持つ。
-  - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
-- ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql/` に素の値の props を渡す。Case と `shared/sql/` は、`NodeRuntime` の型を import しない。
-- store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
-- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/infrastructure/project/` が、起動の Promise は `src/features/ide/session/` が持つ。
+  - エディタの状態を渡す Context。`useEditorStatus.ts` の `EditorStatusContext` で、provider は `NodeLayout`（`features/ide/layout/NodeLayout.container.tsx`）に置く。`EditorStatusStore` が、ステータスバーに表示する開いているファイルの情報と開いた直後のフォーカスを持つ。
+  - ADR: [screen-state-with-context](adr/screen-state-with-context.md)
+- ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql/` に素の値の props を渡す。  
+  Case と `shared/sql/` は `NodeRuntime` の型を import しない。
+- store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで記録をコピーしない。
+- `use` に渡す Promise は、React の外のモジュールが URL の search ごとに 1 つ作って持つ。  
+  プロジェクトの JSON の Promise は `src/infrastructure/project/` が、起動の Promise は `src/features/ide/session/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
-- タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。ログは `CommandLog` の store から行を描画し、xterm.js を使うターミナルは `Activity` で隠すと破棄されるので、ターミナルのタブに戻したときに作り直し、出力を書き直す。
+- タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。  
+  ログは `CommandLog` の store から行を描画する。  
+  xterm.js を使うターミナルは `Activity` で隠すと破棄されるため、ターミナルのタブに戻したときに作り直し、出力を書き直す。
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-client/` のモジュールの store で持つ。
-- 読み込み直しを見分ける印は、`src/features/ide/session/launch/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
-  - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の枠で教材を切り替えても、別の教材の印を読んだり消したりしないためである。
+- 読み込み直しを見分ける印は、`src/features/ide/session/launch/` の React に依存しないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。  
+  iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
+  - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の埋め込み枠で教材を切り替えても、別の教材の印を読んだり消したりしないため。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
-  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として出す。
-  - install の前の注意は、ターミナルへの入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。sessionStorage を使えないときは、出したことをページのメモリで覚える。
+  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として表示する。
+  - install の前の注意は、ターミナルへの入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。  
+    1 つのタブで 1 回だけ表示するため、表示したことを sessionStorage に置く。  
+    sessionStorage を使えないときは、表示したことをページのメモリで覚える。
     - 行の組み立ては、左右の矢印、Home、End でカーソルの位置を追い、Ctrl+C と Ctrl+U で行を空にする。
     - 上下の矢印、Tab、Alt と組んだキーのような、シェルの行を知れない入力の後は、その行を Enter まで当てない。
-    - Toast の置き場は `ToastViewport` が [知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)の規則で決め、端末の入力の行は `NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）が避ける矩形として渡す。
+    - Toast の置き場は `ToastViewport` が [知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)の規則で決め、ターミナルの入力の行は `NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）が避ける矩形として渡す。
   - 判定は単体テストで確認し、次の場面を含める。
-    - 同じタブの記事で、別の教材を順に開く。先の教材の印で、後の教材に知らせを出さない。
+    - 同じタブの記事で別の教材を順に開く。先の教材の印で、後の教材に知らせを出さない。
     - 同じタブの記事で別の教材へ切り替えて片方だけを読み込み直す。他方の教材の印で知らせを出さず、他方の印を消さない。
-    - sessionStorage の取得と書き込みを、それぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ出す。
-    - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を出す。
-  - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
-- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。入力欄の高さが変わったときにカーソルの行まで送る処理は `keep-cursor-visible.ts` が持つ。
-- キーの列は、出している間、書き込む先の入力欄が見えるかを `ResizeObserver` と `checkVisibility()` で判定し直す（`shared/key-bar/useKeyBarTarget.ts`）。見えない入力欄をキーで書き換えない処理は `shared/key-bar/KeyBar.tsx` が持つ。
-  - フォーカスを面の全体（`[data-pane]:not([hidden])`）へ移す処理は `shared/layout/focus-shown-pane.ts` が持つ。
-  - フォーカスをエディタの領域の全体（`[data-testid="playground-code-editor-area"] section`）へ移す処理は `shared/layout/focus-editor-area.ts` が持つ。
-  - `shared/layout/focus-editor-area.ts` の `focusEditorArea` は移すときに `tabindex="-1"` と `data-focus-ring="inset"` を付け、フォーカスが外れたら両方を消す。内側の輪は `:focus-visible` のときだけ出る。
+    - sessionStorage の取得と書き込みをそれぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ表示する。
+    - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を表示する。
+  - ADR: [memory-reload-notice](adr/memory-reload-notice.md)
+- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。  
+  入力欄の高さが変わったときにカーソルの行までスクロールする処理は `keep-cursor-visible.ts` で扱う。
+- キーの列は、表示している間、書き込む先の入力欄が見えるかを `ResizeObserver` と `checkVisibility()` で判定し直す（`shared/key-bar/useKeyBarTarget.ts`）。  
+  見えない入力欄をキーで書き換えない処理は `shared/key-bar/KeyBar.tsx` で扱う。
+  - フォーカスを面の全体（`[data-pane]:not([hidden])`）へ移す処理は `shared/layout/focus-shown-pane.ts` で扱う。
+  - フォーカスをエディタの領域の全体（`[data-testid="playground-code-editor-area"] section`）へ移す処理は `shared/layout/focus-editor-area.ts` で扱う。
+  - `shared/layout/focus-editor-area.ts` の `focusEditorArea` は移すときに `tabindex="-1"` と `data-focus-ring="inset"` を付け、フォーカスが外れたら両方を消す。  
+    内側の輪は `:focus-visible` のときだけ表示される。
   - 配置の切り替えで列の「実行」が入力欄の監視より先に外れても、入力欄が見えなくなっていれば `shared/key-bar/useKeyBarTarget.ts` は列にフォーカスがある状態を保ち、移し先へフォーカスを移す。
-- 「保存」と「実行」が記事のバーへ移るときのフォーカスの移し替えは `shared/layout/useFocusPaneWhenActionsLeave.ts` が持つ。
-- 上の帯の高さには触る端末だけの値を持たない。
-  - 単独の PC の帯の左端（「サイト内ナビゲーション」）は `shared/page-header/SiteRow.tsx` が持つ。
+- 「保存」と「実行」が記事のバーへ移るときのフォーカスの移し替えは `shared/layout/useFocusPaneWhenActionsLeave.ts` で扱う。
+- 上の帯の高さにはタッチ端末だけの値を持たない。
+  - 単独の PC の帯の左端（「サイト内ナビゲーション」）は `shared/page-header/SiteRow.tsx` で扱う。
   - 「実行」の丸い形は `Button` の `shape="pill"`（`shared/page-header/RunButton.tsx`）、高さは `shared/page-header/RunButton.module.css` で指定する。
   - 帯の「?」、ライセンスのリンク、下のパネル右端の「実行環境を再起動」は置かない。
-- 通知はヘッダに出さず、件数のボタンに集める。状態の行は `shared/notices/StatusBarFrame.tsx`、浮かぶ件数のボタンは `shared/notices/FloatingNoticeButton.tsx` が描画する。
-  - 下端に操作の行（`data-toast-avoid="bottom"`）があれば、浮かぶボタンはその行の上に置く（`shared/notices/useFloatAboveRows.ts`、`float-offset.logic.ts`）。
-  - 保存の状態の読み上げは `shared/page-header/SaveButton.tsx`、通知が消えた後のフォーカスの戻し先は `shared/notices/return-focus.ts` が持つ。
-  - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../../packages/ui/adr/floating-toast-and-anchored-notice.md)
-- 広い配置の SQL だけの画面は、`SqlOnlyView`（`features/sql-client/SqlOnlyView.container.tsx`）が `CodeMain` の中で画面の高さに収める。左のテーブルの一覧は `TableList` が描画する。
+- 通知はヘッダに表示せず、件数のボタンに集める。  
+  状態の行は `shared/notices/StatusBarFrame.tsx`、浮かぶ件数のボタンは `shared/notices/FloatingNoticeButton.tsx` が描画する。
+  - 下端に操作の行（`data-toast-avoid="bottom"`）があれば、浮かぶボタンはその行の上に配置する（`shared/notices/useFloatAboveRows.ts`、`float-offset.logic.ts`）。
+  - 保存の状態の読み上げは `shared/page-header/SaveButton.tsx` で、通知が消えた後のフォーカスの戻し先は `shared/notices/return-focus.ts` で扱う。
+  - packages/ui の ADR: [floating-toast-and-anchored-notice](../../packages/ui/adr/floating-toast-and-anchored-notice.md)
+- 広い配置の SQL だけの画面は、`SqlOnlyView`（`features/sql-client/SqlOnlyView.container.tsx`）が `CodeMain` の中で画面の高さに収める。  
+  左のテーブルの一覧は `TableList` が描画する。
   - `SqlConsole`（`shared/sql/SqlConsole.tsx`）は `mode === "wide"` で縦の `SplitPane` を使う。
   - `SqlPanels`（`features/sql-client/SqlPanels.view.tsx`）は、結果を `Activity` で隠して保持し、ER 図は選んでいる間だけ描画する。
-- SQL だけの画面の狭い配置の「結果」の見出しの帯は、`shared/sql/SqlConsoleTabs.tsx` が持つ。
-- ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。
+- SQL だけの画面の狭い配置の「結果」の見出しの帯は `shared/sql/SqlConsoleTabs.tsx` で扱う。
+- ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の埋め込み枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。
 - 単独の PC の配置の帯は `shared/page-header/PageHeader.tsx` が描画し、`main` の外に置いてページのヘッダー（`banner`）にする。
-- 埋め込まないページの帯の戻る矢印は `ListBackLink.tsx` が持つ。
-- 記事の教材の名前の表示は `shared/page-header/ProjectName.tsx` が持つ。
+- 埋め込まないページの帯の戻る矢印は `ListBackLink.tsx` で扱う。
+- 記事の教材の名前の表示は `shared/page-header/ProjectName.tsx` で扱う。
 - 広い配置の下のパネルのタブは `features/ide/layout/BottomTabs.container.tsx` が並べる。
   - 「ログ」「コンソール」「ネットワーク」の選択は、下のパネルの「ログ」の選択と「ログ」の中の選択の 2 つから選ぶタブを決め、狭い配置の「ログ」と共通にする。
   - 下のパネルのプレビューは `Activity` に入れず `hidden` 属性で隠す。
@@ -306,33 +347,35 @@ flowchart TB
   - パネルの開閉と畳んでいる間のエラーの件数は `NodeLayout` の `useBottomCollapse` が持ち、配置が替わっても残す。
   - コンソールの `error` の件数は `consoleErrors` の累計の増分で数え、読んだ累計は store ごとに持つ。
   - 起動し直した store は 0 から数え、数えない間も読んだ累計を進める。
-- 狭い配置の下のバーは `features/ide/layout/NarrowPanes.container.tsx` が並べる。下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。
-- 端末の枠の下限の設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
-- ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/flush-panes.md)
-- ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/dense-text-and-targets.md)
-- 画面のキーボードで入力中に要素を隠すのは、入力領域を広げるためである（`shared/layout/typing.ts`）。
-  - 単独の画面の入力中の `h1` は、帯の外に置く（`Toolbar.container.tsx`、`SqlHeader.container.tsx`）。
+- 狭い配置の下のバーは `features/ide/layout/NarrowPanes.container.tsx` が並べる。  
+  下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。
+- ターミナルの枠の下限の設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
+- ADR: [flush-panes](adr/flush-panes.md)
+- ADR: [dense-text-and-targets](adr/dense-text-and-targets.md)
+- 画面キーボードで入力中に要素を隠すのは、入力領域を広げるため（`shared/layout/typing.ts`）。
+  - 単独の画面の入力中の `h1` は帯の外に置く（`Toolbar.container.tsx`、`SqlHeader.container.tsx`）。
   - DB を使う Node の教材の SQL のペインでは、`shared/sql/SqlConsole.module.css` で下限を付ける。  
     入力欄の下限は `.denseEditor.bare` に、実行の行の分の下限はその直後の `.denseBody` に付ける。  
     実行の行を隠している間は、その分の高さを入力欄に回すため、`.runRowHidden` で実行の行の分の下限を外す。
     - 単独の画面で入力中のときは、`shared/sql/useTypingFit.ts` が px のしきい値を持たず、そのときの文字の大きさで測った値で「SQL を実行」と「?」の行とタブの帯を隠すかを決める。
-    - 帯を出した状態のペインの高さが「入力欄の下限 + 実行の行の上の余白 + 行の高さ」より低いと、実行の行を隠す。  
+    - 帯を表示した状態のペインの高さが「入力欄の下限 + 実行の行の上の余白 + 行の高さ」より低いと、実行の行を隠す。  
       入力欄の下限は、行に「?」がある画面では 3rem、高さ 500px 未満の入力中では固定の高さ 8rem（通常の文字で 128px）を使う。
     - 実行の行を隠した分の高さは入力欄に回す。実行の行の判定では、下の余白はペインの外に出ても行が見えるため数えない。
     - タブの帯の判定では、1 行目の全体が収まるよう、設定の高さではなく見える高さを「`.cm-content` の `padding-top`（4px） + `.cm-line` の `line-height`」と比べる。
     - 行と帯を隠すときは、高さを測り直せるよう場所だけを空けて要素を残す（`shared/sql/input/SqlRunRow.module.css` と `shared/sql/SqlSwitch.module.css`）。  
       ペインの高さから帯を隠した分の高さを除いた値で比べることで、隠した結果で判定が戻るのを防ぐ。
-    - 「SQL を実行」、「?」、タブの帯にフォーカスがある間と説明を開いている間に隠さない例外を置くのは、操作を妨げないためである。
-  - 低い画面で入力中にファイルの一覧のドロワーを閉じた後のフォーカスは、`NarrowPanes.container.tsx` の `useFocusAfterBand` が持つ。
-  - 記事と接続できない枠は `set-typing` を受けないため、教材名の帯やタブを残す。
-  - 単独の画面では `shared/layout/standalone-typing.adapter.ts` が `@fukuemon/ui/keyboard` の `keyboardInsets` を使う。`innerHeight - visualViewport.height` が 120px を超えるときにキーボードが出ているとみなす。
+    - 「SQL を実行」、「?」、タブの帯にフォーカスがある間と説明を開いている間に隠さない例外を置くのは、操作を妨げないため。
+  - 低い画面で入力中にファイルの一覧のドロワーを閉じた後のフォーカスは、`NarrowPanes.container.tsx` の `useFocusAfterBand` で扱う。
+  - 記事と接続できない埋め込み枠は `set-typing` を受けないため、教材名の帯やタブを残す。
+  - 単独の画面では `shared/layout/standalone-typing.adapter.ts` が `@fukuemon/ui/keyboard` の `keyboardInsets` を使う。  
+    `innerHeight - visualViewport.height` が 120px を超えるときにキーボードが出ているとみなす。
   - 見えている領域の上端のずれ（`offsetTop`）は判定には使わず、`CodeMain.module.css` で画面の上端と高さを見えている領域に合わせるのに使う。
-  - 入力している途中に拡大したまま端末を回したときは、次のとおりに扱う。
+  - 入力している途中に拡大したまま端末を回したときは、次のとおり扱う。
     - 幅の判定には `document.documentElement.clientWidth` を使い、`window` の `resize` でも判定し直す。
     - 回す途中で直前の値を保つ間に、覆う高さが今の `innerHeight` から 120px を引いた値を超えるときは、エディタの高さが残るように `placedInsets` で置く値だけをそこまで抑え、下端だけを覆う値にする。
     - 置く値を抑えても、判定に使う直前の値は変えない。
   - 拡大中に高さだけが変わっても、直前の値を使い続ける。
-  - 拡大中にキーボードが閉じたかは、画面の変化の知らせが止まってから 500ms（`KEYBOARD_SETTLE_MS`）後に判定し、それまでは直前の値を保つ。
+  - 拡大中にキーボードが閉じたかは、画面の変化の通知が止まってから 500ms（`KEYBOARD_SETTLE_MS`）後に判定し、それまでは直前の値を保つ。
   - 入力中の Toast は、`NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）の `typingLineTarget` により、フォーカスのあるエディタの主のカーソルがある行を避ける。
 
 画面の配置と表示の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
@@ -344,56 +387,64 @@ flowchart TB
 - ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。
   - fukuemon.dev の origin は `https://fukuemon.dev` に固定する。
   - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
-- 埋め込みの ID が形式に合わないときに ID を出さないのは、URL を作った人の任意の文をページに出さないためである。
-- サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
-  Hono だけは、ファイルの中身と起動の設定を `materials/samples/hono/` に置き、`hono.ts` がビルドのときに読み込む。
-- サンプルを切り替えるときの URL は `sampleUrl`（`src/domain/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` とする。  
-  ページを読み直すのは、実行環境をページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
-  - 切り替えた先に保存したファイルがあるときは再訪として扱い、無いときは初回と同じに起動のコマンドを自動で実行する（[node-runtime-boot](adr/node-runtime-boot.md)）。
-  - サンプルを切り替えるメニューは `src/shared/page-header/SampleMenu.tsx` が持つ。
-  - 確認は `ConfirmDialog` で出し、確認を出す条件は [playground-code-sample-switch-dialog](../../docs/screens/playground/playground-code-sample-switch-dialog.md) にある。
+- 埋め込みの ID が形式に合わないときに ID を表示しないのは、URL を作った人の任意の文をページに表示しないため。
+- サンプルのファイル定義は `src/domain/samples/` にサンプルごとのファイルとして置く。  
+  Hono だけは、ファイルの中身と起動設定を `materials/samples/hono/` に置き、`hono.ts` がビルド時に読み込む。
+- サンプルを切り替えるときの URL は、`sampleUrl`（`src/domain/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` とする。  
+  ページを読み直すのは、実行環境をページに 1 つだけ動かし、URL が開いているサンプルを表すため。
+  - 切り替えた先に保存したファイルがあるときは再訪として扱い、無いときは初回と同じに起動コマンドを自動で実行する（[node-runtime-boot](adr/node-runtime-boot.md)）。
+  - サンプルを切り替えるメニューは `src/shared/page-header/SampleMenu.tsx` で扱う。
+  - 確認は `ConfirmDialog` で表示し、確認を出す条件は [playground-code-sample-switch-dialog](../../docs/screens/playground/playground-code-sample-switch-dialog.md) にある。
 - React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。
 - Hono のサンプルは、`@hono/node-server` のサーバーを `node --watch` で 3000 番に動かす。
-- React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を足し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
-  プレビューのポートを 1 つにするためである。
+- React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を追加し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
+  プレビューのポートを 1 つにするため。
 
 プロジェクトの読み込みとサンプルの切り替えの画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
 ### 保存
 
-訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。サンプルのキーは次のとおり。
+訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。  
+サンプルのキーは次のとおり。
 
-- Node の HTTP サーバーは `node:default`、PostgreSQL は `sql:default` で、サンプルを足す前のキーと同じである。
+- Node の HTTP サーバーは `node:default`、PostgreSQL は `sql:default` で、サンプルを追加する前のキーと同じである。
 - React（Vite）は `node:sample:react-vite`、React と Hono は `node:sample:react-hono`、Hono は `node:sample:hono` である。
 
-ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](adr/save-visitor-files.md)
+ADR: [save-visitor-files](adr/save-visitor-files.md)
 
 | ツール                 | レコード                                                                                     |
 | ---------------------- | -------------------------------------------------------------------------------------------- |
 | Node の実行環境        | ファイルのパスと中身、保存した時刻、初期ファイルのバージョン。DB を使うときは入力欄の SQL も |
 | SQL のパネルだけの画面 | 入力欄の SQL、保存した時刻、初期ファイルのバージョン                                         |
 
-- `src/infrastructure/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
+- `src/infrastructure/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。  
+  `clear` は、待っている保存を破棄し、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。
-- 記事の枠では、起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。
-- 手動保存の結末（`src/shared/lib/manual-save.ts`）は `saved`、`failed`、`over-limit`、`unavailable` である。
-- Node の実行環境では `features/ide/session/save/manual-save.adapter.ts` の `saveManually` が待っている保存をすぐに実行する。
+- 記事の埋め込み枠では、起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。
+- 手動保存の結果（`src/shared/lib/manual-save.ts`）は `saved`、`failed`、`over-limit`、`unavailable` である。
+- Node の実行環境では、`features/ide/session/save/manual-save.adapter.ts` の `saveManually` が待っている保存をすぐに実行する。
   - ファイルの書き込みが 5 秒で終わらないときは、今の中身を保存し、保存の上限を超えていなければ `failed` を返す。どちらの場合も実行し直さない。
-- 保存したファイルが無い訪問では、訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
-- サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
-  - `record-saver.adapter.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
-  - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。  
+- 保存したファイルが無い訪問では、訪問者が操作する前の変更は保存しない。  
+  自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動コマンドが、次から自動で動かなくなるため。
+- サンプルを切り替える前の確認は `needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
+  - `record-saver.adapter.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。  
+    訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。  
+    保存の途中に来た変更も次の保存まで待つ扱いのままにする。
+  - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。  
+    新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。  
+    保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。  
     単独の画面では、削除と名前変更は、呼んだ時点より前に始めた書き込みの失敗だけを外す。
-  - 訪問者が操作したかの印（`session-state.logic.ts` の `visitorActed`）は、ファイルの変更、ターミナルの入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
+  - 訪問者が操作したかの印（`session-state.logic.ts` の `visitorActed`）は、ファイルの変更、ターミナルの入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。  
+    IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
   - DB を変えたかは、Node の画面と SQL だけの画面のどちらも `watchDatabaseWrites` で判定する。  
     `watchDatabaseWrites` は `src/infrastructure/database/database-write-watch.adapter.ts` に置く。  
-    読んだ印から変えたかを決める計算は、`src/domain/database/write-probe.logic.ts` に置く。  
+    読んだ印から変えたかを決める計算は `src/domain/database/write-probe.logic.ts` に置く。  
     トランザクションの外で `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読んで印を得る。  
     印は最初の要求の前に読み、その後は判定のたびに読んだ値を次の比較の起点にする。  
     実行のたびに前と後の 2 回は読まない。  
     進んだトランザクション ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。  
     読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。  
-    DB の読み込みに失敗すると、それまでに読んだ印を捨てる。  
+    DB の読み込みに失敗すると、それまでに読んだ印を破棄する。  
     読み込み直した後に印を読み直すため、読むだけの SQL は変えた扱いにしない。  
     読み込みの失敗の前に変えた扱いになっていた DB は、そのままにする。  
     `nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
@@ -404,54 +455,61 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
     保存しない DB は、判定が済む前に停止したときも `clear` が失敗したときも、書き換えた扱いにしない。  
     停止と削除の失敗の前に書き換えた扱いになっていた DB は、そのままにする。  
     削除に失敗した後は、トランザクションを開いた扱いを消す。
-- 保存しないファイルの規則は `src/domain/project/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
-  - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
-  - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
+- 保存しないファイルの規則は `src/domain/project/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものは保存しない。
+  - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` はソースにも使う名前なので入れない。
+  - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるため。
   - シンボリックリンク、`isSafeFilePath` に合わないパス、1 MB を超えるファイル、テキストとして読めないファイル。
 - 「初期の状態に戻す」の確認判定は、SQL だけの教材も DB を使う Node の教材も、`watchDatabaseWrites` の `databaseWritten` と `inTransaction` を使う。
-- DB を使うプロジェクトの DB は、埋め込みの ID ごとに `idb://node/<埋め込みの ID>` に保存する。デフォルトのプロジェクトと `sql` のプロジェクトは保存しない。保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
+- DB を使うプロジェクトの DB は、埋め込みの ID ごとに `idb://node/<埋め込みの ID>` に保存する。  
+  デフォルトのプロジェクトと `sql` のプロジェクトは保存しない。  
+  保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
 - 保存する DB を書き換えたかは、`localStorage` に埋め込みの ID ごとの 2 つのキーで残す。保存しない DB には書かない。
-  - `written` 用は `fukuemon-playground:database-written:node/<埋め込みの ID>` に値 `written` を書く。`clean` 用は `fukuemon-playground:database-clean:node/<埋め込みの ID>` に値 `clean` を書く。
+  - `written` 用は `fukuemon-playground:database-written:node/<埋め込みの ID>` に値 `written` を書く。  
+    `clean` 用は `fukuemon-playground:database-clean:node/<埋め込みの ID>` に値 `clean` を書く。
   - 両方のキーがあるときは `written` のキーを優先する。
   - `written` のキーは、DB を書き換えた扱いになったときに書き、「初期の状態に戻す」で DB を消せたときだけ、その直後に消す。  
     保存した SQL かファイルの削除は待たない。
-  - `clean` のキーは、読み込みを終えて要求が無いときと、送った要求を全て判定して書き換えが無かったときに書く。`written` のキーがあるときと、すでに書き換えた扱いのときは書かない。
+  - `clean` のキーは、読み込みを終えて要求が無いときと、送った要求を全て判定して書き換えが無かったときに書く。  
+    `written` のキーがあるときと、すでに書き換えた扱いのときは書かない。
   - DB に要求を送る前は `clean` のキーを消す。  
     「初期の状態に戻す」で DB を消せたときは、2 つのキーとも消す。
-  - 印が無いときは、`indexedDB.databases()` に DB があれば書き換えた扱い、無ければ書き換えていない扱いにする。結果が出るまでと、一覧を調べられないとき、`localStorage` を読み書きできないときは、書き換えた扱いにする。
+  - 印が無いときは、`indexedDB.databases()` に DB があれば書き換えた扱い、無ければ書き換えていない扱いにする。  
+    結果が出るまでと、一覧を調べられないとき、`localStorage` を読み書きできないときは、書き換えた扱いにする。
   - 初めて開き、DB の準備が終わる前にタブを閉じると、IndexedDB に DB だけが残って印が無いことがある。  
     次に開いたときは印が無く DB がある扱いになるため、書き換えた扱いにし、「初期の状態に戻す」で確認ダイアログを出す。
-  - `runtimes=sql` で開いた Node の教材も同じ 2 つのキーを読み書きし、`written` のキーがあるときとすでに書き換えた扱いのときは `clean` を書かない。前に開いたときの印も画面の `databaseWritten` に反映する。
-  - 同じ教材を 2 つのタブで同時に使うとき、タブ A が要求を送って判定する前に終了することがある。その間か後にタブ B が自分の要求を書き換え無しと判定すると、タブ B が `clean` を書くため、タブ A の書き換えがあっても次に開いたときに書き換えた扱いにならない。
+  - `runtimes=sql` で開いた Node の教材も同じ 2 つのキーを読み書きし、`written` のキーがあるときとすでに書き換えた扱いのときは `clean` を書かない。  
+    前に開いたときの印も画面の `databaseWritten` に反映する。
+  - 同じ教材を 2 つのタブで同時に使うとき、タブ A が要求を送って判定する前に終了することがある。  
+    その間か後にタブ B が自分の要求を書き換え無しと判定すると、タブ B が `clean` を書くため、タブ A の書き換えがあっても次に開いたときに書き換えた扱いにならない。
   - DB の削除が終わってから、初期の状態に戻しているタブが完了を受け取って印を消すまでの間に、ほかのタブが新しい DB に書き込むと、その `written` のキーも消える。  
     この場合、次に開いたときに書き換えた扱いにならないことがある。
 - PGlite は、SQL のパネルだけの画面では開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む。
-  - ADR: [PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む](adr/pglite-load-timing.md)
+  - ADR: [pglite-load-timing](adr/pglite-load-timing.md)
 
 保存と「初期の状態に戻す」の画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) と [playground-code-reset-dialog](../../docs/screens/playground/playground-code-reset-dialog.md) にある。  
 切り替えの確認は [playground-code-sample-switch-dialog](../../docs/screens/playground/playground-code-sample-switch-dialog.md) と [article-detail](../../docs/screens/articles/article-detail.md) にある。
 
 ### 実行環境と origin
 
-Node の実行環境は unkernel で起動する。`src/features/ide/session/launch/runtime-backend.adapter.ts` だけが `@fukuemon/node-runtime/unkernel` を import する。
+Node の実行環境は unkernel で起動する。  
 教材の ID は、埋め込みの ID かサンプルの ID から `materialIdOf`（`src/domain/project/material-id.ts`）で決める。
 
-unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origins.ts`）。
+unkernel が使う origin は次のとおり（`src/shared/lib/runtime-origins.ts`）。
 
-| 定数                    | 使い道                                    | 本番のビルド                          | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
-| ----------------------- | ----------------------------------------- | ------------------------------------- | ------------------------------------------------ |
-| `RUNTIME_IMAGES_ORIGIN` | `/images` の下からイメージを読む          | `https://runtime-images.fukuemon.dev` | `https://dev-runtime-images.fukuemon.dev`        |
-| `PREVIEW_ORIGIN`        | プレビューの中継のページと Service Worker | `https://preview.fukuemon.dev`        | `https://dev-preview.fukuemon.dev`               |
+| 定数                    | 用途                                    | 本番ビルド                            | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
+| ----------------------- | --------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| `RUNTIME_IMAGES_ORIGIN` | `/images` 配下からイメージを読む        | `https://runtime-images.fukuemon.dev` | `https://dev-runtime-images.fukuemon.dev`        |
+| `PREVIEW_ORIGIN`        | プレビューの中継ページと Service Worker | `https://preview.fukuemon.dev`        | `https://dev-preview.fukuemon.dev`               |
 
 開発サーバーと dev のビルドは、環境変数 `VITE_RUNTIME_IMAGES_ORIGIN` と `VITE_PREVIEW_ORIGIN` で値を替えられる。
 
-### 手元で Node の実行環境を動かす
+### ローカル環境で Node の実行環境を動かす
 
-配信中の 2 つの origin は、`localhost` のページからの要求を受けない。
-手元では、`apps/runtime-images` と `apps/preview` を HTTPS で起動して、その origin を渡す。
-コマンドは、リポジトリのルートで実行する。
+配信中の 2 つの origin は、`localhost` のページからのリクエストを受けない。  
+ローカル環境では、`apps/runtime-images` と `apps/preview` を HTTPS で起動して、その origin を渡す。  
+コマンドはリポジトリのルートで実行する。
 
-1. `localhost` の自己署名の証明書を作る。
+1. `localhost` の自己署名証明書を作成する。
 
    ```sh
    mkdir -p /tmp/fukuemon-https
@@ -460,7 +518,7 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
      -keyout /tmp/fukuemon-https/key.pem -out /tmp/fukuemon-https/cert.pem
    ```
 
-2. 動かす教材のイメージを `dev-runtime-images.fukuemon.dev` から取得し、手元の R2 のエミュレーターに入れる。  
+2. 動かす教材のイメージを `dev-runtime-images.fukuemon.dev` から取得し、ローカル環境の R2 のエミュレーターに入れる。  
    `for` の行には、動かす教材の ID を並べる。  
    カーネルは Brotli で圧縮したまま入れ、ほかのファイルは圧縮せずに入れる。
 
@@ -483,7 +541,7 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
    done
    ```
 
-3. 1 つ目の端末で、イメージの origin を起動する。
+3. 1 つ目のターミナルで、イメージの origin を起動する。
 
    ```sh
    pnpm --filter @fukuemon/runtime-images exec wrangler dev --env dev --port 8791 \
@@ -492,7 +550,7 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
      --var ALLOWED_ORIGIN:http://localhost:5173
    ```
 
-4. 2 つ目の端末で、プレビューの origin を起動する。
+4. 2 つ目のターミナルで、プレビューの origin を起動する。
 
    ```sh
    pnpm --filter @fukuemon/preview run build
@@ -502,14 +560,14 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
      --var TOOL_ORIGIN:http://localhost:5173
    ```
 
-5. 3 つ目の端末で、開発サーバーを起動する。
+5. 3 つ目のターミナルで、開発サーバーを起動する。
 
    ```sh
    VITE_RUNTIME_IMAGES_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
      pnpm --filter @fukuemon/playground run dev
    ```
 
-6. この証明書を許可した Chrome を、専用のプロファイルで起動する。証明書を OS に登録しないまま、Service Worker を登録できる。
+6. この証明書を許可した Chrome を専用のプロファイルで起動する。証明書を OS に登録しないまま、Service Worker を登録できる。
 
    ```sh
    spki=$(openssl x509 -in /tmp/fukuemon-https/cert.pem -pubkey -noout |
@@ -522,11 +580,12 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
 
 ### 起動から実行まで
 
-単独のページと記事の枠で、プロジェクトの読み込みから起動コマンドの実行までを示す。  
-記事の枠では、起動を始めるまでイメージを取得しない。枠を開いたときは、対応の判定（`RuntimeBackend.isSupported`）だけを呼ぶ。  
+次の図は、単独のページと記事の埋め込み枠で、プロジェクトの読み込みから起動コマンドの実行までの流れを示す。  
+記事の埋め込み枠では、起動を始めるまでイメージを取得しない。  
+埋め込み枠を開いたときは、対応の判定（`RuntimeBackend.isSupported`）だけを呼ぶ。  
 起動コマンドを自動で実行するのは、単独のページを保存したファイルが無い状態で開いたときと、単独のページで「初期の状態に戻す」を確定したときだけである。
 
-- ADR: [Node は単独のページを開くと起動し、記事ではコードに触れるか、実行するか、ターミナルに入力すると起動する](adr/node-runtime-boot.md)
+- ADR: [node-runtime-boot](adr/node-runtime-boot.md)
 
 ```mermaid
 sequenceDiagram
@@ -545,7 +604,7 @@ sequenceDiagram
   break JSON を読めない
     P-->>V: エラーと一覧へのリンクを表示する
   end
-  opt 記事の枠
+  opt 記事の埋め込み枠
     P-->>V: コードを表示する
     V->>P: コードに触れる、「実行」を押す、またはターミナルに入力する
   end
@@ -562,7 +621,7 @@ sequenceDiagram
       P-->>V: 失敗と再起動の案内を表示する
     end
   end
-  opt 記事の枠、再訪、再起動後のいずれかで、まだ実行の要求がない
+  opt 記事の埋め込み枠、再訪、再起動後のいずれかで、まだ実行の要求がない
     V->>P: 「実行」を押す
   end
   P->>R: 起動コマンドを実行する
@@ -574,15 +633,21 @@ sequenceDiagram
   end
 ```
 
-- `bootUnkernelRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/ide/session/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
-- 記事の枠では、起動前と起動中のファイル操作を `draft-table.logic.ts` と `draft-files.adapter.ts` のファイルの表で受け付ける。エディタとツリーには `workspace-files.adapter.ts` が変わらない操作の口を渡す。
+- `bootUnkernelRuntime`、`npm install`、起動コマンドは、起動の Promise を持つ `src/features/ide/session/` のモジュールが進める。  
+  React のコンポーネントは Effect の中でプロセスを起動しない。
+- 記事の埋め込み枠では、起動前と起動中のファイル操作を `draft-table.logic.ts` と `draft-files.adapter.ts` のファイルの表で受け付ける。  
+  エディタとツリーには `workspace-files.adapter.ts` が変わらない操作のインターフェースを渡す。
   - 起動に渡した表の写しと起動後の表の差を `flush-draft.adapter.ts` で実行環境へ書き、差が空になるまで繰り返す。
   - 差が空になったら、`await` を挟まずに表の保存監視を止め、実行環境の保存監視を付け、書き込み先を実行環境へ切り替える。
   - 反映に失敗するか 1 回の書き込みが上限を超えたときは、起動した実行環境を破棄して `bootFailed` を立て、書き込み先は表のまま編集と保存を続ける。
-  - 起動し直すときは、作業ディレクトリを読み始めてからの書き換えを控えて読んだファイルに重ねて表へ戻し、破棄と起動の間の編集も同じ順で新しい実行環境へ反映する。前の実行環境の停止が終わらなければ 5 秒で待つのをやめ、編集中のコードを残したまま次の起動へ進む。待つのをやめた後に前の停止が終わるか失敗しても、新しい実行環境に影響しない。
-    - 前の実行環境がディスクを保持したまま 5 秒で待つのをやめた停止は、起動し直し、起動後の「初期の状態に戻す」、反映失敗時の破棄で起きる。その停止が終わっていない間に次の起動がロックを取れなかったとき（`not-persisted`）だけ、知らせを `not-persisted-previous` に切り替える。
-    - それ以外でロックを取れなかったときは `not-persisted` のままにする。ブラウザが保存を制限しているときの知らせ（`not-persisted-browser`）は別に扱う。
-  - 記事の枠だけで `createWorkspaceFiles` が `editRefusalOf`（`draft-table.logic.ts`）で操作を断る。単独のページには当てない。
+  - 起動し直すときは、作業ディレクトリを読み始めてからの書き換えを控えて読んだファイルに重ねて表へ戻し、破棄と起動の間の編集も同じ順で新しい実行環境へ反映する。  
+    前の実行環境の停止が終わらなければ 5 秒で待つのをやめ、編集中のコードを残したまま次の起動へ進む。  
+    待つのをやめた後に前の停止が終わるか失敗しても、新しい実行環境に影響しない。
+    - 前の実行環境がディスクを保持したまま 5 秒で待つのをやめた停止は、起動し直し、起動後の「初期の状態に戻す」、反映失敗時の破棄で起きる。  
+      その停止が終わっていない間に次の起動がロックを取れなかったとき（`not-persisted`）だけ、知らせを `not-persisted-previous` に切り替える。
+    - それ以外でロックを取れなかったときは `not-persisted` のままにする。  
+      ブラウザが保存を制限しているときの知らせ（`not-persisted-browser`）は別に扱う。
+  - 記事の埋め込み枠だけで `createWorkspaceFiles` が `editRefusalOf`（`draft-table.logic.ts`）で操作を断る。単独のページには当てない。
   - エディタは起動や起動し直しで作り直さず、初期の状態に戻したときだけ `key` を替える。
 - 単独の画面では、`write-order.adapter.ts` と `visitor-files.adapter.ts` が、同じパスか配下の関係にあるパスへの書き込み、ディレクトリの作成、名前の変更、削除を、呼んだ順に 1 つずつ実行する。
   - エディタの読み込みは、先に呼んだそれらの操作の後に実行し、待ち時間の上限は無い。  
@@ -592,46 +657,47 @@ sequenceDiagram
     元の名前のファイルがもう一度でき、後から打った文字はそのファイルに入る動きを受け入れる。
   - ファイルの削除が前の書き込みを待つ間にさらに打った文字は、削除の後に同じパスへ書く。  
     消したファイルが打った中身でもう一度できる動きを受け入れる。
-- 単独の画面でも記事の枠でも、上下か左右に並べる配置と、タブで切り替える配置の間で替わるときに、ファイルのエディタと SQL の入力欄は作り直される。
+- 単独の画面でも記事の埋め込み枠でも、上下か左右に並べる配置と、タブで切り替える配置の間で替わるときに、ファイルのエディタと SQL の入力欄は作り直される。
   - 狭い配置と低い配置の間では、同じ部品（`NarrowPanes` と `SqlConsoleTabs`）を使うので作り直さない。
   - 元に戻す履歴とカーソルの位置は、配置より上で持つ `editorStates` と `sqlEditorStates` に残す。
   - フォーカスを引き継ぐ印（`shared/code-editor/carried-focus.ts`）も配置より上で持つ。
   - `NodeLayout` はファイルのエディタ用の `carriedFocus` と SQL の入力欄用の `carriedSqlFocus` を、`SqlOnlyView` は SQL の入力欄用の `carriedFocus` を持つ。
   - 直前に入力欄にフォーカスがあり、配置が替わった後も同じ入力欄が見えるときだけ、`CodeEditor` は `focusOnMount` で、`SqlEditor` は `CarriedSqlFocusContext` でフォーカスを戻す。
   - フォーカスの引き継ぎは同じ描画で作り直す入力欄にだけ使い、`EditorPane` の Effect と `SqlEditor` の後始末の `queueMicrotask` で印を下ろす。
-  - フォーカスを戻したときは、`scrollCursorLine` でカーソルの行が見える位置まで縦だけを送る。
-  - 記事の枠で `controlsPanes` が替わって入力欄が隠れるときのフォーカス移動は、`useKeepInputFocus` が持つ。
+  - フォーカスを戻したときは、`scrollCursorLine` でカーソルの行が見える位置まで縦だけスクロールする。
+  - 記事の埋め込み枠で `controlsPanes` が替わって入力欄が隠れるときのフォーカス移動は `useKeepInputFocus` で扱う。
   - Node の画面で「初期の状態に戻す」によるエディタの作り直しでも、`focusOnMount` と `scrollCursorLine` を使う。
-  - `document.hasFocus()` を見るのは記事の枠だけで、枠の中かどうかは `EmbeddedEditorContext` で渡す。
-
+  - `document.hasFocus()` を見るのは記事の埋め込み枠だけで、埋め込み枠の中かどうかは `EmbeddedEditorContext` で渡す。
 - `session/launch/log-terminal.adapter.ts` は、`CommandLog`（起動コマンドと自動の `npm install` の行の並び）と `ShellTerminal`（シェルの出力と入力）を分けて持つ。
-  - `CommandLog`（ログ）は `log-lines.logic.ts` が行を組み立て、`LogView`（`terminal/LogView.container.tsx`）が描く。書き直しの途中の行と解析の状態はコマンドごとに持つ。
-  - `ShellTerminal`（ターミナル）は `useShellTerminal`（`terminal/useShellTerminal.ts`）が xterm.js で描く。
-- `src/features/ide/session/launch/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。\
-  `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。\
+  - `CommandLog`（ログ）は `log-lines.logic.ts` が行を組み立て、`LogView`（`terminal/LogView.container.tsx`）が描画する。書き直しの途中の行と解析の状態はコマンドごとに持つ。
+  - `ShellTerminal`（ターミナル）は `useShellTerminal`（`terminal/useShellTerminal.ts`）が xterm.js で描画する。
+- `src/features/ide/session/launch/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。  
+  `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。  
   `package.json` に `overrides` か `workspaces` があるときは省かない。
-- 起動のコマンドは `start` の順に起動し、前のコマンドの終了を待たない。  
+- 起動コマンドは `start` の順に起動し、前のコマンドの終了を待たない。  
   1 つ目を始められなくても 2 つ目を起動する。  
   前のコマンドが待ち受けていたときは、そのポートが一覧から消えるのを最大 2 秒待ってから起動する（`portsClosed`）。
-- `NodeSession` は、今の実行で画面が出たか（`screenShown`）と、起動のコマンドが失敗で終わった回数（`startFailures`）を持つ。  
+- `NodeSession` は、今の実行で画面が出たか（`screenShown`）と、起動コマンドが失敗で終わった回数（`startFailures`）を持つ。  
   エラーの件数を消す操作の回数（`errorClears`）と、実行環境を替えている間か（`replacing`）も持つ。  
-  `screenShown` は起動のコマンドを実行するたびに `false` に戻し、`PortFrame` が中継のページの `preview:loaded` で `true` にする。
-- 前からあるサーバーの画面とは、画面が出たことがあり、今も待ち受けていて、止めたか終わった起動のコマンドのものでない画面である。
-- 起動のコマンドのポートは隠している間も 30 秒を数える。
+  `screenShown` は起動コマンドを実行するたびに `false` に戻し、`PortFrame` が中継ページの `preview:loaded` で `true` にする。
+- 前からあるサーバーの画面とは、画面が出たことがあり、今も待ち受けていて、止めたか終わった起動コマンドのものでない画面である。
+- 起動コマンドのポートは隠している間も 30 秒を数える。
 - 起動し直しで破棄する実行環境のコマンドの終了は `startFailures` に数えない。  
   `replacing` は起動し直しか初期の状態に戻す操作を始めてから実行環境が替わるまで `true` にし、その間の前の実行環境のエラーを数えない。
-- 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
-- 起動のコマンドの終了を待ち切れないときの出力の切り離しは `log-terminal.adapter.ts` の `detach` が行う。自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
+- 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動コマンドを実行する。
+- 起動コマンドの終了を待ち切れないときの出力の切り離しは `log-terminal.adapter.ts` の `detach` が行う。  
+  自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
 - 「実行環境を再起動」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
   - 単独の画面では、読む前に待っている書き込みが終わるのを、読み込みの 5 秒とは別に 5 秒まで待つ。  
     書き込みの待ちが上限を過ぎたときも、読み込みができれば読んだ中身で起動する。
   - 読めないときと、5 秒で読み終わらないときは、最後に読めた結果で起動する。  
     最後に読めた結果が無ければ、前に起動したときのファイルで起動する。
-  - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
+  - ADR: [restart-with-current-files](adr/restart-with-current-files.md)
 - 訪問者は、ターミナルで実行環境のシェルを制限なしで使う。
-  - ADR: [訪問者に Node の実行環境のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
+  - ADR: [unrestricted-shell](adr/unrestricted-shell.md)
 
-SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-client/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
+SQL のパネルだけの画面は Node の実行環境を起動しない。  
+`src/features/sql-client/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
 作成時に `SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
 DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境と同じ IndexedDB の DB に SQL を送る。
 
@@ -639,14 +705,18 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 ## Constraints
 
-- ツリー、タブ、ダイアログは既存のコンポーネントとキー操作を保つ。ファイルの一覧の印は行の差分の表を作らず `sameLines` で判定し、エディタは行の差分を求める（どちらも `shared/lib/line-diff.logic.ts`）。
+- ツリー、タブ、ダイアログは既存のコンポーネントとキー操作を保つ。  
+  ファイルの一覧の印は行の差分の表を作らず `sameLines` で判定し、エディタは行の差分を求める（どちらも `shared/lib/line-diff.logic.ts`）。
   - ファイルの一覧の印の判定は `features/ide/state/file-marks.logic.ts` に置く。
 - エディタは CodeMirror の keymap で、ほかの場所は Mantine の hook を使わずに枠の関数でキーを受ける。
   - `defaultPrevented` が真のときは処理しない。ただし `defaultPrevented` が真でも `?` は扱う。
-- 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を再起動」で起動し直す。
-- `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
-  - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
-- DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。
+- 画面は実行環境の全体の状態を表示しない。  
+  起動の後に動かなくなったときは、訪問者が「実行環境を再起動」で起動し直す。
+- `public/_headers` は Cloudflare でだけ働く。  
+  `vite.config` は `vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
+  - ルートの ADR: [cross-origin-isolation-scope](../../docs/adr/cross-origin-isolation-scope.md)
+- DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には `Cross-Origin-Embedder-Policy: require-corp` だけを返す。  
+  `/code/` のページは COEP を返さない Web Worker のスクリプトを読まない。
 - 実行環境の package が React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないことは、package の依存の宣言と knip が確認する。
 - `apps/playground` が `unkernel` を直接 import しないことも、package の依存の宣言と knip が確認する。
 - プレビューの 30 秒の上限は、プレビューのページそのものが読み込まれないときだけ働く。
