@@ -145,7 +145,6 @@ export function BottomTabs({
       className={styles["root"]}
       data-element="パネルのタブ"
       data-kind="操作"
-      data-bottom-tabs=""
       data-testid="playground-code-panel-tabs"
     >
       {counter}
@@ -163,6 +162,7 @@ export function BottomTabs({
         panel="flush"
         revealKey={revealKey}
         selectedId={selected}
+        toastAvoid="bottom"
       />
     </div>
   );
