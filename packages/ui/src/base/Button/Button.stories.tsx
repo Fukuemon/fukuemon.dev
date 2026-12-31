@@ -41,6 +41,27 @@ export const ExtraSmallPressed: Story = {
   args: { size: "XS", variant: "secondary", "aria-pressed": true, children: "差分" },
 };
 
+export const Pill: Story = {
+  name: "丸い形",
+  args: { size: "XS", shape: "pill", children: "実行" },
+};
+export const NarrowPill: Story = {
+  name: "狭い配置だけの丸い形",
+  args: { size: "XS", variant: "secondary", shape: "narrow-pill" },
+  decorators: [
+    (Story) => (
+      <div data-narrow-layout>
+        <Story />
+      </div>
+    ),
+  ],
+};
+export const NarrowPillPressed: Story = {
+  ...NarrowPill,
+  name: "狭い配置だけの丸い形の押された状態",
+  args: { ...NarrowPill.args, "aria-pressed": true, children: "差分" },
+};
+
 const closeIcon = (
   <svg aria-hidden="true" height="16" viewBox="0 0 20 20" width="16">
     <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" strokeWidth="2" />

@@ -12,6 +12,7 @@ export function DiffButton({ pressed, onToggle }: { pressed: boolean; onToggle: 
         data-kind="操作"
         data-testid="playground-code-diff"
         onClick={onToggle}
+        shape="narrow-pill"
         size="XS"
         variant="secondary"
       >

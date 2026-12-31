@@ -5,7 +5,7 @@ export type { ArtBandLayout, ArtBandProps, ArtMotif } from "./base/ArtBand/ArtBa
 export { Breadcrumb } from "./base/Breadcrumb/Breadcrumb";
 export type { BreadcrumbItem, BreadcrumbProps } from "./base/Breadcrumb/Breadcrumb";
 export { Button } from "./base/Button/Button";
-export type { ButtonProps, ButtonSize, ButtonVariant } from "./base/Button/Button";
+export type { ButtonProps, ButtonShape, ButtonSize, ButtonVariant } from "./base/Button/Button";
 export { Checkbox } from "./base/Checkbox/Checkbox";
 export type { CheckboxProps } from "./base/Checkbox/Checkbox";
 export { Dialog } from "./base/Dialog/Dialog";
