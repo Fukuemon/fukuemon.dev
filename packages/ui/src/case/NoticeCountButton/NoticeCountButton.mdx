@@ -7,7 +7,9 @@ import * as Stories from "./NoticeCountButton.stories";
 
 # NoticeCountButton
 
-下端の状態の行に置き、継続中の通知の件数を知らせて「お知らせ」パネルを開くボタン。  
+継続中の通知の件数を知らせて「お知らせ」パネルを開くボタン。  
+下端の状態の行に置き、状態の行が無い画面では内容の上に浮かべる。  
+浮かべるときは `isFloating` を付ける。影が付き、位置は使う側が決める。  
 1 件のときは短い名前を表示し、2 件以上のときは失敗・注意・お知らせの順に件数を並べる。
 
 ## 規則
@@ -29,6 +31,10 @@ import * as Stories from "./NoticeCountButton.stories";
 ### 5 件
 
 <Canvas of={Stories.Five} />
+
+### 浮かべる
+
+<Canvas of={Stories.Floating} />
 
 ### 開いている
 

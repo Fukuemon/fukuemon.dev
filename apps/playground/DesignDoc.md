@@ -298,7 +298,8 @@ flowchart TB
     単独の狭い配置の帯は、戻る矢印、教材の名前、「実行」、「…」、明るさのボタンの順に並べる。  
     記事に埋め込んだ Node の枠は、教材の名前、「実行」、「…」の順に並べ、`controlsPanes: false` で記事が `place-close`（`inFrame: true`）で求めたときは右端に「✕」を置く。
   - 全ての画面の「実行」は、高さ 32px、文字を `Button` の `XS`（13px）、三角を 16px、押せる範囲を 44×44px 以上にする。  
-    丸い形と高さは `shared/page-header/RunButton.module.css` で指定し、幅 374px 以下は 32px の丸に三角だけを出す。
+    丸い形は `Button` の `shape="pill"`（`shared/page-header/RunButton.tsx`）、高さは `shared/page-header/RunButton.module.css` で指定する。  
+    幅 374px 以下は 32px の丸に三角だけを出す。
   - 「保存」はエディタのタブの帯（開いたファイルが無くても残る）、SQL だけの画面では入力欄のタブの帯に置く。  
     幅 374px 以下は文字を隠す。  
     キーの列を出している間はファイルのタブの帯と SQL だけの画面の入力欄のタブの帯に置かず、キーの列に置く。  

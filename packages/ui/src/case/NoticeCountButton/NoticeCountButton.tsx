@@ -24,6 +24,8 @@ export type NoticeCountButtonProps = {
   tooltip?: string | undefined;
   /** ボタンの `data-testid`。 */
   testId?: string | undefined;
+  /** 状態の行に置かず、内容の上に浮かべるときは true にする。影が付く。位置は使う側が決める。 */
+  isFloating?: boolean | undefined;
 };
 
 const ICON_SIZE_PX = 16;
@@ -35,11 +37,11 @@ const iconToneClass: Readonly<Record<NoticeKind, string | undefined>> = {
 };
 
 /**
- * 下端の状態の行に置く通知の件数ボタン（packages/ui/adr/floating-toast-and-anchored-notice.md）。
+ * 通知の件数ボタン。下端の状態の行に置くか、内容の上に浮かべる（packages/ui/adr/floating-toast-and-anchored-notice.md）。
  * 1 件のときは短い名前を、2 件以上のときは失敗・注意・お知らせの順に件数を並べる。0 件のときは何も出さない。
  * 見た目は高さ 24px のカプセル形にし、タッチ端末では押せる領域を 44px 以上に広げる。
  *
- * @param props - 通知の一覧、開閉状態、クリック処理、テスト ID
+ * @param props - 通知の一覧、開閉状態、クリック処理、テスト ID、浮かべるかの指定
  * @returns 件数のボタン要素、または 0 件のときは `null`
  *
  * @example
@@ -54,6 +56,7 @@ export function NoticeCountButton({
   onClick,
   tooltip = "お知らせを開く",
   testId,
+  isFloating = false,
 }: NoticeCountButtonProps): ReactElement | null {
   const center = useNoticeCenter();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -89,7 +92,11 @@ export function NoticeCountButton({
       aria-controls={isOpen ? panelId : undefined}
       aria-expanded={isOpen}
       aria-haspopup="dialog"
-      className={clsx(styles["button"], highestKind === "danger" && styles["danger"])}
+      className={clsx(
+        styles["button"],
+        highestKind === "danger" && styles["danger"],
+        isFloating && styles["floating"],
+      )}
       data-focus-ring="outer"
       data-notice-highest-kind={highestKind}
       data-testid={testId}

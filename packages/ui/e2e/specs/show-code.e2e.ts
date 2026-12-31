@@ -15,6 +15,9 @@ const BUTTON_STORIES = [
   "Small",
   "ExtraSmall",
   "ExtraSmallPressed",
+  "Pill",
+  "NarrowPill",
+  "NarrowPillPressed",
   "CompactHoverAndDisabledOnPane",
 ];
 

@@ -11,10 +11,6 @@
   display: flex;
 }
 
-.float > button {
-  box-shadow: var(--app-shadow-raised);
-}
-
 .anchor[hidden] {
   display: none;
 }

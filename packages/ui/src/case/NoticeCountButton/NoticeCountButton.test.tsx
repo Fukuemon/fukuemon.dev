@@ -7,7 +7,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import { NoticeCountButton } from "./NoticeCountButton";
 import * as stories from "./NoticeCountButton.stories";
 
-const { Expanded, Five, Single } = composeStories(stories);
+const { Expanded, Five, Floating, Single } = composeStories(stories);
 
 describe("NoticeCountButton", () => {
   it("0 件のときは何も描画しない", () => {
@@ -37,6 +37,23 @@ describe("NoticeCountButton", () => {
     render(<Five />);
     const button = screen.getByRole("button", { name: "失敗 2 注意 2 お知らせ 1" });
     expect(button.textContent).toBe("失敗 2 注意 2 お知らせ 1");
+  });
+
+  it("浮かべる指定を付けたときだけ --app-shadow-raised の影が付く", () => {
+    const probe = document.createElement("div");
+    probe.style.boxShadow = "var(--app-shadow-raised)";
+    document.body.append(probe);
+    const raised = getComputedStyle(probe).boxShadow;
+    probe.remove();
+
+    const first = render(<Single />);
+    const placed = getComputedStyle(screen.getByRole("button")).boxShadow;
+    first.unmount();
+    render(<Floating />);
+    const floating = getComputedStyle(screen.getByRole("button")).boxShadow;
+
+    expect(raised).not.toBe("none");
+    expect({ placed, floating }).toStrictEqual({ placed: "none", floating: raised });
   });
 
   it("押すと onClick を呼び、開いている状態では aria-expanded=true になる", async () => {
