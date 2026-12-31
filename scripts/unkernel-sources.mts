@@ -6,7 +6,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { renderNotice, sha256Hex } from "./unkernel-images.mts";
+import { isCopyleft, renderNotice, sha256Hex } from "./unkernel-images.mts";
 import type { Component, NoticeSubject, Result } from "./unkernel-images.mts";
 import { renderLicenseSections } from "./unkernel-licenses.mts";
 import type { ComponentEvidence } from "./unkernel-licenses.mts";
@@ -209,7 +209,10 @@ function renderSourceSection(
   ].join("\n");
 }
 
-/** NOTICE.md の全体を、部品の表、控えの節、部品ごとの節の順で作る。 */
+/**
+ * NOTICE.md の全体を、部品の表、控えの節、部品ごとの節の順で作る。
+ * GPL か LGPL（AGPL を含む）の部品に控えの組が無いと失敗にする。
+ */
 export function renderNoticeFile(
   subject: NoticeSubject,
   components: readonly Component[],
@@ -218,6 +221,13 @@ export function renderNoticeFile(
   sources: Readonly<{ groups: readonly SourceGroup[]; unkernelVersion: string }>,
 ): Result<string> {
   const { groups, unkernelVersion } = sources;
+  const uncovered = components.filter(
+    (c) => isCopyleft(c.license) && groupsFor(groups, c, unkernelVersion).length === 0,
+  );
+  if (uncovered.length > 0) {
+    const error = uncovered.map((c) => `${c.name} ${c.version}: ソースの控えがない`).join("\n");
+    return { ok: false, error };
+  }
   const sections = renderLicenseSections(
     components,
     evidence,

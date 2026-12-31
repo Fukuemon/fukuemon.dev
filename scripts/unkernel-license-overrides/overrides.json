@@ -95,7 +95,12 @@
     {
       "purl": "pkg:apk/alpine/musl-utils@1.2.6-r3?arch=aarch64",
       "ref": "v1.2.6 (9fa28ece75d8a2191de7c5bb53bed224c5947417)",
-      "copyrights": ["Copyright © 2005-2020 Rich Felker, et al."],
+      "copyrights": [
+        "Copyright © 2005-2020 Rich Felker, et al.",
+        "Copyright (c) 2004-2006 The NetBSD Foundation, Inc.（aports の `main/musl/getent.c`）",
+        "Copyright (c) 1996, 1998 The NetBSD Foundation, Inc.（aports の `main/musl/getconf.c`）",
+        "Copyright © 2011 Rich Felker（aports の `main/musl/iconv.c`）"
+      ],
       "incomplete": true,
       "files": [
         {

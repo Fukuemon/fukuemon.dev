@@ -11,7 +11,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { readOverrides, supplementEvidence } from "./unkernel-overrides.mts";
+import { pinAports, readOverrides, supplementEvidence } from "./unkernel-overrides.mts";
+import { readSources } from "./unkernel-sources.mts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -605,17 +606,28 @@ void describe("著作権表示とライセンス全文", () => {
 
 void describe("上流の文書の写し", () => {
   const overridesDir = join(import.meta.dirname, "unkernel-license-overrides");
+  const groups = readSources(join(import.meta.dirname, "unkernel-sources.json"));
 
   void test("写しの SHA-256 が合い、著作権の表示は写しの中にある", () => {
     const overrides = readOverrides(overridesDir);
     assert.equal(overrides.size, 24);
     for (const [purl, entry] of overrides) {
       if (entry.copyrightFrom !== undefined) continue;
-      for (const line of entry.copyrights ?? [])
+      for (const line of entry.copyrights ?? []) {
+        const [, aportsFile] = /（aports の `main\/musl\/(.+)`）$/.exec(line) ?? [];
+        if (aportsFile !== undefined) {
+          const musl = groups.find((group) => group.name === "musl");
+          assert.ok(
+            musl.files.some((file) => file.path === `aports/${aportsFile}`),
+            line,
+          );
+          continue;
+        }
         assert.ok(
           entry.files.some((file) => file.text.includes(line)),
           `${purl}: ${line}`,
         );
+      }
     }
   });
 
@@ -650,6 +662,10 @@ void describe("上流の文書の写し", () => {
   });
 });
 
+/** CLI は控えの組の無い GPL の部品で失敗するので、控えの一覧にある版を使う。 */
+const KERNEL_VERSION = "0.3.0-261211-8c60aa6";
+const CLI_APK = APK.replace("V:1.37.0-r20", "V:1.37.0-r31");
+
 void describe("CLI（モックの入力で全体を実行する）", () => {
   let dir;
   const run = (extra = [], outDir = "out") =>
@@ -662,7 +678,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
         "--material-id",
         "node-http",
         "--unkernel-version",
-        "0.3.0-test",
+        KERNEL_VERSION,
         "--pruned",
         join(dir, "pruned.erofs"),
         "--nm-pb",
@@ -691,7 +707,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     writeFileSync(join(dir, "nm-pb.erofs"), Buffer.from("nm-image".repeat(100)));
     writeFileSync(join(dir, "k.wasm"), Buffer.from("\0asm-kernel".repeat(500)));
     writeFileSync(join(dir, "package-lock.json"), LOCK);
-    writeFileSync(join(dir, "apk-installed"), APK);
+    writeFileSync(join(dir, "apk-installed"), CLI_APK);
     writeFileSync(join(dir, "THIRD-PARTY.md"), THIRD_PARTY);
     mkdirSync(join(dir, "out"));
     for (const name of ["vite", "@scope/pkg", "vite/node_modules/nested", "@esbuild/darwin-arm64"])
@@ -729,7 +745,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     }
     assert.equal(manifest.os.path, `os/node/${manifest.osId}/pruned.erofs`);
     assert.equal(manifest.nm.path, `nm/node-http/${manifest.nmId}/nm-pb.erofs`);
-    assert.equal(manifest.kernel.path, "kernel/0.3.0-test/unkernel-smp.wasm");
+    assert.equal(manifest.kernel.path, `kernel/${KERNEL_VERSION}/unkernel-smp.wasm`);
     assert.equal(manifest.kernel.contentEncoding, "br");
     const wasm = brotliDecompressSync(read(manifest.kernel.path));
     assert.equal(sha(wasm), manifest.kernel.rawSha256);
@@ -831,7 +847,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
 
   void test("同じ版のカーネルで内容が違うとき、上書きせず終了コード 1 で失敗する", () => {
     run([], "out-immutable");
-    const kernelPath = "out-immutable/images/kernel/0.3.0-test/unkernel-smp.wasm";
+    const kernelPath = `out-immutable/images/kernel/${KERNEL_VERSION}/unkernel-smp.wasm`;
     const before = readFileSync(join(dir, kernelPath));
     writeFileSync(join(dir, "k.wasm"), Buffer.from("\0asm-other-kernel".repeat(500)));
     try {
@@ -925,7 +941,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     try {
       assert.throws(() => run([], "out-emptyapk"), /apk のデータベースにパッケージがない/);
     } finally {
-      writeFileSync(join(dir, "apk-installed"), APK);
+      writeFileSync(join(dir, "apk-installed"), CLI_APK);
     }
     writeFileSync(
       join(dir, "THIRD-PARTY.md"),
@@ -986,7 +1002,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
   void test("版が合う部品にだけ、上流の写しを足し、BusyBox の aports をコミットに固定する", () => {
     const zlib = (version) => `\nP:zlib\nV:${version}\nA:aarch64\nL:Zlib\n`;
     const build = (outDir, apk, unkernelVersion) => {
-      writeFileSync(join(dir, "apk-installed"), APK + apk);
+      writeFileSync(join(dir, "apk-installed"), CLI_APK + apk);
       try {
         const manifest = JSON.parse(run(["--unkernel-version", unkernelVersion], outDir));
         const read = (path) => readFileSync(join(dir, outDir, "images", path)).toString();
@@ -996,24 +1012,28 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
           kernel: read(manifest.notice.kernel) + read(manifest.sbom.kernel),
         };
       } finally {
-        writeFileSync(join(dir, "apk-installed"), APK);
+        writeFileSync(join(dir, "apk-installed"), CLI_APK);
       }
     };
     const pinned = "aports/-/tree/b52cea3aa8201f39769a614bd1a3d422eafc8a1c/main/busybox";
     const branch = "aports/-/tree/3.24-stable/main/busybox";
 
-    const same = build("out-over", zlib("1.3.2-r1"), "0.3.0-261211-8c60aa6");
+    const same = build("out-over", zlib("1.3.2-r1"), KERNEL_VERSION);
     assert.match(same.zlib, /- \(C\) 1995-2026 Jean-loup Gailly and Mark Adler\n/);
     assert.match(same.zlib, /- 同梱のファイルの取得元:\n {2}- LICENSE: <https:\/\/zlib\.net\//);
     assert.match(same.zlib, /#### LICENSE\n\n```text\n/);
     assert.ok(same.kernel.includes(pinned));
     assert.ok(!same.kernel.includes(branch));
 
-    const other = build("out-other", zlib("1.3.3-r0"), "0.3.0-test");
+    const other = build("out-other", zlib("1.3.3-r0"), KERNEL_VERSION);
     assert.match(other.zlib, /- 著作権表示: 配布ファイルに著作権の表示なし\n/);
     assert.doesNotMatch(other.zlib, /Gailly/);
-    assert.ok(other.kernel.includes(branch));
-    assert.ok(!other.kernel.includes(pinned));
+    const components = [
+      { purl: "pkg:generic/busybox@1.37.0", sources: [`https://example.com/alpine/${branch}`] },
+    ];
+    const overrides = readOverrides(join(import.meta.dirname, "unkernel-license-overrides"));
+    assert.deepEqual(pinAports(components, overrides, "0.3.0-test"), components);
+    assert.throws(() => build("out-nosource", "", "0.3.0-test"), /ソースの控えがない/);
   });
 
   void test("同梱の LICENSE と README から NOTICE.md を作り、sbom.json は変えない", () => {

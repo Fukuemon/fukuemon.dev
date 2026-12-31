@@ -19,6 +19,24 @@ import {
 const groups = readSources(join(import.meta.dirname, "unkernel-sources.json"));
 const overrides = readOverrides(join(import.meta.dirname, "unkernel-license-overrides"));
 const VERSION = "0.3.0-261211-8c60aa6";
+/** 配信中の SBOM にある GPL と LGPL の部品の purl。 */
+const COPYLEFT_PURLS = [
+  "pkg:apk/alpine/alpine-baselayout-data@3.7.2-r1?arch=aarch64",
+  "pkg:apk/alpine/alpine-baselayout@3.7.2-r1?arch=aarch64",
+  "pkg:apk/alpine/apk-tools@3.0.9-r0?arch=aarch64",
+  "pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=aarch64",
+  "pkg:apk/alpine/busybox@1.37.0-r31?arch=aarch64",
+  "pkg:apk/alpine/libapk@3.0.9-r0?arch=aarch64",
+  "pkg:apk/alpine/libgcc@15.2.0-r5?arch=aarch64",
+  "pkg:apk/alpine/libstdc++@15.2.0-r5?arch=aarch64",
+  "pkg:apk/alpine/musl-utils@1.2.6-r3?arch=aarch64",
+  "pkg:apk/alpine/scanelf@1.3.9-r1?arch=aarch64",
+  "pkg:apk/alpine/ssl_client@1.37.0-r31?arch=aarch64",
+  "pkg:apk/alpine/zstd-libs@1.6.0-r1?arch=aarch64",
+  "pkg:generic/busybox@1.37.0",
+  "pkg:generic/linux@7.3",
+  "pkg:github/pithings/unkernel@v0.3.0-261211-8c60aa6",
+];
 /** 代表のファイルの表示を載せる部品の purl。 */
 const REPRESENTATIVE = [...overrides.values()].filter((o) => o.representative).map((o) => o.purl);
 
@@ -63,10 +81,49 @@ void describe("控えの一覧", () => {
     );
   });
 
-  void test("ほかの unkernel のカーネルの部品には、控えを当てない", () => {
+  void test("ほかの unkernel のカーネルの部品には、控えを当てず、失敗する", () => {
     const result = notice(["pkg:generic/linux@7.3"], "0.3.0-test");
-    assert.equal(result.ok, true);
-    assert.doesNotMatch(result.value, /## ソースの控え/);
+    assert.equal(result.ok, false);
+    assert.match(result.error, /linux@7\.3 1: ソースの控えがない/);
+  });
+
+  void test("GPL と LGPL の 15 件は、全て控えの組がある", () => {
+    assert.equal(COPYLEFT_PURLS.length, 15);
+    const result = notice(COPYLEFT_PURLS);
+    assert.equal(result.ok, true, result.error);
+  });
+
+  void test("控えの組が無い部品は、GPL と LGPL だけが失敗する", () => {
+    const render = (license) =>
+      renderNoticeFile(
+        { title: "t", id: "i", sourceNotes: [] },
+        [{ ...component("pkg:apk/alpine/none@1"), license }],
+        new Map(),
+        new Map([[license, "text"]]),
+        { groups, unkernelVersion: VERSION },
+      );
+    for (const license of ["GPL-2.0-only", "LGPL-2.1-or-later"])
+      assert.equal(render(license).ok, false, license);
+    assert.equal(render("MPL-2.0").ok, true);
+  });
+
+  void test("代表でない表示の取得元のファイルがあれば、載せる", () => {
+    const components = ["libcrypto3", "libssl3"].map((name) => ({
+      ...component(`pkg:apk/alpine/${name}@3.5.9-r0?arch=aarch64`),
+      license: "Apache-2.0",
+    }));
+    const result = renderNoticeFile(
+      { title: "t", id: "i", sourceNotes: [] },
+      components,
+      supplementEvidence(components, new Map(), overrides, VERSION),
+      new Map(),
+      { groups, unkernelVersion: VERSION },
+    );
+    assert.equal(result.ok, true, result.error);
+    assert.equal(
+      result.value.match(/- 著作権表示の取得元: openssl-3\.5\.9 \(.+\) の `README\.md`/g)?.length,
+      2,
+    );
   });
 
   void test("代表のファイルの表示は、取得元と控えのリンクと一緒に載せる", () => {

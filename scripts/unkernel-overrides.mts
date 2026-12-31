@@ -95,13 +95,13 @@ export function supplementEvidence(
     if (override === undefined) continue;
     const own = evidence.get(component.purl) ?? { copyrights: [], files: [] };
     const useFiles = own.files.length === 0 && override.files.length > 0;
-    const representative =
-      own.copyrights.length === 0 && override.representative && override.copyrightFrom !== undefined
+    const from =
+      own.copyrights.length === 0 && override.copyrightFrom !== undefined
         ? { file: override.copyrightFrom, ref: override.ref }
         : undefined;
     result.set(component.purl, {
       ...own,
-      ...(representative ? { representative } : {}),
+      ...(from ? { [override.representative ? "representative" : "copyrightSource"]: from } : {}),
       copyrights: own.copyrights.length > 0 ? own.copyrights : (override.copyrights ?? []),
       files: useFiles ? override.files : own.files,
       origins: useFiles ? override.origins : [],

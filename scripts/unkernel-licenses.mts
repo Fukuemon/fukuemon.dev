@@ -25,6 +25,8 @@ export type ComponentEvidence = Readonly<{
   origins?: readonly string[];
   /** 表示が一部のファイルのものであるときの、そのファイル名と版。 */
   representative?: Readonly<{ file: string; ref: string }>;
+  /** 全部の表示を、同梱しないファイルから補ったときの、そのファイル名と版。 */
+  copyrightSource?: Readonly<{ file: string; ref: string }>;
 }>;
 
 /** 共通の全文のうち、別の識別子の本文を使うもの。 */
@@ -149,6 +151,7 @@ export function renderLicenseSections(
       thirdParty = [],
       origins = [],
       representative,
+      copyrightSource,
     } = evidence.get(c.purl) ?? { copyrights: [], files: [] };
     lines.push(`### ${c.name} ${c.version}`, "", `- ライセンス: ${c.license}`);
     if (representative !== undefined) {
@@ -160,9 +163,11 @@ export function renderLicenseSections(
           ...copyrights.map((line) => `  - ${line}`),
           `- 全ての著作権表示は、ソースの控えにある: ${links.join("、")}`,
         );
-    } else if (copyrights.length > 0)
+    } else if (copyrights.length > 0) {
       lines.push("- 著作権表示:", ...copyrights.map((line) => `  - ${line}`));
-    else {
+      if (copyrightSource !== undefined)
+        lines.push(`- 著作権表示の取得元: ${copyrightSource.ref} の \`${copyrightSource.file}\``);
+    } else {
       const note = c.license === PUBLIC_DOMAIN_LICENSE ? "（パブリックドメイン宣言）" : "";
       lines.push(`- 著作権表示: ${NO_COPYRIGHT}${note}`);
     }
