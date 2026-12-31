@@ -6904,6 +6904,13 @@ describe("サーバーの起動の失敗", () => {
     },
   );
 
+  it("片方の読み込みの途中にもう片方が終わって失敗にした後でも、読み込みが終わると画面を出す", async () => {
+    const { session, exit, failure } = await run([{ listens: true }, { listens: false }]);
+    await exit(1, 1);
+    session.markScreenShown();
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([exited, true]);
+  });
+
   it("片方を始められず、もう片方も画面の前に終わると、終了の失敗にする", async () => {
     const { exit, failure } = await run(["cannot-start", { listens: false }]);
     await exit(0, 0);
