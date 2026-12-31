@@ -401,42 +401,44 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 49 | プレビュー | 表示 | `playground-code-preview` |
 | 50 | 起動の進み | 表示 | `playground-code-booting` |
 | 51 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
-| 52 | ER 図 | 表示 | `playground-code-er` |
-| 53 | シェルの説明 | 表示 | `playground-code-shell-description` |
-| 54 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
-| 55 | シェル | 入力 | `playground-code-shell` |
-| 56 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
-| 57 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
-| 58 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
-| 59 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
-| 60 | 結果の表 | 表示 | `playground-code-sql-result` |
-| 60-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
-| 60-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
-| 60-3 | ページ送り | 操作 | `playground-code-sql-pager` |
-| 61 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
-| 62 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
-| 63 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
-| 64 | コンソール | 表示 | `playground-code-console` |
-| 65 | ターミナル | 入力 | `playground-code-terminal` |
-| 65-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
-| 65-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
-| 65-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
-| 65-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
-| 65-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
-| 65-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
-| 65-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
-| 65-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
-| 65-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
-| 66 | ログ | 表示 | `playground-code-log` |
-| 67 | install の前の注意 | 表示 | `playground-code-install-warning` |
-| 68 | ビルドのエラー | 表示 | `playground-code-build-error` |
-| 69 | ステータスバー | 表示 | `playground-code-status-bar` |
-| 69-1 | 保存の状態 | 表示 | `playground-code-save-status` |
-| 69-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
-| 70 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
-| 71 | キーの列 | 操作 | `playground-code-key-bar` |
-| 71-1 | キーの列の「実行」ボタン | 操作 | `playground-code-key-run` |
-| 71-2 | 「キーボードを閉じる」ボタン | 操作 | `playground-code-key-dismiss` |
+| 52 | エラーの件数 | 操作 | `playground-code-panel-errors` |
+| 53 | 「畳む」ボタン | 操作 | `playground-code-panel-fold` |
+| 54 | ER 図 | 表示 | `playground-code-er` |
+| 55 | シェルの説明 | 表示 | `playground-code-shell-description` |
+| 56 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
+| 57 | シェル | 入力 | `playground-code-shell` |
+| 58 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
+| 59 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
+| 60 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
+| 61 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
+| 62 | 結果の表 | 表示 | `playground-code-sql-result` |
+| 62-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
+| 62-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
+| 62-3 | ページ送り | 操作 | `playground-code-sql-pager` |
+| 63 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
+| 64 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
+| 65 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
+| 66 | コンソール | 表示 | `playground-code-console` |
+| 67 | ターミナル | 入力 | `playground-code-terminal` |
+| 67-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
+| 67-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
+| 67-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
+| 67-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
+| 67-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
+| 67-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
+| 67-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
+| 67-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
+| 67-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
+| 68 | ログ | 表示 | `playground-code-log` |
+| 69 | install の前の注意 | 表示 | `playground-code-install-warning` |
+| 70 | ビルドのエラー | 表示 | `playground-code-build-error` |
+| 71 | ステータスバー | 表示 | `playground-code-status-bar` |
+| 71-1 | 保存の状態 | 表示 | `playground-code-save-status` |
+| 71-2 | キーの一覧 | 操作 | `playground-code-shortcuts` |
+| 72 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
+| 73 | キーの列 | 操作 | `playground-code-key-bar` |
+| 73-1 | キーの列の「実行」ボタン | 操作 | `playground-code-key-run` |
+| 73-2 | 「キーボードを閉じる」ボタン | 操作 | `playground-code-key-dismiss` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
