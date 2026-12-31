@@ -2,7 +2,7 @@
   display: none;
 }
 
-/* どの画面幅でも、帯を左へ寄せて、右下の歯車の幅と間を右に空ける */
+/* どの画面幅でも、帯を左へ寄せて、右下の歯車の幅と間を右に空ける。幅 48rem 未満の位置と余白は下で上書きする */
 :global(html.stage-on.garden-ready) .nav {
   position: fixed;
   inset: auto var(--app-space-xs) var(--app-space-sm);
@@ -36,7 +36,7 @@
   white-space: nowrap;
 }
 
-/* 今いる場所は、サイトのヘッダーのナビの今いるページと同じく、薄い地と太字で示す */
+/* 今いる場所は、幅 48rem 以上では薄い地と太字で示す */
 .stop[aria-current="true"] {
   font-weight: var(--app-text-label-weight);
 }
@@ -52,36 +52,68 @@
   pointer-events: none;
 }
 
-/* constraint: 幅 360px 未満では、帯と歯車を 1 列に収めるよう、帯の両端と項目の余白を詰める */
-@media not (min-width: 22.5rem) {
-  .bar {
-    padding-inline: var(--app-space-2xs);
-  }
-
-  .stop {
-    padding-inline: var(--app-space-2xs);
-  }
+.icon {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
 }
 
-/* constraint: 項目の余白をヘッダーのナビと同じにすると、帯と歯車は幅 375px から 1 列に収まる */
-@media (min-width: 23.4375rem) {
-  .stop {
-    padding-inline: var(--app-space-md);
-  }
-}
-
-/* constraint: 幅 390px からは、画面の端との間を広げても収まる。歯車の位置は GardenStage.module.css が同じ幅で切り替える */
-@media (min-width: 24.375rem) {
+/* constraint: 高さと形は shared/bottom-bar の下のバーにそろえる。歯車の大きさは pages/index.module.css、位置は GardenStage.module.css が決める */
+@media not all and (min-width: 48rem) {
   :global(html.stage-on.garden-ready) .nav {
-    inset-inline: var(--app-space-sm);
-    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.5rem を足した値で、段のトークンに無い */
-    padding-inline-end: 3.25rem;
+    inset: auto var(--app-space-md) var(--garden-nav-offset);
+    padding-inline-end: var(--garden-gear-room);
+  }
+
+  .bar {
+    flex: 1;
+    gap: var(--app-space-xs);
+    block-size: 3.625rem;
+    padding: var(--app-space-xs);
+  }
+
+  .stop {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--app-space-2xs);
+    padding: 0;
+    font-size: var(--app-text-compact-size);
+    font-weight: var(--app-text-label-weight);
+    line-height: 1.3;
+  }
+
+  .stop[aria-current="true"] {
+    background-color: var(--app-color-primary-surface);
+    color: var(--app-color-primary);
+  }
+
+  .stop[aria-current="true"]::before {
+    content: none;
+  }
+
+  .stop:active {
+    background-color: var(--app-color-primary-surface);
+  }
+
+  /* constraint: 今いる項目は押した項目と同じ地の色なので、押している間は暗くする */
+  .stop[aria-current="true"]:active {
+    filter: brightness(0.9);
   }
 }
 
 @media (min-width: 48rem) {
   :global(html.stage-on.garden-ready) .nav {
     inset: auto var(--app-space-lg-xl) var(--app-space-lg-xl);
+  }
+
+  .icon {
+    display: none;
   }
 
   .bar {
@@ -104,5 +136,11 @@
 
   .stop[aria-current="true"]::before {
     background-color: var(--app-forced-on) !important;
+  }
+}
+
+@media (forced-colors: active) and (not (min-width: 48rem)) {
+  .stop[aria-current="true"] {
+    border: 2px solid Highlight;
   }
 }

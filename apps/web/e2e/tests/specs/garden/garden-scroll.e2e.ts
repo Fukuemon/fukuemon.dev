@@ -13,7 +13,6 @@ import {
   stations,
   stationsBar,
 } from "../../selectors/garden";
-import { articlesNavLink, playgroundNavLink, siteHeaderNavList } from "../../selectors/site-header";
 import { present } from "../../fixtures/present";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { pauseClock } from "../../widgets/actions/pause-clock";
@@ -601,6 +600,8 @@ test.describe("スクロールで進むトップの庭", () => {
   for (const { width, height } of [
     { width: 1280, height: 720 },
     { width: 375, height: 812 },
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
   ]) {
     test(`幅 ${width}px で Tab を進めた場合、ヘッダー、本文、帯、歯車の順にフォーカスが移り、本文の要素がヘッダーと帯に重ならないこと`, async ({
       page,
@@ -672,11 +673,10 @@ test.describe("スクロールで進むトップの庭", () => {
         }),
       );
       const gear = present(await page.getByTestId("top-garden-settings-open").boundingBox());
-      const first = present(boxes[0]);
       const bar = present(await stationsBar(page).boundingBox());
       expect({
         rows: new Set(boxes.map((b) => Math.round(b.top))).size,
-        leftAligned: first.left <= 12,
+        leftAligned: Math.round(bar.x) <= 12,
         smallButtons: boxes.filter((b) => b.width < 44 || b.height < 44).length,
         gearLargeEnough: gear.width >= 44 && gear.height >= 44,
         noOverlap: bar.x + bar.width <= gear.x,
@@ -708,31 +708,6 @@ test.describe("スクロールで進むトップの庭", () => {
       });
     });
   }
-
-  test("幅 390px の場合、帯の両端と項目の左右の余白がヘッダーのナビと同じであること", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openGarden(page, "off");
-    const paddings = async (locators: ReturnType<Page["locator"]>[]) =>
-      Promise.all(
-        locators.map((locator) =>
-          locator.evaluate((el) => {
-            const s = getComputedStyle(el);
-            return [s.paddingLeft, s.paddingRight];
-          }),
-        ),
-      );
-    const header = await paddings([
-      siteHeaderNavList(page),
-      articlesNavLink(page),
-      playgroundNavLink(page),
-    ]);
-    const item = header[1];
-    await expect
-      .poll(() => paddings([stationsBar(page), ...[0, 1, 2].map((i) => stations(page).nth(i))]))
-      .toStrictEqual([header[0], item, item, item]);
-  });
 
   test("広い画面でも帯が左寄せで表示されること", async ({ page }) => {
     await openGarden(page, "off");

@@ -65,9 +65,10 @@
   padding: 0;
 }
 
-@media not (min-width: 24.375rem) {
+/* constraint: 歯車は overlay/GardenNav.module.css の帯と、下と右の端をそろえる */
+@media not all and (min-width: 48rem) {
   :global(html.stage-on.garden-ready [data-top-footer]) {
-    inset-inline-end: var(--app-space-xs);
+    inset: auto var(--app-space-md) var(--garden-nav-offset) auto;
   }
 }
 
@@ -121,6 +122,17 @@
   --site-header-scroll-offset: calc(4rem + var(--app-space-sm));
   scroll-padding-block-start: var(--site-header-scroll-offset);
   scroll-padding-block-end: calc(2.75rem + var(--app-space-lg-xl) + var(--app-space-sm));
+}
+
+/* constraint: --garden-nav-cover は帯が画面の下端から覆う高さで、features/profile の paper.module.css も読む */
+@media not all and (min-width: 48rem) {
+  :global(html.stage-on) {
+    --garden-nav-offset: calc(var(--app-space-md) + env(safe-area-inset-bottom));
+    --garden-gear-room: calc(3.625rem + var(--app-space-sm));
+    --garden-nav-cover: calc(3.625rem + var(--garden-nav-offset));
+
+    scroll-padding-block-end: calc(var(--garden-nav-cover) + var(--app-space-sm));
+  }
 }
 
 :global(html.stage-on) .stage {

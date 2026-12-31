@@ -32,3 +32,11 @@
 :global(html.stage-on.garden-ready) .gear > button {
   border-radius: inherit;
 }
+
+/* constraint: overlay/GardenNav.module.css の帯と同じ高さの円にする */
+@media not all and (min-width: 48rem) {
+  :global(html.stage-on.garden-ready) .gear > button {
+    inline-size: 3.625rem;
+    block-size: 3.625rem;
+  }
+}
