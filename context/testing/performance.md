@@ -29,7 +29,7 @@ verified_commit: 8bf366de
 
 PRD の性能要求の合否は、[apps/web の top-lighthouse-measurement](../../apps/web/adr/top-lighthouse-measurement.md) の条件で判定する。
 
-- apps/web の ADR: [トップの Lighthouse の合否を、Metal の GPU と simulate のスロットリングで 5 回測った中央値で判定する](../../apps/web/adr/top-lighthouse-measurement.md)
+- apps/web の ADR: [top-lighthouse-measurement](../../apps/web/adr/top-lighthouse-measurement.md)
 
 - 庭を表示するトップは引数なしで、庭を表示しないトップは `--visit reduced-motion` だけを付けて測る。ほかの引数を付けた値は合否に使わない。
   - 合否に使える条件で測ったかは、summary の `adrConditions` が `true` かで確認する。
