@@ -86,6 +86,8 @@ export type SqlConsoleProps = {
   resets?: number | undefined;
   /** 確認を出さない戻しの確定待ちの間は true である。入力欄は、元の SQL と元に戻す履歴を別に保つ。 */
   pending?: boolean | undefined;
+  /** 確認を出さない戻しの確定に成功した回数。pending が false になったときに、確定か取り消しかを見分ける。 */
+  commits?: number | undefined;
   /** 狭い配置で、タブの並びの直上に置く帯。`dense` のときは使わない。 */
   footer?: ReactNode;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
@@ -141,6 +143,7 @@ export function SqlConsole({
   editorStates: givenStates,
   resets,
   pending,
+  commits,
   actions,
   footer,
   shown: givenShown,
@@ -198,6 +201,7 @@ export function SqlConsole({
       editorStates={editorStates}
       resets={resets}
       pending={pending}
+      commits={commits}
       actions={inputActions}
     />
   );

@@ -1,7 +1,9 @@
 import "../../../playground.css";
 
+import { undo } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
 import type { NodeRuntime } from "@fukuemon/node-runtime";
-import { ToastProvider } from "@fukuemon/ui";
+import { ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -64,7 +66,7 @@ const runtimeOf = (files: Readonly<Record<string, string>>) => {
 };
 
 /** 2 度目の起動を release まで終わらせない画面を開き、確定待ちを始める。 */
-const open = async () => {
+const open = async (beforeStart: () => Promise<void> = async () => undefined) => {
   await page.viewport(1280, 800);
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => (release = resolve));
@@ -100,6 +102,7 @@ const open = async () => {
         selection={parseRuntimes("?runtimes=sql,node")}
         session={session}
       />
+      <ToastViewport />
     </ToastProvider>,
   );
   const input = (label: string) =>
@@ -107,6 +110,7 @@ const open = async () => {
   const file = nodeDefaultProject.open;
   await expect.poll(() => input(file)?.getAttribute("aria-readonly") ?? "false").toBe("false");
   await expect.poll(() => input("SQL")).not.toBeNull();
+  await beforeStart();
   session.pendingReset.start();
   await expect.poll(() => session.pendingReset.files.getSnapshot()).toBeDefined();
   const state = () => session.pendingReset.state.getSnapshot();
@@ -140,6 +144,45 @@ describe("単独の画面の、確定の起動し直しの間の入力", () => {
       expect(document.activeElement).toBe(screen.input(label));
     },
   );
+
+  it("確定の途中に作り直した SQL の欄は、元に戻す操作で戻す前の SQL を出さない", async () => {
+    const sqlInput = () => document.querySelector<HTMLElement>('.cm-content[aria-label="SQL"]');
+    const screen = await open(async () => {
+      await userEvent.click(htmlElement(sqlInput()));
+      await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}select 42;");
+      // constraint: 元に戻す操作は 500ms 以内の変更を 1 回にまとめるので、戻すときの変更と分ける
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    void screen.session.pendingReset.commit();
+    await expect.poll(() => screen.session.sqlResets.getSnapshot()).toBe(1);
+    const before = sqlInput();
+    await page.viewport(400, 800);
+    await expect.poll(() => sqlInput() !== before && sqlInput() !== null).toBe(true);
+    screen.release();
+    await expect.poll(screen.state).toBe("none");
+
+    const element = sqlInput()?.closest<HTMLElement>(".cm-editor");
+    const view = element && EditorView.findFromDOM(element);
+    if (!view) throw new Error("入力欄が無い");
+    undo(view);
+
+    expect(view.state.doc.toString()).not.toContain("select 42;");
+  });
+
+  it("確定の途中に実行すると、知らせを出して実行しない", async () => {
+    const screen = await open();
+    void screen.session.pendingReset.commit();
+    await expect.poll(screen.state).toBe("committing");
+
+    await userEvent.click(htmlElement(document.querySelector('.cm-content[aria-label="SQL"]')));
+    await userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}");
+
+    const notice = () => document.querySelector('[data-testid="playground-code-resetting"]');
+    await expect.poll(() => notice()?.textContent ?? "").toContain("初期の状態に戻しています");
+    screen.release();
+    await expect.poll(screen.state).toBe("none");
+    await expect.poll(notice).toBeNull();
+  });
 
   it("文字を打たずに保存のショートカットで確定しても、エディタにフォーカスが残る", async () => {
     const screen = await open();

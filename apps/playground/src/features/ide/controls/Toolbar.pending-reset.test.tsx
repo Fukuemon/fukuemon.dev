@@ -9,6 +9,7 @@ import {
 } from "../../../shared/notices/NoticeCenterBridge";
 import { createStore } from "../../../shared/store/store";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { nodeHttpSample } from "../../../domain/samples/samples";
 import { fakeNodeSession } from "../session/fake-session.adapter";
 import type { NodeSession } from "../session/session.adapter";
 import type { Startup } from "../session/session-state.logic";
@@ -96,12 +97,27 @@ describe("Toolbar の確定待ち", () => {
     ]);
   });
 
-  it("5 秒の経過で 1 回だけ戻す", async () => {
+  it("4.9 秒では戻さず、5 秒の経過で 1 回だけ戻す", async () => {
     const { reset, session } = node();
     await open(session);
     await startReset();
+    await advance(4_900);
+    expect(reset).not.toHaveBeenCalled();
     await advance(10_000);
     expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("戻せなかったときは、前の表示に戻して知らせる", async () => {
+    const reset = vi.fn(async () => {
+      throw new Error("消せない");
+    });
+    const session = fakeNodeSession({ hasSaved: createStore(true), reset });
+    await open(session);
+    await startReset();
+    await advance(5_000);
+    expect(screen.getByTestId("toast").textContent).toContain("初期の状態に戻せませんでした");
+    expect(session.pendingReset.state.getSnapshot()).toBe("none");
+    expect(session.pendingReset.files.getSnapshot()).toBeUndefined();
   });
 
   it.each(["databaseWritten", "inTransaction"] as const)(
@@ -146,6 +162,72 @@ describe("Toolbar の確定待ち", () => {
     expect(screen.getByTestId("toast").textContent).not.toContain("保存できませんでした");
     await advance(6_000);
     expect(screen.getByTestId("toast").textContent).toContain("保存できませんでした");
+  });
+});
+
+describe("確定の途中の操作", () => {
+  const RESETTING_TITLE = "初期の状態に戻しています";
+  const toasts = () => screen.queryByTestId("toast")?.textContent ?? "";
+  /** 戻し終えるのを release まで待たせる画面。save は、実際の画面と同じく確定できないときは失敗する。 */
+  const committing = () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const reset = vi.fn(() => gate);
+    const session: NodeSession = fakeNodeSession({
+      hasSaved: createStore(true),
+      sample: nodeHttpSample,
+      reset,
+      save: async () => ({
+        result: (await session.pendingReset.commit()) ? "saved" : "failed",
+        reruns: false,
+      }),
+    });
+    return { session, release: () => act(async () => release()) };
+  };
+  const pressSaveKey = () =>
+    act(async () => fireEvent.keyDown(document.body, { key: "s", metaKey: true, ctrlKey: true }));
+
+  it.each([
+    ["保存のショートカット", pressSaveKey],
+    [
+      "保存のメニュー",
+      async () => {
+        await press("playground-code-menu");
+        await press("playground-code-menu-save");
+      },
+    ],
+    [
+      "サンプルの切り替え",
+      async () => {
+        await press("playground-code-sample-menu");
+        await press("playground-code-sample-item-hono");
+      },
+    ],
+  ])("%sは知らせを出し、戻し終えたら消す", async (_, operate) => {
+    const { session, release } = committing();
+    await open(session);
+    await startReset();
+    await advance(5_000);
+    expect(session.pendingReset.state.getSnapshot()).toBe("committing");
+    expect(toasts()).not.toContain(RESETTING_TITLE);
+
+    await operate();
+
+    expect(toasts()).toContain(RESETTING_TITLE);
+    expect(toasts()).toContain("終わってから、もう一度操作してください。");
+    await release();
+    expect(toasts()).not.toContain(RESETTING_TITLE);
+  });
+
+  it("確定を始めた操作には、知らせを出さない", async () => {
+    const { session } = committing();
+    await open(session);
+    await startReset();
+
+    await pressSaveKey();
+
+    expect(session.pendingReset.state.getSnapshot()).toBe("committing");
+    expect(toasts()).not.toContain(RESETTING_TITLE);
   });
 });
 

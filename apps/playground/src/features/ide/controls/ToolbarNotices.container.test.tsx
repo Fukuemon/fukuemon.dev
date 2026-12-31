@@ -17,6 +17,7 @@ const quiet: Input = {
   restartWarning: undefined,
   commandFailed: false,
   resetFailed: false,
+  failedPaths: [],
   versionChanged: false,
   onRestart: () => undefined,
   onShowLog: () => undefined,
@@ -195,6 +196,22 @@ describe("続く状態の通知", () => {
     expect([onRestart, onShowLog, onResetRequest].map((fn) => fn.mock.calls.length)).toStrictEqual([
       1, 1, 1,
     ]);
+  });
+});
+
+describe("当てられなかった書き換え", () => {
+  it.each([
+    [["a.js"], "「a.js」の変更は"],
+    [["a.js", "b.js", "c.js"], "「a.js」ほか 2 件の変更は"],
+  ])("%j はファイル名を添えた失敗の知らせを出し、件数に残さない", (failedPaths, subject) => {
+    const latest = renderNotices({ failedPaths });
+    const title = "一部の変更を反映できませんでした";
+    const message = `初期の状態に戻している間の${subject}、反映されていません。内容を確かめて、もう一度操作してください。`;
+
+    expect(screen.getByTestId("toast").textContent).toContain(title);
+    expect(screen.getByTestId("toast").textContent).toContain(message);
+    expect(latest.items).toStrictEqual([]);
+    expect(spokenRoles(`失敗: ${title} ${message}`)).toStrictEqual(["alert"]);
   });
 });
 

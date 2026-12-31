@@ -228,6 +228,14 @@ export const reloadNoticeMessage = (notice: "restored" | "missing") =>
       : "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。"
   }ターミナルで作成したプロジェクトでは、npm install を実行し直してください。`;
 
+export const FAILED_EDITS_TITLE = "一部の変更を反映できませんでした";
+
+/** 確定待ちの間の書き換えを当てられなかったときの知らせの本文。paths は 1 件以上で、最初の 1 件の名前を出す。 */
+export const failedEditsMessage = (paths: readonly string[]) =>
+  `初期の状態に戻している間の「${paths[0]}」${
+    paths.length > 1 ? `ほか ${paths.length - 1} 件` : ""
+  }の変更は、反映されていません。内容を確かめて、もう一度操作してください。`;
+
 /** 前のファイル操作が終わっていない間に、パスの重なる構造の操作を断ったときに出す文。 */
 export const PREVIOUS_EDIT_PENDING_MESSAGE =
   "前のファイル操作が終わっていないため、まだ変えられません。少し待ってから、もう一度試してください。終わらないときは、「実行環境を再起動」を押してください。";

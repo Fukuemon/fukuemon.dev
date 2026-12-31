@@ -5,6 +5,7 @@ import { answerPrepareSwitch } from "../../../infrastructure/article-link/articl
 import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { useManualSave } from "../../../shared/notices/useManualSave";
+import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { useStore } from "../../../shared/store/useStore";
 import {
   SAVE_CANNOT_DETAIL,
@@ -93,7 +94,9 @@ export function ProjectSaveProvider({
     overLimit,
     saveFailed,
   });
+  const notifyResetting = useResettingNotice(session.pendingReset.state);
   const { save, done } = useManualSave(async () => {
+    notifyResetting();
     const isInstalling = () =>
       session.startup.getSnapshot().kind === "installing" && !session.bootFailed.getSnapshot();
     const noticeTitle = () =>

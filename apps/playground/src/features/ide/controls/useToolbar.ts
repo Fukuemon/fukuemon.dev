@@ -112,6 +112,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     pendingState,
     resetting,
     resetFailed: resetFailed || pendingFailed,
+    failedPaths: useStore(session.pendingReset.failedPaths),
     reset,
   };
 }

@@ -22,6 +22,7 @@ import { saveMenuItem } from "../../../shared/page-header/save-menu-item";
 import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-item";
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
 import { usePendingResetToast } from "../../../shared/notices/usePendingResetToast";
+import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { ThemeButton } from "../../../shared/theme/ThemeButton";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
@@ -104,6 +105,7 @@ export function Toolbar({
     cancelConfirm,
     resetting,
     resetFailed,
+    failedPaths,
     reset,
   } = useToolbar(session, narrow);
 
@@ -155,6 +157,7 @@ export function Toolbar({
     shortcutsRef.current = actions;
   });
   const pending = pendingState !== "none";
+  const notifyResetting = useResettingNotice(session.pendingReset.state);
   usePendingResetToast({
     pending: pendingState === "pending",
     undo: session.pendingReset.undo,
@@ -169,6 +172,7 @@ export function Toolbar({
     installWarning,
     reloadNotice,
     resetFailed,
+    failedPaths,
     restartWarning,
     versionChanged: versionChanged && !pending,
     onRestart: () => void session.restart(),
@@ -201,11 +205,12 @@ export function Toolbar({
                 saveFailed,
                 savePending,
               })}
-              beforeSwitch={() =>
-                session.pendingReset.state.getSnapshot() === "none"
+              beforeSwitch={() => {
+                notifyResetting();
+                return session.pendingReset.state.getSnapshot() === "none"
                   ? undefined
-                  : session.pendingReset.commit({ leaving: true })
-              }
+                  : session.pendingReset.commit({ leaving: true });
+              }}
               options={SAMPLE_OPTIONS}
               projectName={session.projectName}
             />

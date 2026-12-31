@@ -17,7 +17,7 @@ import type { SqlSession } from "./session.adapter";
 /**
  * SQL だけの画面の「初期の状態に戻す」のボタン、「…」のメニューの項目、確認のダイアログと、戻せなかったかの状態。
  * 保存した SQL があるか、DB を変えたかもしれないときだけ、visible を true にする。実行している間は、ボタンと項目を押せなくする。
- * 確認の後に DB と保存した SQL を消し、入力欄を初期の SQL に戻す。押したボタンと項目は戻すと消えるので、戻せたときは onReset を呼んでフォーカスを移させる。
+ * 確認の後に DB と保存した SQL を消し、入力欄を初期の SQL に戻す。押したボタンと項目は戻すと消えるので、戻せたときと、フォーカスを持つボタンが消えたときは onReset を呼んでフォーカスを移させる。
  * 戻せなかったときは failed を true にし、次に戻し始めるときに false に戻す。知らせの表示は呼んだ側が置く。
  */
 export function useSqlReset({
@@ -92,6 +92,17 @@ export function useSqlReset({
         closeDialog();
       });
   };
+  // constraint: React は要素を DOM から外す前に ref の後始末を呼ぶので、外す直前にフォーカスがあったかをここで読める
+  const followRemovedButton = (node: HTMLButtonElement | null) => {
+    if (!node) return undefined;
+    return () => {
+      if (document.activeElement !== node) return;
+      // constraint: ref は描画のたびに付け替わるので、DOM から外れたときだけ移す
+      queueMicrotask(() => {
+        if (!node.isConnected) onReset();
+      });
+    };
+  };
   const open = () => {
     // constraint: DB を書き換えていなければ、消すのを遅らせて取り消せるようにする
     if (session.databaseWritten.getSnapshot() || session.inTransaction.getSnapshot()) {
@@ -112,6 +123,7 @@ export function useSqlReset({
         data-testid="playground-code-reset"
         disabled={running || pendingState !== "none"}
         onClick={open}
+        ref={followRemovedButton}
         size="XS"
         variant="secondary"
       >
