@@ -326,6 +326,8 @@ export const waitingRunNotice = (page: Page) => page.getByTestId("playground-cod
 
 /** プレビューの帯と枠。 */
 export const previewFrame = (page: Page) => page.getByTestId("playground-code-preview");
+export const toolbarMenu = (page: Page) => page.getByTestId("playground-code-menu");
+export const restartMenuItem = (page: Page) => page.getByTestId("playground-code-menu-restart");
 export const previewReload = (page: Page) => page.getByTestId("playground-code-reload");
 export const previewUrl = (page: Page) => page.getByTestId("playground-code-url");
 export const placeholderLines = (page: Page) => page.locator("[data-placeholder-lines]");

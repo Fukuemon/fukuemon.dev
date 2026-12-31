@@ -17,6 +17,8 @@ type PortFrameProps = {
   isCovered?: boolean;
   /** false のときは、iframe を Activity で隠す。 */
   isVisible: boolean;
+  /** true のときは、iframe を隠している間も読み込みの上限を数える。 */
+  countsWhileHidden?: boolean;
   /** iframe が PREVIEW_TIMEOUT_MS までに読み込まれないときに呼ぶ。 */
   onTimeout: (port: OpenPort) => void;
 };
@@ -33,6 +35,7 @@ export function PortFrame({
   generation,
   isVisible,
   isCovered = false,
+  countsWhileHidden = false,
   onTimeout,
 }: PortFrameProps) {
   const { runtime } = useRuntime();
@@ -79,23 +82,29 @@ export function PortFrame({
     };
   };
 
+  const timeout = (
+    <LoadTimeout
+      generation={generation}
+      loadedGeneration={() => loaded.current}
+      onTimeout={() => onTimeout(port)}
+    />
+  );
   return (
-    <Activity mode={isVisible ? "visible" : "hidden"}>
-      <LoadTimeout
-        generation={generation}
-        loadedGeneration={() => loaded.current}
-        onTimeout={() => onTimeout(port)}
-      />
-      <iframe
-        allow={port.allow}
-        inert={isCovered}
-        key={generation}
-        onLoad={(event) => connect(event.currentTarget.contentWindow)}
-        sandbox={port.sandbox}
-        src={port.relayUrl}
-        title={`${port.port} 番のプレビュー`}
-      />
-    </Activity>
+    <>
+      {countsWhileHidden && timeout}
+      <Activity mode={isVisible ? "visible" : "hidden"}>
+        {!countsWhileHidden && timeout}
+        <iframe
+          allow={port.allow}
+          inert={isCovered}
+          key={generation}
+          onLoad={(event) => connect(event.currentTarget.contentWindow)}
+          sandbox={port.sandbox}
+          src={port.relayUrl}
+          title={`${port.port} 番のプレビュー`}
+        />
+      </Activity>
+    </>
   );
 }
 

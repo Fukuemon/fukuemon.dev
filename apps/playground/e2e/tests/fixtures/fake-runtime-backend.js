@@ -54,10 +54,9 @@ const createRuntime = ({ files: initial }) => {
   log.openPort = (port) => {
     const url = `${window.location.origin}/`;
     const relayUrl = `${window.location.origin}/fake-relay.html`;
-    ports.set([
-      ...ports.getSnapshot(),
-      { port, url, relayUrl, sandbox: "allow-scripts allow-same-origin", allow: "" },
-    ]);
+    const opened = { port, url, relayUrl, sandbox: "allow-scripts allow-same-origin", allow: "" };
+    // constraint: 実行環境の一覧は番号の昇順で、選んでいないときは先頭のポートを出す
+    ports.set([...ports.getSnapshot(), opened].sort((a, b) => a.port - b.port));
   };
   log.closePorts = () => ports.set([]);
   window.__fakeRelays = relays;

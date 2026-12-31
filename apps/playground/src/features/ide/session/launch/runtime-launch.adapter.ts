@@ -93,6 +93,8 @@ export const createInstance = (
   state: SessionState,
   { touched, onTerminalInput }: { touched: boolean; onTerminalInput?: () => void },
 ): Instance => {
+  // constraint: 起動し直す間は起動中の題を読むので、前の実行環境の失敗を持ち越さない
+  state.serverFailure.set(undefined);
   let installed: (code: number | undefined) => void = () => undefined;
   const instance: Instance = {
     install: new Promise((resolve) => (installed = resolve)),
@@ -184,34 +186,71 @@ const markPrevious = (state: SessionState, instance: Instance, runtime: NodeRunt
   );
 };
 
-/** 画面を戻せる、前から待ち受けているサーバーがあるか。画面が出たことがあり、今も待ち受けているポートである。 */
-const hasPreviousScreen = (state: SessionState, instance: Instance, runtime: NodeRuntime) =>
+/** 画面を戻せるサーバーのポート。画面が出たことがあり、今も待ち受けていて、止めたか終わった起動のコマンドのものでないポートである。 */
+const previousScreenPort = (state: SessionState, instance: Instance, runtime: NodeRuntime) =>
   runtime.ports
     .getSnapshot()
-    .some(
+    .find(
       ({ port }) =>
-        state.previousPorts.getSnapshot().get(port) === "before" && instance.loadedPorts.has(port),
-    );
+        state.previousPorts.getSnapshot().get(port) !== "ended" && instance.loadedPorts.has(port),
+    )?.port;
 
-/** 待ち受けから消えたポートの印を外す。起動し直した実行環境では、空から始める。 */
+const hasPreviousScreen = (state: SessionState, instance: Instance, runtime: NodeRuntime) =>
+  previousScreenPort(state, instance, runtime) !== undefined;
+
+const updateListening = (state: SessionState, instance: Instance) =>
+  state.commandListening.set(instance.commands.some((handle) => handle.hasListened()));
+
+/**
+ * port の iframe の読み込みが、上限までに終わらなかったことを受ける。
+ * port が今の実行の起動のコマンドのもので、画面も失敗も出ていないときは、前からあるサーバーの画面に戻す。
+ */
+export const markScreenTimedOut = (state: SessionState, port: number) => {
+  const instance = state.current;
+  const { runtime } = instance;
+  if (!runtime) return;
+  updateListening(state, instance);
+  if (state.screenShown.getSnapshot() || state.serverFailure.getSnapshot() !== undefined) return;
+  if (!listenedBy(instance.commands).has(port)) return;
+  const restored = previousScreenPort(state, instance, runtime);
+  if (restored === undefined) return;
+  state.restoredPort.set(restored);
+  state.uncovered.set(true);
+};
+
+/** 待ち受けの一覧から消えたポートを、画面が出たことのあるポートと印から外す。 */
+const forgetClosedPorts = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
+  const open = new Set(runtime.ports.getSnapshot().map(({ port }) => port));
+  for (const port of instance.loadedPorts) {
+    if (!open.has(port)) instance.loadedPorts.delete(port);
+  }
+  const marks = state.previousPorts.getSnapshot();
+  if ([...marks.keys()].some((port) => !open.has(port))) {
+    state.previousPorts.set(new Map([...marks].filter(([port]) => open.has(port))));
+  }
+};
+
+/** 画面を戻している間は、戻す先を今の一覧に合わせる。 */
+const keepRestoredScreen = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
+  if (!state.uncovered.getSnapshot()) return;
+  const restored = previousScreenPort(state, instance, runtime);
+  // constraint: 戻した画面のサーバーが終わったら、戻せる画面が無いので、段階の表示に戻す
+  if (restored === undefined) state.uncovered.set(false);
+  if (state.restoredPort.getSnapshot() !== undefined) state.restoredPort.set(restored);
+};
+
+/** 実行環境のポートの変化を受ける。起動し直した実行環境では、空から始める。 */
 const watchPorts = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
   if (state.current !== instance) return;
   state.previousPorts.set(new Map());
   state.uncovered.set(false);
+  state.restoredPort.set(undefined);
+  state.commandListening.set(false);
   runtime.ports.subscribe(() => {
     if (state.current !== instance) return;
-    const open = new Set(runtime.ports.getSnapshot().map(({ port }) => port));
-    for (const port of instance.loadedPorts) {
-      if (!open.has(port)) instance.loadedPorts.delete(port);
-    }
-    const marks = state.previousPorts.getSnapshot();
-    if ([...marks.keys()].some((port) => !open.has(port))) {
-      state.previousPorts.set(new Map([...marks].filter(([port]) => open.has(port))));
-    }
-    // constraint: 戻した画面のサーバーが終わったら、戻せる画面が無いので、段階の表示に戻す
-    if (state.uncovered.getSnapshot() && !hasPreviousScreen(state, instance, runtime)) {
-      state.uncovered.set(false);
-    }
+    updateListening(state, instance);
+    forgetClosedPorts(state, instance, runtime);
+    keepRestoredScreen(state, instance, runtime);
   });
 };
 
@@ -219,6 +258,8 @@ const watchPorts = (state: SessionState, instance: Instance, runtime: NodeRuntim
 const resetScreen = (state: SessionState) => {
   state.screenShown.set(false);
   state.uncovered.set(false);
+  state.restoredPort.set(undefined);
+  state.commandListening.set(false);
   state.serverFailure.set(undefined);
 };
 

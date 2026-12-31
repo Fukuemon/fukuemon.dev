@@ -20,12 +20,14 @@ import {
   previewFrame,
   previewReload,
   previewUrl,
+  restartMenuItem,
   runButton,
   saveButton,
   startupStepItems,
   startupSteps,
   statusWith,
   textOnPage,
+  toolbarMenu,
   waitingRunNotice,
 } from "../../selectors/code-page";
 
@@ -307,8 +309,15 @@ for (const order of [
     await openStarted(page);
     await driveFakeRuntime(page, "listen(3000)");
     await waitForRelay(page);
+    await page.evaluate(`window.__loaded = 0; addEventListener("message", (event) => {
+      if (event.data?.type === "preview:loaded") window.__loaded += 1;
+    })`);
 
     for (const step of order.steps) await driveFakeRuntime(page, step);
+    await expect.poll(() => page.evaluate<number>("window.__loaded")).toBeGreaterThan(0);
+    await page.evaluate(
+      "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))",
+    );
 
     await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
     await expectStates(page, ["done", "done", "failed"]);
@@ -353,4 +362,82 @@ test("ターミナルのサーバーの画面を出している間に、やり�
   await expect(startupSteps(page)).toBeHidden();
   await expect(previewUrl(page)).toHaveValue(/^localhost:3000/u);
   await expect(textOnPage(page, SERVER_FAILED)).toHaveCount(0);
+});
+
+/** ターミナルのサーバーの画面を terminal 番で見ている間に「実行」を押し、起動のコマンドを command 番で待ち受けさせる。 */
+const rerunOnOtherPort = async (page: Page, terminal: number, command: number) => {
+  await openStarted(page);
+  await driveFakeRuntime(page, "exitCommandAt(0, 1)");
+  await driveFakeRuntime(page, `openPort(${terminal})`);
+  await showScreen(page);
+  await expect(startupSteps(page)).toBeHidden();
+  await runButton(page).click();
+  await expect.poll(() => startCount(page)).toBeGreaterThan(2);
+  await driveFakeRuntime(page, `listen(${command})`);
+  await expectStates(page, ["done", "done", "current"]);
+};
+
+for (const ports of [
+  { terminal: 3000, command: 3001 },
+  { terminal: 4000, command: 3000 },
+]) {
+  test(`起動のコマンドの ${ports.command} 番の画面が 30 秒たっても出ないと、${ports.terminal} 番のターミナルのサーバーの画面に戻す`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await rerunOnOtherPort(page, ports.terminal, ports.command);
+
+    await page.clock.fastForward(31_000);
+
+    await expect(startupSteps(page)).toBeHidden();
+    await expect(previewUrl(page)).toHaveValue(new RegExp(`^localhost:${ports.terminal}`, "u"));
+    await expect(textOnPage(page, TIMEOUT_TITLE)).toBeHidden();
+    await expect(previewReload(page)).toBeVisible();
+  });
+}
+
+test("自分で選んだポートは、時間切れで画面を戻すときも変えない", async ({ page }) => {
+  await page.clock.install();
+  await rerunOnOtherPort(page, 4000, 3000);
+  await page.clock.fastForward(31_000);
+  await expect(previewUrl(page)).toHaveValue(/^localhost:4000/u);
+
+  await previewUrl(page).fill("localhost:3000");
+  await previewUrl(page).press("Enter");
+  await runButton(page).click();
+  await expect.poll(() => startCount(page)).toBeGreaterThan(3);
+  await driveFakeRuntime(page, "listen(3000)");
+  await page.clock.fastForward(31_000);
+
+  await expect(textOnPage(page, TIMEOUT_TITLE)).toBeVisible();
+});
+
+test("起動のコマンドが待ち受けていない間は、ターミナルのサーバーの時間切れで段階を消さない", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await openStarted(page);
+  await driveFakeRuntime(page, "openPort(4000)");
+  await expect(previewFrame(page)).toBeVisible();
+
+  await page.clock.fastForward(31_000);
+
+  await expectStates(page, ["done", "done", "current"]);
+  await expect(textOnPage(page, TIMEOUT_TITLE)).toBeHidden();
+});
+
+test("失敗の後に実行環境を起動し直すと、起動中の題をもう一度読む", async ({ page }) => {
+  await countAnnouncements(page, BOOTING);
+  await openStarted(page);
+  await driveFakeRuntime(page, "exitCommandAt(0, 1)");
+  await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+  const before = await countAnnounced(page);
+
+  await page.evaluate("window.__fakeBootHangs = true");
+  await toolbarMenu(page).click();
+  await restartMenuItem(page).click();
+
+  // constraint: 起動し直しの間は、前の画面が隠れたまま DOM に残る
+  await expect(bootingNotice(page).filter({ visible: true })).toContainText(BOOTING);
+  await expect.poll(() => countAnnounced(page)).toBe(before + 1);
 });

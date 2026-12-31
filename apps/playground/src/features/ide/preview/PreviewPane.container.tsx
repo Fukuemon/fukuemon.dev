@@ -1,6 +1,11 @@
 import { Notice, PreviewFrame } from "@fukuemon/ui";
 
-import { useRuntime, useServerStartup, useStartup } from "../state/useRuntimeContext";
+import {
+  useRuntime,
+  useScreenTimedOut,
+  useServerStartup,
+  useStartup,
+} from "../state/useRuntimeContext";
 import {
   PREVIEW_BAR_MARKS,
   PREVIEW_BAR_TEST_IDS,
@@ -25,16 +30,21 @@ import styles from "./PreviewPane.module.css";
 export function PreviewPane() {
   const { reason } = useRuntime();
   const startup = useStartup();
-  const { screenShown, uncovered, failure, previousPorts } = useServerStartup();
-  const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } = usePreviewPorts();
+  const { screenShown, uncovered, failure, previousPorts, restoredPort, commandListening } =
+    useServerStartup();
+  const onScreenTimedOut = useScreenTimedOut();
+  const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } =
+    usePreviewPorts(restoredPort);
 
   const bootFailure = reason === "failed" || reason === "timeout" ? reason : undefined;
   const unsupported = reason !== undefined && bootFailure === undefined;
   const awaiting = reason === undefined && startup.kind === "started" && !screenShown && !uncovered;
   const serverFailure = awaiting ? failure : undefined;
+  // constraint: 起動のコマンドが待ち受けていない間の時間切れは、ほかのサーバーのものなので、段階の表示を消さない
+  const stageTimedOut = activeTimedOut && (serverFailure !== undefined || commandListening);
   // constraint: 失敗の表示は、時間切れになっても残す
-  const covering = awaiting && (serverFailure !== undefined || !activeTimedOut);
-  const locked = awaiting && !activeTimedOut;
+  const covering = awaiting && (serverFailure !== undefined || !stageTimedOut);
+  const locked = awaiting && !stageTimedOut;
   const waiting = reason === undefined && active === undefined && startup.kind !== "started";
   const preparing = startup.kind === "installing" || (locked && serverFailure === undefined);
   const usable = reason === undefined && !locked ? active : undefined;
@@ -80,11 +90,15 @@ export function PreviewPane() {
       )}
       {ports.map((port) => (
         <PortFrame
+          countsWhileHidden={!previousPorts.has(port.port)}
           generation={viewOf(port).generation}
           isCovered={covering}
           isVisible={port === active && !activeTimedOut}
           key={port.port}
-          onTimeout={onTimeout}
+          onTimeout={(timedOutPort) => {
+            onTimeout(timedOutPort);
+            onScreenTimedOut?.(timedOutPort.port);
+          }}
           path={viewOf(port).path}
           port={port}
         />

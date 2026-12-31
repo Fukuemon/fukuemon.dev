@@ -6855,7 +6855,7 @@ describe("起動のコマンドの終了の失敗", () => {
 
 describe("サーバーの起動の失敗", () => {
   /** 2 つの起動のコマンドを、番号ごとに start の成否と待ち受けを決めて実行する。 */
-  const run = async (plan: readonly ({ listens: boolean } | "cannot-start")[]) => {
+  const run = async (plan: readonly ({ listens: boolean; port?: number } | "cannot-start")[]) => {
     const context = setup({ kind: "saved", record: savedRecord });
     await settle(context.session);
     const finishes: ((code: number) => void)[] = [];
@@ -6874,7 +6874,7 @@ describe("サーバーの起動の失敗", () => {
         kill: () => finish(130),
         exit,
         hasListened: () => step.listens,
-        listenedPorts: () => (step.listens ? [3000] : []),
+        listenedPorts: () => (step.listens ? [step.port ?? 3000] : []),
       };
     });
     await context.session.run().catch(() => undefined);
@@ -7052,6 +7052,49 @@ describe("サーバーの起動の失敗", () => {
     expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([undefined, true]);
   });
 
+  it("列で待つ間に画面が出たターミナルのサーバーへ、起動のコマンドの失敗で戻す", async () => {
+    const { session, latest, exit, failure } = await run([
+      { listens: true, port: 3001 },
+      notExited,
+    ]);
+    latest().openPort(3001);
+    // constraint: 前のポートが一覧に残ると、次の実行は空くのを待つ。その間に押した「実行」は列で待つ
+    const first = session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    const second = session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    showScreen(session, latest());
+    await vi.advanceTimersByTimeAsync(4_000);
+    await Promise.all([first, second]);
+    await exit(4, 1);
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([undefined, true]);
+  });
+
+  describe("起動のコマンドのポートの読み込みが時間切れになるとき", () => {
+    const listening = { listens: true };
+    const timedOutAfterRerun = async (terminal: number, port: number) => {
+      const context = await run([notExited, notExited, listening, notExited]);
+      showScreen(context.session, context.latest(), terminal);
+      await context.session.run();
+      context.latest().openPort(3000);
+      context.session.markScreenTimedOut(port);
+      return context;
+    };
+
+    it("前からあるサーバーの画面があれば、そのポートに戻す", async () => {
+      const { session } = await timedOutAfterRerun(4000, 3000);
+      expect([session.uncovered.getSnapshot(), session.restoredPort.getSnapshot()]).toStrictEqual([
+        true,
+        4000,
+      ]);
+    });
+
+    it("起動のコマンドのものでないポートの時間切れでは、戻さない", async () => {
+      const { session } = await timedOutAfterRerun(4000, 4000);
+      expect(session.uncovered.getSnapshot()).toBe(false);
+    });
+  });
+
   describe("起動のコマンドが待ち受けも終わりもしないとき", () => {
     it.each([
       [29_999, false],
@@ -7104,15 +7147,20 @@ describe("サーバーの起動の失敗", () => {
     });
 
     it("起動し直した後は、前の実行環境の時間で戻さない", async () => {
-      const { session } = await rerunWithScreen();
+      const { session, latest } = await rerunWithScreen();
+      await vi.advanceTimersByTimeAsync(10_000);
       await session.restart();
-      await vi.advanceTimersByTimeAsync(30_000);
+      port3000(latest());
+      await session.run();
+      await vi.advanceTimersByTimeAsync(20_000);
       expect(session.uncovered.getSnapshot()).toBe(false);
     });
 
     it("戻した後に、待ち受けたコマンドが画面の前に終了コード 0 で終わると、「ログ」に行を出す", async () => {
-      const { session, exit, log } = await rerunWithScreen();
+      const late = { listens: false, port: 3001 };
+      const { session, exit, log } = await rerunWithScreen([notExited, notExited, late]);
       await vi.advanceTimersByTimeAsync(30_000);
+      late.listens = true;
       await exit(2, 0);
       expect((await log()).getSnapshot().filter((line) => line.kind === "error")).toHaveLength(1);
       expect(session.screenShown.getSnapshot()).toBe(true);

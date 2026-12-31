@@ -215,8 +215,10 @@ export type NodeRuntime = {
     startShell: (options?: StartOptions) => Promise<ProcessHandle>;
   };
   ports: Store<readonly OpenPort[]> & {
-    /** port のプレビューを開いた iframe の窓を登録し、登録を解除する関数を返す。iframe を破棄するときに解除する。 */
-    /** onLoadFailed は、読み込みの知らせを受けた時に、そのページの画面の遷移の要求が失敗していれば呼ぶ。サーバーが返した 4xx と 5xx は失敗にしない。 */
+    /**
+     * port のプレビューを開いた iframe の窓を登録し、登録を解除する関数を返す。iframe を破棄するときに解除する。
+     * onLoadFailed は、読み込みの知らせを受けた時に、そのページの画面の遷移の要求が失敗していれば呼ぶ。サーバーが返した 4xx と 5xx は失敗にしない。
+     */
     attachPreview: (
       port: number,
       contentWindow: MessageEventSource,

@@ -55,8 +55,14 @@ export type RuntimeValue = {
   uncovered?: NodeSession["uncovered"] | undefined;
   /** 今の実行の起動のコマンドの画面と数えないポート。 */
   previousPorts?: NodeSession["previousPorts"] | undefined;
+  /** 画面を戻すときに出すポート。 */
+  restoredPort?: NodeSession["restoredPort"] | undefined;
+  /** 今の実行の起動のコマンドが待ち受けたか。 */
+  commandListening?: NodeSession["commandListening"] | undefined;
   /** port の画面の読み込みが成功したときに呼ぶ。 */
   onScreenShown?: ((port: number) => void) | undefined;
+  /** port の iframe の読み込みが上限までに終わらなかったときに呼ぶ。 */
+  onScreenTimedOut?: ((port: number) => void) | undefined;
   /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
   installWarning: NodeSession["installWarning"];
 };
@@ -82,6 +88,8 @@ const NO_COMMITS = createStore(0);
 const NOT_SHOWN = createStore(false);
 const NO_FAILURE = createStore<ServerFailure | undefined>(undefined);
 const NOT_UNCOVERED = createStore(false);
+const NO_RESTORED_PORT = createStore<number | undefined>(undefined);
+const NOT_LISTENING = createStore(false);
 const NO_PREVIOUS_PORTS = createStore<ReadonlyMap<number, PreviousPort>>(new Map());
 const NO_UNSAVED = createStore<ReadonlySet<string>>(new Set());
 const NO_LAUNCHED = createStore<Promise<unknown> | undefined>(undefined);
@@ -176,6 +184,8 @@ export function useServerStartup(): {
   uncovered: boolean;
   failure: ServerFailure | undefined;
   previousPorts: ReadonlyMap<number, PreviousPort>;
+  restoredPort: number | undefined;
+  commandListening: boolean;
 } {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
@@ -183,6 +193,8 @@ export function useServerStartup(): {
   const uncovered = value.uncovered ?? NOT_UNCOVERED;
   const failure = value.serverFailure ?? NO_FAILURE;
   const previous = value.previousPorts ?? NO_PREVIOUS_PORTS;
+  const restored = value.restoredPort ?? NO_RESTORED_PORT;
+  const listening = value.commandListening ?? NOT_LISTENING;
   return {
     screenShown: useSyncExternalStore(shown.subscribe, shown.getSnapshot, shown.getSnapshot),
     uncovered: useSyncExternalStore(
@@ -196,6 +208,16 @@ export function useServerStartup(): {
       previous.getSnapshot,
       previous.getSnapshot,
     ),
+    restoredPort: useSyncExternalStore(
+      restored.subscribe,
+      restored.getSnapshot,
+      restored.getSnapshot,
+    ),
+    commandListening: useSyncExternalStore(
+      listening.subscribe,
+      listening.getSnapshot,
+      listening.getSnapshot,
+    ),
   };
 }
 
@@ -204,6 +226,13 @@ export function useScreenShown(): ((port: number) => void) | undefined {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   return value.onScreenShown;
+}
+
+/** プレビューの読み込みが時間切れになったことを知らせる関数。provider が渡さないときは undefined である。 */
+export function useScreenTimedOut(): ((port: number) => void) | undefined {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  return value.onScreenTimedOut;
 }
 
 /** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数と、実行の終わりを知らせる関数。 */

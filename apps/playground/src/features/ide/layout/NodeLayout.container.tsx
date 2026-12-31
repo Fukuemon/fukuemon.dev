@@ -211,6 +211,9 @@ export function NodeLayout({
         serverFailure: session.serverFailure,
         uncovered: session.uncovered,
         previousPorts: session.previousPorts,
+        restoredPort: session.restoredPort,
+        commandListening: session.commandListening,
+        onScreenTimedOut: session.markScreenTimedOut,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({

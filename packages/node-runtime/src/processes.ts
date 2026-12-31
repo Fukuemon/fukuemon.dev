@@ -58,6 +58,25 @@ function trackProcess(
   return entry.handle;
 }
 
+/** process の出力から記録の行を抜いて onRecordLine に渡し、待ち受けたポートを覚えながら、一覧に入れる。 */
+function trackRecorded(
+  stores: { list: WritableStore<readonly ProcessInfo[]>; tracked: Tracked },
+  process: BackendProcess,
+  info: Pick<ProcessInfo, "kind" | "name">,
+  onRecordLine: (line: string, source: RecordSource, kind: RecordKind) => void,
+): ProcessHandle {
+  const ports: number[] = [];
+  const filtered = withoutRecordLines(process, (line, kind) => {
+    const record = kind === "http" ? parseHttpLine(line) : undefined;
+    if (record?.type === "listen") ports.push(record.port);
+    onRecordLine(line, info, kind);
+  });
+  return trackProcess(stores, filtered, info, {
+    hasListened: () => ports.length > 0,
+    listenedPorts: () => ports,
+  });
+}
+
 /**
  * 起動したプロセスの一覧と、出力の記録。終了したプロセスも一覧に残し、出力を読める。
  *
@@ -74,18 +93,8 @@ export function createProcesses(
 } {
   const list = createStore<readonly ProcessInfo[]>([]);
   const tracked: Tracked = new Map();
-  const track = (process: BackendProcess, info: Pick<ProcessInfo, "kind" | "name">) => {
-    const ports: number[] = [];
-    const filtered = withoutRecordLines(process, (line, kind) => {
-      const record = kind === "http" ? parseHttpLine(line) : undefined;
-      if (record?.type === "listen") ports.push(record.port);
-      onRecordLine(line, info, kind);
-    });
-    return trackProcess({ list, tracked }, filtered, info, {
-      hasListened: () => ports.length > 0,
-      listenedPorts: () => ports,
-    });
-  };
+  const track = (process: BackendProcess, info: Pick<ProcessInfo, "kind" | "name">) =>
+    trackRecorded({ list, tracked }, process, info, onRecordLine);
 
   return {
     api: {

@@ -33,6 +33,7 @@ import { checkUnkernelSupport, createUnkernelBoot } from "./launch/runtime-backe
 import {
   bootEmbedded,
   createInstance,
+  markScreenTimedOut,
   launch,
   queueCommands,
 } from "./launch/runtime-launch.adapter";
@@ -113,12 +114,18 @@ export type NodeSession = {
   screenShown: Store<boolean>;
   /** 今の実行のサーバーの起動の失敗。 */
   serverFailure: Store<ServerFailure | undefined>;
-  /** 起動のコマンドが待ち受けないまま上限を過ぎて、前からあるサーバーの画面に戻すために、段階の表示を外しているか。 */
+  /** 画面を待つ上限が過ぎて、前からあるサーバーの画面に戻すために、段階の表示を外しているか。 */
   uncovered: Store<boolean>;
+  /** 起動のコマンドのポートの時間切れで画面を戻すときに出すポート。 */
+  restoredPort: Store<number | undefined>;
+  /** 今の実行の起動のコマンドのどれかが、待ち受けたか。 */
+  commandListening: Store<boolean>;
   /** 今の実行の起動のコマンドの画面と数えないポート。 */
   previousPorts: Store<ReadonlyMap<number, PreviousPort>>;
   /** port の画面の読み込みが成功したことを知らせる。 */
   markScreenShown: (port: number) => void;
+  /** port の画面の読み込みが、上限までに終わらなかったことを知らせる。 */
+  markScreenTimedOut: (port: number) => void;
   /** 起動のコマンドが失敗で終わった回数。0 でない終了コードか、待ち受ける前か画面が出る前の終了である。 */
   startFailures: Store<number>;
   /** 出ているエラーの件数を消す操作の回数。「実行」、起動し直し、初期の状態に戻すを押した時点で増える。確認のダイアログを出すときは、確認で進めると決めた時点で増える。 */
@@ -273,6 +280,8 @@ export function createNodeSession({
     screenShown: createStore(false),
     serverFailure: createStore<ServerFailure | undefined>(undefined),
     uncovered: createStore(false),
+    restoredPort: createStore<number | undefined>(undefined),
+    commandListening: createStore(false),
     previousPorts: createStore<ReadonlyMap<number, PreviousPort>>(new Map()),
     startFailures: createStore(0),
     bootFailed: createStore(false),
@@ -552,8 +561,11 @@ export function createNodeSession({
     commandFailed: state.commandFailed,
     screenShown: state.screenShown,
     uncovered: state.uncovered,
+    restoredPort: state.restoredPort,
+    commandListening: state.commandListening,
     previousPorts: state.previousPorts,
     markScreenShown: (port) => markScreenShown(state, port),
+    markScreenTimedOut: (port) => markScreenTimedOut(state, port),
     serverFailure: state.serverFailure,
     startFailures: state.startFailures,
     errorClears,

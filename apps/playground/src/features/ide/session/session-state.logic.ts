@@ -141,10 +141,14 @@ export type SessionState = {
   recordSaver: RecordSaver;
   startup: WritableStore<Startup>;
   commandFailed: WritableStore<boolean>;
-  /** 今の実行の起動のコマンドで、プレビューに画面が出たか。起動のコマンドを実行するたびに false に戻す。 */
+  /** 今の実行の画面と数える画面が、プレビューに出たか。ターミナルから起動したサーバーの画面と、戻した画面も含む。起動のコマンドを実行するたびに false に戻す。 */
   screenShown: WritableStore<boolean>;
-  /** 画面を待つ上限が過ぎても起動のコマンドが待ち受けず、前からあるサーバーの画面に戻すために、段階の表示を外しているか。 */
+  /** 画面を待つ上限が過ぎ、前からあるサーバーの画面に戻すために、段階の表示を外しているか。 */
   uncovered: WritableStore<boolean>;
+  /** 起動のコマンドのポートの時間切れで画面を戻すときに出すポート。訪問者がポートを選んでいるときは使わない。 */
+  restoredPort: WritableStore<number | undefined>;
+  /** 今の実行の起動のコマンドのどれかが、待ち受けたか。 */
+  commandListening: WritableStore<boolean>;
   /** 今の実行の起動のコマンドの画面と数えないポート。待ち受けの一覧から消えたら外す。 */
   previousPorts: WritableStore<ReadonlyMap<number, PreviousPort>>;
   /** 今の実行のサーバーの起動の失敗。起動のコマンドを実行するたびに undefined に戻す。 */
