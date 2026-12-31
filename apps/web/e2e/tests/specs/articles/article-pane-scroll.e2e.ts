@@ -46,25 +46,36 @@ async function openConnected(page: Page) {
   await expect(frameReceived(page, "connect")).toHaveCount(1);
 }
 
-/** 最後の節の埋め込みを上端から 140px に置き、残りのスクロールを 300px にする */
-const placeLastSectionNearEnd = (page: Page) =>
+const removeAfterLastSection = (page: Page) =>
   page.getByTestId(OAUTH).evaluate((button) => {
-    const embed = button.closest(".playground-code") ?? button;
-    // constraint: 公開の記事は最後の節のコードと後ろの本文が長いので、消して末尾を近くする
-    for (let node = embed; node !== document.body; node = node.parentElement ?? document.body) {
-      const following = [...(node.parentElement?.children ?? [])];
-      for (const sibling of following.slice(following.indexOf(node) + 1)) {
+    let node: Element | null = button.closest(".playground-code") ?? button;
+    node.querySelector(".expressive-code")?.remove();
+    while (node && node !== document.body) {
+      let sibling = node.nextElementSibling;
+      while (sibling) {
+        const next = sibling.nextElementSibling;
         if (!sibling.matches("[data-article-playground]")) sibling.remove();
+        sibling = next;
       }
+      node = node.parentElement;
     }
-    embed.querySelector(".expressive-code")?.remove();
+  });
+
+/** 最後の節の埋め込みを上端から 140px に置き、残りのスクロールを 300px にする */
+async function placeLastSectionNearEnd(page: Page): Promise<void> {
+  // constraint: 公開の記事は最後の節のコードと後ろの本文が長いので、消して末尾を近くする
+  await removeAfterLastSection(page);
+  await page.getByTestId(OAUTH).evaluate((button) => {
+    const embed = button.closest(".playground-code") ?? button;
     const spacer = document.createElement("div");
     embed.after(spacer);
-    scrollBy(0, embed.getBoundingClientRect().top - 140);
+    const toTop = () => scrollBy(0, embed.getBoundingClientRect().top - 140);
+    toTop();
     const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
     spacer.style.height = `${Math.max(0, 300 - remaining)}px`;
-    scrollBy(0, embed.getBoundingClientRect().top - 140);
+    toTop();
   });
+}
 
 test.describe("大きさと面の開閉の後のスクロール（幅 390）", () => {
   test.use({ viewport: { width: 390, height: 844 } });
