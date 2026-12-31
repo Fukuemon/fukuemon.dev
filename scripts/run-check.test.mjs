@@ -51,7 +51,8 @@ describe("findBase", () => {
         cwd,
         encoding: "utf8",
       }).trim();
-    const commit = () => git("commit", "--quiet", "--allow-empty", "--no-verify", "--message", "c");
+    const commit = (message = "c") =>
+      git("commit", "--quiet", "--allow-empty", "--no-verify", "--message", message);
     git("init", "--quiet");
     commit();
     const first = git("rev-parse", "HEAD");
@@ -61,6 +62,14 @@ describe("findBase", () => {
     assert.throws(() => findBase("", cwd), /CHECK_BASE/);
     assert.throws(() => findBase(undefined, cwd), /CHECK_BASE/);
     assert.throws(() => findBase("origin/", cwd));
+
+    const fork = git("rev-parse", "HEAD");
+    git("switch", "--quiet", "--create", "other");
+    commit("other");
+    git("switch", "--quiet", "--create", "topic", fork);
+    commit("topic");
+
+    assert.equal(findBase("other", cwd), fork);
   });
 });
 
