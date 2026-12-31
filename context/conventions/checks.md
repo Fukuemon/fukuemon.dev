@@ -1,7 +1,7 @@
 ---
 type: context
 title: 共有設定とチェックの規約
-description: 共有設定の置き場、チェックの実行点、既存シェルスクリプトの位置付け、自動チェックの除外と抑制理由
+description: 共有設定の配置先、チェックの実行点、既存シェルスクリプトの位置付け、自動チェックの除外と抑制理由
 status: stable
 governs:
   - package.json

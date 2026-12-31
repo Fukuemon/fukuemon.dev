@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: プレイグラウンドのプロジェクト
-description: 記事のプロジェクト JSON と playground.json、記事と枠のメッセージの schema、埋め込み ID とパス規則を持つパッケージの目的、範囲、構成、制約
+description: 記事のプロジェクト JSON と playground.json、記事と埋め込み枠のメッセージの schema、埋め込み ID とパス規則を持つパッケージの目的、範囲、構成、制約
 status: draft
 governs:
   - packages/playground-project/
