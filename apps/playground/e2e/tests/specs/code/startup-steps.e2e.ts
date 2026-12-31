@@ -266,7 +266,7 @@ test("実行環境の起動の失敗は、1 に失敗の印を付けて今の文
   expect(await axe(page)).toStrictEqual([]);
 });
 
-test("保存したファイルがある 2 回目の訪問は、2 まで印を付けて止まり、「実行」で 3 を始める", async ({
+test("保存したファイルがある 2 回目の訪問は、2 まで印を付けて止まり、「実行」で 3 を始める。axe の違反が無い", async ({
   page,
 }) => {
   await openStarted(page);
@@ -280,6 +280,7 @@ test("保存したファイルがある 2 回目の訪問は、2 まで印を付
   await expect(waitingRunNotice(page)).toContainText("「実行」を押すと始まる");
   await expectStates(page, ["done", "done", "todo"]);
   await expect(previewUrl(page)).not.toHaveAttribute("placeholder", "準備中");
+  expect(await axe(page)).toStrictEqual([]);
 
   await runButton(page).click();
   await expectStates(page, ["done", "done", "current"]);
