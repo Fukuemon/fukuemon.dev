@@ -1,10 +1,11 @@
 import { Notice, PreviewFrame } from "@fukuemon/ui";
 
-import { useRuntime, useStartup } from "../state/useRuntimeContext";
+import { useRuntime, useServerStartup, useStartup } from "../state/useRuntimeContext";
 import {
   PREVIEW_BAR_MARKS,
   PREVIEW_BAR_TEST_IDS,
   PREVIEW_TIMEOUT_MESSAGE,
+  URL_PREPARING,
   bootFailureMessage,
   waitingServerLabel,
 } from "../session/messages.logic";
@@ -16,23 +17,42 @@ import styles from "./PreviewPane.module.css";
 
 /**
  * プレビューのペイン。選んだポートのページを iframe で出し、欄に `localhost:<ポート><パス>` の形で URL を出す。
+ * 起動のコマンドを実行してから画面が出るまでは、iframe の上に起動の段階か失敗を重ね、欄と再読み込みを使えなくする。
  * 選んでいないポートの iframe も、Activity で隠して残す。ポートを切り替えても、ページの状態が消えないためである。
  * 読み込まれないポートは、そのポートを選んだときにだけ理由を出し、ほかのポートの iframe は残す。
  */
 export function PreviewPane() {
   const { reason } = useRuntime();
   const startup = useStartup();
+  const { screenShown, failure } = useServerStartup();
   const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } = usePreviewPorts();
 
+  const bootFailure = reason === "failed" || reason === "timeout" ? reason : undefined;
+  const unsupported = reason !== undefined && bootFailure === undefined;
+  const awaiting = reason === undefined && startup.kind === "started" && !screenShown;
+  const serverFailure = awaiting ? failure : undefined;
+  // constraint: 失敗の表示は、時間切れになっても残す
+  const covering = awaiting && (serverFailure !== undefined || !activeTimedOut);
+  const locked = awaiting && !activeTimedOut;
   const waiting = reason === undefined && active === undefined && startup.kind !== "started";
+  const preparing = startup.kind === "installing" || (locked && serverFailure === undefined);
+  const usable = reason === undefined && !locked ? active : undefined;
+  const message = (
+    <StartupMessage
+      bootFailure={bootFailure}
+      listening={active !== undefined}
+      serverFailure={serverFailure}
+      startup={startup}
+    />
+  );
   return (
     <PreviewFrame
-      onNavigate={active && navigate}
-      onReload={active && (() => open(active, viewOf(active).path))}
+      onNavigate={usable && navigate}
+      onReload={usable && (() => open(usable, viewOf(usable).path))}
       state={
-        reason !== undefined
+        unsupported
           ? { kind: "error", title: "プレビューを開けません", message: bootFailureMessage(reason) }
-          : active === undefined && !waiting
+          : reason === undefined && active === undefined && !waiting && !covering
             ? { kind: "loading", label: waitingServerLabel(startup) }
             : undefined
       }
@@ -45,10 +65,12 @@ export function PreviewPane() {
         ...PREVIEW_BAR_MARKS,
         frame: active === undefined ? undefined : { "data-element": "プレビュー" },
       }}
-      url={active ? formatPreviewUrl({ port: active.port, path: viewOf(active).path }) : ""}
+      url={usable ? formatPreviewUrl({ port: usable.port, path: viewOf(usable).path }) : ""}
+      urlPlaceholder={reason === undefined && preparing ? URL_PREPARING : undefined}
     >
-      {waiting && <StartupMessage startup={startup} />}
-      {activeTimedOut && (
+      {(waiting || bootFailure !== undefined) && message}
+      {covering && <div className={styles["cover"]}>{message}</div>}
+      {activeTimedOut && !covering && (
         <div className={styles["timeout"]}>
           <Notice isAlert title="プレビューを開けません" tone="danger">
             {PREVIEW_TIMEOUT_MESSAGE}
@@ -58,6 +80,7 @@ export function PreviewPane() {
       {ports.map((port) => (
         <PortFrame
           generation={viewOf(port).generation}
+          isCovered={covering}
           isVisible={port === active && !activeTimedOut}
           key={port.port}
           onTimeout={onTimeout}

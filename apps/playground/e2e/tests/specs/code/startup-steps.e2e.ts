@@ -1,0 +1,294 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+import {
+  driveFakeRuntime,
+  fakeInstallExitCode,
+  fakeRelayPage,
+  fakeRuntimeBackend,
+  fakeRuntimeFlags,
+} from "../../fixtures/code-page";
+import { openEmbeddedNode } from "../../fixtures/embedded";
+import {
+  bootingNotice,
+  editorContent,
+  panelErrors,
+  panelFold,
+  placeholderLines,
+  previewFrame,
+  previewReload,
+  previewUrl,
+  runButton,
+  saveButton,
+  startupStepItems,
+  startupSteps,
+  statusWith,
+  textOnPage,
+  waitingRunNotice,
+} from "../../selectors/code-page";
+
+const SERVER_FAILED = "サーバーが起動せずに終わりました";
+const TIMEOUT_TITLE = "プレビューを開けません";
+const BOOTING = "Node の実行環境を起動しています";
+
+test.beforeEach(async ({ page }) => {
+  await fakeRuntimeBackend(page);
+  await fakeRelayPage(page);
+});
+
+/** 3 つの段階の状態が、上から expected になるのを待つ。 */
+const expectStates = async (page: Page, expected: readonly string[]) => {
+  for (const [index, state] of expected.entries()) {
+    await expect(startupStepItems(page).nth(index)).toHaveAttribute("data-state", state);
+  }
+};
+
+/** 中継のページが読み込みの知らせを待つのを確かめてから、画面が出たことを知らせる。 */
+const showScreen = async (page: Page) => {
+  await expect.poll(() => page.evaluate<number>("window.__fakeRelays.length")).toBeGreaterThan(0);
+  await driveFakeRuntime(page, "showScreen()");
+};
+const startCount = (page: Page) =>
+  page.evaluate<number>("window.__fakeRuntime?.starts.length ?? 0");
+
+/** 単独の画面を開き、起動のコマンドが始まるまで待つ。 */
+const openStarted = async (page: Page) => {
+  await page.goto("/code/");
+  await expect(editorContent(page)).toBeVisible();
+  await expect.poll(() => startCount(page)).toBeGreaterThan(1);
+  await expect(startupSteps(page)).toBeVisible();
+};
+
+const axe = async (page: Page) =>
+  (await new AxeBuilder({ page }).exclude("iframe").analyze()).violations;
+
+test("起動の段階が順に進み、画面が出るまで URL の欄を使えなくする。axe の違反が無い", async ({
+  page,
+}) => {
+  await fakeRuntimeFlags(page, { __fakeBootHangs: true, __fakeInstallHangs: true });
+  await page.goto("/code/");
+  await expect(bootingNotice(page)).toContainText(BOOTING);
+  await expect(bootingNotice(page)).toContainText("ディスクを取得しています。");
+  await expectStates(page, ["current", "todo", "todo"]);
+  await expect(previewUrl(page)).toHaveAttribute("placeholder", "準備中");
+  await expect(previewUrl(page)).toHaveAttribute("readonly", "");
+  await expect(previewReload(page)).toBeHidden();
+  await expect(placeholderLines(page)).toHaveCount(2);
+  expect(await axe(page)).toStrictEqual([]);
+
+  await driveFakeRuntime(page, "finishBoot()");
+  await expect(placeholderLines(page)).toHaveCount(0);
+  await expectStates(page, ["done", "current", "todo"]);
+  await expect(bootingNotice(page)).toContainText("npm install を実行しています。");
+
+  await driveFakeRuntime(page, "finishInstall(0)");
+  await expectStates(page, ["done", "done", "current"]);
+  await expect(bootingNotice(page)).toContainText("開発サーバーを起動しています。");
+
+  await driveFakeRuntime(page, "listen(3000)");
+  await expect(bootingNotice(page)).toContainText("画面を読み込んでいます。");
+  await expectStates(page, ["done", "done", "current"]);
+  await expect(previewFrame(page)).toBeVisible();
+  await expect(previewReload(page)).toBeHidden();
+  await expect(previewUrl(page)).toHaveValue("");
+
+  await showScreen(page);
+  await expect(startupSteps(page)).toBeHidden();
+  await expect(previewUrl(page)).toHaveValue(/^localhost:3000/u);
+  await expect(previewReload(page)).toBeVisible();
+});
+
+test("画面が 30 秒たっても出ないときは、段階を消して「プレビューを開けません」にする", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await openStarted(page);
+  await driveFakeRuntime(page, "listen(3000)");
+  await expect(previewFrame(page)).toBeVisible();
+
+  await page.clock.fastForward(31_000);
+
+  await expect(textOnPage(page, TIMEOUT_TITLE)).toBeVisible();
+  await expect(startupSteps(page)).toBeHidden();
+  await expect(textOnPage(page, SERVER_FAILED)).toBeHidden();
+  await expect(previewReload(page)).toBeVisible();
+});
+
+test("待ち受けていない時間が長く続いても、失敗にせず段階を出し続ける", async ({ page }) => {
+  await page.clock.install();
+  await openStarted(page);
+
+  await page.clock.fastForward(120_000);
+
+  await expectStates(page, ["done", "done", "current"]);
+  await expect(textOnPage(page, SERVER_FAILED)).toBeHidden();
+});
+
+for (const ending of [
+  { name: "待ち受ける前の終了コード 1", code: 1, listens: false },
+  { name: "待ち受ける前の終了コード 0", code: 0, listens: false },
+  { name: "待ち受けた後の終了コード 0", code: 0, listens: true },
+]) {
+  test(`${ending.name}は起動の失敗にする。axe の違反が無い`, async ({ page }) => {
+    await openStarted(page);
+    if (ending.listens) await driveFakeRuntime(page, "listen(3000)");
+
+    await driveFakeRuntime(page, `exitCommandAt(0, ${ending.code})`);
+    await driveFakeRuntime(page, "closePorts()");
+
+    await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+    await expect(bootingNotice(page)).toContainText("ログで原因を確認し");
+    await expectStates(page, ["done", "done", "failed"]);
+    await expect(previewUrl(page)).not.toHaveAttribute("placeholder", "準備中");
+    await expect(statusWith(page, SERVER_FAILED)).toHaveCount(1);
+    expect(await axe(page)).toStrictEqual([]);
+  });
+}
+
+test("失敗の後に「実行」を押すと、失敗を消して 3 からやり直し、ターミナルのサーバーの画面も出す", async ({
+  page,
+}) => {
+  await openStarted(page);
+  await driveFakeRuntime(page, "exitCommandAt(0, 1)");
+  await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+
+  await runButton(page).click();
+  await expect(bootingNotice(page)).toContainText(BOOTING);
+  await expect(textOnPage(page, SERVER_FAILED)).toHaveCount(0);
+  await expectStates(page, ["done", "done", "current"]);
+
+  await expect.poll(() => startCount(page)).toBeGreaterThan(2);
+  await driveFakeRuntime(page, "exitCommandAt(1, 1)");
+  await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+  await driveFakeRuntime(page, "openPort(3000)");
+  await expect(previewFrame(page)).toBeVisible();
+  await showScreen(page);
+  await expect(startupSteps(page)).toBeHidden();
+});
+
+test("画面が出た後の「実行」は、3 から段階を出し直し、サーバーが全て終わると 1 行の文にする", async ({
+  page,
+}) => {
+  await openStarted(page);
+  await driveFakeRuntime(page, "listen(3000)");
+  await expect(previewFrame(page)).toBeVisible();
+  await showScreen(page);
+  await expect(startupSteps(page)).toBeHidden();
+
+  await runButton(page).click();
+  await expectStates(page, ["done", "done", "current"]);
+  await driveFakeRuntime(page, "closePorts()");
+  await expect.poll(() => startCount(page)).toBeGreaterThan(2);
+  await driveFakeRuntime(page, "listen(3000)");
+  await showScreen(page);
+  await expect(startupSteps(page)).toBeHidden();
+
+  // 保存の後の自動の実行し直し
+  await editorContent(page).click();
+  await page.keyboard.type("// 保存\n");
+  await saveButton(page).click();
+  await expectStates(page, ["done", "done", "current"]);
+  await driveFakeRuntime(page, "closePorts()");
+  await expect.poll(() => startCount(page)).toBeGreaterThan(3);
+  await driveFakeRuntime(page, "listen(3000)");
+  await showScreen(page);
+  await expect(startupSteps(page)).toBeHidden();
+
+  await driveFakeRuntime(page, "exitCommandAt(2, 0)");
+  await driveFakeRuntime(page, "closePorts()");
+  await expect(textOnPage(page, "サーバーが待ち受けるのを待っています")).toBeVisible();
+  await expect(startupSteps(page)).toBeHidden();
+  await expect(textOnPage(page, SERVER_FAILED)).toHaveCount(0);
+});
+
+test("失敗の表示は、画面が 30 秒たっても出なくても残す", async ({ page }) => {
+  await page.clock.install();
+  await openStarted(page);
+  await driveFakeRuntime(page, "listen(3000)");
+  await driveFakeRuntime(page, "exitCommandAt(0, 1)");
+  await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+
+  await page.clock.fastForward(31_000);
+
+  await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+  await expect(textOnPage(page, TIMEOUT_TITLE)).toBeHidden();
+  await expect(previewReload(page)).toBeVisible();
+});
+
+test("畳んでいる間の起動の失敗は、題を読み、件数は数えるが読まない", async ({ page }) => {
+  await openStarted(page);
+  await panelFold(page).click();
+
+  await driveFakeRuntime(page, "exitCommandAt(0, 1)");
+
+  await expect(panelErrors(page)).toHaveText("✕エラー 1 件");
+  await expect(statusWith(page, SERVER_FAILED)).toHaveCount(1);
+  await expect(statusWith(page, "エラー 1 件")).toHaveCount(0);
+});
+
+test("起動のコマンドを始められないと、本文は「もう一度実行してください。」にする。axe の違反が無い", async ({
+  page,
+}) => {
+  await fakeRuntimeFlags(page, { __fakeStartFails: true });
+  await page.goto("/code/");
+
+  await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+  await expect(bootingNotice(page)).toContainText("もう一度実行してください。");
+  await expect(bootingNotice(page)).not.toContainText("ログで原因を確認し");
+  await expectStates(page, ["done", "done", "failed"]);
+  expect(await axe(page)).toStrictEqual([]);
+});
+
+test("npm install の失敗は、2 に失敗の印を付けて今の文を出す。axe の違反が無い", async ({
+  page,
+}) => {
+  await fakeInstallExitCode(page, 1);
+  await page.goto("/code/");
+
+  await expect(bootingNotice(page)).toContainText("npm install が失敗しました");
+  await expectStates(page, ["done", "failed", "todo"]);
+  await expect(previewUrl(page)).not.toHaveAttribute("placeholder", "準備中");
+  expect(await axe(page)).toStrictEqual([]);
+});
+
+test("実行環境の起動の失敗は、1 に失敗の印を付けて今の文を出す。axe の違反が無い", async ({
+  page,
+}) => {
+  await fakeRuntimeFlags(page, { __fakeBootFails: true });
+  await page.goto("/code/");
+
+  await expect(bootingNotice(page)).toContainText("実行環境を起動できませんでした。");
+  await expectStates(page, ["failed", "todo", "todo"]);
+  expect(await axe(page)).toStrictEqual([]);
+});
+
+test("保存したファイルがある 2 回目の訪問は、2 まで印を付けて止まり、「実行」で 3 を始める", async ({
+  page,
+}) => {
+  await openStarted(page);
+  await editorContent(page).click();
+  await page.keyboard.type("// 保存\n");
+  await saveButton(page).click();
+  await expect(textOnPage(page, "保存しました").first()).toBeVisible();
+  await page.reload();
+
+  await expect(waitingRunNotice(page)).toContainText("実行を押すと、開発サーバーを起動します");
+  await expect(waitingRunNotice(page)).toContainText("「実行」を押すと始まる");
+  await expectStates(page, ["done", "done", "todo"]);
+  await expect(previewUrl(page)).not.toHaveAttribute("placeholder", "準備中");
+
+  await runButton(page).click();
+  await expectStates(page, ["done", "done", "current"]);
+});
+
+test("対応していないブラウザでは、段階を出さない", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { __fakeUnsupported: true });
+  });
+  const frame = await openEmbeddedNode(page);
+
+  await expect(
+    textOnPage(frame, "このブラウザでは、Node の実行環境を動かせません。").first(),
+  ).toBeVisible();
+  await expect(startupSteps(frame)).toHaveCount(0);
+});

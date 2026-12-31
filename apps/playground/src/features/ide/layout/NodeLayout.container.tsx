@@ -44,6 +44,7 @@ import { NodeKeyBar } from "../controls/NodeKeyBar.container";
 import { StatusBar } from "../controls/StatusBar.container";
 import { projectEntries } from "../state/tree.logic";
 import { Toolbar } from "../controls/Toolbar.container";
+import { ServerFailureAnnouncer } from "./ServerFailureAnnouncer.container";
 import { useBottomCollapse } from "./useBottomCollapse";
 import { WidePanes } from "./WidePanes.container";
 
@@ -206,6 +207,8 @@ export function NodeLayout({
         unsavablePaths: session.unsavablePaths,
         installWarning: session.installWarning,
         onScreenShown: session.markScreenShown,
+        screenShown: session.screenShown,
+        serverFailure: session.serverFailure,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({
@@ -216,6 +219,7 @@ export function NodeLayout({
       }}
     >
       {watcher}
+      <ServerFailureAnnouncer session={session} />
       <ProjectSaveProvider embedded={embedded} session={session} stacked={stacked}>
         <Toolbar
           embedded={embedded}

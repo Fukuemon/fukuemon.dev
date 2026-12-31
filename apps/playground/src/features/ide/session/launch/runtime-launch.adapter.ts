@@ -16,6 +16,7 @@ import type {
   RuntimeResult,
   SessionBootNotice,
   SessionState,
+  Startup,
 } from "../session-state.logic";
 import { forVisitor } from "../save/visitor-files.adapter";
 import { withTimeout } from "./with-timeout.adapter";
@@ -108,6 +109,7 @@ export const createInstance = (
     touched,
     disposed: false,
     staged: false,
+    installSkipped: false,
     holdsDisk: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
@@ -118,15 +120,35 @@ export const createInstance = (
   return instance;
 };
 
+/** ports の番号が、待ち受けの一覧から全て消えるのを待つ。 */
+const portsClosed = (runtime: NodeRuntime, ports: readonly number[]) =>
+  new Promise<void>((resolve) => {
+    const closed = () => !runtime.ports.getSnapshot().some((open) => ports.includes(open.port));
+    if (closed()) {
+      resolve();
+      return;
+    }
+    const unsubscribe = runtime.ports.subscribe(() => {
+      if (!closed()) return;
+      unsubscribe();
+      resolve();
+    });
+  });
+
 /** DB の中継が待ち受けるのを待ち、前に起動した起動のコマンドを止め、ポートが空くのを待ってから、起動のコマンドを起動する。 */
 const startCommands = async (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
   await state.bridge.ready();
   const previous = instance.commands.splice(0);
+  const stalePorts = previous.some((handle) => handle.hasListened())
+    ? runtime.ports.getSnapshot().map((open) => open.port)
+    : [];
   for (const handle of previous) instance.log.stop(handle);
   await withTimeout(Promise.all(previous.map((handle) => handle.exit)), STOP_TIMEOUT_MS).catch(
     () => undefined,
   );
   for (const handle of previous) instance.log.detach(handle);
+  // constraint: 同じポートが一覧に残ったまま待ち受け直すと、iframe が作り直されず、画面が出たことを知れない
+  await withTimeout(portsClosed(runtime, stalePorts), STOP_TIMEOUT_MS).catch(() => undefined);
   if (state.current !== instance) return;
   state.screenShown.set(false);
   const startCommand = {
@@ -134,29 +156,48 @@ const startCommands = async (state: SessionState, instance: Instance, runtime: N
     onFailure: () => {
       // constraint: 起動し直すと、破棄で前の実行環境のコマンドが終わる。その終了は数えない
       if (state.current !== instance || instance.disposed) return;
-      state.startFailures.set(state.startFailures.getSnapshot() + 1);
+      const startFailures = state.startFailures.getSnapshot() + 1;
+      // constraint: 件数の読み上げは serverFailure を読んで省くので、startFailures より先に立てる
+      if (!state.screenShown.getSnapshot() && state.serverFailure.getSnapshot() === undefined) {
+        state.serverFailure.set({ kind: "exited", startFailures });
+      }
+      state.startFailures.set(startFailures);
     },
   };
+  const errors: unknown[] = [];
   for (const { command, args, name } of state.project.start) {
-    const handle = await runtime.processes.start(command, args, { name });
-    instance.log.attach(handle, [command, ...args].join(" "), startCommand);
-    instance.commands.push(handle);
+    try {
+      const handle = await runtime.processes.start(command, args, { name });
+      instance.log.attach(handle, [command, ...args].join(" "), startCommand);
+      instance.commands.push(handle);
+    } catch (error) {
+      errors.push(error);
+    }
   }
+  if (errors.length > 0) throw errors[0];
 };
 
 /** 起動のコマンドの実行を列に足す。前の実行の失敗は、次の実行を止めない。 */
 export const queueCommands = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
   const { startup, commandFailed } = state;
   if (state.current === instance) {
-    startup.set(instance.staged ? { kind: "started", staged: true } : { kind: "started" });
+    state.screenShown.set(false);
+    startup.set({
+      kind: "started",
+      ...(instance.staged && { staged: true }),
+      ...(instance.installSkipped && { skipped: true }),
+    });
   }
   const run = instance.commandQueue.then(() => {
     commandFailed.set(false);
+    state.serverFailure.set(undefined);
     return startCommands(state, instance, runtime);
   });
   instance.commandQueue = run.catch((error: unknown) => {
     console.error("起動のコマンドを実行できない", error);
-    if (state.current === instance) commandFailed.set(true);
+    if (state.current !== instance) return;
+    commandFailed.set(true);
+    if (instance.commands.length === 0) state.serverFailure.set({ kind: "not-started" });
   });
   return run;
 };
@@ -179,12 +220,21 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
       ? Promise.reject(new Error("破棄した実行環境"))
       : runtime.processes.startShell(),
   );
-  if (await hasInstalledDependencies(runtime)) return 0;
+  if (await hasInstalledDependencies(runtime)) {
+    instance.installSkipped = true;
+    return 0;
+  }
   const install = await runtime.processes.start("npm", ["install", "--ignore-scripts"], {
     name: "npm install",
   });
   instance.log.attach(install, "npm install");
   return install.exit;
+};
+
+/** npm install の終了コードから、次の起動の進みを決める。 */
+const installed = (instance: Instance, code: number | undefined): Startup => {
+  if (code !== 0) return { kind: "install-failed" };
+  return { kind: "waiting-run", ...(instance.installSkipped && { skipped: true }) };
 };
 
 /**
@@ -250,17 +300,14 @@ export const bootEmbedded = (
         state.writeTimeoutMs === undefined ? {} : { writeTimeoutMs: state.writeTimeoutMs },
       );
       instance.runtime = startedRuntime;
-      // constraint: 起動の後は npm install の案内に戻す
-      if (instance.staged && state.current === instance) {
-        startup.set({ kind: "installing", autoStart: displayAutoStart() });
+      if (state.current === instance) {
+        startup.set({ kind: "installing", autoStart: displayAutoStart(), booted: true });
       }
       instance.unregisterBridge = state.bridge.register("node", startedRuntime);
       void startInstall(instance, startedRuntime)
         .then((code) => {
           instance.resolveInstall(code);
-          if (state.current === instance) {
-            startup.set(code === 0 ? { kind: "waiting-run" } : { kind: "install-failed" });
-          }
+          if (state.current === instance) startup.set(installed(instance, code));
         })
         .catch((error: unknown) => {
           instance.resolveInstall(undefined);
@@ -339,9 +386,8 @@ export const launch = (
         : {};
       const runtime = await state.boot(bootOptions(state.project, files, events));
       instance.runtime = runtime;
-      // constraint: 起動の後は npm install の案内に戻す
-      if (instance.staged && state.current === instance) {
-        startup.set({ kind: "installing", autoStart });
+      if (state.current === instance) {
+        startup.set({ kind: "installing", autoStart, booted: true });
       }
       state.bridge.register("node", runtime);
       const watcher = attachSaveWatch(state, instance, runtime.files);
@@ -354,10 +400,11 @@ export const launch = (
       void startInstall(instance, runtime)
         .then(async (code) => {
           instance.resolveInstall(code);
-          if (state.current === instance) {
-            startup.set(code === 0 ? { kind: "waiting-run" } : { kind: "install-failed" });
+          if (state.current === instance) startup.set(installed(instance, code));
+          // constraint: 起動のコマンドの失敗は queueCommands が画面に出す。下の catch に渡すと、npm install の失敗に置き換わる
+          if (code === 0 && autoStart) {
+            await queueCommands(state, instance, runtime).catch(() => undefined);
           }
-          if (code === 0 && autoStart) await queueCommands(state, instance, runtime);
         })
         .catch((error: unknown) => {
           instance.resolveInstall(undefined);

@@ -41,6 +41,30 @@ const createRuntime = ({ files: initial }) => {
       },
     ]);
   };
+  const ports = createStore([]);
+  const relays = [];
+  log.listen = (port) => {
+    const command = handles.findLast((created) => created.command !== "npm");
+    if (command) command.listened = true;
+    log.openPort(port);
+  };
+  log.openPort = (port) => {
+    const url = `${window.location.origin}/`;
+    const relayUrl = `${window.location.origin}/fake-relay.html`;
+    ports.set([
+      ...ports.getSnapshot(),
+      { port, url, relayUrl, sandbox: "allow-scripts allow-same-origin", allow: "" },
+    ]);
+  };
+  log.closePorts = () => ports.set([]);
+  // 中継のページは、読み込みを知らせる関数を window.__fakeRelays に足す
+  window.__fakeRelays = relays;
+  log.showScreen = () => {
+    for (const load of relays.splice(0)) load();
+  };
+  const commands = () => handles.filter((created) => created.command !== "npm" && created.command);
+  log.exitCommandAt = (index, code) => commands()[index]?.finish(code);
+  log.finishInstall = (code) => handles.find((created) => created.command === "npm")?.finish(code);
   const tree = () => [...contents.keys()].map((path) => ({ path, kind: "file" }));
   const treeStore = createStore(tree());
   const changed = (path) => {
@@ -56,7 +80,7 @@ const createRuntime = ({ files: initial }) => {
       resize: () => undefined,
       kill: () => finish(130),
       exit: Promise.race([exit, new Promise((resolve) => (finish = resolve))]),
-      hasListened: () => window.__fakeListens === true,
+      hasListened: () => window.__fakeListens === true || created.listened === true,
       command,
       finish: (code) => finish(code),
     };
@@ -97,14 +121,17 @@ const createRuntime = ({ files: initial }) => {
       startShell: async () => handle(never()),
       start: async (command, args) => {
         log.starts.push([command, ...args].join(" "));
+        if (command !== "npm" && window.__fakeStartFails) throw new Error("起動できない");
+        const installed = () =>
+          window.__fakeInstallHangs ? never() : Promise.resolve(window.__fakeInstallExitCode ?? 0);
         return handle(
-          command === "npm" ? Promise.resolve(window.__fakeInstallExitCode ?? 0) : never(),
+          command === "npm" ? installed() : never(),
           window.__fakeCommandOutput,
           command,
         );
       },
     },
-    ports: Object.assign(createStore([]), { attachPreview: () => () => undefined }),
+    ports: Object.assign(ports, { attachPreview: () => () => undefined }),
     httpExchanges: createStore([]),
     consoleEntries,
     consoleErrors,
@@ -113,8 +140,16 @@ const createRuntime = ({ files: initial }) => {
   };
 };
 
-/** このブラウザで動かせると常に答える、checkUnkernelSupport の代わり。 */
-export const checkUnkernelSupport = async () => ({ supported: true });
+/** このブラウザで動かせると答える、checkUnkernelSupport の代わり。__fakeUnsupported が真のときは、動かせないと答える。 */
+export const checkUnkernelSupport = async () =>
+  window.__fakeUnsupported ? { supported: false, reason: "not-isolated" } : { supported: true };
 
 /** createUnkernelBoot の代わり。渡されたファイルだけを持つ偽物の実行環境を返す boot 関数を作る。 */
-export const createUnkernelBoot = () => async (options) => createRuntime(options);
+export const createUnkernelBoot = () => async (options) => {
+  if (window.__fakeBootFails) throw new Error("起動できない");
+  if (window.__fakeBootHangs) {
+    options.onStage?.("disk");
+    await new Promise((resolve) => (log.finishBoot = resolve));
+  }
+  return createRuntime(options);
+};

@@ -42,3 +42,38 @@ export const fakeListeningCommands = (page: Page) =>
   page.addInitScript(() => {
     Object.assign(window, { __fakeListens: true });
   });
+
+/** 偽の実行環境の挙動を決めるフラグを、画面を開く前に立てる。 */
+export const fakeRuntimeFlags = async (
+  page: Page,
+  flags: Partial<
+    Record<
+      "__fakeBootHangs" | "__fakeBootFails" | "__fakeInstallHangs" | "__fakeStartFails",
+      boolean
+    >
+  >,
+) => {
+  await page.addInitScript((values) => {
+    Object.assign(window, values);
+  }, flags);
+};
+
+/** 偽の中継のページを返す。画面の読み込みは、テストが showScreen を呼ぶまで知らせない。 */
+export const fakeRelayPage = (page: Page) =>
+  page.route("**/fake-relay.html", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      headers: {
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp",
+      },
+      body: `<!doctype html><title>中継</title><script>addEventListener("message", (event) => {
+        if (event.data?.type !== "preview:open") return;
+        parent.__fakeRelays.push(() => event.source.postMessage({ type: "preview:loaded" }, event.origin));
+      });</script>`,
+    }),
+  );
+
+/** 偽の実行環境を、code で操作する。例: `listen(3000)`。 */
+export const driveFakeRuntime = (page: Page | Frame, code: string) =>
+  page.evaluate(`window.__fakeRuntime.${code}`);

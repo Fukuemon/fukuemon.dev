@@ -13,6 +13,7 @@ import type { NodeSession } from "../session/session.adapter";
 import type {
   NodeProject,
   RuntimeResult,
+  ServerFailure,
   Startup,
   WorkspaceState,
 } from "../session/session-state.logic";
@@ -45,6 +46,10 @@ export type RuntimeValue = {
   startup: Store<Startup>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。確定待ちの間は、ファイルと SQL の入力欄に初期の内容を出す。 */
   pendingReset?: NodePendingReset | undefined;
+  /** 今の実行で、プレビューに画面が出たか。 */
+  screenShown?: NodeSession["screenShown"] | undefined;
+  /** 今の実行のサーバーの起動の失敗。 */
+  serverFailure?: NodeSession["serverFailure"] | undefined;
   /** プレビューに画面が出たときに呼ぶ。 */
   onScreenShown?: (() => void) | undefined;
   /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
@@ -69,6 +74,8 @@ const NO_PENDING_FILES = createStore<NodeRuntime["files"] | undefined>(undefined
 const NO_PENDING_SQL = createStore<string | undefined>(undefined);
 const NO_PENDING_STATE = createStore<PendingResetState>("none");
 const NO_COMMITS = createStore(0);
+const NOT_SHOWN = createStore(false);
+const NO_FAILURE = createStore<ServerFailure | undefined>(undefined);
 const NO_UNSAVED = createStore<ReadonlySet<string>>(new Set());
 const NO_LAUNCHED = createStore<Promise<unknown> | undefined>(undefined);
 const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
@@ -153,6 +160,18 @@ export function useRuntime({ keepsInput = false }: { keepsInput?: boolean } = {}
     embedded: false,
     reason: result.reason,
     start: value.start,
+  };
+}
+
+/** 今の実行の、プレビューに画面が出たかと、サーバーの起動の失敗。 */
+export function useServerStartup(): { screenShown: boolean; failure: ServerFailure | undefined } {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const shown = value.screenShown ?? NOT_SHOWN;
+  const failure = value.serverFailure ?? NO_FAILURE;
+  return {
+    screenShown: useSyncExternalStore(shown.subscribe, shown.getSnapshot, shown.getSnapshot),
+    failure: useSyncExternalStore(failure.subscribe, failure.getSnapshot, failure.getSnapshot),
   };
 }
 

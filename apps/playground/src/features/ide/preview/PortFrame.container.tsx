@@ -13,6 +13,8 @@ type PortFrameProps = {
   path: string;
   /** 再読み込みと、欄から開くたびに増やす。iframe を作り直す。 */
   generation: number;
+  /** 起動の段階か失敗を上に重ねている間は true で、iframe にフォーカスと読み上げを渡さない。 */
+  isCovered?: boolean;
   /** false のときは、iframe を Activity で隠す。 */
   isVisible: boolean;
   /** iframe が PREVIEW_TIMEOUT_MS までに読み込まれないときに呼ぶ。 */
@@ -24,7 +26,14 @@ type PortFrameProps = {
  * iframe の窓は読み込みのたびに実行環境へ登録し、generation が替わるときと破棄するときに解除する。
  * iframe で中継のページ（relayUrl）を開いて URL を渡し、中継のページからの知らせで読み込みの完了とする。
  */
-export function PortFrame({ port, path, generation, isVisible, onTimeout }: PortFrameProps) {
+export function PortFrame({
+  port,
+  path,
+  generation,
+  isVisible,
+  isCovered = false,
+  onTimeout,
+}: PortFrameProps) {
   const { runtime } = useRuntime();
   const onScreenShown = useScreenShown();
   // constraint: Activity で隠すと Effect が止まり、見せると動き直す。読み込んだ世代を持ち、見せ直したときに上限を数え直さない
@@ -64,6 +73,7 @@ export function PortFrame({ port, path, generation, isVisible, onTimeout }: Port
       />
       <iframe
         allow={port.allow}
+        inert={isCovered}
         key={generation}
         onLoad={(event) => connect(event.currentTarget.contentWindow)}
         sandbox={port.sandbox}

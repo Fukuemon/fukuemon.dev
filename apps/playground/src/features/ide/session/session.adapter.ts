@@ -44,6 +44,7 @@ import type {
   ReloadNotice,
   RuntimeResult,
   SessionBootNotice,
+  ServerFailure,
   SessionState,
   Startup,
   SupportCheck,
@@ -109,6 +110,8 @@ export type NodeSession = {
   commandFailed: Store<boolean>;
   /** 今の実行の起動のコマンドで、プレビューに画面が出たか。 */
   screenShown: Store<boolean>;
+  /** 今の実行のサーバーの起動の失敗。 */
+  serverFailure: Store<ServerFailure | undefined>;
   /** プレビューに画面が出たことを知らせる。 */
   markScreenShown: () => void;
   /** 起動のコマンドが失敗で終わった回数。0 でない終了コードか、待ち受ける前か画面が出る前の終了である。 */
@@ -263,6 +266,7 @@ export function createNodeSession({
     ),
     commandFailed: createStore(false),
     screenShown: createStore(false),
+    serverFailure: createStore<ServerFailure | undefined>(undefined),
     startFailures: createStore(0),
     bootFailed: createStore(false),
     bootNotice: createStore<SessionBootNotice | undefined>(undefined),
@@ -306,11 +310,7 @@ export function createNodeSession({
       runRequested = true;
       const currentStartup = state.startup.getSnapshot();
       if (currentStartup.kind === "installing" && !currentStartup.autoStart) {
-        state.startup.set(
-          currentStartup.stage === undefined
-            ? { kind: "installing", autoStart: true }
-            : { kind: "installing", autoStart: true, stage: currentStartup.stage },
-        );
+        state.startup.set({ ...currentStartup, autoStart: true });
       }
     }
     if (state.startup.getSnapshot().kind !== "idle" || state.bootFailed.getSnapshot()) {
@@ -546,8 +546,15 @@ export function createNodeSession({
     screenShown: state.screenShown,
     markScreenShown: () => {
       // constraint: 前の実行の iframe は、サーバーが止まって残りの要求が失敗すると、次の実行が待ち受ける前にも知らせを送る
-      if (current.commands.some((handle) => handle.hasListened())) state.screenShown.set(true);
+      // limit: 失敗の後は、ターミナルから起動したサーバーの画面も受ける
+      if (
+        current.commands.some((handle) => handle.hasListened()) ||
+        state.serverFailure.getSnapshot() !== undefined
+      ) {
+        state.screenShown.set(true);
+      }
     },
+    serverFailure: state.serverFailure,
     startFailures: state.startFailures,
     errorClears,
     replacing,

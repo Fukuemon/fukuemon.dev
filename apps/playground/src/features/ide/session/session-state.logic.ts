@@ -58,15 +58,22 @@ export type WorkspaceState = {
 /**
  * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
  * waiting-run は npm install が成功するか省かれて実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
+ * installing の booted は実行環境の起動が済んで npm install を待っていることを、skipped は npm install を省いたことを示す。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
  * stage と staged は、起動の段階を知らせる実行環境でだけ持つ。stage は起動を待つ間の段階で、staged は段階を知らせたことを示す。
  */
 export type Startup =
   | { kind: "idle" }
-  | { kind: "installing"; autoStart: boolean; stage?: BootStage }
+  | { kind: "installing"; autoStart: boolean; stage?: BootStage; booted?: true }
   | { kind: "install-failed" }
-  | { kind: "waiting-run" }
-  | { kind: "started"; staged?: true };
+  | { kind: "waiting-run"; skipped?: true }
+  | { kind: "started"; staged?: true; skipped?: true };
+
+/**
+ * 今の実行の、サーバーの起動の失敗。exited は画面が出る前に起動のコマンドが終わったときで、startFailures はそのときの失敗の回数である。
+ * not-started は起動のコマンドを 1 つも始められなかったときである。
+ */
+export type ServerFailure = { kind: "exited"; startFailures: number } | { kind: "not-started" };
 
 /** 読み込み直しの知らせの本文の出し分け。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export type ReloadNotice = "restored" | "missing";
@@ -92,6 +99,8 @@ export type Instance = {
   disposed: boolean;
   /** 実行環境が、起動の段階を知らせたか。 */
   staged: boolean;
+  /** 依存がそろっていたので、npm install を省いたか。 */
+  installSkipped: boolean;
   /** 記事の枠で起動したこの実行環境が、このタブのディスクのロックを保持したか。 */
   holdsDisk: boolean;
   stopSaving: () => void;
@@ -122,6 +131,8 @@ export type SessionState = {
   commandFailed: WritableStore<boolean>;
   /** 今の実行の起動のコマンドで、プレビューに画面が出たか。起動のコマンドを実行するたびに false に戻す。 */
   screenShown: WritableStore<boolean>;
+  /** 今の実行のサーバーの起動の失敗。起動のコマンドを実行するたびに undefined に戻す。 */
+  serverFailure: WritableStore<ServerFailure | undefined>;
   /** 今の実行環境の起動のコマンドが、失敗で終わった回数の合計。始められなかった失敗は含まない。 */
   startFailures: WritableStore<number>;
   bootFailed: WritableStore<boolean>;
