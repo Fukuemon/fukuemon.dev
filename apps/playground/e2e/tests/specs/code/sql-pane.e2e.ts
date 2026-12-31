@@ -335,7 +335,9 @@ for (const [width, height, keyboard, font, tabsHidden] of [
  * キーボード keyboard px の表示を測り、行と帯が切り替わる高さの前後 12px の範囲を返す。重なる範囲は 1 つにする。
  */
 async function switchingRanges(page: Page, keyboard: number) {
-  const edges = await sqlRunButton(page).evaluate((button, start) => {
+  const tabList = await sqlSwitchTabList(page).elementHandle();
+  const measured = { start: keyboard, tabs: tabList };
+  const edges = await sqlRunButton(page).evaluate((button, { start, tabs }) => {
     let pane = button.parentElement;
     while (pane && !pane.firstElementChild?.querySelector(".cm-scroller"))
       pane = pane.parentElement;
@@ -351,15 +353,26 @@ async function switchingRanges(page: Page, keyboard: number) {
     if (!content || !line) throw new Error("入力欄の行が無い");
     const px = (element: Element, name: string) =>
       Number.parseFloat(getComputedStyle(element).getPropertyValue(name));
-    const { height, top } = pane.getBoundingClientRect();
-    const rowNeeds = px(editor, "min-height") + px(body, "padding-top") + row.offsetHeight;
+    // constraint: useTypingFit の judgeHidden と同じ規則で測り、行と帯を隠していても境目を変えない
+    const { flexShrink, minHeight } = getComputedStyle(editor);
+    const editorHeight =
+      flexShrink === "0" && editor instanceof HTMLElement
+        ? editor.offsetHeight
+        : Number.parseFloat(minHeight.replace("min(", ""));
+    const tabsHeight =
+      tabs && getComputedStyle(tabs).position === "absolute"
+        ? tabs.getBoundingClientRect().height
+        : 0;
+    const { height: paneHeight, top } = pane.getBoundingClientRect();
+    const height = Math.round(paneHeight - tabsHeight);
+    const rowNeeds = editorHeight + px(body, "padding-top") + row.offsetHeight;
     const lineNeeds =
       scroller.getBoundingClientRect().top -
       top +
       px(content, "padding-top") +
       px(line, "line-height");
     return [start + height - rowNeeds, start + height - lineNeeds];
-  }, keyboard);
+  }, measured);
   const ranges: [number, number][] = [];
   for (const edge of [...edges].sort((a, b) => a - b)) {
     const [from, to] = [Math.floor(edge - 12), Math.ceil(edge + 12)];
@@ -458,7 +471,9 @@ async function typeLines(page: Page, font: number, keyboard: number, lines: read
   await expect(sqlLines(page)).toHaveText([...lines]);
 }
 
-const FIVE_LINES = ["select id,", "name,", "count(*),", "max(id),", "min(id);"];
+const FIRST_LINE = "select id,";
+const LAST_LINE = "min(id);";
+const FIVE_LINES = [FIRST_LINE, "name,", "count(*),", "max(id),", LAST_LINE];
 
 for (const [width, height, keyboard, font] of [
   [375, 568, 300, 32],
@@ -471,10 +486,10 @@ for (const [width, height, keyboard, font] of [
       page,
     }) => {
       await typeLines(page, font, keyboard, FIVE_LINES);
-      await expect(sqlActiveLine(page)).toHaveText(FIVE_LINES.at(-1)!);
+      await expect(sqlActiveLine(page)).toHaveText(LAST_LINE);
       await expectLineReadable(page, sqlLines(page).last());
       for (let count = 1; count < FIVE_LINES.length; count++) await page.keyboard.press("ArrowUp");
-      await expect(sqlActiveLine(page)).toHaveText(FIVE_LINES[0]!);
+      await expect(sqlActiveLine(page)).toHaveText(FIRST_LINE);
       await expectLineReadable(page, sqlLines(page).first());
     });
 
