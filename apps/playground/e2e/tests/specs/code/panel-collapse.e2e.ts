@@ -93,6 +93,29 @@ test("強制カラーでも、件数と「開く」の境を引き、タブに�
   await expect(panelTab(page, "ログ")).toHaveAttribute("aria-selected", "false");
 });
 
+test.describe("触る端末", () => {
+  test.use({ hasTouch: true });
+
+  test("「畳む」と件数は、中心から上下 21px を押せる", async ({ page }) => {
+    await openRunning(page);
+    await panelFold(page).click();
+    await emitFakeConsole(page, "error", "boom");
+
+    for (const button of [panelFold(page), panelErrors(page)]) {
+      await expect(button).toBeVisible();
+      const hits = await button.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        return [-21, 21].map((offset) =>
+          element.contains(document.elementFromPoint(x, y + offset)),
+        );
+      });
+      expect(hits).toStrictEqual([true, true]);
+    }
+  });
+});
+
 const ENDINGS = [
   { name: "待ち受ける前", listens: false },
   { name: "待ち受けた後、画面が出る前", listens: true },

@@ -65,8 +65,9 @@
   .fold::after {
     content: "";
     position: absolute;
-    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
-    inset: calc(-1 * var(--app-space-sm)) 0;
+    inset: 0;
+    block-size: 2.75rem;
+    margin-block: auto;
   }
 }
 
