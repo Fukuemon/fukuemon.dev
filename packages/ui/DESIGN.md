@@ -6,10 +6,10 @@
 [radius-shadow-and-stitch](adr/radius-shadow-and-stitch.md)、[floating-toast-and-anchored-notice](adr/floating-toast-and-anchored-notice.md)、[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md) にもある。書体の方針は [ルートの system-font-for-body](../../docs/adr/system-font-for-body.md) にある。
 
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
-- ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/components-and-catalog.md)
-- ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
-- ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](adr/floating-toast-and-anchored-notice.md)
-- apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
+- ADR: [components-and-catalog](adr/components-and-catalog.md)
+- ADR: [tokens-of-fukuemon-dev](adr/tokens-of-fukuemon-dev.md)
+- ADR: [floating-toast-and-anchored-notice](adr/floating-toast-and-anchored-notice.md)
+- apps/playground の ADR: [dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)
 
 カタログは https://docs.fukuemon.dev/catalog/ で開ける。  
 ローカルでは、リポジトリのルートで `pnpm --filter @fukuemon/ui storybook` を流し、`http://localhost:6106` を開く。
@@ -77,7 +77,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 - `TEXT-MIN-SIZE`: 14px より小さい文字を使わない。本文と操作の文字は 16px にし、14px は補足だけに使う。
   - 例外: 実装済みのコードを動かす画面と、未実装の図（draw.io、Excalidraw）およびスライドのエディタのコンポーネントは、コンソールの値と補足を 12px まで小さくしてよい。コードと操作のラベル、ファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文は 13px まで小さくしてよい。SQL の結果の文（影響した行の数、ページの番号、実行計画のツリーと時間）も 13px まで小さくしてよい。公開するスライドと記事に埋め込んだスライドは対象に含めない。DevTools とコードエディタに近い密度で、多くの行を見渡すためである（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。
     - 使うトークンは、`text-compact`、`text-label-compact`、`text-body-compact`、`text-code-compact` の 4 つである。
-    - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
+    - apps/playground の ADR: [dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)
   - 例外: 一覧の行（`LinkRow`）の技術の名前は、`--app-text-compact-*`（12px）を使う。
   - 例外: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタの通知は 14px にする。
     - トークンには `--app-text-notice-*` を使う。
@@ -93,7 +93,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: 検索の欄（`TextField` の `appearance="underline"`）の緑の罫。
   - 例外: コードを動かす画面の詰めたペインの中の行と、`FileTree` の名前の欄の、内側に引く輪（`data-focus-ring="inset"`）。
   - 例外: ペインの全体を占めるスクロールする領域の、外側の要素の `::after` に引く内側の輪（`data-focus-ring="frame"`）。
-  - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/inset-focus-ring.md)
+  - ADR: [inset-focus-ring](adr/inset-focus-ring.md)
   - 例外: CodeMirror を囲む要素の `data-focus-ring="editor"`（外側の輪）と `"editor-inset"`（ペインの包みの `::after` に引く内側の輪）。`apps/playground/src/playground.css` に置く、3 つ目の輪の置き場である。上の ADR は、`inset` と `frame` に加えて、`editor-inset` の内側の輪も対象にする。
   - DADS は、黄色の輪と黒の枠の 2 重の表示を求める。墨の輪にする理由は、DesignDoc の「フォーカスの表示」にある。
   - 確認: `pnpm run check:css-modules`。`data-focus-ring` の `inset`、`frame`、`editor`、`editor-inset` を、詰めたペインと CodeMirror を囲む要素の外で使っていないかは、レビューで見る。
@@ -104,11 +104,11 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: `Link` は対象にせず、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。本文の中の文字のリンクを 44×44 CSS px にすると、行の高さが崩れるためである。
     - 文中に置かないリンクのうち、行の中身がリンクの文字だけの一覧のリンクは、`isLargeTarget` で 44×44 CSS px 以上にする。
   - 例外: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタのコンポーネントは、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。コンソールの値の木の行と開閉の要約（`Disclosure`）は 24px、ファイルの木（`appearance="outline"` の `body-compact`）は 26px にする。ボタン、入力欄、タブは 28〜32px にする（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。公開するスライドと記事に埋め込んだスライドは対象に含めない。
-    - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
+    - apps/playground の ADR: [dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)
     - 触る端末（`pointer: coarse`）では、実装済みのコードを動かす画面と未実装の図とスライドのエディタのコンポーネントも 44×44 CSS px 以上を押せるようにする。ボタン、アイコンボタン、タブの閉じるボタンは、見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる。
   - 例外: `FileIcon` の拡張子の印の文字は約 9px にする。印は読み上げから外した図で、ファイルの名前を同じ行に 13px の文字で並べる。
   - 例外: マウスで押す端末の `SplitPane` の仕切りは、押せる幅を 8px にする。キーボードの矢印のキーで同じ操作ができる。
-    - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
+    - apps/playground の ADR: [dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)
   - 確認: `pnpm run test:ui` の component の project で、コンポーネントごとの、名前に「44 px」を含むテストが見る。コードを動かす画面の例外のコンポーネントでは、名前に「24 px」、「26 px」、または「28 px」、仕切りでは「8 px」を含むテストが見る。例は、`src/base/Button/Button.test.tsx` の「S のボタンは、見た目の外まで 44×44 px 以上を押せる」である。カタログのアクセシビリティの自動チェックは、押せる領域の大きさを確認しない。
 - `SPACING-SCALE`: 余白は、トークンの文書の「レイアウト、区切り、重なり、動き」の表の余白の段（`--app-space-…`）だけで書く。段にない値を書かない。
   - 確認: `pnpm run check:css-modules`
@@ -131,12 +131,12 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: 薄墨の背景の霞は、止め方を 1 か所に置き、画面のコードに設定ごとの条件を書かない規則の例外にする。霞は `html[data-motion="on"]` のセレクタの中でだけ動かす。JavaScript が動かないときに霞を止めるには、`data-motion` が付かないことを条件にする必要があるためである。表示の設定でアニメーションをオフにしたときは、`src/base.css` の止め方でも止まる（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。
   - 例外: スクロールに合わせた動きのうち、`scroll-fade-end` だけは残す。`scroll-fade-end` は右に続きがあることを知らせる印で、途中の濃さを出さず、右端まで送ったときに一度に消える。
   - 確認: レビューで、`src/base.css` の末尾の止め方を見る。
-  - 確認: 動きを減らす設定で描画した画面を調べるテストは、`apps/web/e2e/tests/specs/` の次の 2 つ。
+  - 確認: 動きを減らす設定で描画した画面を調べるテスト（`apps/web/e2e/tests/specs/`）は次のとおり。
     - `articles/scroll-box-fade.e2e.ts`。記事 `article-elements/body-and-figure` を開くので、本文を変えるときは、spec が見る語を残す。
     - `settings/site-settings.e2e.ts`
 - `PLAYGROUND-ONLY`: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタだけの面、角丸、高さの条件を、それらの画面とそのコンポーネントの外で使わない。公開するスライドと記事に埋め込んだスライドは対象に含めない。対象は、`surface-ground`、`surface-pane`、`surface-pane-side`、`surface-pane-subtle`、`--app-radius-control-compact` である。高さが 500px 未満の `@media` も対象にする。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。
-  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](../../apps/playground/adr/narrow-layout.md)
-  - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../apps/playground/adr/flush-panes.md)
+  - apps/playground の ADR: [narrow-layout](../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [flush-panes](../../apps/playground/adr/flush-panes.md)
   - 確認: レビューで、実装済みのコードを動かす画面と未実装の図とスライドのエディタ、およびそのコンポーネントの外で使っていないか、Base の中で compact の分岐の外に書いていないかを見る。
 
 ### 原則と確認の方法の対応
