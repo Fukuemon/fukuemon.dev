@@ -117,11 +117,15 @@ Web の画面と共通レイアウトの構成要素の表は、コードの目�
 
 GitHub Actions で次の主なワークフローを実行する。
 
-- `Check`（`.github/workflows/check.yml`）: `pnpm run infra:check` と `pnpm run check` を実行する。
+- `Check`（`.github/workflows/check.yml`）: `pnpm run check` の項目を `scripts/check-items.mjs` のジョブに分けて並列に実行する。
+  - 庭の E2E（`test:garden`）は `scripts/check-items.mjs` の `shards` に従って複数の runner に分けて実行する。
+  - `pnpm run infra:check` と `.github/workflows/check.yml` の `node --test` も別ジョブで実行し、結果をまとめるジョブが全体の合否を判定する。
+  - `pnpm run check` に項目を足すときは、`package.json` の `check` ではなく `scripts/check-items.mjs` の `items` に足す。
   - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
 - `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
   - 画面仕様書の点検、構成要素の表の確認、`check:unit-adr-links`、ドキュメントサイトのビルド確認も行う。
-- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイトとカタログの E2E テストを実行する。
+- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイト、カタログ、プレイグラウンドの E2E テストを実行する。
+  - 変更が `scripts/e2e-scope.mjs` の `UNRELATED` に当たる文書だけの pull request では E2E テストを実行せず、結果をまとめるジョブは成功になる。
 - `article-gate`（`.github/workflows/article-gate.yml`）: `main` と `develop` への pull request で、記事だけの変更か、および `main` の変更の取り込みを確認する。
   - 詳しい条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
 - `Spec residue check`（`.github/workflows/spec-residue.yml`）: `develop` への `push` 時と毎週月曜に実行する。
@@ -129,7 +133,7 @@ GitHub Actions で次の主なワークフローを実行する。
 - `issue-tree`（`.github/workflows/issue-tree.yml`）: 毎週月曜と手動実行で、`check-issue-tree.mts --check-specs` を実行する。
   - Issue ツリー構造と spec 残存を総合点検する。
 - `Spec closeout`（`.github/workflows/spec-closeout.yml`）: 閉じた Issue に残った spec を削除する pull request を自動で作成する。
-- `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml`・`deploy-preview.yml`）: 各アプリを配信する。
+- `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-runtime-images.yml`・`deploy-preview.yml`）: 各アプリを配信する。
   - `develop`（`dev` 環境）か `main`（`prod` 環境）で `Check` が成功したときの `workflow_run` と、手動実行で起動する。
   - 配信の条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
 - `Terraform Apply`（`.github/workflows/apply.yml`）: `workflow_dispatch` の手動実行だけで起動し、基盤の plan と apply を行う。

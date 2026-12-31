@@ -7,13 +7,13 @@ import * as Stories from "./Disclosure.stories";
 
 # Disclosure
 
-要約を押して中身を開いて閉じる領域。
+要約を押して中身を開閉する領域。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Disclosure」
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「Disclosure」
 
 ## 状態
 
@@ -35,8 +35,10 @@ import * as Stories from "./Disclosure.stories";
 
 ### compact
 
-コードを動かす画面に使う（apps/playground/adr/dense-text-and-targets.md）。  
-要約の高さは 24px、文字は太字の 13px である。
+コードを動かす画面に使う。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
+
+要約の高さは 24px、文字は太字の 13px。
 
 <Canvas of={Stories.Compact} />
 

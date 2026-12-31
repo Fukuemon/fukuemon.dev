@@ -42,13 +42,6 @@ resource "cloudflare_workers_custom_domain" "dev_docs" {
   zone_id    = cloudflare_zone.site.id
 }
 
-resource "cloudflare_workers_custom_domain" "shell" {
-  account_id = var.account_id
-  hostname   = "shell.${var.zone_name}"
-  service    = var.shell_worker_name
-  zone_id    = cloudflare_zone.site.id
-}
-
 resource "cloudflare_workers_custom_domain" "dev_shell" {
   account_id = var.account_id
   hostname   = "dev-shell.${var.zone_name}"
@@ -56,10 +49,10 @@ resource "cloudflare_workers_custom_domain" "dev_shell" {
   zone_id    = cloudflare_zone.site.id
 }
 
-resource "cloudflare_workers_custom_domain" "preview" {
+resource "cloudflare_workers_custom_domain" "dev_runtime_images" {
   account_id = var.account_id
-  hostname   = "preview.${var.zone_name}"
-  service    = var.preview_worker_name
+  hostname   = "dev-runtime-images.${var.zone_name}"
+  service    = var.dev_runtime_images_worker_name
   zone_id    = cloudflare_zone.site.id
 }
 
