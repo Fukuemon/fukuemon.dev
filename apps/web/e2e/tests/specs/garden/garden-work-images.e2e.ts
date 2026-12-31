@@ -45,4 +45,20 @@ test.describe("庭の中の作品の画像", () => {
       expect(navigations).toBe(0);
     });
   }
+
+  for (const { time, colorScheme, name } of [
+    { time: "day", colorScheme: "dark", name: /夜の庭/ },
+    { time: "night", colorScheme: "light", name: /昼の庭/ },
+  ] as const) {
+    test(`強制カラーで時間帯が ${time} で配色が ${colorScheme} なら、庭の画像は配色のテーマで選ぶこと`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ forcedColors: "active", colorScheme });
+      await seenBefore(page);
+      await presetSettings(page, { motion: "off", season: "autumn", time });
+      await page.goto("/");
+      await page.waitForFunction(() => document.documentElement.classList.contains("garden-ready"));
+      await expect(itemImages(page, 0).first()).toHaveAccessibleName(name);
+    });
+  }
 });

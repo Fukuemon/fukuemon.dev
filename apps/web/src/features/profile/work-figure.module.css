@@ -5,15 +5,17 @@
   margin-block-start: var(--app-space-lg);
 }
 
-/* constraint: 庭の中の画像は時間帯で明暗を選ぶ。拡大の面はこの要素の外にあり、テーマで選ぶ */
-:global(html.stage-on) .figure {
-  --themed-image-light: block;
-  --themed-image-dark: none;
-}
+/* constraint: 庭の中の画像は時間帯で明暗を選ぶ。強制カラーは庭を隠すので、テーマで選ぶ。拡大の面はこの要素の外にあり、テーマで選ぶ */
+@media (forced-colors: none) {
+  :global(html.stage-on) .figure {
+    --themed-image-light: block;
+    --themed-image-dark: none;
+  }
 
-:global(html.stage-on[data-time="night"]) .figure {
-  --themed-image-light: none;
-  --themed-image-dark: block;
+  :global(html.stage-on[data-time="night"]) .figure {
+    --themed-image-light: none;
+    --themed-image-dark: block;
+  }
 }
 
 /* constraint: 明暗の画像の display は ThemedImage が決めるので、img には指定しない */
