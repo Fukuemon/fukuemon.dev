@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 
-import { sha256Hex } from "./unkernel-images.mts";
+import { parseNpmLock, sha256Hex } from "./unkernel-images.mts";
+import { listUnkernelMaterials } from "./unkernel-materials.mts";
 import { readOverrides, supplementEvidence } from "./unkernel-overrides.mts";
 import {
   buildSourceTar,
@@ -153,6 +154,22 @@ void describe("控えの一覧", () => {
       ),
     );
     assert.ok(!render("1.34.0").includes(repository));
+  });
+
+  void test("教材の lock にある lightningcss の版は、overrides.json に上流のタグがある", () => {
+    const missing = listUnkernelMaterials().flatMap(({ lockPath }) => {
+      const text = readFileSync(join(import.meta.dirname, "..", lockPath), "utf8");
+      const lock = parseNpmLock(text, { allowNoDependencies: true });
+      assert.equal(lock.ok, true, lock.error);
+      return lock.value
+        .filter((c) => /^lightningcss(-linux-arm64-musl)?$/.test(c.name))
+        .filter((c) => overrides.get(c.purl)?.upstreamSource?.tag !== `v${c.version}`)
+        .map(
+          (c) =>
+            `${lockPath} の ${c.name} ${c.version}: scripts/unkernel-license-overrides/overrides.json の purl を ${c.purl} に、upstreamSource の tag と commit（上流のリンク）を v${c.version} のものに替える`,
+        );
+    });
+    assert.deepEqual(missing, [], missing.join("\n"));
   });
 
   void test("代表のファイルの表示は、取得元と控えのリンクと一緒に載せる", () => {
