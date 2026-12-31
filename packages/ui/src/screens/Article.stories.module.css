@@ -2,44 +2,98 @@
   min-height: 100vh;
   background-color: var(--app-color-surface);
   color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
 }
 
 .header {
-  padding-inline: var(--app-space-xl);
-  border-bottom: 2px solid var(--app-color-text);
+  padding-inline: var(--app-space-sm);
 }
 
 .headerInner {
   display: flex;
-  min-height: 4rem;
-  max-width: 68rem;
-  flex-wrap: wrap;
+  min-block-size: 4rem;
+  max-inline-size: 68rem;
   align-items: center;
   justify-content: space-between;
-  gap: var(--app-space-lg);
+  column-gap: var(--app-space-xs);
   margin-inline: auto;
+  padding-block: var(--app-space-sm);
 }
 
-.brand {
+.logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  align-items: center;
   color: var(--app-color-text);
-  font-family: var(--app-text-font-heading);
-  font-size: var(--app-text-heading-md-size);
-  line-height: var(--app-text-heading-md-line-height);
-  font-weight: var(--app-text-heading-weight);
 }
 
-.search {
-  width: 24rem;
+.sign {
+  inline-size: auto;
+  block-size: 1.5rem;
+  fill: currentColor;
+}
+
+.headerEnd {
+  display: flex;
+  align-items: center;
+  column-gap: var(--app-space-xs);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-surface-subtle);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-label-line-height);
+  white-space: nowrap;
+}
+
+.navLink {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--app-space-xs);
+  border-radius: var(--app-radius-pill);
+}
+
+.navLink[aria-current] {
+  font-weight: var(--app-text-label-weight);
+}
+
+.navLink[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--app-space-xs);
+  inset-inline: var(--app-space-2xs);
+  z-index: -1;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-primary-surface);
+}
+
+@media (hover: hover) {
+  .navLink:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
 }
 
 .main {
   padding-block: var(--app-space-2xl);
-  padding-inline: var(--app-space-xl);
+  padding-inline: var(--app-space-lg);
 }
 
 .listColumn {
   display: flex;
-  max-width: 68rem;
+  max-inline-size: 68rem;
   flex-direction: column;
   gap: var(--app-space-lg);
   margin-inline: auto;
@@ -55,10 +109,11 @@
 .articles {
   display: flex;
   flex-direction: column;
+  border-block-start: 1px solid var(--app-color-border);
 }
 
 .articleRow {
-  border-bottom: 1px solid var(--app-color-border);
+  border-block-end: 1px solid var(--app-color-border);
 }
 
 .articleLink {
@@ -93,20 +148,49 @@
   }
 }
 
-.date {
+.date,
+.subline {
   color: var(--app-color-text-secondary);
   font-size: var(--app-text-caption-size);
   line-height: var(--app-text-caption-line-height);
 }
 
-.section {
+.date {
+  flex-shrink: 0;
+}
+
+/* constraint: 記事のページは、左右の余白を 68rem の内側に取る。一覧のページは余白が外側にある */
+.articleMain {
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  padding-block: var(--app-space-2xl);
+  padding-inline: var(--app-space-lg);
+}
+
+.article {
   display: flex;
-  min-height: 24rem;
+  max-inline-size: 40rem;
+  flex-direction: column;
+  gap: var(--app-space-2xl);
+}
+
+.articleHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.body {
+  display: flex;
+  min-inline-size: 0;
   flex-direction: column;
   gap: var(--app-space-lg);
 }
 
 .heading2 {
+  margin-block-start: var(--app-space-2xl);
+  padding-block-end: var(--app-space-sm);
+  border-block-end: 1px solid var(--app-color-border);
   font-family: var(--app-text-font-heading);
   font-size: var(--app-text-heading-md-size);
   line-height: var(--app-text-heading-md-line-height);
@@ -114,45 +198,102 @@
 }
 
 .heading3 {
+  margin-block-start: var(--app-space-lg);
   font-family: var(--app-text-font-heading);
   font-size: var(--app-text-heading-sm-size);
   line-height: var(--app-text-heading-sm-line-height);
   font-weight: var(--app-text-heading-weight);
 }
 
-.paragraph {
-  font-size: var(--app-text-body-size);
-  line-height: var(--app-text-body-line-height);
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
 }
 
-.layout {
-  display: flex;
-  max-width: 68rem;
-  justify-content: space-between;
-  gap: var(--app-space-2xl);
-  margin-inline: auto;
+.table thead {
+  border-block-start: 2px solid var(--app-color-text);
 }
 
-.article {
-  display: flex;
-  min-width: 0;
-  max-width: 40rem;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--app-space-2xl);
+.table th,
+.table td {
+  padding-block: var(--app-space-sm);
+  padding-inline: var(--app-space-lg);
+  border-block-end: 1px solid var(--app-color-border);
+  text-align: start;
+  vertical-align: top;
 }
 
-.aside {
-  position: sticky;
-  top: 0;
-  display: none;
-  width: 16rem;
-  flex-shrink: 0;
-  align-self: flex-start;
+.table th {
+  border-color: var(--app-color-text);
+  font-weight: var(--app-text-label-weight);
+}
+
+.code {
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--app-space-lg);
+  border: 1px solid var(--app-color-border);
+  background-color: var(--app-color-code-surface);
+  color: var(--app-color-code-text);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-size);
+  line-height: var(--app-text-code-line-height);
+}
+
+/* constraint: 実物の一覧は下のバーに移動を置き、48rem 未満ではヘッダーの nav を丸ごと消す */
+@media not all and (min-width: 48rem) {
+  .bottomBarNav {
+    display: none;
+  }
+}
+
+/* constraint: 360px 未満では、ナビの余白を広げるとヘッダーが 1 段に収まらない */
+@media not (min-width: 22.5rem) {
+  .header {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .nav {
+    padding-inline: var(--app-space-2xs);
+  }
+
+  .navLink[href="#playground"] {
+    padding-inline: var(--app-space-xs-sm);
+  }
+}
+
+@media (min-width: 22.5rem) {
+  .nav {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .navLink {
+    padding-inline: var(--app-space-md);
+  }
 }
 
 @media (min-width: 48rem) {
-  .aside {
-    display: block;
+  .header,
+  .main,
+  .articleMain {
+    padding-inline: var(--app-space-xl);
+  }
+
+  .headerInner {
+    column-gap: var(--app-space-xl);
+  }
+
+  .headerEnd {
+    column-gap: var(--app-space-sm);
+  }
+
+  .sign {
+    block-size: 2.25rem;
+  }
+
+  .navLink {
+    padding-inline: var(--app-space-lg);
   }
 }

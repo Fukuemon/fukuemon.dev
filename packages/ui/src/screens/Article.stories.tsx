@@ -1,12 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 
-import { ArtBand } from "../base/ArtBand/ArtBand";
-import { Breadcrumb } from "../base/Breadcrumb/Breadcrumb";
-import { Notice } from "../base/Notice/Notice";
-import { Table } from "../base/Table/Table";
-import { SearchBox } from "../case/SearchBox/SearchBox";
+import { ActionMenu } from "../base/ActionMenu/ActionMenu";
 import { SeriesPager } from "../case/SeriesPager/SeriesPager";
-import { type TableOfContentsItem, TableOfContents } from "../case/TableOfContents/TableOfContents";
+import { THEME_CHOICES, type ThemeChoice } from "../platform/color-theme";
+import { signSvg } from "../sign/sign";
+import signSource from "../sign/sign.svg?raw";
 import styles from "./Article.stories.module.css";
 
 const meta = {
@@ -18,18 +17,70 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const SUGGESTIONS = [
-  { title: "認可コードフローを手で追う", url: "#article" },
-  { title: "PKCE の値を作る", url: "#pkce" },
+const SIGN = signSvg(signSource, styles["sign"]);
+
+const NAV = [
+  { label: "記事", href: "#articles" },
+  { label: "プレイグラウンド", href: "#playground" },
 ];
 
-function SiteHeader() {
+const themeIcon = (
+  <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
+    <circle cx="10" cy="10" fill="none" r="7.25" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" />
+  </svg>
+);
+
+function ThemeMenu() {
+  const [choice, setChoice] = useState<ThemeChoice>("auto");
+  const name = THEME_CHOICES.find((c) => c.value === choice)?.label;
+  return (
+    <ActionMenu
+      icon={themeIcon}
+      items={THEME_CHOICES.map(({ value, label }) => ({
+        id: value,
+        label,
+        isChecked: value === choice,
+        onSelect: () => setChoice(value),
+      }))}
+      label={`明るさ: ${name}`}
+    />
+  );
+}
+
+/** サイトのヘッダーを写す。「記事」は、一覧では今のページ、記事ではその下のページとして示す。 */
+function SiteHeader({ current }: { current: "page" | "true" }) {
   return (
     <header className={styles["header"]}>
       <div className={styles["headerInner"]}>
-        <p className={styles["brand"]}>fukuemon.dev</p>
-        <div className={styles["search"]}>
-          <SearchBox action="#search" label="記事を検索" suggestions={SUGGESTIONS} />
+        <a
+          aria-label="Fukuemon"
+          className={styles["logo"]}
+          dangerouslySetInnerHTML={{ __html: SIGN }}
+          data-focus-ring="double"
+          href="#top"
+        />
+        <div className={styles["headerEnd"]}>
+          <nav
+            aria-label="サイトの中の移動"
+            className={current === "page" ? styles["bottomBarNav"] : undefined}
+          >
+            <ul className={styles["nav"]}>
+              {NAV.map(({ label, href }) => (
+                <li key={href}>
+                  <a
+                    aria-current={href === "#articles" ? current : undefined}
+                    className={styles["navLink"]}
+                    data-focus-ring="outer"
+                    href={href}
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <ThemeMenu />
         </div>
       </div>
     </header>
@@ -37,33 +88,33 @@ function SiteHeader() {
 }
 
 const ARTICLES = [
-  { title: "認可コードフローを手で追う", date: "2026-11-01" },
-  { title: "PKCE の値を作る", date: "2026-10-20" },
-  { title: "Cookie の属性を確かめる", date: "2026-10-02" },
+  { title: "認可コードフローを手で追う", date: "2026-11-01", sub: "シリーズ OAuth を手で追う" },
+  { title: "PKCE の値を作る", date: "2026-10-20", sub: "シリーズ OAuth を手で追う" },
+  { title: "Cookie の属性を確かめる", date: "2026-10-02", sub: "HTTP、Cookie" },
 ];
 
-/** 挿絵は記事の一覧の冒頭にだけ置き、記事の本文には置かない。 */
 export const List: Story = {
   name: "記事の一覧",
   parameters: { screens: { screenId: "article-list", stateId: "initial" } },
   render: () => (
     <div className={styles["page"]}>
-      <SiteHeader />
+      <SiteHeader current="page" />
       <main className={styles["main"]}>
         <div className={styles["listColumn"]}>
           <h1 className={styles["title"]} data-testid="article-list-heading">
             記事
           </h1>
-          <ArtBand layout="band" motif="seigaiha" />
           <ul className={styles["articles"]} data-testid="article-list-results">
             {ARTICLES.map((article) => (
               <li className={styles["articleRow"]} key={article.title}>
                 <a className={styles["articleLink"]} href="#article" data-focus-ring="outer">
                   <span className={styles["articleHead"]}>
                     <span className={styles["articleTitle"]}>{article.title}</span>
-                    <span className={styles["date"]}>{article.date}</span>
+                    <time className={styles["date"]} dateTime={article.date}>
+                      {article.date}
+                    </time>
                   </span>
-                  <span className={styles["date"]}>シリーズ OAuth を手で追う</span>
+                  <span className={styles["subline"]}>{article.sub}</span>
                 </a>
               </li>
             ))}
@@ -74,95 +125,79 @@ export const List: Story = {
   ),
 };
 
-const HEADINGS: TableOfContentsItem[] = [
-  { id: "flow", label: "認可コードフローの流れ", level: 2 },
-  { id: "authorize", label: "認可のリクエストを送る", level: 2 },
-  { id: "state", label: "state を確かめる", level: 3 },
-  { id: "token", label: "トークンと引き換える", level: 2 },
-  { id: "summary", label: "まとめ", level: 2 },
-];
-
-function Section({ item }: { item: TableOfContentsItem }) {
-  const Heading = item.level === 2 ? "h2" : "h3";
-  return (
-    <section className={styles["section"]}>
-      <Heading className={item.level === 2 ? styles["heading2"] : styles["heading3"]} id={item.id}>
-        {item.label}
-      </Heading>
-      <p className={styles["paragraph"]}>
-        ダミーの本文。クライアントは、利用者をサーバーの認可のページへ送り、戻ってきた認可コードをトークンと引き換える。
-      </p>
-      {item.id === "authorize" && (
-        <Table caption="認可のリクエストの引数">
-          <Table.Header>
-            <Table.Row>
-              <Table.HeaderCell>名前</Table.HeaderCell>
-              <Table.HeaderCell>意味</Table.HeaderCell>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            <Table.Row>
-              <Table.Cell>response_type</Table.Cell>
-              <Table.Cell>code を渡す</Table.Cell>
-            </Table.Row>
-            <Table.Row>
-              <Table.Cell>state</Table.Cell>
-              <Table.Cell>戻ってきたときに照らす値</Table.Cell>
-            </Table.Row>
-          </Table.Body>
-        </Table>
-      )}
-      {item.id === "state" && (
-        <Notice title="state を省かない" tone="warning">
-          省くと、別の利用者の認可コードを受け取ってしまう。
-        </Notice>
-      )}
-    </section>
-  );
-}
+const CODE = `const query = {
+  response_type: "code",
+  client_id: "demo",
+  state,
+};`;
 
 export const Article: Story = {
   name: "記事",
   parameters: { screens: { screenId: "article-detail", stateId: "initial" } },
   render: () => (
     <div className={styles["page"]}>
-      <SiteHeader />
-      <div className={styles["main"]}>
-        <div className={styles["layout"]}>
-          <article className={styles["article"]}>
-            <Breadcrumb
-              items={[
-                { label: "記事", href: "#articles" },
-                { label: "OAuth を手で追う", href: "#series" },
-                { label: "認可コードフローを手で追う", href: "#article" },
-              ]}
-            />
+      <SiteHeader current="true" />
+      <main className={styles["articleMain"]}>
+        <article className={styles["article"]}>
+          <header className={styles["articleHeader"]}>
             <h1 className={styles["title"]} data-testid="article-detail-title">
               認可コードフローを手で追う
             </h1>
-            {HEADINGS.map((item) => (
-              <Section item={item} key={item.id} />
-            ))}
-            <SeriesPager
-              next={{ title: "PKCE の値を作る", href: "#next" }}
-              position={2}
-              prev={{ title: "OAuth の登場人物", href: "#prev" }}
-              series="OAuth を手で追う"
-              seriesHref="#series"
-              testIds={{
-                root: "article-detail-series",
-                progress: "article-detail-series-progress",
-                prev: "article-detail-series-prev",
-                next: "article-detail-series-next",
-              }}
-              total={5}
-            />
-          </article>
-          <aside className={styles["aside"]}>
-            <TableOfContents headings={HEADINGS} />
-          </aside>
-        </div>
-      </div>
+            <p className={styles["date"]} data-testid="article-detail-dates">
+              <time dateTime="2026-11-01">2026-11-01</time>（更新{" "}
+              <time dateTime="2026-11-15">2026-11-15</time>）
+            </p>
+          </header>
+          <div className={styles["body"]} data-testid="article-detail-body">
+            <p>
+              ダミーの本文。クライアントは、利用者をサーバーの認可のページへ送り、戻ってきた認可コードをトークンと引き換える。
+            </p>
+            <h2 className={styles["heading2"]}>認可のリクエストを送る</h2>
+            <p>ダミーの本文。認可のリクエストには、次の引数を付ける。</p>
+            <table className={styles["table"]}>
+              <thead>
+                <tr>
+                  <th scope="col">名前</th>
+                  <th scope="col">意味</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>response_type</td>
+                  <td>code を渡す</td>
+                </tr>
+                <tr>
+                  <td>state</td>
+                  <td>戻ってきたときに照らす値</td>
+                </tr>
+              </tbody>
+            </table>
+            <pre className={styles["code"]}>
+              <code>{CODE}</code>
+            </pre>
+            <h3 className={styles["heading3"]}>state を確かめる</h3>
+            <p>
+              ダミーの本文。戻ってきた state
+              が送った値と同じでなければ、認可コードを使わずに終える。
+            </p>
+          </div>
+          <SeriesPager
+            next={{ title: "PKCE の値を作る", href: "#next" }}
+            position={2}
+            prev={{ title: "OAuth の登場人物", href: "#prev" }}
+            series="OAuth を手で追う"
+            seriesHref="#series"
+            testIds={{
+              root: "article-detail-series",
+              progress: "article-detail-series-progress",
+              seriesLink: "article-detail-series-link",
+              prev: "article-detail-series-prev",
+              next: "article-detail-series-next",
+            }}
+            total={5}
+          />
+        </article>
+      </main>
     </div>
   ),
 };
