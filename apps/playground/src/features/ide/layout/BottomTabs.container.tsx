@@ -61,10 +61,9 @@ export function BottomTabs({
     opensFromCount.current = false;
     const root = rootRef.current;
     root?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
-    // constraint: ログとコンソールは、上へ戻していると末尾を追わない。scroll の通知をすぐに送り、後から描く行も追わせる
+    // constraint: ログとコンソールは、上へ戻していると末尾を追わないので、ここで送る。末尾を追う状態は、送った後の scroll の通知で戻る
     for (const rows of root?.querySelectorAll('[role="log"], [aria-label="ログの行"]') ?? []) {
       rows.scrollTop = rows.scrollHeight;
-      rows.dispatchEvent(new Event("scroll"));
     }
   });
   const { panels: logPanels, counter } = useLogPanels(orientation);
