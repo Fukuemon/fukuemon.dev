@@ -4,6 +4,8 @@ import { present } from "../../fixtures/present";
 import {
   bottomArticlesLink,
   bottomBar,
+  bottomBarIcon,
+  bottomBarLabel,
   bottomBarLinks,
   bottomPlaygroundLink,
 } from "../../selectors/bottom-bar";
@@ -125,7 +127,7 @@ test.describe("幅 390px の一覧の下のバーの切り替え", () => {
     await expect(bottomPlaygroundLink(page)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await page.emulateMedia({ forcedColors: "active" });
     await expect(bottomArticlesLink(page)).toHaveCSS("border-top-width", "2px");
-    await expect(bottomArticlesLink(page).locator("svg")).toBeVisible();
+    await expect(bottomBarIcon(bottomArticlesLink(page))).toBeVisible();
   });
 
   for (const { name, motion } of [
@@ -137,7 +139,7 @@ test.describe("幅 390px の一覧の下のバーの切り替え", () => {
       else await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/articles");
       const item = present((await bottomBarLinks(page).all())[0]);
-      await expect(item.locator("span")).toHaveCSS("transition-duration", "1e-05s");
+      await expect(bottomBarLabel(item)).toHaveCSS("transition-duration", "1e-05s");
       await scrollThrough(page, 100);
       await expectCompact(page);
     });

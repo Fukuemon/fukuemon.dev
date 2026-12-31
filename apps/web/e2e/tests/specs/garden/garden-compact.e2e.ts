@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { htmlElement, stations } from "../../selectors/garden";
+import { htmlElement, stationLabel, stations } from "../../selectors/garden";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { scrollThrough } from "../../widgets/actions/scroll-to";
 import { seenBefore } from "../../widgets/actions/seen-before";
@@ -90,7 +90,7 @@ test.describe("幅 390px の庭の下のナビの切り替え", () => {
     await stations(page).nth(2).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
     await expectExpanded(page);
-    await expect(stations(page).nth(2).locator("span")).toHaveCSS("opacity", "1");
+    await expect(stationLabel(page, 2)).toHaveCSS("opacity", "1");
   });
 
   test("歯車にキーボードのフォーカスが入ると元の形に戻り、下へ送っても縮まないこと", async ({

@@ -96,3 +96,14 @@ export const workLinks = (items: Locator) => items.getByRole("link");
 
 /** 作品の画像。代替テキストがアクセシビリティツリーに載ることを確かめるので、役割で拾う */
 export const workImages = (items: Locator) => items.getByRole("img");
+
+/** 移動帯の項目のアイコン。読み上げに出さない絵なので、要素の名前で拾う */
+export const stationIcon = (page: Page, index: number) => stations(page).nth(index).locator("svg");
+
+/** 移動帯の項目の文字。縮んだ形で隠すのはこの要素なので、要素の名前で拾う */
+export const stationLabel = (page: Page, index: number) =>
+  stations(page).nth(index).locator("span");
+
+/** 巻末のリンク。最後の 1 件が下の帯に隠れないことを確かめるので、役割で拾う */
+export const colophonLinks = (page: Page) =>
+  page.getByTestId("top-garden-colophon").getByRole("link");

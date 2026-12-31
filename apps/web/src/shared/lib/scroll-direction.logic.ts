@@ -1,5 +1,5 @@
 /** 向きを切り替えるのに、同じ向きに進む距離（px） */
-export const SCROLL_DIRECTION_DISTANCE_PX = 8;
+const SCROLL_DIRECTION_DISTANCE_PX = 8;
 
 /** スクロールの操作でなく、ページの中の移動で位置が飛んだときに `document` へ送るイベントの名前 */
 export const SCROLL_JUMP = "fd-scroll-jump";

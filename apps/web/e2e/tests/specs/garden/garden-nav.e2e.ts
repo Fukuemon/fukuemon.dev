@@ -1,7 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { present } from "../../fixtures/present";
-import { htmlElement, profileLinks, stations, stationsBar } from "../../selectors/garden";
+import {
+  colophonLinks,
+  htmlElement,
+  profileLinks,
+  profileText,
+  stationIcon,
+  stations,
+  stationsBar,
+} from "../../selectors/garden";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
 
@@ -65,7 +73,7 @@ test.describe("幅 390px の庭の下のナビの見た目", () => {
     await openGarden(page);
     for (const [i, name] of ["プロフィール", "経歴", "ポートフォリオ"].entries()) {
       await expect(stations(page).nth(i)).toHaveAccessibleName(name);
-      const icon = stations(page).nth(i).locator("svg");
+      const icon = stationIcon(page, i);
       await expect(icon).toHaveAttribute("aria-hidden", "true");
       await expect(icon).toHaveCSS("width", "20px");
       await expect(icon).toHaveCSS("stroke-width", "1.5px");
@@ -98,7 +106,7 @@ test.describe("幅 390px の庭の下のナビの見た目", () => {
   test("一番下まで送った場合、巻末のリンクが帯と歯車より上にあること", async ({ page }) => {
     await openGarden(page);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const last = page.getByTestId("top-garden-colophon").getByRole("link").last();
+    const last = colophonLinks(page).last();
     await expect
       .poll(async () => {
         const box = present(await last.boundingBox());
@@ -133,11 +141,7 @@ test.describe("390×844px の庭を開いた直後", () => {
 
   test("プロフィールの上の余白が、高さの 47% のままであること", async ({ page }) => {
     await openGarden(page);
-    const top = await page
-      .getByTestId("top-garden-profile")
-      .locator("[data-garden-margin]")
-      .first()
-      .evaluate((el) => el.getBoundingClientRect().top);
+    const top = await profileText(page).evaluate((el) => el.getBoundingClientRect().top);
     expect(Math.abs(top - 844 * 0.47)).toBeLessThan(1);
   });
 });
