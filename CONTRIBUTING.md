@@ -117,11 +117,15 @@ Web の画面と共通レイアウトの構成要素の表は、コードの目�
 
 GitHub Actions で次の主なワークフローを実行する。
 
-- `Check`（`.github/workflows/check.yml`）: `pnpm run infra:check` と `pnpm run check` を実行する。
+- `Check`（`.github/workflows/check.yml`）: `pnpm run check` の項目を `scripts/check-items.mjs` のジョブに分けて並列に実行する。
+  - 庭の E2E（`test:garden`）は `scripts/check-items.mjs` の `shards` に従って複数の runner に分けて実行する。
+  - `pnpm run infra:check` と `.github/workflows/check.yml` の `node --test` も別ジョブで実行し、結果をまとめるジョブが全体の合否を判定する。
+  - `pnpm run check` に項目を足すときは、`package.json` の `check` ではなく `scripts/check-items.mjs` の `items` に足す。
   - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
 - `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
   - 画面仕様書の点検、構成要素の表の確認、`check:unit-adr-links`、ドキュメントサイトのビルド確認も行う。
-- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイトとカタログの E2E テストを実行する。
+- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイト、カタログ、プレイグラウンドの E2E テストを実行する。
+  - 変更が `scripts/e2e-scope.mjs` の `UNRELATED` に当たる文書だけの pull request では E2E テストを実行せず、結果をまとめるジョブは成功になる。
 - `article-gate`（`.github/workflows/article-gate.yml`）: `main` と `develop` への pull request で、記事だけの変更か、および `main` の変更の取り込みを確認する。
   - 詳しい条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
 - `Spec residue check`（`.github/workflows/spec-residue.yml`）: `develop` への `push` 時と毎週月曜に実行する。
