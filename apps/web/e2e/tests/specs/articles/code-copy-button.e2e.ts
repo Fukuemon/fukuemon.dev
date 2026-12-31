@@ -87,6 +87,7 @@ test.describe("記事のページ", () => {
       ["ファイル名の帯", "article-pages.ts", "改行できる", "very-long-file-name-".repeat(5)],
       ["ファイル名の帯", "article-pages.ts", "改行できない", "a_b".repeat(40)],
       ["端末の帯", "web build", "改行できる", "very-long-file-name-".repeat(5)],
+      ["端末の帯", "web build", "改行できない", "a_b".repeat(40)],
     ] as const) {
       test(`${name}の題が${kind}長い文字列の場合、題がボタンに重ならないこと`, async ({ page }) => {
         const frame = codeFrame(page, marker);

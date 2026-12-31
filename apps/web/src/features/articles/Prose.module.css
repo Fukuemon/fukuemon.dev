@@ -227,6 +227,11 @@
     padding-inline-start: calc(2.75rem + var(--app-space-lg));
   }
 
+  /* constraint: 改行できる位置の無い長い題は、切らないと帯の余白を越えてボタンに重なる */
+  .prose :global(.expressive-code .frame.is-terminal .header .title) {
+    overflow: hidden;
+  }
+
   .prose :global(.expressive-code .frame:is(.has-title, .is-terminal) .copy) {
     inset-block-start: 0;
   }
@@ -234,6 +239,12 @@
   /* constraint: ボタンの地を塗ると、帯の下の線がボタンの後ろで途切れる */
   .prose :global(.expressive-code .frame:is(.has-title, .is-terminal) .copy button) {
     background: transparent;
+  }
+
+  /* constraint: 押した後とフォーカスのときはボタンの中の面を塗るので、帯の上下の線の分を空ける */
+  .prose :global(.expressive-code .frame:is(.has-title, .is-terminal) .copy button div) {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 帯の線の太さの分で、段のトークンに無い */
+    inset-block: 1px;
   }
 
   /* constraint: 吹き出しを上に出すと、枠の外と直前のブロックに掛かるので、ボタンの左に出す */
