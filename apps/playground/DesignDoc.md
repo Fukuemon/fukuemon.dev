@@ -371,8 +371,8 @@ flowchart TB
   - DB を使う Node の教材の SQL のペインはファイルのタブの帯を持たず、「?」を「SQL を実行」の行の右端に置いて説明を上に開く。  
     入力欄の高さは、マウスで使う端末で 127px、触る端末で 115px、高さ 500px 未満のマウスの端末で 95px、高さ 500px 未満の触る端末で 83px にする。  
     高さ 500px 未満の判定は、記事の枠では枠の高さで行う。  
-    `hideFileTabs` が真の入力中は、帯を隠す代わりに入力欄の高さを 128px にし、高さ 500px 以上では 160px にする。  
-    低い画面の入力中も、「?」は実行の行に残す。
+    `hideFileTabs` が真の入力中は、帯を隠す代わりに入力欄の高さを 128px にする。  
+    キーボードを除く前の高さが 500px 未満で `hideFileTabs` が真の入力中は、実行の行の「?」を隠し、キーボードを閉じると戻す。
   - 低い画面で入力中にファイルの一覧のドロワーを閉じたときは、隠れたファイルのタブの帯が戻ってからファイルのボタンへフォーカスを移す（`NarrowPanes.container.tsx` の `useFocusAfterBand`）。それまでにほかの要素がフォーカスを受けたら移さない。
   - 記事に埋め込んだ接続済みの枠は、記事から届く `set-typing` でこの状態を切り替える。記事と接続できない枠は `set-typing` を受けないため、教材名の帯やタブを残す。
   - 単独の画面では `shared/layout/standalone-typing.adapter.ts` が `@fukuemon/ui/keyboard` の `keyboardInsets` を使う。`innerHeight - visualViewport.height` が 120px を超えるときにキーボードが出ているとみなす。
