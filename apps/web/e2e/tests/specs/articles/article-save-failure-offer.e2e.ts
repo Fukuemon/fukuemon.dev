@@ -37,7 +37,11 @@ for (const width of [320, 390]) {
     }) => {
       await openAndClose(page);
       await reportSave(page, "saved", "ready");
-      await page.getByTestId(OAUTH).evaluate((button) => button.scrollIntoView({ block: "start" }));
+      // constraint: 面の開閉の後の 2 フレームは節を判定しないので、待ってから送る
+      await page.getByTestId(OAUTH).evaluate(async (button) => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        button.scrollIntoView({ block: "start" });
+      });
       await expect(sectionSwitch(page)).toBeVisible();
       const before = present(await sectionSwitch(page).boundingBox());
       await step(page, "もし 枠が failed を知らせる", async () => {

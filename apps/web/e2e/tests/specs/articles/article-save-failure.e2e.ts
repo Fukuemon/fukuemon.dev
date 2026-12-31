@@ -6,6 +6,7 @@ import { stubConnectedPlayground } from "../../fixtures/stub-playground";
 import {
   articlePane,
   barPane,
+  barSaveStatus,
   codeOpen,
   frameDismiss,
   saveFailureAlert,
@@ -113,6 +114,8 @@ test.describe("面を閉じたままの保存の失敗（幅 1024）", () => {
     await frameDismiss(page).press("Enter");
     await expect(articlePane(page)).toBeHidden();
     await reportSave(page, "failed");
+    // constraint: 知らせは非同期に届き、読み上げの領域は始めから空なので、「保存」の説明で届いたことを待つ
+    await expect(barSaveStatus(page)).toHaveText("保存できませんでした");
     // constraint: 吹き出しは幅 48rem 以上で表示されないので、読み上げの領域が空であることで確かめる
     await expect(saveFailureAlert(page)).toBeEmpty();
   });
