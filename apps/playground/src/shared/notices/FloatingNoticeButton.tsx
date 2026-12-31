@@ -27,7 +27,7 @@ export function FloatingNoticeButton() {
         data-toast-avoid="bottom"
         ref={floatRef}
       >
-        <NoticeCountButton testId="playground-code-notice-count" />
+        <NoticeCountButton isFloating testId="playground-code-notice-count" />
       </div>
     </div>
   );
