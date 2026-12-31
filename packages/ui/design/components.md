@@ -246,6 +246,13 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
     `compact` はプレイグラウンドの作業画面のコンポーネントだけに使う。  
     タッチ端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする。
     - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
+  - 開くボタンの大きさの `triggerSize`（`default` と `large`、デフォルトは `default`）。  
+    `large` は `density` によらず、アイコンと「…」のボタンを 44×44px、文字のボタンを高さ 44px にする。  
+    タッチ端末（`pointer: coarse`）でも、押せる領域を見た目の外へ広げない。  
+    項目の大きさと文字は `density` の指定のままになる。
+  - 開くボタンの文字の大きさと行高を決める `triggerFont`（`default` と `inherit`、デフォルトは `default`）。  
+    `inherit` は `buttonText` の文字の大きさと行高を周りから引き継ぐ。  
+    `buttonText` が無いときは何も変わらない。
   - 高さの上限の `maxBlockSize`。  
     CSS の値を渡すと、メニューの高さをその値に収め、超える分をメニュー内で縦スクロールする。  
     スクロールはページへ伝えない（`overscroll-behavior: contain`）。
@@ -1267,7 +1274,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: ヘッダーや帯で、ページの明るさを選ぶ。
 - 使わない場面と、代わりに使うもの: 「…」のメニューに明るさの項目を並べるときは `useThemeItems`。
-- 変種: `density`（`ActionMenu` と同じ）。  
+- 変種: `density` と `triggerSize`（どちらも `ActionMenu` と同じ）。  
   `testId` を渡すと、項目の `data-testid` が `<testId>-<値>` になる。
 - 状態: 「自動」「ライト」「ダーク」の今の値に印を付ける。  
   未選択は「自動」。  
