@@ -235,6 +235,7 @@
 .workItem {
   padding-block-start: var(--app-space-lg);
   border-block-start: 1px solid var(--app-color-border);
+  overflow-wrap: anywhere;
 }
 
 .workItem:first-child {
@@ -243,27 +244,10 @@
 }
 
 .workLink {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-md);
-  color: var(--app-color-text);
-  overflow-wrap: anywhere;
-}
-
-.workImage {
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 40 / 21;
-  object-fit: cover;
-  border: 1px solid var(--app-color-border);
-  border-radius: var(--app-radius-control);
-}
-
-.workBody {
-  display: flex;
-  min-inline-size: 0;
-  flex-direction: column;
-  gap: var(--app-space-sm);
+  color: inherit;
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
 }
 
 .workTitle {
@@ -286,11 +270,10 @@
   font-weight: 400;
 }
 
-.workCaption {
-  margin-block-start: var(--app-space-xs);
-  color: var(--app-color-text-secondary);
-  font-size: var(--app-text-caption-size);
-  line-height: var(--app-text-caption-line-height);
+.workText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
 }
 
 .workDescription {

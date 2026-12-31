@@ -56,8 +56,12 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 - 開くプロジェクトは、クエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
 - `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
-- 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
-- 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さない。
+- 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。
+- `project` が無いときは、search params の `sample` のサンプルを開く。
+  - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
+  - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
+- `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
+- 埋め込みかどうかは `window.self !== window.top` で判定する。
   - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
 - 記事のバーと接続していないときのペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` がページの幅と高さで決める。
   - ADR: [狭い画面ではペインをタブで切り替え、記事のバーがペインを切り替える枠では枠のタブを隠して選んだペインを表示する](adr/narrow-layout.md)
@@ -65,16 +69,14 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
 - `code` と `licenses` の画面は、`@fukuemon/ui/color-theme` の `themeScript()` を `head` に埋め込み、最初の描画の前に実行する。
   - `vite.config.ts` の `colorThemeScript` が `head` の末尾に置く。先頭に置くと `meta charset` が先頭の 1,024 バイトより後ろへ押し出される。
-  - `code` の明るさの切り替えは、単独の PC の配置で教材を開いた画面では帯の「…」メニューに `@fukuemon/ui` の `useThemeItems` で「自動」「ライト」「ダーク」を置く。  
-    単独の狭い配置では帯の右端に `shared/theme/ThemeButton.tsx` を置く。  
-    単独の PC の配置で教材を開けないときと `licenses` の画面では共通のヘッダーに `ThemeButton` を置き、埋め込みには置かない。
-  - サイトへのリンクには選んだ明るさを `theme` パラメータで付ける（`useThemeChoice.ts`）。
-  - URL の `theme`（`auto`、`light`、`dark`）は保存した値より先に使って `localStorage` の `fd-theme` に保存し、保存できたらほかの引数と `#` の後を残して履歴を増やさずに URL から除く。`light` と `dark` は `html` の `data-theme` に当て、`auto` と値が無いときは端末の設定に従う。
-  - 保存できない端末では URL の `theme` を消さずに残し、その値を使う。ハイコントラストの設定（`forced-colors: active`）では値を保存して `data-theme` を付けず、画面の色を端末の設定に任せる。
+  - 明るさの切り替えは `@fukuemon/ui` の `useThemeItems` と `shared/theme/ThemeButton.tsx` が持ち、サイトへのリンクの `theme` パラメータは `useThemeChoice.ts` が付ける。
+  - 選んだ明るさは `localStorage` の `fd-theme` に保存する。`light` と `dark` は `html` の `data-theme` に当てる。ハイコントラストの設定（`forced-colors: active`）では `data-theme` を付けない。
   - エディタの色は CSS のトークンで決まる。ログとターミナルは `features/ide/terminal/color-scheme.adapter.ts` が `html` の `data-theme`（無ければ OS の設定）で配色を決める。
   - ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
 - React Compiler を入れ、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
   - ADR: [React Compiler を apps/playground にだけ入れる](adr/react-compiler.md)
+
+画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) と [playground-licenses](../../docs/screens/playground/playground-licenses.md) にある。
 
 ### 記事との通信
 
@@ -108,20 +110,15 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - 画面を開く前に届いた `connect` は保持する。`save`、`run`、`prepare-switch` は、受ける登録が無い間は捨てる。
 - `expand` は、エディタの `.cm-scroller` を押すか `.cm-content` に入力したときに、`ready` を送った後だけ送る。
 - `prepare-switch` は確定待ちを確定し、実行せずに保存して判定する。確定で DB の確認ダイアログを出したときは `blocked`、戻せなかったときと判定が失敗したときは `confirm` を返す。
-- 有効な `connect` を受けた枠がペインのタブを隠すのは、`controlsPanes: true` のときと、画面のキーボードで入力している間（`typing`）である。入力中は `controlsPanes` の値によらずタブを隠し、キーボードを閉じると戻す。
-  - `controlsPanes: true` の枠は、幅と高さにかかわらずタブの帯を出さない狭い配置にする。`place-actions` の `inFrame` が真のときは帯の「実行」とエディタの「保存」（SQL だけの教材は入力欄のタブの帯の「保存」）を出し、描いた後に同じ `request` で `actions-placed` を返す。`inFrame` が偽のときと `place-actions` を受ける前は、どちらも出さない。`place-actions` を受ける前は状態の行を残し、`inFrame` の値によらず `place-actions` を受けると状態の行を出さない。`inFrame` が偽になって「保存」と「実行」が記事のバーへ移るとき、枠の帯のそのボタンにあったフォーカスは選んでいるペインへ移す（`shared/layout/useFocusPaneWhenActionsLeave.ts`）。「…」メニューは残り、Node は「保存」の項目を外して「実行環境を起動し直す」「キーの一覧」「保存の状態について」「ライセンス」と保存があるときの末尾の「初期の状態に戻す」を置く。SQL だけの教材の帯は教材の名前、`inFrame` が真のときの「実行」、「…」とする。「…」には「キーの一覧」「保存の状態について」と、保存や変更があるときの末尾の「初期の状態に戻す」を置き、結果の面に「SQL の切り替え」（結果、テーブル、ER 図）を出し、実行の行のボタンは出さない。
-  - `controlsPanes: false` の接続した枠は、高さ 500px 以上なら幅にかかわらず上下の配置にし、高さ 500px 未満なら左の縦のタブの狭い配置にする。
-    - Node の上下の配置は、上にファイルの一覧とエディタ、下に「プレビュー、ログ、コンソール、ネットワーク、ターミナル」（DB の教材は「SQL、ER 図」が続く）を並べ、初めは「プレビュー」を開く。  
-      幅 48rem 未満ではファイルの一覧を閉じて始め、ネットワークの一覧と詳細を上下に並べる。
-    - SQL だけの上下の配置は、上に入力欄、下に「結果、テーブル、ER 図」を並べ、件数と時間は結果の上に出す。
-  - 上下の配置では、下のタブ、狭い配置のペイン、SQL の切り替えの選択をそろえる。
-  - 未接続のときやバージョンが合わないときは、記事のバーに「記事」と「コード」の 2 つを残し、枠のタブで操作させる。
+- `controlsPanes: true` の枠は、`place-actions` の `inFrame` が真のとき、描いた後に同じ `request` で `actions-placed` を返す。幅 48rem 未満では、`place-actions` を受ける前は状態の行を残し、`inFrame` の値によらず `place-actions` を受けると状態の行を出さない。
 - `show-pane` で指定したペインを出し、要求があればフォーカスを移す。`save` は手動保存、`run` は「実行」と同じ処理を呼ぶ。
 - 記事のページは、接続した枠へ値が変わったときと入力中に `ready` を受けたときに `set-typing`（`typing`、`hideFileTabs`）を送る。枠は `connect` を受けると入力中でない状態に戻す。
 - `MESSAGE_VERSION` は 1 のままとし、`set-typing` を知らない枠は捨てて従来のまま操作できる。入力中に枠が隠す要素は「[React のツリーと状態](#react-のツリーと状態)」にある。
 - 記事のページは、接続の後とウィンドウの高さが 500px の境目を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
   枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
   `MESSAGE_VERSION` は 1 のままとし、`set-window-height` を知らない枠はこのメッセージだけを捨てる。
+
+接続した枠の画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
 ### ディレクトリ
 
@@ -266,10 +263,10 @@ flowchart TB
 - 読み込み直しを見分ける印は、`src/features/ide/session/launch/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
   - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の枠で教材を切り替えても、別の教材の印を読んだり消したりしないためである。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
-  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として出す。「実行」と「実行環境を起動し直す」で store から消す。
-  - install の前の注意は、ターミナルへの入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。sessionStorage を使えないときは、出したことをページのメモリで覚え、そのページで 1 回だけ出す。
+  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として出す。
+  - install の前の注意は、ターミナルへの入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。sessionStorage を使えないときは、出したことをページのメモリで覚える。
     - 行の組み立ては、左右の矢印、Home、End でカーソルの位置を追い、Ctrl+C と Ctrl+U で行を空にする。
-    - 上下の矢印、Tab、Alt と組んだキーのような、シェルの行を知れない入力の後は、その行を Enter まで当てない。履歴と補完で入れた行と同じく、組み立てた行が正しいと言えないときは注意を出さない。
+    - 上下の矢印、Tab、Alt と組んだキーのような、シェルの行を知れない入力の後は、その行を Enter まで当てない。
     - Toast の置き場は `ToastViewport` が [知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)の規則で決め、端末の入力の行は `NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）が避ける矩形として渡す。
   - 判定は単体テストで確認し、次の場面を含める。
     - 同じタブの記事で、別の教材を順に開く。先の教材の印で、後の教材に知らせを出さない。
@@ -277,98 +274,48 @@ flowchart TB
     - sessionStorage の取得と書き込みを、それぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ出す。
     - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を出す。
   - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
-- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。エディタと SQL の入力欄は、高さが変わったときに入力欄にフォーカスがあれば、カーソルの行まで縦だけを送り、横の位置は変えない（`keep-cursor-visible.ts`）。隠れていた高さ 0 のペインを出したときは送らない。フォーカスがある入力欄の高さが一時的に 0 になったときは、0 になる直前と違う高さに戻ったときだけカーソルの行まで送り、同じ高さに戻ったときは送らない。
-- キーの列は、出している間、書き込む先の入力欄が見えるかを `ResizeObserver` と `checkVisibility()` で判定し直す（`shared/key-bar/useKeyBarTarget.ts`）。見えなくなると列を外し、見えない入力欄はキーで書き換えない（`shared/key-bar/KeyBar.tsx`）。
+- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。入力欄の高さが変わったときにカーソルの行まで送る処理は `keep-cursor-visible.ts` が持つ。
+- キーの列は、出している間、書き込む先の入力欄が見えるかを `ResizeObserver` と `checkVisibility()` で判定し直す（`shared/key-bar/useKeyBarTarget.ts`）。見えない入力欄をキーで書き換えない処理は `shared/key-bar/KeyBar.tsx` が持つ。
   - フォーカスを面の全体（`[data-pane]:not([hidden])`）へ移す処理は `shared/layout/focus-shown-pane.ts` が持つ。
-  - Tab の移動か読み上げの操作で列の中にフォーカスがあるまま「キーボードを閉じる」を押したときは、見えている面の全体へフォーカスを移す。指で押したときは入力欄のフォーカスを外してキーボードを閉じ、面へは移さない。
-  - 狭い配置のまま列の「実行」にフォーカスがある状態で入力欄が隠れて列が消えるときは、切り替わった後の見えている面の全体へフォーカスを移す。SQL だけの画面では「結果」の面へ移す。
-  - 列の中にフォーカスがあるまま広い配置に替わって列を外すときは、替わった後の同じ入力欄へ移し、同じ SQL の入力欄が見えないときは見えているコードの入力欄へフォーカスを移す。
-  - 広い配置に替わった後に SQL の入力欄もコードの入力欄も見えないときは、下のパネルのタブを切り替えずにエディタの領域の全体へフォーカスを移す。
   - フォーカスをエディタの領域の全体（`[data-testid="playground-code-editor-area"] section`）へ移す処理は `shared/layout/focus-editor-area.ts` が持つ。
   - `shared/layout/focus-editor-area.ts` の `focusEditorArea` は移すときに `tabindex="-1"` と `data-focus-ring="inset"` を付け、フォーカスが外れたら両方を消す。内側の輪は `:focus-visible` のときだけ出る。
   - 配置の切り替えで列の「実行」が入力欄の監視より先に外れても、入力欄が見えなくなっていれば `shared/key-bar/useKeyBarTarget.ts` は列にフォーカスがある状態を保ち、移し先へフォーカスを移す。
-- 単独の PC の配置（幅 48rem 以上、高さ 500px 以上）で教材を開いた画面（Node と SQL だけの両方）と読み込み中は、共通のヘッダーを出さない。  
-  教材を開いた画面では帯（`shared/page-header/PageHeader.tsx`）を `main` の外に置いてページのヘッダー（`banner`）にし、ペインを余白 `--app-space-md`、角 `--app-radius-sheet`、影と枠線の枠で囲み、ペインの角は丸めない。  
-  単独の PC の配置で教材を開けないときとライセンスの画面では、上に高さ 64px の共通のヘッダー（署名のロゴ、「記事」「プレイグラウンド」、明るさのボタン）を置く。  
-  記事の埋め込みは枠で囲まない。
-- 上の帯の高さは、PC の配置と上下の配置で 54px、幅 48rem 以上で高さ 500px 未満の狭い配置で 56px、幅 48rem 未満の狭い配置で 48px にし、触る端末だけの値は持たない。
-  - PC の配置と上下の配置の帯は下に 1px の罫を引く。
-  - 幅 48rem 未満の狭い配置の帯は、ファイルのタブの帯と同じ `surface-pane-subtle` の面にする。
+- 「保存」と「実行」が記事のバーへ移るときのフォーカスの移し替えは `shared/layout/useFocusPaneWhenActionsLeave.ts` が持つ。
+- 上の帯の高さには触る端末だけの値を持たない。
   - 単独の PC の帯は、高さ 24px の署名のロゴと一覧へ戻る矢印（「‹」）をナビゲーション領域「サイトの中の移動」に入れ、続けて教材の名前、「実行」、「…」の順に並べる（`shared/page-header/SiteRow.tsx`）。  
     単独の狭い配置の帯は、戻る矢印、教材の名前、「実行」、「…」、明るさのボタンの順に並べる。  
     記事に埋め込んだ Node の枠は、教材の名前、「実行」、「…」の順に並べ、`controlsPanes: false` で記事が `place-close`（`inFrame: true`）で求めたときは右端に「✕」を置く。
   - 全ての画面の「実行」は、高さ 32px、文字を `Button` の `XS`（13px）、三角を 16px、押せる範囲を 44×44px 以上にする。  
-    丸い形と高さは `shared/page-header/RunButton.module.css` で指定し、幅 374px 以下は 32px の丸に三角だけを出す。
+    丸い形は `Button` の `shape="pill"`（`shared/page-header/RunButton.tsx`）、高さは `shared/page-header/RunButton.module.css` で指定する。  
+    幅 374px 以下は 32px の丸に三角だけを出す。
   - 「保存」はエディタのタブの帯（開いたファイルが無くても残る）、SQL だけの画面では入力欄のタブの帯に置く。  
     幅 374px 以下は文字を隠す。  
     キーの列を出している間はファイルのタブの帯と SQL だけの画面の入力欄のタブの帯に置かず、キーの列に置く。  
     入力中で `hideFileTabs` が真の間は、ファイルのタブの帯と SQL だけの画面の入力欄のタブの帯を隠す。
-  - 幅 48rem 未満の狭い配置では、「保存」と「差分」を丸い形にし、本文の色の文字と `border` の 1px の枠にする。押した状態の「差分」と失敗した「保存」の赤い枠はほかの配置と同じにし、緑の塗りは「実行」だけにする。
-  - Node の「…」は、「保存」、「実行環境を起動し直す」、「キーの一覧」、「保存の状態について」、「ライセンス」（新しいタブで開く）の順に並べる。  
-    `controlsPanes: true` の接続枠では「保存」を外し、単独の起動不可では「保存」と「保存の状態について」を外す。  
-    SQL だけの「…」は、「保存」、「キーの一覧」、「保存の状態について」の順に並べ、ライセンスは置かない（`controlsPanes: true` の接続枠では「保存」を外す）。  
-    単独の PC の配置では、Node も SQL だけもその下に区切り線を挟んで「記事」（同じタブで移り、選んだ明るさを `theme` で付ける）、さらに区切り線と見出し「明るさ」の下に「自動」「ライト」「ダーク」を並べる。  
-    「初期の状態に戻す」は危険な項目としていちばん下に置き、Node では保存したファイルがあるとき、SQL だけでは保存した SQL があるか DB を変えたかもしれないときだけ出す。
   - 帯の「?」、ライセンスのリンク、下のパネル右端の「実行環境を起動し直す」は置かない。
-  - 帯の題は読み上げだけに残す。
-- 通知はヘッダに出さず、件数のボタンに集める。状態の行（`shared/notices/StatusBarFrame.tsx`）を置く配置では、件数のボタンを行の右端に置く。幅 48rem 以上の画面、`controlsPanes: false` の記事の枠、幅 48rem 未満で `place-actions` を受ける前の記事の枠に置く。
-  - 状態の行を置く配置では、入力中でない間は通知が無くても状態の行を残し、保存の状態を左端に、PC の配置と上下の配置では「キーの一覧」のボタンも状態の行に置く。
-  - 幅 48rem 未満の単独の画面、未接続の枠、および `place-actions` を受けた `controlsPanes: true` の記事の枠には状態の行を置かない。知らせがあるときだけ、件数のボタン（`shared/notices/FloatingNoticeButton.tsx`）をペインの右下に浮かべる。
-    - 下端に操作の行（`data-toast-avoid="bottom"`）があれば、その行の上に浮かべる（`shared/notices/useFloatAboveRows.ts`、`float-offset.logic.ts`）。
-    - 知らせがあって浮かべている間だけ、ターミナルと文字の面の下に、ボタンの高さと位置から決めた余白を足し、知らせが無くなるか入力中でボタンを隠すと戻す。
-  - 保存の状態の文は、「保存」のボタン（`shared/page-header/SaveButton.tsx`）の説明として読み上げる。見える表示は右上の印だけにする。
-  - 状態の行は、マウスで操作する画面では 26px にし、触る端末（`pointer: coarse`）では画面か枠の下端にある配置を 44px にする。
-  - 件数のボタンの見た目の高さはどの画面でも 24px にし、状態の行では押せる領域を縦横 44px 以上にするために行を高くする。
-  - 保存の失敗、保存の上限、保存できないブラウザの通知がある間は、状態の行の左端の保存の状態を隠す。
-  - Node の実行環境の起動の間は保存の失敗と保存の上限の通知を出さず、起動が終わってから出す。
-  - 保存できないブラウザの通知は、起動の間も出す。
-  - DB が停止すると開いたままのトランザクションの記録を消し、次の `BEGIN` まで通知を出さない。
-  - 通知が 0 件になって件数のボタンが消えるときは、「…」、選んでいるタブの順に見つかった要素へフォーカスを戻す（`shared/notices/return-focus.ts`）。
-  - 「お知らせ」の面から初期の状態に戻した後にフォーカスが失われていれば、狭い配置でも同じ戻し先へ移す。
+- 通知はヘッダに出さず、件数のボタンに集める。状態の行は `shared/notices/StatusBarFrame.tsx`、浮かぶ件数のボタンは `shared/notices/FloatingNoticeButton.tsx` が描画する。
+  - 下端に操作の行（`data-toast-avoid="bottom"`）があれば、浮かぶボタンはその行の上に置く（`shared/notices/useFloatAboveRows.ts`、`float-offset.logic.ts`）。
+  - 保存の状態の読み上げは `shared/page-header/SaveButton.tsx`、通知が消えた後のフォーカスの戻し先は `shared/notices/return-focus.ts` が持つ。
   - packages/ui の ADR: [通知は種類ごとの件数のボタンに集め、押すと開く「お知らせ」の面と、下端の上に浮く Toast で伝える](../../packages/ui/adr/floating-toast-and-anchored-notice.md)
-- 広い配置の SQL だけの画面は、`SqlOnlyView`（`features/sql-client/SqlOnlyView.container.tsx`）が `CodeMain` の中で画面の高さに収める。左に `TableList`、右に `SqlConsole` を並べ、ログとターミナルは出さない。
-  - `SqlConsole`（`shared/sql/SqlConsole.tsx`）は `mode === "wide"` で縦の `SplitPane` を使う。初期値はエディタ 45%、結果 55% で、上にエディタ、下に `SqlPanels` を置く。単独の画面の実行は帯の「実行」で行い、「保存」は入力欄のタブの帯、保存の状態と「キーの一覧」は状態の行に置く。
-  - `SqlPanels`（`features/sql-client/SqlPanels.view.tsx`）は「結果」と「ER 図」のタブを持つ。結果は `Activity` で隠して保持し、ER 図は選んでいる間だけ描画する。
-  - 結果の件数と時間、行の省略は、「結果」のタブを選んでいる間だけタブの帯の右端に出す。「ER 図」を開いたまま実行すると、`SqlOnlyView` がタブの選択を「結果」へ移す。
-  - 記事に埋め込んだ未接続の枠はヘッダを出さず、実行の行に「SQL を実行」と「初期の状態に戻す」を置く。
-  - 記事に埋め込んだ SQL だけの枠では、保存の状態（状態の行がある配置）と入力欄の「保存」は接続した枠にだけ出す。入力欄の「保存」は `controlsPanes: false` の枠と、`controlsPanes: true` で `inFrame` が真の枠に出し、未接続の枠には置かない。
-  - 記事と接続し `controlsPanes: false` で高さ 500px 以上の SQL だけの枠は、幅にかかわらず上に入力欄（タブの帯に「保存」）、下に「結果、テーブル、ER 図」を並べる上下の配置とし、件数と時間は結果の上に出す。
-  - 記事と接続し `controlsPanes: true` の SQL だけの枠は、帯に教材の名前、`inFrame` が真のときの「実行」、「…」を置く。「…」にはキーの一覧、保存の状態について、保存や変更があるとき末尾に初期の状態に戻すを並べる。結果の面に「SQL の切り替え」（結果、テーブル、ER 図）を出し、実行の行のボタンは出さず、入力欄の「保存」は `inFrame` が真のときだけ出す。
-- ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。  
-  単独の画面では広い配置（幅 48rem 以上かつ高さ 500px 以上）のときだけ横に並べ、ほかは縦に並べる。  
-  記事の枠では、枠の幅が 48rem 以上で、記事のウィンドウの高さ（`shared/layout/article-window.ts`）が 500px 未満でないときに横に並べ、ほかは縦に並べる。  
-  記事の枠では枠の高さを見ず、記事と接続できない枠では枠の幅だけで決め、幅または高さの条件が変わると描き直す。
-- 狭い配置の SQL の「結果」タブでは、高さ 40px（触る端末では 44px）以上の見出しの帯（`shared/sql/SqlConsoleTabs.tsx`）をスクロール領域の外に常設して固定し、通知は置かない。
-  - 実行の結果があるときだけ、帯に件数と時間、行を省略したときは省略の文を出す。
-  - 320px 幅では 2 行に折り返して 40px を超える。
-  - SQL のエラー、まだ実行していないとき、実行中で前の結果が無いときは帯を空け、`Notice` と `Loading` は帯の下に出す。
-- 埋め込まないページの帯の左端には、広い配置も狭い配置も同じ戻る矢印（名前は「プレイグラウンドの一覧へ」、行き先に `theme` を付ける、`ListBackLink.tsx`）を置く。  
-  単独の PC の配置では、トップへ移る高さ 24px の署名のロゴと戻る矢印をナビゲーション領域「サイトの中の移動」に並べる（`shared/page-header/SiteRow.tsx`）。
-- 広い配置の下のパネルのタブ（`features/ide/layout/BottomTabs.container.tsx`）は、ログ、コンソール、ネットワーク、ターミナルを 1 段に並べ、DB を使う教材では SQL と ER 図も並べる。  
-  「ログ」「コンソール」「ネットワーク」の選択は、下のパネルの「ログ」の選択と「ログ」の中の選択の 2 つから選ぶタブを決め、狭い配置の「ログ」と共通にする。  
-  記事が「ログ」を指定したときは最後に見ていたものを、「ログを見る」では「ログ」を選ぶ。  
-  コンソールとネットワークのタブには記録が 1 件以上のとき件数を添え、起動を待つ間と 0 件は添えず、ほかのタブを開いている間も出す。  
-  タブの並びの読み上げの名前は、件数を除いた名前を「、」でつなぐ。  
-  最初に開くタブは、`runtimes` の先頭が `sql` のときは SQL、それ以外はログにする。  
-  上下の配置では先頭に「プレビュー」を並べ、初めは「プレビュー」を開く。  
-  下のパネルのプレビューは `Activity` に入れず `hidden` 属性で隠す。  
-  単独の広い配置でパネルを畳んでいる間は、全部のパネルを `Activity` で隠す。  
-  パネルの開閉と畳んでいる間のエラーの件数は `NodeLayout` の `useBottomCollapse` が持ち、配置が替わっても残す。  
-  コンソールの `error` の件数は `consoleErrors` の累計の増分で数え、読んだ累計は store ごとに持つ。  
-  起動し直した store は 0 から数え、数えない間も読んだ累計を進める。  
-  選んだタブが段の外に隠れるときは動きを付けずに段の横の位置だけを送り、全体が見えていれば動かさず、利用者が段を送った後は選ぶタブが変わるか「ログを見る」、エラーの件数、記事の要求があるまで送り直さない。  
-  例外として、段の幅かタブの文が変わって、選んだタブに合わせた位置と利用者が送った位置がどちらも送れる範囲の端に収まったとき（全てのタブが段に収まったときを含む）は、選んだタブが見える位置へ合わせ直す。  
-  段がいったん隠れて、再び見えたときも合わせ直す。  
-  段を押してから `click` が終わるまでは、段を送らない。  
-  押し終わった後に、その時に選んでいるタブが見える位置へ合わせる。  
-  利用者が段を手で送っていれば合わせない。
-- 狭い配置の下のバーは、`features/ide/layout/NarrowPanes.container.tsx` が並べる。DB を使う Node の教材は「エディタ、プレビュー、ログ、ターミナル、SQL」、ほかの Node の教材は「エディタ、プレビュー、ログ、ターミナル」の順にする。コンソールとネットワークは「ログ」の中の「ログの切り替え」で切り替え、ターミナルのタブに切り替えは無い。
-- 単独のページの狭い配置の SQL だけの教材の下のバーは「エディタ、結果、テーブル、ER 図」の順にする。SQL だけの画面を開いた直後は、入力欄にフォーカスを置かない。
-- 下のパネルと、`controlsPanes: true` の枠および入力中の狭い配置では、端末の枠の下限を 3rem にする。設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
-  - ほかの狭い配置の端末の枠の下限はデフォルトの 12rem のままにする。
-- 狭い配置の下の帯は浮いた丸い帯で、選んだ項目を面で示し、幅 374px 以下は余白を詰める（`packages/ui/src/case/PaneTabs/PaneTabs.module.css`）。
-  - ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/flush-panes.md)
-  - ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/dense-text-and-targets.md)
+- 広い配置の SQL だけの画面は、`SqlOnlyView`（`features/sql-client/SqlOnlyView.container.tsx`）が `CodeMain` の中で画面の高さに収める。左のテーブルの一覧は `TableList` が描画する。
+  - `SqlConsole`（`shared/sql/SqlConsole.tsx`）は `mode === "wide"` で縦の `SplitPane` を使う。
+  - `SqlPanels`（`features/sql-client/SqlPanels.view.tsx`）は、結果を `Activity` で隠して保持し、ER 図は選んでいる間だけ描画する。
+- SQL だけの画面の狭い配置の「結果」の見出しの帯は、`shared/sql/SqlConsoleTabs.tsx` が持つ。
+- ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。
+- 単独の PC の配置の帯は `shared/page-header/PageHeader.tsx` が描画し、`main` の外に置いてページのヘッダー（`banner`）にする。
+- 埋め込まないページの帯の戻る矢印は `ListBackLink.tsx` が持つ。
+- 記事の教材の名前の表示は `shared/page-header/ProjectName.tsx` が持つ。
+- 広い配置の下のパネルのタブは `features/ide/layout/BottomTabs.container.tsx` が並べる。
+  - 「ログ」「コンソール」「ネットワーク」の選択は、下のパネルの「ログ」の選択と「ログ」の中の選択の 2 つから選ぶタブを決め、狭い配置の「ログ」と共通にする。
+  - 下のパネルのプレビューは `Activity` に入れず `hidden` 属性で隠す。
+  - 単独の広い配置でパネルを畳んでいる間は、全部のパネルを `Activity` で隠す。
+  - パネルの開閉と畳んでいる間のエラーの件数は `NodeLayout` の `useBottomCollapse` が持ち、配置が替わっても残す。
+  - コンソールの `error` の件数は `consoleErrors` の累計の増分で数え、読んだ累計は store ごとに持つ。
+  - 起動し直した store は 0 から数え、数えない間も読んだ累計を進める。
+- 狭い配置の下のバーは `features/ide/layout/NarrowPanes.container.tsx` が並べる。下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。
+- 端末の枠の下限の設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
+- ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/flush-panes.md)
+- ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/dense-text-and-targets.md)
 - 画面のキーボードで入力している間、幅 48rem 未満またはキーボードを除く前の高さが 500px 未満の画面では、入力領域を広げるために次の要素を隠し、キーボードを閉じると戻す（`shared/layout/typing.ts`）。
   - 隠すのは、教材名の帯、状態の行、浮かぶ「お知らせ」の件数のボタン、ペインのタブの帯（下、上、左）である。浮かぶ件数のボタンを隠している間は、ターミナルと文字の面の下に足した余白も戻す。
   - 単独の画面で入力中は、教材名の帯を隠し、読み上げだけに残すページの題（`h1`）を帯の外に置く（`Toolbar.container.tsx`、`SqlHeader.container.tsx`）。
@@ -392,21 +339,19 @@ flowchart TB
     - 操作を妨げないため、「SQL を実行」か「?」にフォーカスがある間と説明を開いている間は行と帯を隠さず、タブの帯にフォーカスがある間は帯を隠さない。  
       フォーカスが外れた時点と説明を閉じた時点で、高さが足りなければ隠す。
     - 記事の枠では行も帯も隠さず、単独の画面でも高さが足りるときとキーボードを閉じた後は行と帯を出す。
-  - 低い画面で入力中にファイルの一覧のドロワーを閉じたときは、隠れたファイルのタブの帯が戻ってからファイルのボタンへフォーカスを移す（`NarrowPanes.container.tsx` の `useFocusAfterBand`）。それまでにほかの要素がフォーカスを受けたら移さない。
-  - 記事に埋め込んだ接続済みの枠は、記事から届く `set-typing` でこの状態を切り替える。記事と接続できない枠は `set-typing` を受けないため、教材名の帯やタブを残す。
+  - 低い画面で入力中にファイルの一覧のドロワーを閉じた後のフォーカスは、`NarrowPanes.container.tsx` の `useFocusAfterBand` が持つ。
+  - 記事と接続できない枠は `set-typing` を受けないため、教材名の帯やタブを残す。
   - 単独の画面では `shared/layout/standalone-typing.adapter.ts` が `@fukuemon/ui/keyboard` の `keyboardInsets` を使う。`innerHeight - visualViewport.height` が 120px を超えるときにキーボードが出ているとみなす。
   - 見えている領域の上端のずれ（`offsetTop`）は判定には使わず、`CodeMain.module.css` で画面の上端と高さを見えている領域に合わせるのに使う。
-  - 単独の画面で入力中になった後は、フォーカスがボタンやタブに移っても入力中のままにし、キーボードが閉じたとき、または幅 48rem 以上かつ高さ 500px 以上になったときに終える。
-  - 入力している途中に端末を回さずピンチで拡大したときは、広がった面と隠した帯、行、タブをそのままにし、高さだけが変わっても直前の値を使い続ける。
-  - 入力している途中に拡大したまま端末を回して表示領域の幅が変わったときは、広がった面と隠した帯、行、タブを保ったまま、回した後の見える高さに合わせ直す。
+  - 入力している途中に拡大したまま端末を回したときは、次のとおりに扱う。
     - 幅の判定には `document.documentElement.clientWidth` を使い、`window` の `resize` でも判定し直す。
-    - 合わせ直した後は、拡大が終わるまで上端を画面の上端にし、指で動かした位置（`offsetTop`）を使わない。
     - 回す途中で直前の値を保つ間に、覆う高さが今の `innerHeight` から 120px を引いた値を超えるときは、エディタの高さが残るように `placedInsets` で置く値だけをそこまで抑え、下端だけを覆う値にする。
     - 置く値を抑えても、判定に使う直前の値は変えない。
+  - 拡大中に高さだけが変わっても、直前の値を使い続ける。
   - 拡大中にキーボードが閉じたかは、画面の変化の知らせが止まってから 500ms（`KEYBOARD_SETTLE_MS`）後に判定し、それまでは直前の値を保つ。
-    - 拡大していないときと、幅 48rem 以上かつ高さ 500px 以上になったときは、待たずに戻す。
-  - 入力していないときにピンチで拡大しても、入力中にしない。
   - 入力中の Toast は、`NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）の `typingLineTarget` により、フォーカスのあるエディタの主のカーソルがある行を避ける。
+
+画面の配置と表示の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
 ### プロジェクト
 
@@ -415,26 +360,20 @@ flowchart TB
 - ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。
   - fukuemon.dev の origin は `https://fukuemon.dev` に固定する。
   - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
-- JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
-- 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。
-  サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
+- 埋め込みの ID が形式に合わないときに ID を出さないのは、URL を作った人の任意の文をページに出さないためである。
+- サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
   Hono だけは、ファイルの中身と起動の設定を `materials/samples/hono/` に置き、`hono.ts` がビルドのときに読み込む。
-  - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
-  - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
-  - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
-  - 知らない `sample` は、プロジェクトが無いときと同じにエラーと一覧へのリンクを出し、値をページに出さない。
-- ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。上の帯に入りきらない長い教材名は末尾を省略する。サンプルでは教材を切り替えるメニューで全文を読める。記事の教材を単独で開いた画面では、名前（`shared/page-header/ProjectName.tsx`）を押すと全文を開き、再押下、外を押す、`Escape`、またはフォーカスが外れると閉じる。
-- `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/shared/page-header/SampleMenu.tsx`）にする。
-  - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
-  - 別のサンプルを選ぶと、`sampleUrl`（`src/domain/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。実行環境はページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
+- サンプルを切り替えるときの URL は `sampleUrl`（`src/domain/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` とする。  
+  ページを読み直すのは、実行環境をページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
   - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
-  - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
-  - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
+  - サンプルを切り替えるメニューは `src/shared/page-header/SampleMenu.tsx` が持つ。
+  - 確認は `ConfirmDialog` で出し、確認を出す条件は「保存」の節にある。
 - React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。
 - Hono のサンプルは、`@hono/node-server` のサーバーを `node --watch` で 3000 番に動かす。
 - React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を足し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
   プレビューのポートを 1 つにするためである。
+
+プロジェクトの読み込みとサンプルの切り替えの画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
 ### 保存
 

@@ -1,0 +1,83 @@
+---
+// 作品の画像を大きく見る面。庭の中の本文の色と画像の明暗を受け継がないように、作品のカードの外に置く。
+// 見た目は packages/ui の Dialog と同じで、React を配らず素の <dialog> を開く。
+import { dialogClassNames } from "@fukuemon/ui/dialog-class-name";
+import { ThemedImage } from "@fukuemon/ui/themed-image";
+import { zoomsOf, type Works } from "./works.logic";
+import styles from "./work-figure.module.css";
+
+type Props = {
+  /** 面を作る作品一覧 */
+  readonly items: Works;
+};
+
+const { items } = Astro.props;
+const classes = dialogClassNames();
+---
+
+{
+  zoomsOf(items).map(({ id, title, zoom }) => (
+    <dialog
+      id={`work-zoom-${id}`}
+      class:list={[classes.dialog, styles["zoom"]]}
+      aria-labelledby={`work-zoom-title-${id}`}
+      data-work-zoom
+      data-element="拡大の面"
+      data-repeat="top-garden-zoom-dialog-{id}"
+      data-testid={`top-garden-zoom-dialog-${id}`}
+    >
+      <span aria-hidden="true" class={classes.stroke} />
+      <div class={classes.content}>
+        <div class={classes.header}>
+          <h2 class={classes.title} id={`work-zoom-title-${id}`}>
+            {title}
+          </h2>
+          <form method="dialog">
+            <button
+              type="submit"
+              class={classes.close}
+              data-focus-ring="outer"
+              aria-label="閉じる"
+              data-element="拡大の面の閉じるボタン"
+              data-kind="操作"
+              data-repeat="top-garden-zoom-close-{id}"
+              data-testid={`top-garden-zoom-close-${id}`}
+            >
+              <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
+                <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+          </form>
+        </div>
+        <div
+          class:list={[classes.body, styles["zoomBody"]]}
+          tabindex="0"
+          role="group"
+          aria-label={`${title} の画像`}
+          data-focus-ring="outer"
+        >
+          <ThemedImage light={zoom.light} dark={zoom.dark} />
+        </div>
+      </div>
+    </dialog>
+  ))
+}
+
+<script>
+  // constraint: 面の外の押下は dialog 自身への click として届き、Esc と閉じるボタンはブラウザが閉じる
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>("[data-work-zoom]")) {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-work-zoom-open]")) {
+    const dialog = document.getElementById(button.dataset["workZoomOpen"] ?? "");
+    if (!(dialog instanceof HTMLDialogElement)) continue;
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      // constraint: Safari はマウスの押下でボタンにフォーカスを移さず、閉じた後の戻り先がなくなる
+      button.focus();
+      dialog.showModal();
+    });
+  }
+</script>

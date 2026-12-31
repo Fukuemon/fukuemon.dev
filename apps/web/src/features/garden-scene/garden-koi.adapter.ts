@@ -94,11 +94,11 @@ void main() {
 }`;
 
 /**
- * この中を押したときは、池と砂の反応にしない。操作する要素、本文の紙の塊、移動帯、ヘッダー、フッターである。
+ * この中を押したときは、池と砂の反応にしない。操作する要素、拡大の面、本文の紙の塊、移動帯、ヘッダー、フッターである。
  * 本文のカードと巻末の要素は画面の全体を覆うので含めない。含めると、狭い画面で池も砂も押せない。
  */
 const BLOCKING_SELECTOR =
-  "a, button, summary, input, select, textarea, label, [popover], [data-garden-margin], [data-garden-nav], [data-site-header], [data-top-footer]";
+  "a, button, summary, input, select, textarea, label, dialog, [popover], [data-garden-margin], [data-garden-nav], [data-site-header], [data-top-footer]";
 
 type KoiMesh = Mesh<BufferGeometry, ShaderMaterial>;
 

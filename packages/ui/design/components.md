@@ -24,7 +24,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   記事のコピーボタンは Expressive Code が描く。
 - 使わない場面と、代わりに使うもの: ほかのページへ移るときは `Link`。  
   文字を持たない小さな操作は `IconButton`。
-- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。
+- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`、丸い形の `shape`（`pill`、`narrow-pill`）。
   - `XS` は 28px で、プレイグラウンドの作業画面のコンポーネントだけに使う。  
     タッチ端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる。
     - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
@@ -33,6 +33,13 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `danger` は、ファイルの削除のようにデータを失う操作を確定するボタンに使う。  
     DADS のボタンにはこの種類がない。
   - `primary` は、1 つの画面かダイアログに 1 つまでにする（`PRIMARY-ACTION-ONE`）。
+  - 丸い形の `shape` は、省くと丸い形にしない。
+    - `pill`: どの幅でも角を `--app-radius-pill` にし、色を変えない。  
+      プレイグラウンドの「実行」が使う。
+    - `narrow-pill`: 幅 48rem 未満で祖先に `data-narrow-layout` があるときだけ丸い形にし、プレイグラウンドの「差分」と「保存」が使う。  
+      角を `--app-radius-pill`、枠を `--app-color-border` の内側 1px、文字を `--app-color-text` にする。
+    - 押された状態と無効の色と枠は、丸い形より優先する。  
+      `XS` の角より丸い形の角が優先する。
 - 状態: デフォルト、hover（`primary` と `danger`）、押している間、押された状態（`secondary`）、フォーカス、無効、読み込み中。  
   読み込み中はクリックを受け付けない。
   - 押している間は面を濃くし、離すと文字の色の墨がにじんで消える。  
@@ -186,6 +193,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 画面を止めずに知らせるだけなら `Notice`。  
   操作の一覧は `ActionMenu`。
 - 変種: なし。
+  - React を配らない Astro のページでは、`@fukuemon/ui/dialog-class-name` の `dialogClassNames` を使う。  
+    開閉は呼ぶ側が持つ。
 - 状態: 開いている、閉じている。  
   閉じると、開く前にフォーカスがあった要素へフォーカスを戻す。
   - `surface-raised` の面、1px の枠、4px の角、ずらした影で示す。  
@@ -797,6 +806,21 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   読み込んだ直後に 1 回だけ動く。
 - 内容の制約: 挿絵は読み上げから外す。  
   挿絵に意味を持たせない。
+- キーボード: なし。
+
+### ThemedImage
+
+- 使う場面: 明暗で絵そのものが違う 2 枚の画像のうち、片方を表示するとき。
+- 使わない場面と、代わりに使うもの: 色を文字に合わせるだけの SVG には使わない。  
+  明暗で絵が変わらない 1 枚の画像は、通常の `<img>` で置く。
+- 変種: なし。
+- 状態: ライトの画像を表示している、ダークの画像を表示している。  
+  隠した側は読み上げず、JavaScript が有効なときは読み込まない。
+  - 指定が無ければ、`html` の `data-theme` と OS の設定で表示する側が決まる。
+  - テーマと別の条件で選ぶ画面では、祖先の要素に `--themed-image-light` と `--themed-image-dark` を組で指定する。  
+    値は `block` か `none` にし、指定はテーマより優先する。
+- 内容の制約: `light` と `dark` のそれぞれに、画像のパス、代替テキスト、幅、高さを渡す。  
+  大きさと枠は持たないため、置く側が親から `img` に指定し、`display` は指定しない。
 - キーボード: なし。
 
 ### SearchBox

@@ -10,16 +10,28 @@ export type ButtonVariant = "primary" | "secondary" | "danger";
  */
 export type ButtonSize = "XS" | "S" | "M";
 
+/**
+ * ボタンの丸い形。pill はどの幅でも丸い角にし、色は変えない。narrow-pill は、幅 48rem 未満で祖先に `data-narrow-layout` があるときだけ、丸い角、薄い枠、本文の色の文字にする。
+ * narrow-pill は secondary と組み合わせる。文字を本文の色にするので、primary や danger の塗りの面では読みにくくなる。
+ */
+export type ButtonShape = "pill" | "narrow-pill";
+
 /** ボタンの見た目の指定。 */
 export type ButtonStyleOptions = {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  shape?: ButtonShape;
 };
 
 const VARIANT_CLASS: Record<ButtonVariant, string | undefined> = {
   primary: styles["primary"],
   secondary: styles["secondary"],
   danger: styles["danger"],
+};
+
+const SHAPE_CLASS: Record<ButtonShape, string | undefined> = {
+  pill: styles["pill"],
+  "narrow-pill": styles["narrowPill"],
 };
 
 const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
@@ -33,17 +45,22 @@ const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
  * 輪は要素に `data-focus-ring="outer"` を付けて受ける。
  * Node で動くコード（astro.config.ts から読む rehype のプラグインなど）は、CSS Modules を読めないので、この関数を import しない。
  *
- * @param options - ボタンの種類と高さ。省くと primary の M
+ * @param options - ボタンの種類、高さ、丸い形。省くと primary の M で、丸い形にしない
  * @returns CSS Modules のクラス名を空白でつないだ文字列
  * @example
  * ```tsx
  * <button type="button" className={buttonClassName({ variant: "secondary" })} data-focus-ring="outer">開く</button>
  * ```
  */
-export const buttonClassName = ({ variant = "primary", size = "M" }: ButtonStyleOptions = {}) =>
+export const buttonClassName = ({
+  variant = "primary",
+  size = "M",
+  shape,
+}: ButtonStyleOptions = {}) =>
   clsx(
     styles["root"],
     size !== "XS" && styles["stitched"],
     VARIANT_CLASS[variant],
     SIZE_CLASS[size],
+    shape && SHAPE_CLASS[shape],
   );

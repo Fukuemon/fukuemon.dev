@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef, MouseEvent } from "react";
 import styles from "./Button.module.css";
 import { buttonClassName, type ButtonStyleOptions } from "./button-class-name";
 
-export type { ButtonSize, ButtonVariant } from "./button-class-name";
+export type { ButtonShape, ButtonSize, ButtonVariant } from "./button-class-name";
 
 /** ボタンの props。`className` と `style` は受け付けず、見た目は variant などの props で選ぶ。 */
 export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "className" | "style"> &
@@ -26,6 +26,7 @@ export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "className" | "s
 export function Button({
   variant = "primary",
   size = "M",
+  shape,
   isLoading = false,
   children,
   onClick,
@@ -46,7 +47,7 @@ export function Button({
       {...props}
       aria-busy={isLoading || undefined}
       aria-disabled={disabled || undefined}
-      className={buttonClassName({ variant, size })}
+      className={buttonClassName({ variant, size, ...(shape && { shape }) })}
       data-focus-ring="outer"
       onClick={handleClick}
       type={type}

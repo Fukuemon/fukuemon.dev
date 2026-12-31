@@ -5,7 +5,7 @@ export type { ArtBandLayout, ArtBandProps, ArtMotif } from "./base/ArtBand/ArtBa
 export { Breadcrumb } from "./base/Breadcrumb/Breadcrumb";
 export type { BreadcrumbItem, BreadcrumbProps } from "./base/Breadcrumb/Breadcrumb";
 export { Button } from "./base/Button/Button";
-export type { ButtonProps, ButtonSize, ButtonVariant } from "./base/Button/Button";
+export type { ButtonProps, ButtonShape, ButtonSize, ButtonVariant } from "./base/Button/Button";
 export { Checkbox } from "./base/Checkbox/Checkbox";
 export type { CheckboxProps } from "./base/Checkbox/Checkbox";
 export { Dialog } from "./base/Dialog/Dialog";
@@ -54,6 +54,8 @@ export { Tabs } from "./base/Tabs/Tabs";
 export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";
 export type { TextFieldProps } from "./base/TextField/TextField";
+export { ThemedImage } from "./base/ThemedImage/ThemedImage";
+export type { ThemedImageProps, ThemedImageSource } from "./base/ThemedImage/ThemedImage";
 export { Toast } from "./base/Toast/Toast";
 export type {
   ToastFailureAction,

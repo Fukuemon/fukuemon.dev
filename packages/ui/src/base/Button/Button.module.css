@@ -150,6 +150,19 @@
   line-height: var(--app-text-label-line-height);
 }
 
+/* 丸い形の詳細度はクラス 1 つにする。押された状態と無効の色と、使う側の失敗の枠を優先し、後に書いて XS の角と secondary の色より優先する */
+.pill {
+  border-radius: var(--app-radius-pill);
+}
+
+@media (width < 48rem) {
+  :where([data-narrow-layout]) .narrowPill {
+    border-radius: var(--app-radius-pill);
+    box-shadow: inset 0 0 0 1px var(--app-color-border);
+    color: var(--app-color-text);
+  }
+}
+
 @media (pointer: coarse) {
   .xs {
     height: 2rem;
