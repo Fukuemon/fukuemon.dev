@@ -158,7 +158,7 @@ describe("実行環境を動かせないブラウザで開いたとき", () => {
       bootFailed: createStore(true),
       ...state,
     });
-  const toasts = () => document.querySelectorAll("[data-toast-tone]");
+  const toasts = () => document.querySelectorAll<HTMLElement>("[data-toast-tone]");
 
   it.each([
     ["単独のページ", 320, false],
@@ -175,7 +175,7 @@ describe("実行環境を動かせないブラウザで開いたとき", () => {
       expect(rect(toast).left).toBeGreaterThanOrEqual(0);
       expect(rect(toast).right).toBeLessThanOrEqual(width);
       expect(toast.scrollWidth).toBeLessThanOrEqual(toast.clientWidth);
-      fireEvent.click(within(toast as HTMLElement).getByRole("button"));
+      fireEvent.click(within(toast).getByRole("button"));
       await waitFor(() => expect(toasts()).toHaveLength(0));
       expect(countButton().textContent).toContain("このブラウザでは実行できません");
       expect(countButton().scrollWidth).toBeLessThanOrEqual(countButton().clientWidth);
