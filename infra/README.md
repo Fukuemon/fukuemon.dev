@@ -24,20 +24,22 @@ Cloudflare の基盤を Terraform で作成・変更する手順。
 `cloudflare_workers_custom_domain` は Worker の存在を前提とする。  
 **次の 1 から 3 の順を誤ると 3 が失敗する**。
 
-### 1. state 用とシェルのイメージ用の R2 バケットを作る
+### 1. state 用と実行環境のイメージ用の R2 バケットを作る
 
 初回に 1 回だけ、ローカル環境で実行する。  
-イメージのバケットも、ここで 4 つ作る。  
+イメージのバケットも、ここで 2 つ作る。  
 `r2_runtime_images.tf` は `apps/runtime-images` の Worker がバインドする `prod` と `dev` の 2 つを定義する。  
-`r2_shell_images.tf` は古い Worker が使う `prod` と `dev` の 2 つを定義する。  
 `apps/runtime-images` の Worker の deploy（手順 2）は、バケットが無いと失敗する見込み。  
 動作は未確認。  
 state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
 
 構築済みの環境では、ローカル環境の bootstrap の state で `pnpm run infra:bootstrap:apply` を再実行する。  
 plan の差分が、`infra/bootstrap/` にあって未作成のバケットの追加だけであり、変更と削除が 0 件であることを確認してから適用する。  
-ローカル環境に state が無いときは、apply の前に既存の state 用バケットを `cloudflare_r2_bucket.state` に取り込む。  
-取り込みには `terraform -chdir=infra/bootstrap import` を使う。
+ローカル環境に state が無いときは、apply の前に `infra/bootstrap/` に定義があって既に作成済みのバケット全てを取り込む。  
+対象は state 用の `cloudflare_r2_bucket.state` とイメージの 2 つのバケット。  
+イメージのバケットは `cloudflare_r2_bucket.runtime_images` と `cloudflare_r2_bucket.dev_runtime_images`。  
+取り込みには `terraform -chdir=infra/bootstrap import` を使う。  
+作成済みのバケットが plan の追加に出たときは、適用せずにそのバケットも取り込む。
 
 リポジトリのルートから root script で実行する。
 
@@ -54,7 +56,7 @@ account_id        = "<Cloudflare の account ID>"
 state_bucket_name = "<バケット名>"
 ```
 
-イメージの 4 つのバケットの名前は、いずれも `vars.tf` の `default` を使う。  
+イメージの 2 つのバケットの名前は、いずれも `vars.tf` の `default` を使う。  
 `apps/runtime-images/wrangler.jsonc` の `bucket_name` は、`r2_runtime_images.tf` が参照する 2 つの変数と一致させる。  
 `pnpm run check:worker-name` が `runtime_images_bucket_name` と `dev_runtime_images_bucket_name` との一致を確認する。
 
