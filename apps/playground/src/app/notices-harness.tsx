@@ -88,7 +88,7 @@ export const noisyNodeSession = (overrides: Partial<NodeSession> = {}) =>
     hasSaved: createStore(true),
     reloadNotice: createStore<ReloadNotice | undefined>("restored"),
     versionChanged: createStore(true),
-    restartReadFailed: createStore(true),
+    restartWarning: createStore("read-failed" as const),
     commandFailed: createStore(true),
     bootNotice: createStore("not-persisted" as const),
     startup: createStore<Startup>({ kind: "install-failed" }),

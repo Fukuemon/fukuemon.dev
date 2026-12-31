@@ -9,6 +9,7 @@ import {
   reloadNoticeMessage,
 } from "../session/messages.logic";
 import type { ReloadNotice, SessionBootNotice } from "../session/session-state.logic";
+import type { RestartWarning } from "../session/session-state.logic";
 
 /** ページのヘッダの状態を、Toast と「今の状態」の通知にする。配置が替わっても作り直されない場所で呼ぶ。 */
 export function useToolbarNotices({
@@ -17,7 +18,7 @@ export function useToolbarNotices({
   installWarning,
   bootNotice,
   installFailed,
-  restartReadFailed,
+  restartWarning,
   commandFailed,
   resetFailed,
   versionChanged,
@@ -31,7 +32,7 @@ export function useToolbarNotices({
   installWarning: boolean;
   bootNotice?: SessionBootNotice | undefined;
   installFailed: boolean;
-  restartReadFailed: boolean;
+  restartWarning: RestartWarning | undefined;
   commandFailed: boolean;
   resetFailed: boolean;
   versionChanged: boolean;
@@ -137,11 +138,14 @@ export function useToolbarNotices({
   );
   useNoticeWhile(
     "restart-read-failed",
-    restartReadFailed
+    restartWarning
       ? {
           kind: "warning",
           label: "ファイルを確認",
-          title: "作業ディレクトリを読み込めませんでした",
+          title:
+            restartWarning === "write-unfinished"
+              ? "直前の変更の書き込みが終わりませんでした"
+              : "作業ディレクトリを読み込めませんでした",
           message: "起動し直す直前の変更が残っていないことがあります。ファイルを確認してください。",
         }
       : undefined,
