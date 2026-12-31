@@ -196,10 +196,6 @@
   margin-block-end: 0;
 }
 
-.why.save-failure[hidden] {
-  display: none;
-}
-
 /* 節のコードへのボタンは、保存の失敗の吹き出しが出ている間だけ、その上に置く */
 .root[data-save-failed] .offer {
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 「コード」のボタンと吹き出しの上に置く */

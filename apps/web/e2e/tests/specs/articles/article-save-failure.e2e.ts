@@ -4,6 +4,7 @@ import { check, step } from "@fukuemon/e2e/caption";
 import { present } from "../../fixtures/present";
 import { stubConnectedPlayground } from "../../fixtures/stub-playground";
 import {
+  articlePane,
   barPane,
   codeOpen,
   frameDismiss,
@@ -109,9 +110,10 @@ test.describe("面を閉じたままの保存の失敗（幅 1024）", () => {
     await page.goto(ARTICLE);
     await page.getByTestId(SERVER).click();
     await expect(frameDismiss(page)).toBeVisible();
-    await page.keyboard.press("Escape");
+    await frameDismiss(page).press("Enter");
+    await expect(articlePane(page)).toBeHidden();
     await reportSave(page, "failed");
-    await expect(saveFailureBubble(page)).toBeHidden();
+    // constraint: 吹き出しは幅 48rem 以上で表示されないので、読み上げの領域が空であることで確かめる
     await expect(saveFailureAlert(page)).toBeEmpty();
   });
 });

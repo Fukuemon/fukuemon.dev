@@ -215,9 +215,8 @@ function render(context: Context): void {
   const open = state.stop !== "closed";
   const at = stopOf(context);
   const full = at === "full" && !wide.matches;
-  // constraint: 面の開閉で本文が折り返し直されるのは、左右に並ぶ幅だけ
-  const toggled = open !== document.documentElement.hasAttribute("data-article-pane");
-  if (toggled && wide.matches) holdScroll(context);
+  // constraint: 面の開閉は、左右に並ぶ幅では本文を折り返し直し、下の面の幅では末尾の余白を変えて、どちらもスクロールを起こす
+  if (open !== document.documentElement.hasAttribute("data-article-pane")) holdScroll(context);
   parts.pane.dataset["at"] = at;
   parts.pane.inert = !open;
   parts.grab.setAttribute("aria-expanded", String(full));
@@ -311,6 +310,7 @@ function holdScroll({ state }: Context): void {
 
 /** 拡大、大きさの変更、仕切りの移動、面の開閉で起きたスクロールでは、節を変えない */
 function watchScroll(context: Context): void {
+  // limit: 判定を止めている間に届いたスクロールは後で判定し直さず、次のスクロールで判定する
   const onScroll = () => {
     if (context.state.holdFrame === undefined) follow(context);
   };

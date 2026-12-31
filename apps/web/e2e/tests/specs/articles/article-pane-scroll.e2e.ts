@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { check, step } from "@fukuemon/e2e/caption";
+import { openKeyboard } from "../../../../../playground/e2e/tests/fixtures/keyboard";
 import { present } from "../../fixtures/present";
 import { stubConnectedPlayground } from "../../fixtures/stub-playground";
 import { center, fingers, rest } from "../../fixtures/touch";
@@ -45,10 +46,32 @@ async function openConnected(page: Page) {
   await expect(frameReceived(page, "connect")).toHaveCount(1);
 }
 
+/** 最後の節の埋め込みを上端から 140px に置き、残りのスクロールを 300px にする */
+const placeLastSectionNearEnd = (page: Page) =>
+  page.getByTestId(OAUTH).evaluate((button) => {
+    const embed = button.closest(".playground-code") ?? button;
+    // constraint: 公開の記事は最後の節のコードと後ろの本文が長いので、消して末尾を近くする
+    for (let node = embed; node !== document.body; node = node.parentElement ?? document.body) {
+      const following = [...(node.parentElement?.children ?? [])];
+      for (const sibling of following.slice(following.indexOf(node) + 1)) {
+        if (!sibling.matches("[data-article-playground]")) sibling.remove();
+      }
+    }
+    embed.querySelector(".expressive-code")?.remove();
+    const spacer = document.createElement("div");
+    embed.after(spacer);
+    scrollBy(0, embed.getBoundingClientRect().top - 140);
+    const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
+    spacer.style.height = `${Math.max(0, 300 - remaining)}px`;
+    scrollBy(0, embed.getBoundingClientRect().top - 140);
+  });
+
 test.describe("大きさと面の開閉の後のスクロール（幅 390）", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("大きさの変更で起きたスクロールでは、節のコードを替えないこと", async ({ page }) => {
+  test("大きさの変更で起きたスクロールでは、節のコードを替えず、次のスクロールで替えること", async ({
+    page,
+  }) => {
     await stubConnectedPlayground(page);
     await openConnected(page);
     await barPane(page, "article").click();
@@ -62,6 +85,45 @@ test.describe("大きさと面の開閉の後のスクロール（幅 390）", (
     await page.setViewportSize({ width: 390, height: 700 });
     await rest(page, 300);
     expect(frameUrls(page)()).not.toContain("oauth-code-flow");
+    await page.mouse.wheel(0, -20);
+    await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+  });
+
+  test("面を閉じて起きたスクロールでは、節のコードを替えず、次のスクロールで替えること", async ({
+    page,
+  }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await placeLastSectionNearEnd(page);
+    await rest(page, 300);
+    expect(frameUrls(page)()).not.toContain("oauth-code-flow");
+    const before = await page.evaluate(() => scrollY);
+    await barPane(page, "article").click();
+    await rest(page, 300);
+    // constraint: 面を閉じて位置が詰まらないと、判定を止めなくても通る
+    expect(await page.evaluate(() => scrollY)).toBeLessThan(before);
+    expect(frameUrls(page)()).not.toContain("oauth-code-flow");
+    await page.mouse.wheel(0, -20);
+    await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
+  });
+
+  test("拡大だけが起きたときのスクロールでは、節のコードを替えないこと", async ({ page }) => {
+    await stubConnectedPlayground(page);
+    await openConnected(page);
+    await barPane(page, "article").click();
+    await rest(page, 300);
+    await page.evaluate((id) => {
+      window.visualViewport?.addEventListener(
+        "resize",
+        () => document.querySelector(`[data-testid="${id}"]`)?.scrollIntoView({ block: "start" }),
+        { once: true },
+      );
+    }, OAUTH);
+    await openKeyboard(page, 0, { scale: 2 });
+    await rest(page, 300);
+    expect(frameUrls(page)()).not.toContain("oauth-code-flow");
+    await page.mouse.wheel(0, -20);
+    await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
   });
 
   test("大きさを変えた後の 1 回目のスクロールで、節のコードに替わること", async ({ page }) => {
@@ -99,7 +161,9 @@ test.describe("大きさと面の開閉の後のスクロール（幅 1280）", 
     await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
   });
 
-  test("面を閉じて起きたスクロールでは、節のコードを替えないこと", async ({ page }) => {
+  test("面を閉じて起きたスクロールでは、節のコードを替えず、次のスクロールで替えること", async ({
+    page,
+  }) => {
     await stubConnectedPlayground(page);
     await openConnected(page);
     await page.evaluate((id) => {
@@ -109,6 +173,8 @@ test.describe("大きさと面の開閉の後のスクロール（幅 1280）", 
     await rest(page, 300);
     await expect(paneDismiss(page)).toBeHidden();
     expect(frameUrls(page)()).not.toContain("oauth-code-flow");
+    await page.mouse.wheel(0, -20);
+    await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
   });
 });
 
