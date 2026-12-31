@@ -7,9 +7,9 @@ import { articleLink } from "./article-connection";
  *
  * - `connected`: 記事と接続している。
  * - `controlled`: 記事のバーがペインを切り替える。
- * - `actionsInFrame`、`actionsInBar`: 「保存」と「実行」を、枠の帯か記事のバーに置く。
+ * - `actionsInFrame`: 「保存」と「実行」を、枠の帯に置く。
  * - `stacked`: 枠を上下の配置にする。
- * - `statusRow`: 狭い配置で状態の行を出す。
+ * - `statusRow`: 狭い配置で、状態の行を出すか。広い配置と上下の配置では使わない。
  *
  * @param projectId - 記事の枠で開いた教材の ID。undefined のときは記事と接続しない
  */
