@@ -240,6 +240,35 @@ describe("記事でない送り元のメッセージ", () => {
   );
 });
 
+describe("記事からの操作の登録", () => {
+  const run = { type: "run", version: 1 } as const;
+
+  it("登録を外した後に届いた操作は捨てる", () => {
+    const { link } = create();
+    const handler = vi.fn();
+    const unregister = link.onCommand("run", handler);
+
+    link.receive(run);
+    unregister();
+    link.receive(run);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("置き換わった前の登録を外しても、後の登録は残る", () => {
+    const { link } = create();
+    const previous = vi.fn();
+    const next = vi.fn();
+    const unregisterPrevious = link.onCommand("run", previous);
+    link.onCommand("run", next);
+
+    unregisterPrevious();
+    link.receive(run);
+
+    expect([previous.mock.calls.length, next.mock.calls.length]).toStrictEqual([0, 1]);
+  });
+});
+
 describe("sendToArticle", () => {
   it("記事の origin を宛先にして、親の window にだけ送る", () => {
     const posted: unknown[][] = [];
