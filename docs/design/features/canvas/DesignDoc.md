@@ -17,13 +17,13 @@ status: draft
 全体の構成とホスト名は [fukuemon.dev Design Doc](../../DesignDoc.md) に、プレイグラウンドのアプリ構成は [プレイグラウンド](../../../../apps/playground/DesignDoc.md) にある。  
 方式は次の ADR で決めている。
 
-- ADR: [キャンバスを、構成図の draw.io の Embed Mode と、手描きの図の Excalidraw の、別のパスの 2 つのツールにする](../../../adr/canvas-tools.md)
-- ADR: [記事の図は、元データ入りの SVG を content/figures/ に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前だけを渡す](../../../adr/canvas-figures-in-articles.md)
-- ADR: [キャンバスとスライドのエディタは、ツールごとに名前を付けた複数の図とスライドを IndexedDB に保存する](../../../adr/named-documents-per-tool.md)
+- ADR: [canvas-tools](../../../adr/canvas-tools.md)
+- ADR: [canvas-figures-in-articles](../../../adr/canvas-figures-in-articles.md)
+- ADR: [named-documents-per-tool](../../../adr/named-documents-per-tool.md)
 
 ## Scope
 
-持つものは次のとおり。
+対象は次のとおり。
 
 - 2 つのツールのパス、ディレクトリ、ページ構成
 - IndexedDB に保存する図のデータ形式と保存モジュール
@@ -32,13 +32,13 @@ status: draft
 - 記事の図を配置するディレクトリ、Markdown の記法、ビルド処理、図の URL
 - 記事の図をキャンバスで開く流れ
 
-持たないものは次のとおり。
+対象外は次のとおり。
 
 - スライドエディタの画面。保存モジュールはスライドエディタと共有する。
 - AI エージェントからの操作の名前と入出力、スイッチ、確認、操作記録の画面。
-  - ADR: [AI のエージェントからの操作を WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../../adr/ai-operations-with-webmcp.md)
+  - ADR: [ai-operations-with-webmcp](../../../adr/ai-operations-with-webmcp.md)
 - 図に含まれる第三者のアイコンとフォントを MIT License の対象から除外する文言。
-- 画面コンポーネントの見た目。[packages/ui/DESIGN.md](../../../../packages/ui/DESIGN.md) が持つ。
+- 画面コンポーネントの見た目。[packages/ui/DESIGN.md](../../../../packages/ui/DESIGN.md) にある。
 
 ## Structure and Flow
 
@@ -55,7 +55,7 @@ status: draft
 - 記事には 2 つのツールページを埋め込まない。
 - ページはプレイグラウンドのほかのツールと同様、iframe 内で開かれたかを判定する。
   - iframe 内ではページのヘッダを表示せず、AI エージェントからの操作を登録しない。
-- ページが読むクエリは次の 2 つ。
+- ページが読むクエリは次のとおり。
 
 | クエリ   | 値                | 動き                                 |
 | -------- | ----------------- | ------------------------------------ |
@@ -64,7 +64,7 @@ status: draft
 
 - クエリが無いときは、そのツールの図のうち最後に更新した図を開く。図が 1 つも無いときは空の図を表示する。
 - 明暗を渡すクエリの `theme` の扱いは、[プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md#アプリとパス) と ADR に従う。
-  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../../adr/theme-passed-by-url.md)
+  - ADR: [theme-passed-by-url](../../../adr/theme-passed-by-url.md)
 - `doc` の `id` に該当する図が無いときと、`id` がほかのツールの図を指すときは、クエリが無いときと同じに扱う。
 - 開いている図が変わるたびに、ページは履歴を追加せずに URL のクエリを書き換える。再読み込みすると同じ図が開く。
   - 保存した図を開いているときは、`doc` にその `id` を書き、`figure` を削除する。
@@ -87,13 +87,16 @@ apps/playground/
       documents/          図とスライドの保存、一覧のダイアログ、名前を変える操作と消す操作のコンポーネント
       figures/            記事の図の名前をクエリから読む処理、記事の図の読み込み
 
+apps/web/
+  src/features/articles/  記事の図を指す画像を置き換えるプラグイン、図を /figures/ へ出力する処理
+
 packages/
   figures/src/           図の名前の規則、ファイルの名前と URL のパスの形
 ```
 
 図の名前の規則と、ファイル名・URL パスの形式は `packages/figures`（`@fukuemon/figures`）に置く。  
 `apps/web` のビルドと `apps/playground` の `figures/` がこの package を使う。  
-ADR: [記事の図は、元データ入りの SVG を content/figures/ に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前だけを渡す](../../../adr/canvas-figures-in-articles.md)
+ADR: [canvas-figures-in-articles](../../../adr/canvas-figures-in-articles.md)
 
 次の図は、キャンバスのディレクトリと package の間で許可する import の向きを示す。  
 矢印の無い組は import しない。
@@ -134,7 +137,7 @@ flowchart TB
   - `documents/` は最初にこの関数を呼び、`figure` が無いときだけ `doc` を読む。
   - この関数は省略できる。スライドエディタは渡さない。
   - クエリのキーは、`figures/` が `@fukuemon/figures` の値をそのまま公開する。
-- `documents/` と `figures/` は互いを import しない。2 つをつなぐ処理はツールページが持つ。
+- `documents/` と `figures/` は互いを import しない。2 つをつなぐ処理はツールページで扱う。
 - `documents/` と `workspace/`（訪問者のファイルの保存）は互いを import しない。
 - `@fukuemon/figures` は workspace のほかの package にも React にも依存しない。SVG を読む処理、`fetch`、2 つのアプリの origin の値を持たない。
 - `apps/playground` で `@fukuemon/figures` を import するのは `figures/` だけとする。`documents/` は import しない。
@@ -189,17 +192,17 @@ flowchart TB
 - draw.io ツールは、上部バーの下に [画面の文](#画面の文) の draw.io の文を常時表示する。
   - スマホの幅では 2 行になる。閉じる操作は持たない。文は `Notice` を使わず、補足文の大きさと色（`text-caption`、`text-secondary`）で記述する。
 - エディタの明暗はサイトで選択した値に合わせる。選択していないときと「自動」のときは端末の設定に従う。
-  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../../adr/theme-passed-by-url.md)
+  - ADR: [theme-passed-by-url](../../../adr/theme-passed-by-url.md)
   - 編集画面の上部バーのボタンで明暗を切り替えたら、draw.io と Excalidraw の中もすぐ切り替える。再読み込みが必要なら、先に中身を保存する。draw.io で再読み込みが必要かは未確認。
   - draw.io には `dark` パラメータを、Excalidraw には `theme` を渡す。
 - draw.io の iframe の URL には `libs=aws4;gcp2` を渡し、draw.io 内の保存と終了のボタンを表示しない設定を渡す。
 - Excalidraw は Library ボタンを隠し、フォントを自身のパスから配信する。
-- AI エージェントからの操作のスイッチと、操作記録の欄の位置は、AI からの操作の設計が持つ。
+- AI エージェントからの操作のスイッチと、操作記録の欄の位置は、AI からの操作の設計にある。
 
 ### 保存するデータ
 
 図は、`play.fukuemon.dev` の IndexedDB の `playground-documents` データベースに、2 つの object store に分けて保存する。  
-ADR: [図とスライドを、一覧に出す値と中身の 2 つの object store に分け、訪問者のファイルと別のデータベースに保存する](../../../adr/document-records-in-two-stores.md)
+ADR: [document-records-in-two-stores](../../../adr/document-records-in-two-stores.md)
 
 | object store | キー | レコード                       | index               |
 | ------------ | ---- | ------------------------------ | ------------------- |
@@ -365,7 +368,7 @@ sequenceDiagram
 ### 記事の図
 
 運営者はキャンバスから書き出した SVG を `apps/web/src/content/figures/` に配置し、記事の Markdown から画像の記法で指す。  
-ADR: [記事の図は、元データ入りの SVG を content/figures/ に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前だけを渡す](../../../adr/canvas-figures-in-articles.md)
+ADR: [canvas-figures-in-articles](../../../adr/canvas-figures-in-articles.md)
 
 ```text
 apps/web/src/content/figures/
@@ -387,14 +390,14 @@ apps/web/src/content/figures/
 - 画像を `<figure>` に置き換え、中にインラインの SVG、キャプション、「キャンバスで開く」リンクをこの順に配置する。
 - 代替テキストは SVG の読み上げの名前にする。画像の記法のタイトルはキャプションにする。タイトルが無いときはキャプションを表示しない。
 - 「キャンバスで開く」リンクの先は `https://play.fukuemon.dev/<ツール>/?figure=<名前>` にする。サイトで選択した明暗の値があるときは `theme` クエリを付ける。`play.fukuemon.dev` は別の origin で保存値を共有できないため。
-  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../../adr/theme-passed-by-url.md)
+  - ADR: [theme-passed-by-url](../../../adr/theme-passed-by-url.md)
   - リンクの読み上げの名前に図の代替テキストを入れる（例: 「VPC の構成をキャンバスで開く」）。1 つの記事に複数の図があってもリンクを見分けられるようにするため。
   - リンクは同じタブで開く。
 - 図が本文の幅に収まらないときは縮めずに、横にスクロールする枠に入れる。図の中の文字が小さくなりすぎないようにするため。
   - 枠のキーボード操作は `@fukuemon/ui` の Table の、幅に収まらない表の枠と同じにする。Tab キーで枠にフォーカスし、左右の矢印キーで横にスクロールする。
 - Excalidraw の図で運営者が選択した色は、ダークでもライトの色のままである。運営者は図を配置するときにライトとダークの両方で読めることを確認する。
 - インラインにする SVG は色の値をトークンの CSS 変数に置き換える。
-  - ADR: [記事の図は、元データ入りの SVG を content/figures/ に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前だけを渡す](../../../adr/canvas-figures-in-articles.md)
+  - ADR: [canvas-figures-in-articles](../../../adr/canvas-figures-in-articles.md)
   - draw.io の SVG はルートの `color-scheme` 指定を外し、背景と線の色の変数の値をトークンの CSS 変数にする。
   - Excalidraw の SVG は線と文字のデフォルト色をトークンに置き換える。
 - インラインにする SVG からは元データ（draw.io の `content` 属性、Excalidraw の scene）を外す。元データは図の URL で配信する SVG が持つ。
@@ -446,7 +449,7 @@ sequenceDiagram
 ```
 
 - `figures/` は `@fukuemon/figures` を使って URL クエリの `figure` から図の名前を読み、検証する。名前とツールから URL パスを組み立てて `fetch` し、図の名前と SVG 文字列を返す。クエリに `figure` が無いときは無いことを返す。
-- SVG から元データを取り出してそのツールの形式かを確認する処理はツールページが持つ。「ファイルを開く」と同じ関数を使う。
+- SVG から元データを取り出してそのツールの形式かを確認する処理はツールページで扱う。「ファイルを開く」と同じ関数を使う。
 - ツールページは `figures/` に自身のツール（`drawio` か `excalidraw`）を渡す。図を描いたツールの型は `@fukuemon/figures` が持つ。`figures/` と `documents/` は互いの型を使わない。
   - `@fukuemon/figures` のツールの型の値は、`ToolKind` から `slides` を除いた値と同じ文字列である。2 つの型は互いを import しないため、ツールページが同じ文字列を `figures/` と `documents/` の両方に渡す。
 - `figures/` は名前が規則に合わないときは `fetch` しない。
@@ -454,7 +457,7 @@ sequenceDiagram
   - ツールはページのパスで決まる。fukuemon.dev の origin は [プレイグラウンドのプロジェクト](../../../../apps/playground/DesignDoc.md#プロジェクト) と同じ、ビルド時の環境変数から読む。
 - `fetch` はリダイレクトを辿らない。
 - 開いただけでは IndexedDB に保存しない。最初に編集したとき、名前を変更したとき、または「保存」を押したときに新しい図として保存する。同じリンクを開くたびに一覧に図が増えないようにするため。
-  - ADR: [キャンバスとスライドのエディタは、ツールごとに名前を付けた複数の図とスライドを IndexedDB に保存する](../../../adr/named-documents-per-tool.md)
+  - ADR: [named-documents-per-tool](../../../adr/named-documents-per-tool.md)
 - 新しい図の名前は記事の図の名前にする。レコードの `source` に記事の図の名前を持つ。
 - 保存してあった図は変えない。同じ記事の図から作った図が保存してあっても、リンクは記事の図を開く。
 - エラーのときは保存してある図を開かない。リンク先は `https://fukuemon.dev/playground` とする。
@@ -463,7 +466,7 @@ sequenceDiagram
 
 ### プレイグラウンドの一覧のカード
 
-`fukuemon.dev/playground` に「ツール」の見出しを分け、次のカードを 3 枚追加する。  
+`fukuemon.dev/playground` に「ツール」の見出しを分け、次のカードを追加する。  
 見出しの下の文とカードの説明は [画面の文](#画面の文) にある。
 
 - 「構成図」（`/drawio/`）
@@ -495,15 +498,6 @@ sequenceDiagram
 | カード「手描きの図」             | `手描き風の図を描き、SVG に書き出します。`                                                             |
 | カード「スライド」               | `Markdown でスライドを書き、HTML と PDF に書き出します。`                                              |
 
-### 置くファイル
-
-- `apps/playground/drawio/`、`apps/playground/excalidraw/`: ツールのエントリーポイント。
-- `apps/playground/src/features/drawio/`、`src/features/excalidraw/`、`src/shared/documents/`、`src/shared/figures/`: キャンバスのコード。
-- `packages/figures/`: 図の名前の規則と、ファイル名・URL パスの形式。
-- `apps/web/src/content/figures/<名前>.drawio.svg`、`<名前>.excalidraw.svg`: 運営者が配置する記事の図。
-- `apps/web/src/features/articles/`: 記事の図を指す画像を置き換えるプラグインと、図を `/figures/` へ出力する処理。
-- `apps/web/public/_headers`: `/figures/*` に返す `Access-Control-Allow-Origin`。
-
 ### 読む値
 
 - URL クエリの `doc`: 保存した図の `id`。
@@ -513,13 +507,9 @@ sequenceDiagram
 
 ## Constraints
 
-### 動くチェック
-
-- ツールページのディレクトリ間の import を止めるチェックは、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
 - Oxlint の `no-restricted-imports`: `apps/playground/src/features/excalidraw/` 以外からの `@excalidraw/excalidraw` の import を止める。
 - Oxlint の `no-restricted-imports`: `apps/playground` 内の `src/shared/figures/` 以外からの `@fukuemon/figures` の import を止める。
 - Oxlint の `no-restricted-imports`: `apps/playground/src/shared/` 内の `documents/` と `figures/` の間の import を止める。
-- `apps/web` のビルド: 図を指す画像の代替テキスト、ファイルの有無、ファイル名、拡張子と元データの一致を確認する。
 
 ## Open Questions
 
