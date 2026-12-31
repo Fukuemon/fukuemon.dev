@@ -554,9 +554,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: design-system
   host: github.com
-  resolved_commit: 33e4437bbf596e4df8ccb19a0dfc8f5f35849d82
-  resolved_ref: design-system-v0.5.3
-  version: 0.5.3
+  resolved_commit: d0b60175979ad28c9e61ced12e0a9413982a2166
+  resolved_ref: design-system-v0.5.4
+  version: 0.5.4
   virtual_path: packages/design-system
   is_virtual: true
   package_type: marketplace_plugin
@@ -619,7 +619,7 @@ dependencies:
   - .claude/skills/write-design-system/references/tokens.md
   deployed_file_hashes:
     .agents/skills/setup-design-system/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/setup-design-system/SKILL.md: sha256:25cca7cc45e35b20a6e14c30e87d3bacd5f225380f6174f4b72fbc788be4d3f8
+    .agents/skills/setup-design-system/SKILL.md: sha256:fdbde0dfefb39e412791c0d6ef91235680580bae0ff5fdef2b4b30db89422570
     .agents/skills/setup-design-system/assets/design-system-rule.d.mts: sha256:e039758b1c41c3fb8f4584a4140e3d60da63279e797d7fd46af5d70119deed48
     .agents/skills/setup-design-system/assets/design-system-rule.mjs: sha256:304ccb25f03582ed6f1ad7d757da5a7de304f991837324d0bf792189f2d6c8a8
     .agents/skills/setup-design-system/assets/design-system-rule.test.mts: sha256:409f76be7cbaf4b6ed53f088468b36129d8eb8aa45a09d9e4feabef5a1a2d3aa
@@ -636,16 +636,16 @@ dependencies:
     .agents/skills/setup-design-system/references/component-lint.md: sha256:bcf6ae9948f4c5ce478d1249316564b75b0acbf4586f38a461847c64cd807cc9
     .agents/skills/setup-design-system/references/design-system-catalog.md: sha256:5679db9bd6d2c415560ad772dcb37eeaa8b37f0d63c78fc831913bc2da15b716
     .agents/skills/setup-design-system/references/design-system-components.md: sha256:8186660b80c2a58755d29e49bbc7a55a7f4da8bf1e6581d04f48b9b404908fa8
-    .agents/skills/setup-design-system/references/design-system-tokens.md: sha256:8bedca77fa693f1a4d29e6a3509cd3a456ed010f309e4f2908eddb16273ae514
-    .agents/skills/setup-design-system/references/design-system.md: sha256:d7980881d5a77799a4f4fdef9af89113d85c46c18eaa1d609358d4f652ce676b
+    .agents/skills/setup-design-system/references/design-system-tokens.md: sha256:cdbfcf23de57f6dcb895b6bb63af605b8dd858d1c6a5299dabb78056f459a44a
+    .agents/skills/setup-design-system/references/design-system.md: sha256:37747db82d7c0bbeb7667bcd209c1f477fd27dc4424733a433de0b2d0f5d9083
     .agents/skills/write-design-system/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/write-design-system/SKILL.md: sha256:0b0fc3df51001b7145552bc2617797955088422bd7d7a73ac0bae827bd4b16f3
-    .agents/skills/write-design-system/references/accessibility.md: sha256:dfcd8362392dfb4ebf0a3386e3d65954531d75247026a1253f0a1e694f290337
+    .agents/skills/write-design-system/SKILL.md: sha256:456cf098df3a00158175abcfbd6c4eb584f3008a5eefdbc8897cae601b949c81
+    .agents/skills/write-design-system/references/accessibility.md: sha256:db1e6ad9feed5e3b6ed529a8f34e77b6b9db5cd1f4b4da4da591af56b7e73fdc
     .agents/skills/write-design-system/references/catalog.md: sha256:0a40c00e625334891cd2feb0cabbe366b9db93ae49ea300d971655817e8baddc
-    .agents/skills/write-design-system/references/document.md: sha256:7edacc9f97e132ed826cbbf93e8fa7365584031655e6c8b58ea0a0819eeaa2e2
-    .agents/skills/write-design-system/references/tokens.md: sha256:35fbcfcfba6c40fcb9f49206ef3f8e818b3da8f4f116ef68593345b8f59a3dd6
+    .agents/skills/write-design-system/references/document.md: sha256:f58a9fa6c8dea233280e16570f7c0a3d1d3c097d7d047e287238b0e5314112ff
+    .agents/skills/write-design-system/references/tokens.md: sha256:38dd4210a62b55a792be65f715137d067494177579e9993fabdf73d92802de4c
     .claude/skills/setup-design-system/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/setup-design-system/SKILL.md: sha256:25cca7cc45e35b20a6e14c30e87d3bacd5f225380f6174f4b72fbc788be4d3f8
+    .claude/skills/setup-design-system/SKILL.md: sha256:fdbde0dfefb39e412791c0d6ef91235680580bae0ff5fdef2b4b30db89422570
     .claude/skills/setup-design-system/assets/design-system-rule.d.mts: sha256:e039758b1c41c3fb8f4584a4140e3d60da63279e797d7fd46af5d70119deed48
     .claude/skills/setup-design-system/assets/design-system-rule.mjs: sha256:304ccb25f03582ed6f1ad7d757da5a7de304f991837324d0bf792189f2d6c8a8
     .claude/skills/setup-design-system/assets/design-system-rule.test.mts: sha256:409f76be7cbaf4b6ed53f088468b36129d8eb8aa45a09d9e4feabef5a1a2d3aa
@@ -662,15 +662,15 @@ dependencies:
     .claude/skills/setup-design-system/references/component-lint.md: sha256:bcf6ae9948f4c5ce478d1249316564b75b0acbf4586f38a461847c64cd807cc9
     .claude/skills/setup-design-system/references/design-system-catalog.md: sha256:5679db9bd6d2c415560ad772dcb37eeaa8b37f0d63c78fc831913bc2da15b716
     .claude/skills/setup-design-system/references/design-system-components.md: sha256:8186660b80c2a58755d29e49bbc7a55a7f4da8bf1e6581d04f48b9b404908fa8
-    .claude/skills/setup-design-system/references/design-system-tokens.md: sha256:8bedca77fa693f1a4d29e6a3509cd3a456ed010f309e4f2908eddb16273ae514
-    .claude/skills/setup-design-system/references/design-system.md: sha256:d7980881d5a77799a4f4fdef9af89113d85c46c18eaa1d609358d4f652ce676b
+    .claude/skills/setup-design-system/references/design-system-tokens.md: sha256:cdbfcf23de57f6dcb895b6bb63af605b8dd858d1c6a5299dabb78056f459a44a
+    .claude/skills/setup-design-system/references/design-system.md: sha256:37747db82d7c0bbeb7667bcd209c1f477fd27dc4424733a433de0b2d0f5d9083
     .claude/skills/write-design-system/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/write-design-system/SKILL.md: sha256:0b0fc3df51001b7145552bc2617797955088422bd7d7a73ac0bae827bd4b16f3
-    .claude/skills/write-design-system/references/accessibility.md: sha256:dfcd8362392dfb4ebf0a3386e3d65954531d75247026a1253f0a1e694f290337
+    .claude/skills/write-design-system/SKILL.md: sha256:456cf098df3a00158175abcfbd6c4eb584f3008a5eefdbc8897cae601b949c81
+    .claude/skills/write-design-system/references/accessibility.md: sha256:db1e6ad9feed5e3b6ed529a8f34e77b6b9db5cd1f4b4da4da591af56b7e73fdc
     .claude/skills/write-design-system/references/catalog.md: sha256:0a40c00e625334891cd2feb0cabbe366b9db93ae49ea300d971655817e8baddc
-    .claude/skills/write-design-system/references/document.md: sha256:7edacc9f97e132ed826cbbf93e8fa7365584031655e6c8b58ea0a0819eeaa2e2
-    .claude/skills/write-design-system/references/tokens.md: sha256:35fbcfcfba6c40fcb9f49206ef3f8e818b3da8f4f116ef68593345b8f59a3dd6
-  content_hash: sha256:5bd7de5270398ef7d96ea46c762ac4da6c62a1155c60a1cafe6853bd8e0f229b
+    .claude/skills/write-design-system/references/document.md: sha256:f58a9fa6c8dea233280e16570f7c0a3d1d3c097d7d047e287238b0e5314112ff
+    .claude/skills/write-design-system/references/tokens.md: sha256:38dd4210a62b55a792be65f715137d067494177579e9993fabdf73d92802de4c
+  content_hash: sha256:e18ef8f86d266a8392bd8d032399520e7a0e95a0636323ba4433b8ced6e1610f
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/setup-design-system/LICENSE
@@ -1422,9 +1422,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: prose
   host: github.com
-  resolved_commit: e2ae9cab5dc30adffeee68e03485b0144576c5d8
-  resolved_ref: prose-v0.3.0
-  version: 0.3.0
+  resolved_commit: d0b60175979ad28c9e61ced12e0a9413982a2166
+  resolved_ref: prose-v0.3.1
+  version: 0.3.1
   virtual_path: packages/prose
   is_virtual: true
   package_type: marketplace_plugin
@@ -1441,6 +1441,7 @@ dependencies:
   - .agents/skills/write-prose/LICENSE
   - .agents/skills/write-prose/SKILL.md
   - .agents/skills/write-prose/references/diagram-order-numbers.md
+  - .agents/skills/write-prose/references/document-structure.md
   - .agents/skills/write-prose/references/mermaid.md
   - .agents/skills/write-prose/references/rewrite-patterns.md
   - .agents/skills/write-prose/references/sequence-diagram.md
@@ -1457,40 +1458,43 @@ dependencies:
   - .claude/skills/write-prose/LICENSE
   - .claude/skills/write-prose/SKILL.md
   - .claude/skills/write-prose/references/diagram-order-numbers.md
+  - .claude/skills/write-prose/references/document-structure.md
   - .claude/skills/write-prose/references/mermaid.md
   - .claude/skills/write-prose/references/rewrite-patterns.md
   - .claude/skills/write-prose/references/sequence-diagram.md
   - .claude/skills/write-prose/references/technical-terms.md
   deployed_file_hashes:
     .agents/skills/setup-prose/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/setup-prose/SKILL.md: sha256:30b79151aa5fa33966db4d59afedd92ae6c77bd819ba949382ee2c2278b303b9
+    .agents/skills/setup-prose/SKILL.md: sha256:0f39fb8b0e3c7f34d07db99bb997a0d6931c49dba3f1b615b216a8fcaef97921
     .agents/skills/setup-prose/references/.textlintignore: sha256:55a73ac5ed4c5c667379b745bacf5b34bc862f085e0ef4b33127dfbb92ce6a52
-    .agents/skills/setup-prose/references/.textlintrc.json: sha256:da94141df97ba5e71958a015ed246bbd0b14d8139eae073fd2c31a0ebeb10e4e
+    .agents/skills/setup-prose/references/.textlintrc.json: sha256:0d267b3ae5b45a8b29006f9305f59772fba0d778752a82f6d8097d0e7e738bd4
     .agents/skills/setup-prose/references/prh.yml: sha256:c0466ebbb03a73d8f8b560ceb120c6fab15a90864a2943c1f3cfd77896c7d3d9
     .agents/skills/setup-prose/scripts/copy-prose-templates.mts: sha256:622ec644a27c7863bda9b011957a6c686ce3aff469e8582513384a4947f23f2b
     .agents/skills/setup-prose/scripts/copy-prose-templates.test.mts: sha256:9154faf0d65e282689451815462e3892701fbd0d43344040eeb78a88ea37f560
     .agents/skills/write-prose/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/write-prose/SKILL.md: sha256:6acad3ecf262db84644bc62d1763c5466685bb6d0a1bf4499752eae8ee4ddf5d
+    .agents/skills/write-prose/SKILL.md: sha256:48fda71798484a4eb79aa47044c0484542882e39c12faf1e1ee839a01f262f83
     .agents/skills/write-prose/references/diagram-order-numbers.md: sha256:b46c20e0fbf99ff560a74edaf541e6fa7705641ab36d7313a281e3c3b291392c
+    .agents/skills/write-prose/references/document-structure.md: sha256:bba7f0f9e455d84cda4ae169337c38b5b5af2a62e80a7b71d89b522adaf8fbb2
     .agents/skills/write-prose/references/mermaid.md: sha256:e2f6029085dff498915a8b7fd23fdae8025afa751ac556e12647e5f926f1c482
-    .agents/skills/write-prose/references/rewrite-patterns.md: sha256:950904d0e16b8022cda489704253e68a1f76d939aba0f654ca29f57e0b57daf1
+    .agents/skills/write-prose/references/rewrite-patterns.md: sha256:3de2ed5e2052461cd1657ac120635c825c824c1d207bfedeb7b4a090b2f6859c
     .agents/skills/write-prose/references/sequence-diagram.md: sha256:5604ed9bad866da9b91da483de56a0a15062035c462386d21c72c7688b643828
     .agents/skills/write-prose/references/technical-terms.md: sha256:beb1189b1d9e91420c4a51bd9e2e7deedf94418dffcb08c74726cc35db7ca89e
     .claude/skills/setup-prose/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/setup-prose/SKILL.md: sha256:30b79151aa5fa33966db4d59afedd92ae6c77bd819ba949382ee2c2278b303b9
+    .claude/skills/setup-prose/SKILL.md: sha256:0f39fb8b0e3c7f34d07db99bb997a0d6931c49dba3f1b615b216a8fcaef97921
     .claude/skills/setup-prose/references/.textlintignore: sha256:55a73ac5ed4c5c667379b745bacf5b34bc862f085e0ef4b33127dfbb92ce6a52
-    .claude/skills/setup-prose/references/.textlintrc.json: sha256:da94141df97ba5e71958a015ed246bbd0b14d8139eae073fd2c31a0ebeb10e4e
+    .claude/skills/setup-prose/references/.textlintrc.json: sha256:0d267b3ae5b45a8b29006f9305f59772fba0d778752a82f6d8097d0e7e738bd4
     .claude/skills/setup-prose/references/prh.yml: sha256:c0466ebbb03a73d8f8b560ceb120c6fab15a90864a2943c1f3cfd77896c7d3d9
     .claude/skills/setup-prose/scripts/copy-prose-templates.mts: sha256:622ec644a27c7863bda9b011957a6c686ce3aff469e8582513384a4947f23f2b
     .claude/skills/setup-prose/scripts/copy-prose-templates.test.mts: sha256:9154faf0d65e282689451815462e3892701fbd0d43344040eeb78a88ea37f560
     .claude/skills/write-prose/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/write-prose/SKILL.md: sha256:6acad3ecf262db84644bc62d1763c5466685bb6d0a1bf4499752eae8ee4ddf5d
+    .claude/skills/write-prose/SKILL.md: sha256:48fda71798484a4eb79aa47044c0484542882e39c12faf1e1ee839a01f262f83
     .claude/skills/write-prose/references/diagram-order-numbers.md: sha256:b46c20e0fbf99ff560a74edaf541e6fa7705641ab36d7313a281e3c3b291392c
+    .claude/skills/write-prose/references/document-structure.md: sha256:bba7f0f9e455d84cda4ae169337c38b5b5af2a62e80a7b71d89b522adaf8fbb2
     .claude/skills/write-prose/references/mermaid.md: sha256:e2f6029085dff498915a8b7fd23fdae8025afa751ac556e12647e5f926f1c482
-    .claude/skills/write-prose/references/rewrite-patterns.md: sha256:950904d0e16b8022cda489704253e68a1f76d939aba0f654ca29f57e0b57daf1
+    .claude/skills/write-prose/references/rewrite-patterns.md: sha256:3de2ed5e2052461cd1657ac120635c825c824c1d207bfedeb7b4a090b2f6859c
     .claude/skills/write-prose/references/sequence-diagram.md: sha256:5604ed9bad866da9b91da483de56a0a15062035c462386d21c72c7688b643828
     .claude/skills/write-prose/references/technical-terms.md: sha256:beb1189b1d9e91420c4a51bd9e2e7deedf94418dffcb08c74726cc35db7ca89e
-  content_hash: sha256:0f2176b99607ece156b075863812d0d3d9f14aa0cad165fd96fdef83beee731d
+  content_hash: sha256:d78f3d27c907a18f366134ce8ff02adbd104ab75f5ccdc0df331566720b0f3f1
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/setup-prose/LICENSE
@@ -2444,9 +2448,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: workflow
   host: github.com
-  resolved_commit: 77e5870f75189daed76e307d7345435a4667f033
-  resolved_ref: workflow-v0.2.0
-  version: 0.2.0
+  resolved_commit: d0b60175979ad28c9e61ced12e0a9413982a2166
+  resolved_ref: workflow-v0.2.1
+  version: 0.2.1
   virtual_path: packages/workflow
   is_virtual: true
   package_type: marketplace_plugin
@@ -2491,11 +2495,11 @@ dependencies:
   - .claude/skills/setup-workflow/scripts/add-workflow-key.test.mts
   deployed_file_hashes:
     .agents/skills/run-session/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/run-session/SKILL.md: sha256:81fcbaad208409b302d5d62ef63cd238002f94846fe3ca0a2489ac3cee6697d1
+    .agents/skills/run-session/SKILL.md: sha256:312ef7f87066948cf253933dea1306c28ea1d63703bde3cbd0902eeed9382997
     .agents/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml: sha256:f06c99ead97468bfea3f0cffc258b01aac37934552ed7adea0943eded170cacf
     .agents/skills/run-session/references/check-acceptance-rewrite.md: sha256:f5428bc5e278759ee591e7f8ccdd4100423d2bc1738e2ee9ce021927e67dbf8f
     .agents/skills/run-session/references/check-issue-tree.md: sha256:904a744860b85d77ef7e706dd0c29cb17ae8718f0d19de28b26a35288a70b5bd
-    .agents/skills/run-session/references/handoff-and-delegation.md: sha256:8a0ff1cd948ff99fc15691f86941a514601188eb716cece48af7ceb6194afbe3
+    .agents/skills/run-session/references/handoff-and-delegation.md: sha256:df32a9e34376bf9eeb943a936314183ea391b0fed68a26c14ae34251647d5f3f
     .agents/skills/run-session/references/worker-coordination.md: sha256:5ffe8331303036564d70ad1e8c3810bc1f35b017195e32f7849583eac86b6ce1
     .agents/skills/run-session/scripts/check-acceptance-rewrite.mts: sha256:3f329a556cba80c2762e729f9910dd84d7ec0b6fa343373db12ac872c334a20a
     .agents/skills/run-session/scripts/check-acceptance-rewrite.test.mts: sha256:89828708323d69fc08c6c4fd67b5e5e76510c93b4c25ec6bdbc2b83316540797
@@ -2508,11 +2512,11 @@ dependencies:
     .agents/skills/setup-workflow/scripts/add-workflow-key.mts: sha256:05ea272f2afe206513bc489c22234c62220b37f69890e3734e9df12c107bb086
     .agents/skills/setup-workflow/scripts/add-workflow-key.test.mts: sha256:6b8158e6025b610ff813502fc23668a27d25663641764770fd1d920ec57fa50d
     .claude/skills/run-session/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/run-session/SKILL.md: sha256:81fcbaad208409b302d5d62ef63cd238002f94846fe3ca0a2489ac3cee6697d1
+    .claude/skills/run-session/SKILL.md: sha256:312ef7f87066948cf253933dea1306c28ea1d63703bde3cbd0902eeed9382997
     .claude/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml: sha256:f06c99ead97468bfea3f0cffc258b01aac37934552ed7adea0943eded170cacf
     .claude/skills/run-session/references/check-acceptance-rewrite.md: sha256:f5428bc5e278759ee591e7f8ccdd4100423d2bc1738e2ee9ce021927e67dbf8f
     .claude/skills/run-session/references/check-issue-tree.md: sha256:904a744860b85d77ef7e706dd0c29cb17ae8718f0d19de28b26a35288a70b5bd
-    .claude/skills/run-session/references/handoff-and-delegation.md: sha256:8a0ff1cd948ff99fc15691f86941a514601188eb716cece48af7ceb6194afbe3
+    .claude/skills/run-session/references/handoff-and-delegation.md: sha256:df32a9e34376bf9eeb943a936314183ea391b0fed68a26c14ae34251647d5f3f
     .claude/skills/run-session/references/worker-coordination.md: sha256:5ffe8331303036564d70ad1e8c3810bc1f35b017195e32f7849583eac86b6ce1
     .claude/skills/run-session/scripts/check-acceptance-rewrite.mts: sha256:3f329a556cba80c2762e729f9910dd84d7ec0b6fa343373db12ac872c334a20a
     .claude/skills/run-session/scripts/check-acceptance-rewrite.test.mts: sha256:89828708323d69fc08c6c4fd67b5e5e76510c93b4c25ec6bdbc2b83316540797
@@ -2524,7 +2528,7 @@ dependencies:
     .claude/skills/setup-workflow/assets/workflow.json: sha256:3f6104a63f1b347e69e9d3e468adff82930e494341763bda9c49902b8f32852a
     .claude/skills/setup-workflow/scripts/add-workflow-key.mts: sha256:05ea272f2afe206513bc489c22234c62220b37f69890e3734e9df12c107bb086
     .claude/skills/setup-workflow/scripts/add-workflow-key.test.mts: sha256:6b8158e6025b610ff813502fc23668a27d25663641764770fd1d920ec57fa50d
-  content_hash: sha256:3f0628f9e8e6bf92bd0651edfe3109b3de22482eb589b1f3a5e4312b08dec742
+  content_hash: sha256:bbb10a3cc6adcfba1f664138b5e36d63b8ec1d72584f6a49558e89bb698bdb2b
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/run-session/LICENSE
@@ -3721,7 +3725,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/workflow
   active_owner: fukuemon/agent-harness/packages/workflow
-  content_hash: sha256:81fcbaad208409b302d5d62ef63cd238002f94846fe3ca0a2489ac3cee6697d1
+  content_hash: sha256:312ef7f87066948cf253933dea1306c28ea1d63703bde3cbd0902eeed9382997
 - kind: project-relative
   target: claude
   value: .claude/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml
@@ -3757,7 +3761,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/workflow
   active_owner: fukuemon/agent-harness/packages/workflow
-  content_hash: sha256:8a0ff1cd948ff99fc15691f86941a514601188eb716cece48af7ceb6194afbe3
+  content_hash: sha256:df32a9e34376bf9eeb943a936314183ea391b0fed68a26c14ae34251647d5f3f
 - kind: project-relative
   target: claude
   value: .claude/skills/run-session/references/worker-coordination.md
@@ -4162,7 +4166,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:25cca7cc45e35b20a6e14c30e87d3bacd5f225380f6174f4b72fbc788be4d3f8
+  content_hash: sha256:fdbde0dfefb39e412791c0d6ef91235680580bae0ff5fdef2b4b30db89422570
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-design-system/assets/design-system-rule.d.mts
@@ -4315,7 +4319,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:8bedca77fa693f1a4d29e6a3509cd3a456ed010f309e4f2908eddb16273ae514
+  content_hash: sha256:cdbfcf23de57f6dcb895b6bb63af605b8dd858d1c6a5299dabb78056f459a44a
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-design-system/references/design-system.md
@@ -4324,7 +4328,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:d7980881d5a77799a4f4fdef9af89113d85c46c18eaa1d609358d4f652ce676b
+  content_hash: sha256:37747db82d7c0bbeb7667bcd209c1f477fd27dc4424733a433de0b2d0f5d9083
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-e2e-ci
@@ -4675,7 +4679,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:30b79151aa5fa33966db4d59afedd92ae6c77bd819ba949382ee2c2278b303b9
+  content_hash: sha256:0f39fb8b0e3c7f34d07db99bb997a0d6931c49dba3f1b615b216a8fcaef97921
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-prose/references/.textlintignore
@@ -4693,7 +4697,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:da94141df97ba5e71958a015ed246bbd0b14d8139eae073fd2c31a0ebeb10e4e
+  content_hash: sha256:0d267b3ae5b45a8b29006f9305f59772fba0d778752a82f6d8097d0e7e738bd4
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-prose/references/prh.yml
@@ -5899,7 +5903,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:0b0fc3df51001b7145552bc2617797955088422bd7d7a73ac0bae827bd4b16f3
+  content_hash: sha256:456cf098df3a00158175abcfbd6c4eb584f3008a5eefdbc8897cae601b949c81
 - kind: project-relative
   target: claude
   value: .claude/skills/write-design-system/references/accessibility.md
@@ -5908,7 +5912,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:dfcd8362392dfb4ebf0a3386e3d65954531d75247026a1253f0a1e694f290337
+  content_hash: sha256:db1e6ad9feed5e3b6ed529a8f34e77b6b9db5cd1f4b4da4da591af56b7e73fdc
 - kind: project-relative
   target: claude
   value: .claude/skills/write-design-system/references/catalog.md
@@ -5926,7 +5930,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:7edacc9f97e132ed826cbbf93e8fa7365584031655e6c8b58ea0a0819eeaa2e2
+  content_hash: sha256:f58a9fa6c8dea233280e16570f7c0a3d1d3c097d7d047e287238b0e5314112ff
 - kind: project-relative
   target: claude
   value: .claude/skills/write-design-system/references/tokens.md
@@ -5935,7 +5939,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:35fbcfcfba6c40fcb9f49206ef3f8e818b3da8f4f116ef68593345b8f59a3dd6
+  content_hash: sha256:38dd4210a62b55a792be65f715137d067494177579e9993fabdf73d92802de4c
 - kind: project-relative
   target: claude
   value: .claude/skills/write-e2e-test
@@ -6331,7 +6335,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:6acad3ecf262db84644bc62d1763c5466685bb6d0a1bf4499752eae8ee4ddf5d
+  content_hash: sha256:48fda71798484a4eb79aa47044c0484542882e39c12faf1e1ee839a01f262f83
 - kind: project-relative
   target: claude
   value: .claude/skills/write-prose/references/diagram-order-numbers.md
@@ -6341,6 +6345,15 @@ deployments:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
   content_hash: sha256:b46c20e0fbf99ff560a74edaf541e6fa7705641ab36d7313a281e3c3b291392c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-prose/references/document-structure.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/prose
+  active_owner: fukuemon/agent-harness/packages/prose
+  content_hash: sha256:bba7f0f9e455d84cda4ae169337c38b5b5af2a62e80a7b71d89b522adaf8fbb2
 - kind: project-relative
   target: claude
   value: .claude/skills/write-prose/references/mermaid.md
@@ -6358,7 +6371,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:950904d0e16b8022cda489704253e68a1f76d939aba0f654ca29f57e0b57daf1
+  content_hash: sha256:3de2ed5e2052461cd1657ac120635c825c824c1d207bfedeb7b4a090b2f6859c
 - kind: project-relative
   target: claude
   value: .claude/skills/write-prose/references/sequence-diagram.md
@@ -8320,7 +8333,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/workflow
   active_owner: fukuemon/agent-harness/packages/workflow
-  content_hash: sha256:81fcbaad208409b302d5d62ef63cd238002f94846fe3ca0a2489ac3cee6697d1
+  content_hash: sha256:312ef7f87066948cf253933dea1306c28ea1d63703bde3cbd0902eeed9382997
 - kind: project-relative
   target: codex
   value: .agents/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml
@@ -8356,7 +8369,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/workflow
   active_owner: fukuemon/agent-harness/packages/workflow
-  content_hash: sha256:8a0ff1cd948ff99fc15691f86941a514601188eb716cece48af7ceb6194afbe3
+  content_hash: sha256:df32a9e34376bf9eeb943a936314183ea391b0fed68a26c14ae34251647d5f3f
 - kind: project-relative
   target: codex
   value: .agents/skills/run-session/references/worker-coordination.md
@@ -8761,7 +8774,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:25cca7cc45e35b20a6e14c30e87d3bacd5f225380f6174f4b72fbc788be4d3f8
+  content_hash: sha256:fdbde0dfefb39e412791c0d6ef91235680580bae0ff5fdef2b4b30db89422570
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-design-system/assets/design-system-rule.d.mts
@@ -8914,7 +8927,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:8bedca77fa693f1a4d29e6a3509cd3a456ed010f309e4f2908eddb16273ae514
+  content_hash: sha256:cdbfcf23de57f6dcb895b6bb63af605b8dd858d1c6a5299dabb78056f459a44a
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-design-system/references/design-system.md
@@ -8923,7 +8936,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:d7980881d5a77799a4f4fdef9af89113d85c46c18eaa1d609358d4f652ce676b
+  content_hash: sha256:37747db82d7c0bbeb7667bcd209c1f477fd27dc4424733a433de0b2d0f5d9083
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-e2e-ci
@@ -9274,7 +9287,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:30b79151aa5fa33966db4d59afedd92ae6c77bd819ba949382ee2c2278b303b9
+  content_hash: sha256:0f39fb8b0e3c7f34d07db99bb997a0d6931c49dba3f1b615b216a8fcaef97921
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-prose/references/.textlintignore
@@ -9292,7 +9305,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:da94141df97ba5e71958a015ed246bbd0b14d8139eae073fd2c31a0ebeb10e4e
+  content_hash: sha256:0d267b3ae5b45a8b29006f9305f59772fba0d778752a82f6d8097d0e7e738bd4
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-prose/references/prh.yml
@@ -10498,7 +10511,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:0b0fc3df51001b7145552bc2617797955088422bd7d7a73ac0bae827bd4b16f3
+  content_hash: sha256:456cf098df3a00158175abcfbd6c4eb584f3008a5eefdbc8897cae601b949c81
 - kind: project-relative
   target: codex
   value: .agents/skills/write-design-system/references/accessibility.md
@@ -10507,7 +10520,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:dfcd8362392dfb4ebf0a3386e3d65954531d75247026a1253f0a1e694f290337
+  content_hash: sha256:db1e6ad9feed5e3b6ed529a8f34e77b6b9db5cd1f4b4da4da591af56b7e73fdc
 - kind: project-relative
   target: codex
   value: .agents/skills/write-design-system/references/catalog.md
@@ -10525,7 +10538,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:7edacc9f97e132ed826cbbf93e8fa7365584031655e6c8b58ea0a0819eeaa2e2
+  content_hash: sha256:f58a9fa6c8dea233280e16570f7c0a3d1d3c097d7d047e287238b0e5314112ff
 - kind: project-relative
   target: codex
   value: .agents/skills/write-design-system/references/tokens.md
@@ -10534,7 +10547,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/design-system
   active_owner: fukuemon/agent-harness/packages/design-system
-  content_hash: sha256:35fbcfcfba6c40fcb9f49206ef3f8e818b3da8f4f116ef68593345b8f59a3dd6
+  content_hash: sha256:38dd4210a62b55a792be65f715137d067494177579e9993fabdf73d92802de4c
 - kind: project-relative
   target: codex
   value: .agents/skills/write-e2e-test
@@ -10930,7 +10943,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:6acad3ecf262db84644bc62d1763c5466685bb6d0a1bf4499752eae8ee4ddf5d
+  content_hash: sha256:48fda71798484a4eb79aa47044c0484542882e39c12faf1e1ee839a01f262f83
 - kind: project-relative
   target: codex
   value: .agents/skills/write-prose/references/diagram-order-numbers.md
@@ -10940,6 +10953,15 @@ deployments:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
   content_hash: sha256:b46c20e0fbf99ff560a74edaf541e6fa7705641ab36d7313a281e3c3b291392c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-prose/references/document-structure.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/prose
+  active_owner: fukuemon/agent-harness/packages/prose
+  content_hash: sha256:bba7f0f9e455d84cda4ae169337c38b5b5af2a62e80a7b71d89b522adaf8fbb2
 - kind: project-relative
   target: codex
   value: .agents/skills/write-prose/references/mermaid.md
@@ -10957,7 +10979,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/prose
   active_owner: fukuemon/agent-harness/packages/prose
-  content_hash: sha256:950904d0e16b8022cda489704253e68a1f76d939aba0f654ca29f57e0b57daf1
+  content_hash: sha256:3de2ed5e2052461cd1657ac120635c825c824c1d207bfedeb7b4a090b2f6859c
 - kind: project-relative
   target: codex
   value: .agents/skills/write-prose/references/sequence-diagram.md
