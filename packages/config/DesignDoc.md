@@ -54,7 +54,3 @@ flowchart LR
 
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - 共有の厳格フラグを外す対象と理由は、[context/conventions/checks.md の Check Exclusions](../../context/conventions/checks.md#check-exclusions) にある。
-
-## Open Questions
-
-なし

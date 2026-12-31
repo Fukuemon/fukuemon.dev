@@ -91,7 +91,3 @@ flowchart TD
   - ルートの ADR: [single-content-type](../../docs/adr/single-content-type.md)
 - 記事とシリーズは別の collection にする。1 つの schema にまとめると、記事の必須項目が欠けた原稿がシリーズの schema で通るため。
 - このパッケージは Astro に依存しない。チェックは [context/codebase.md](../../context/codebase.md#dependency-rules) の規約 2 にある。
-
-## Open Questions
-
-なし

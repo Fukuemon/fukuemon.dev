@@ -11,7 +11,7 @@
 - simulate は Lighthouse のデフォルト条件であり、PageSpeed Insights でも同じ枠組みで再計測できる。
 - 実際の表示でも本文が最初に表示されて LCP になるため、`lcpIsFcp` の回は LCP の推定を誤った回に当たらない。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: SwiftShader と simulate の組み合わせで計測する案は、GPU を使わない CPU 描画の数値になり、実態と離れるため採用しない。
 - **不採用案**: `devtools` のスロットリングだけで合否を決める案は、PageSpeed Insights と計測方法が異なるため採用しない。

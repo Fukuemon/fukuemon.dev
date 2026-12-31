@@ -12,7 +12,7 @@
 - package を分けた monorepo では、使われない export と依存が溜まりやすい。
 - similarity-ts は npm 以外のバイナリのため、入っていない環境ではチェックが実行されないまま終了する可能性がある。
 
-## 捨てた案とトレードオフ
+## 検討した代替案
 
 - **不採用案**: Bun は pnpm workspace の monorepo にする決定と衝突するため採用しない。
 - **不採用案**: Biome は Oxlint と Oxfmt と役割が重なるため採用しない。
