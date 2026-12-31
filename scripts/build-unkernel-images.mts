@@ -54,8 +54,10 @@ import {
   renderLicenseSections,
 } from "./unkernel-licenses.mts";
 import { assertListedMaterial, listUnkernelMaterials } from "./unkernel-materials.mts";
+import { pinAports, readOverrides, supplementEvidence } from "./unkernel-overrides.mts";
 import type { ComponentEvidence, LicenseFile } from "./unkernel-licenses.mts";
 
+const OVERRIDES_DIR = fileURLToPath(new URL("./unkernel-license-overrides/", import.meta.url));
 const SCRIPTS_URL = "https://github.com/Fukuemon/fukuemon.dev/blob/HEAD/scripts/";
 const ARGV_START = 2;
 const EXIT_ERROR = 1;
@@ -273,9 +275,14 @@ function run(argv: readonly string[]): void {
     }),
     "package-lock.json",
   );
-  const kernelComponents = unwrap(
-    parseUnkernelThirdParty(thirdParty, unkernelVersion, opt("alpine-release")),
-    "THIRD-PARTY.md",
+  const overrides = readOverrides(OVERRIDES_DIR);
+  const kernelComponents = pinAports(
+    unwrap(
+      parseUnkernelThirdParty(thirdParty, unkernelVersion, opt("alpine-release")),
+      "THIRD-PARTY.md",
+    ),
+    overrides,
+    unkernelVersion,
   );
 
   const requireNm = nameList(values["require-nm"]);
@@ -306,6 +313,12 @@ function run(argv: readonly string[]): void {
       .filter((c) => c.name === "unkernel")
       .map((c) => [c.purl, unkernelEvidence(kernelDir, thirdParty)] as const),
   );
+
+  const supplement = (
+    components: readonly Component[],
+    evidence: ReadonlyMap<string, ComponentEvidence>,
+  ): ReadonlyMap<string, ComponentEvidence> =>
+    supplementEvidence(components, evidence, overrides, unkernelVersion);
 
   const out = opt("out");
   const compressed = brotliCompressSync(wasmBytes, {
@@ -347,7 +360,7 @@ function run(argv: readonly string[]): void {
     },
     { name: "pruned.erofs", version: osId },
     osComponents,
-    osEvidences,
+    supplement(osComponents, osEvidences),
   );
   writeLicenseInfo(
     out,
@@ -362,7 +375,7 @@ function run(argv: readonly string[]): void {
     },
     { name: `nm-pb.erofs (${materialId})`, version: nmId },
     npmComponents,
-    npmEvidences,
+    supplement(npmComponents, npmEvidences),
   );
   writeLicenseInfo(
     out,
@@ -376,7 +389,7 @@ function run(argv: readonly string[]): void {
     },
     { name: "unkernel-smp.wasm", version: unkernelVersion },
     kernelComponents,
-    kernelEvidences,
+    supplement(kernelComponents, kernelEvidences),
   );
 
   const manifest = buildManifest({

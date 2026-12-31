@@ -21,6 +21,8 @@ export type ComponentEvidence = Readonly<{
   files: readonly LicenseFile[];
   /** 部品に同梱された第三者の表示の文書。部品自身の著作権表示とライセンス全文には数えない。 */
   thirdParty?: readonly LicenseFile[];
+  /** 文書を上流から補ったときの、取得元。 */
+  origins?: readonly string[];
 }>;
 
 /** 共通の全文のうち、別の識別子の本文を使うもの。 */
@@ -141,6 +143,7 @@ export function renderLicenseSections(
       copyrights,
       files,
       thirdParty = [],
+      origins = [],
     } = evidence.get(c.purl) ?? { copyrights: [], files: [] };
     lines.push(`### ${c.name} ${c.version}`, "", `- ライセンス: ${c.license}`);
     if (copyrights.length > 0)
@@ -151,6 +154,8 @@ export function renderLicenseSections(
     }
     if (files.length > 0)
       lines.push(`- 同梱のファイル: ${files.map((file) => `\`${file.name}\``).join("、")}`);
+    if (origins.length > 0)
+      lines.push("- 同梱のファイルの取得元:", ...origins.map((line) => `  - ${line}`));
     if (thirdParty.length > 0) {
       const names = thirdParty.map((file) => `\`${file.name}\``).join("、");
       lines.push(`- 同梱の第三者ライセンス文書: ${names}`);

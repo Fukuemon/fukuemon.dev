@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { readOverrides, supplementEvidence } from "./unkernel-overrides.mts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -593,6 +603,53 @@ void describe("著作権表示とライセンス全文", () => {
   });
 });
 
+void describe("上流の文書の写し", () => {
+  const overridesDir = join(import.meta.dirname, "unkernel-license-overrides");
+
+  void test("写しの SHA-256 が合い、著作権の表示は写しの中にある", () => {
+    const overrides = readOverrides(overridesDir);
+    assert.equal(overrides.size, 16);
+    for (const [purl, entry] of overrides) {
+      if (entry.copyrightFrom !== undefined) continue;
+      for (const line of entry.copyrights ?? [])
+        assert.ok(
+          entry.files.some((file) => file.text.includes(line)),
+          `${purl}: ${line}`,
+        );
+    }
+  });
+
+  void test("写しを書き換えると失敗する", () => {
+    const copy = mkdtempSync(join(tmpdir(), "unkernel-overrides-"));
+    try {
+      cpSync(overridesDir, copy, { recursive: true });
+      appendFileSync(join(copy, "texts/zlib/LICENSE.txt"), "x");
+      assert.throws(() => readOverrides(copy), /SHA-256 が合わない: texts\/zlib\/LICENSE\.txt/);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  });
+
+  void test("配布ファイルから取れた表示と文書は、写しで置き換えない", () => {
+    const zlib = {
+      origin: "alpine",
+      name: "zlib",
+      version: "1.3.2-r1",
+      license: "Zlib",
+      sources: [],
+      purl: "pkg:apk/alpine/zlib@1.3.2-r1?arch=aarch64",
+    };
+    const own = { copyrights: ["own"], files: [{ name: "OWN", text: "o", complete: true }] };
+    const result = supplementEvidence(
+      [zlib],
+      new Map([[zlib.purl, own]]),
+      readOverrides(overridesDir),
+      "0.3.0-test",
+    ).get(zlib.purl);
+    assert.deepEqual(result, { ...own, origins: [] });
+  });
+});
+
 void describe("CLI（モックの入力で全体を実行する）", () => {
   let dir;
   const run = (extra = [], outDir = "out") =>
@@ -924,6 +981,39 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     for (const path of [...links(manifest.notice.os), ...links(manifest.notice.nm)])
       assert.ok(existsSync(join(import.meta.dirname, "..", path)), path);
     assert.deepEqual(links(manifest.notice.kernel), []);
+  });
+
+  void test("版が合う部品にだけ、上流の写しを足し、BusyBox の aports をコミットに固定する", () => {
+    const zlib = (version) => `\nP:zlib\nV:${version}\nA:aarch64\nL:Zlib\n`;
+    const build = (outDir, apk, unkernelVersion) => {
+      writeFileSync(join(dir, "apk-installed"), APK + apk);
+      try {
+        const manifest = JSON.parse(run(["--unkernel-version", unkernelVersion], outDir));
+        const read = (path) => readFileSync(join(dir, outDir, "images", path)).toString();
+        const os = read(manifest.notice.os);
+        return {
+          zlib: os.slice(os.indexOf("### zlib ")),
+          kernel: read(manifest.notice.kernel) + read(manifest.sbom.kernel),
+        };
+      } finally {
+        writeFileSync(join(dir, "apk-installed"), APK);
+      }
+    };
+    const pinned = "aports/-/tree/b52cea3aa8201f39769a614bd1a3d422eafc8a1c/main/busybox";
+    const branch = "aports/-/tree/3.24-stable/main/busybox";
+
+    const same = build("out-over", zlib("1.3.2-r1"), "0.3.0-261211-8c60aa6");
+    assert.match(same.zlib, /- \(C\) 1995-2026 Jean-loup Gailly and Mark Adler\n/);
+    assert.match(same.zlib, /- 同梱のファイルの取得元:\n {2}- LICENSE: <https:\/\/zlib\.net\//);
+    assert.match(same.zlib, /#### LICENSE\n\n```text\n/);
+    assert.ok(same.kernel.includes(pinned));
+    assert.ok(!same.kernel.includes(branch));
+
+    const other = build("out-other", zlib("1.3.3-r0"), "0.3.0-test");
+    assert.match(other.zlib, /- 著作権表示: 配布ファイルに著作権の表示なし\n/);
+    assert.doesNotMatch(other.zlib, /Gailly/);
+    assert.ok(other.kernel.includes(branch));
+    assert.ok(!other.kernel.includes(pinned));
   });
 
   void test("同梱の LICENSE と README から NOTICE.md を作り、sbom.json は変えない", () => {
