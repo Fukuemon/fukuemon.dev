@@ -39,6 +39,10 @@ export const logLines = (page: Page) => page.getByTestId("playground-code-log-li
 export const firstTreeItem = (page: Page) =>
   page.getByTestId("playground-code-files").getByRole("treeitem").first();
 
+/** ファイルの一覧の、name の項目。 */
+export const treeItemNamed = (page: Page, name: string) =>
+  page.getByTestId("playground-code-files").getByRole("treeitem", { name });
+
 /** 通知と状態の行を含むページ全体。 */
 export const pageBody = (page: Page) => page.locator("body");
 
