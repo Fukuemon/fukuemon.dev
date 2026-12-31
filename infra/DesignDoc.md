@@ -8,7 +8,7 @@ governs:
   - apps/web/wrangler.jsonc
   - apps/playground/wrangler.jsonc
   - apps/docs-site/wrangler.jsonc
-  - apps/shell/wrangler.jsonc
+  - apps/runtime-images/wrangler.jsonc
   - apps/preview/wrangler.jsonc
 verified_commit: unverified
 ---
@@ -62,7 +62,7 @@ flowchart TD
 `infra/bootstrap/` の state は運用者の手元に置いて commit しない。  
 `infra/cloudflare/` は zone と custom domain を持ち、state を bootstrap が作ったバケットに置く。  
 apply の token に R2 の権限を与えないので、バケットは `infra/cloudflare/` に置かない。  
-シェルのイメージのバケットの中身は、Terraform が持たない。  
+イメージの 4 つのバケット（`r2_runtime_images.tf` の 2 つと `r2_shell_images.tf` の 2 つ）の中身は、Terraform が持たない。  
 CI は `infra:check` で、fmt の確認、backend なしの init、validate だけを実行する。
 
 ### deploy と apply
@@ -77,8 +77,8 @@ apply の workflow は、plan と apply を分けて手で起動し、environmen
 
 - `infra/bootstrap/` を CI から apply しない。state を手元に置く前提が成り立たなくなる。
 - zone は Terraform で作らず、Cloudflare Registrar が作った zone を `import` で取り込み、`prevent_destroy` を付ける。
-- custom domain の Terraform のリソースが、サイト、`play`、`docs`、`shell`、`preview` のレコードを管理する。
-  - `dev` 環境の `dev`、`dev-play`、`dev-docs`、`dev-shell`、`dev-preview` のレコードも同じリソースが管理するので、DNS のレコードを書かない。
+- custom domain の Terraform のリソースが、サイト、`play`、`docs` のレコードを管理する。
+  - `dev` 環境の `dev`、`dev-play`、`dev-docs`、`dev-shell`、`dev-runtime-images`、`dev-preview` のレコードも同じリソースが管理するので、DNS のレコードを書かない。
 - `dev` 環境のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うためである。
 - R2 は S3 と互換だが AWS ではないので、`s3` backend の STS、IAM、リージョン、チェックサムの確認を切る。
 - バケットの名前と endpoint は account ID を含むので、commit しない。`-backend-config` と `AWS_ENDPOINT_URL_S3` で渡す。
@@ -87,8 +87,9 @@ apply の workflow は、plan と apply を分けて手で起動し、environmen
 - `develop` に branch protection を掛けていないので、pull request を通すのは慣行で、仕組みでは強制しない。サイト、プレイグラウンド、ドキュメントサイトの Worker はハンドラを持たないので、誤った変更が及ぶ範囲は静的なアセットの誤った配信に限られる。シェルのイメージの Worker はハンドラを持ち、R2 のバケットの読み取りだけを行う。プレビューの Worker はハンドラを持ち、静的なアセットの読み取りだけを行う。
 - Wrangler の設定ファイルは `wrangler.jsonc` にする。一部の新しい機能は JSON の形式でしか使えないためである。
 - 5 つの Worker の `prod` と `dev` の名前は、`wrangler.jsonc`（トップレベルと `env.dev`）と `vars.tf` で一致させる。`pnpm run check:worker-name` が確認する。
-- シェルのイメージのバケットの名前は、`apps/shell/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
-- シェルのイメージのバケットには `prevent_destroy` を付け、`location` を変数で明示する。
+- 実行環境のイメージのバケット名は、`apps/runtime-images/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。
+  `pnpm run check:worker-name` が `runtime_images_bucket_name` と `dev_runtime_images_bucket_name` との一致を確認する。
+- イメージの 4 つのバケット（`r2_runtime_images.tf` と `r2_shell_images.tf`）には `prevent_destroy` を付け、`location` を変数で明示する。
 
 ## Open Questions
 

@@ -12,12 +12,11 @@ verified_commit: unverified
 
 ## Purpose
 
-`@fukuemon/sql-runtime` は、訪問者の SQL を、ブラウザの中の PGlite で実行する。  
-SQL のパネルと、訪問者の Node のコードは、ページに 1 つの PGlite を共有する。  
-ツールのページのメインスレッドでは SQL を実行せず、PGlite を Web Worker で動かす。
+`@fukuemon/sql-runtime` は、訪問者の SQL をブラウザ内の PGlite で実行する。  
+SQL パネルと訪問者の Node コードは、ページに 1 つの PGlite を共有する。  
+ツールページのメインスレッドでは SQL を実行せず、PGlite を Web Worker で動かす。
 
 - packages/sql-runtime の ADR: [DB の記事の SQL を、ブラウザの中で動く PGlite で実行する](adr/pglite.md)
-
 - ルートの ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
 
 ## Scope
@@ -25,66 +24,74 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 持つもの。
 
 - `SqlDatabase`、`WireProtocolDatabase`、`Store` と、結果とエラーの型
-- PGlite で SQL を実行し、`SqlResponse` にする関数（`runSql`）
-- `SqlDatabase` から、テーブル、列、型、主キー、外部キー、NOT NULL を読む関数（`readSchema`）
-- PGlite を Web Worker で動かす実装（`createBrowserDatabase`）と、要求のキュー
-- DB の中身の IndexedDB への保存と、初期の状態に戻す処理
+- PGlite で SQL を実行し、`SqlResponse` に変換する関数（`runSql`）
+- `SqlDatabase` からテーブル、カラム、型、主キー、外部キー、NOT NULL を読み取る関数（`readSchema`）
+- PGlite を Web Worker で動かす実装（`createBrowserDatabase`）と要求キュー
+- DB の中身の IndexedDB への保存と、初期状態に戻す処理
 
 持たないもの。
 
 - 結果の表示。`apps/playground` の `sql/` が持つ。
-- Node のコードの接続を中継する処理。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) が持つ。
-- いつ PGlite を読み込むか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) が持つ。
+- Node コードの接続を中継する処理。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) が持つ。
+- PGlite を読み込むタイミング。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) が持つ。
 
 ## Structure and Flow
 
+### エントリーポイントと公開インターフェース
+
 エントリーポイントは次のとおり。
 
-| エントリーポイント              | 中身                                                                                                                                  |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `@fukuemon/sql-runtime`         | 型と、`runSql` と `readSchema`。PGlite からは型だけを import し、DOM と Worker の API を使わない                                      |
-| `@fukuemon/sql-runtime/worker`  | PGlite を Web Worker で動かす `SqlDatabase` と `WireProtocolDatabase` の実装。Web Worker のスクリプトは `src/worker/worker.ts`        |
-| `@fukuemon/sql-runtime/testing` | 同じプロセスで handler と PGlite を動かすテスト用の DB（`createInProcessDatabase`）。停止、読み込みと削除の失敗、応答の保留を起こせる |
+| エントリーポイント              | 内容                                                                                                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `@fukuemon/sql-runtime`         | 型と、`runSql` および `readSchema`。PGlite からは型だけを import し、DOM と Worker の API を使わない                                |
+| `@fukuemon/sql-runtime/worker`  | PGlite を Web Worker で動かす `SqlDatabase` と `WireProtocolDatabase` の実装。Web Worker のスクリプトは `src/worker/worker.ts`      |
+| `@fukuemon/sql-runtime/testing` | 同じプロセスで handler と PGlite を動かすテスト用 DB（`createInProcessDatabase`）。停止、読み込みと削除の失敗、応答の保留を起こせる |
 
-型は `src/index.ts` にある。
-`Store` は、ほかの実行環境の package とキャンバスも同じ形を使う（`subscribe` と `getSnapshot`）。
+型は `src/index.ts` に置く。  
+`Store` はほかの実行環境 package やキャンバスと同じ形（`subscribe` と `getSnapshot`）を使う。
 
-- `run` は SQL を受け、文ごとの結果（`results`）か `error` を返す。SQL の失敗でも、DB が止まっているときでも、Promise を失敗させない。
-- `exchange` は、Node のコードの接続の ID と、Postgres のワイヤプロトコルのメッセージを受け、応答のバイト列を返す。
-- `probe` は判定用の SQL を受け、判定ごとに乱数の名前の拡張クエリを送り、Sync の後に文を閉じる。最初の行を返し、失敗したときと行が無いときは `undefined` を返す。利用者の準備済み文と、接続の無名の準備済み文は消さない。
-- Web Worker で動かす実装は、ほかに読み込みの段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを始める関数、初期の状態に戻す `clear` を持つ。Web Worker は、最初に読み込みか `run`、`exchange`、`probe` のいずれかを呼んだときに作る。
+- `run` は SQL を受け取り、文ごとの結果（`results`）か `error` を返す。SQL の失敗時や DB の停止時でも、Promise を失敗させない。
+- `exchange` は Node コードの接続 ID と Postgres のワイヤプロトコルメッセージを受け取り、応答のバイト列を返す。
+- `probe` は判定用の SQL を受け取り、判定ごとに乱数名の拡張クエリを送り、Sync の後に文を閉じる。最初の行を返し、失敗したときと行が無いときは `undefined` を返す。利用者の準備済み文と、接続の無名の準備済み文は消さない。
+- Web Worker で動かす実装は、ほかに読み込み段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを開始する関数、初期状態に戻す `clear` を持つ。Web Worker は最初に読み込みか `run`、`exchange`、`probe` のいずれかを呼んだときに生成する。
 
-`runSql` は、次のとおり結果を作る。
+### runSql の結果生成
 
-- 複数の文を渡したときは、文ごとの結果を返す。Web Worker で動かす実装は、最後の文のほかの結果の `rows` を空にしてから送る。
-- 1 つの文が失敗したときは、`ROLLBACK` を流して全部を取り消す。SQL の中の `BEGIN` が失敗したまま残ると、次の SQL が全て失敗するためである。`ROLLBACK` も失敗したときは、元のエラーを返す。
-- 1 つの結果は先頭の 100,000 行までにし、`totalRows` と `truncated` で切ったことを示す。
+`runSql` は次のとおり結果を生成する。
+
+- 複数の文を渡したときは文ごとの結果を返す。Web Worker で動かす実装は、最後の文以外の結果の `rows` を空にしてから送る。
+- 1 つの文が失敗したときは、`ROLLBACK` を実行して全部を取り消す。SQL の中の `BEGIN` が失敗したまま残ると、次の SQL が全て失敗するため。`ROLLBACK` も失敗したときは元のエラーを返す。
+- 1 つの結果は先頭の 100,000 行までとし、`totalRows` と `truncated` で打ち切ったことを示す。
   - apps/playground の ADR: [SQL の結果を 100,000 行まで全て返し、ページ送りで見られるようにする](../../apps/playground/adr/sql-result-rows.md)
-- `json` と `jsonb` のセルは、`JSON.parse` せず Postgres が返す文字列のまま持つ（`withLosslessJson`）。`JSON.parse` は、安全な整数の範囲を超える値の桁を落とすためである。
+- `json` と `jsonb` のセルは `JSON.parse` せず、Postgres が返す文字列のまま保持する（`withLosslessJson`）。`JSON.parse` は安全な整数の範囲を超える値の桁を落とすため。
 
-`readSchema` は、次のとおりスキーマを読む。
+### readSchema のスキーマ取得
 
-- `run` に 1 つの文を渡して読む。Web Worker で動かす実装は、最後の文の行だけを送るためである。
-- search_path で見えるテーブルを名前の順に、列を定義の順に返す。列の無いテーブルも返す。
-- 外部キーは、制約ごとに参照する側の列と、参照先のテーブルと列を返す。複合キーは制約の列の順に対応させる。
-- テーブルと、外部キーの参照先のテーブルには、OID を付ける。別のスキーマにある同じ名前のテーブルを、名前では見分けられないためである。
-- 読めないときも Promise を失敗させず、`error` を返す。
+`readSchema` は次のとおりスキーマを読み取る。
 
-Web Worker は、`run`、`exchange`、`probe` を 1 つのキューに並べ、PGlite に 1 つずつ渡す。
+- `run` に 1 つの文を渡して読み取る。Web Worker で動かす実装は最後の文の行だけを送るため。
+- search_path で見えるテーブルを名前順に、カラムを定義順に返す。カラムの無いテーブルも返す。
+- 外部キーは、制約ごとに参照元のカラムと、参照先のテーブルおよびカラムを返す。複合キーは制約のカラム順に対応させる。
+- テーブルと外部キーの参照先テーブルには OID を付ける。別のスキーマにある同じ名前のテーブルを名前では見分けられないため。
+- 読み取れないときも Promise を失敗させず、`error` を返す。
 
-- 応答の最後の `ReadyForQuery` がトランザクションの中を示す間は、その接続の要求だけを通す。
-- ほかの接続のトランザクションの間に来た `run` は、30 秒待っても始まらないときに `error` を返す。`exchange` と `probe` は上限なしで、開いたトランザクションが閉じるまで待つ。
-- `Terminate` は PGlite に渡さない。PGlite は `Terminate` に `ReadyForQuery` を返さず、その接続がキューを持ち続けるためである。
-- 接続が閉じたときは、待っている要求を捨て、キューを持っていたら `Sync` と、トランザクションの中なら `ROLLBACK` を流してから空ける。
+### Web Worker のキュー制御
+
+Web Worker は `run`、`exchange`、`probe` を 1 つのキューに並べ、PGlite に 1 つずつ渡す。
+
+- 応答の最後の `ReadyForQuery` がトランザクション中を示す間は、その接続の要求だけを通す。
+- ほかの接続のトランザクション中に来た `run` は、30 秒待っても始まらないときに `error` を返す。`exchange` と `probe` は上限なしで、開いたトランザクションが閉じるまで待つ。
+- `Terminate` は PGlite に渡さない。PGlite は `Terminate` に `ReadyForQuery` を返さず、その接続がキューを占有し続けるため。
+- 接続が閉じたときは待機中の要求を破棄し、キューを保持していた場合は `Sync` と、トランザクション中であれば `ROLLBACK` を実行してから解放する。
 
 ## Constraints
 
-- PGlite を読み込めないとき、初期データの SQL が失敗したとき、Web Worker を作れないときは、`run` と `exchange` が `error` を返し、Web Worker を終了する。次の要求で作り直す。
-- Web Worker が異常終了したときは、`status` を `stopped` にし、待っている要求に `error` を返す。次の要求で作り直し、`status` を `ready` に戻す。終了と `error` を返す処理は 1 つの関数に置く。
-- Web Worker から、種類か必須の値が違うメッセージが届いたときも、異常終了と同じ扱いにする。
-- 保存する DB（`idb://node/<埋め込みの ID>`）では、初期データの SQL を、印の無い DB にだけ流す。印は DB のコメントで、初期データの SQL と同じ実行で書く。記事の初期データの SQL が変わっても、保存した DB を使い続ける。
-- `clear` は、Web Worker を終了し、IndexedDB の DB を消す。ほかのタブが同じ DB を開いていて削除が `blocked` になったときは失敗する。IndexedDB は止めた削除を取り消せないので、ほかのタブが DB を閉じた後に消える。
-- ビルドは、Web Worker の出力を `pglite-worker-<hash>.js` の 1 つのファイルにし、チャンクを分けない。WebKit は Web Worker が読むスクリプトにも COEP を求めるためである。`check:worker-imports` が、このファイルに読み込みが無いことを確認する。
+- PGlite を読み込めないとき、初期データの SQL が失敗したとき、Web Worker を作成できないときは、`run` と `exchange` が `error` を返し、Web Worker を終了する。次の要求で作り直す。
+- Web Worker が異常終了したときは `status` を `stopped` にし、待機中の要求に `error` を返す。次の要求で作り直し、`status` を `ready` に戻す。終了と `error` を返す処理は 1 つの関数に置く。
+- Web Worker から種類または必須の値が想定と異なるメッセージが届いたときも、異常終了と同じ扱いにする。
+- 保存する DB（`idb://node/<埋め込みの ID>`）では、初期データの SQL を、マーカーの無い DB にだけ実行する。マーカーは DB のコメントとして、初期データの SQL と同じ実行で書き込む。記事の初期データの SQL が変わっても、保存済みの DB を使い続ける。
+- `clear` は Web Worker を終了し、IndexedDB の DB を削除する。ほかのタブが同じ DB を開いていて削除が `blocked` になったときは失敗する。IndexedDB は止めた削除を取り消せないため、ほかのタブが DB を閉じた後に削除される。
+- ビルドは Web Worker の出力を `pglite-worker-<hash>.js` の 1 ファイルにまとめ、チャンクを分割しない。WebKit は Web Worker が読み込むスクリプトにも COEP を求めるため。`check:worker-imports` が、このファイルに読み込みが無いことを確認する。
 - React と、workspace のどの package にも dependencies で依存しない。
 
 ## Open Questions

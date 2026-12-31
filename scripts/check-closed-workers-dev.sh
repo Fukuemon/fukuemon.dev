@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 status=0
 
-for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shell/wrangler.jsonc apps/preview/wrangler.jsonc; do
+for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/runtime-images/wrangler.jsonc apps/preview/wrangler.jsonc; do
   file="$ROOT/$wrangler"
   if [ ! -r "$file" ]; then
     echo "$wrangler を読めません。" >&2
@@ -33,10 +33,10 @@ for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shel
     fi
   done
   # deploy と deploy:dev の引数を固定する。--domain や --routes はホスト名を作る
-  # shell は R2 のバケットをバインドするので、wrangler にバケットを自動で作らせないフラグを付ける（バケットは Terraform の管轄）
+  # constraint: runtime-images は R2 のバケットをバインドするので、wrangler にバケットを自動で作らせないフラグを付ける（バケットは Terraform の管轄）
   pkg="$(dirname "$file")/package.json"
   extra=""
-  if [ "$wrangler" = apps/shell/wrangler.jsonc ]; then
+  if [ "$wrangler" = apps/runtime-images/wrangler.jsonc ]; then
     extra=" --experimental-provision=false"
   fi
   if [ "$(jq -r '.scripts.deploy // ""' "$pkg")" != "wrangler deploy$extra" ] ||
@@ -47,6 +47,6 @@ for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shel
 done
 
 if [ "$status" -eq 0 ]; then
-  echo "サイトとプレイグラウンドと shell と preview の Worker の workers.dev とバージョンごとの URL は閉じています"
+  echo "サイトとプレイグラウンドと runtime-images と preview の Worker の workers.dev とバージョンごとの URL は閉じています"
 fi
 exit "$status"

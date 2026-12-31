@@ -1,4 +1,6 @@
+/* constraint: 画面が低いと、ペインの中身の箱が列に重なって列のボタンを押せなくなるので、列を前面に出す */
 .bar {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;

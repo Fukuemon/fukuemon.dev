@@ -183,7 +183,7 @@
   color: var(--app-color-text);
 }
 
-/* 経歴の年表の下の、登壇と運営、執筆の一覧 */
+/* 経歴の年表の下の、執筆の一覧 */
 .achGroup {
   margin-block-start: var(--app-space-xl);
 }
@@ -201,29 +201,18 @@
   border-block-start: 1px solid var(--app-color-border);
 }
 
-.achLink,
-.achText {
+.achLink {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-2xs);
   min-block-size: 2.75rem;
   line-height: var(--app-text-body-dense-line-height);
   overflow-wrap: anywhere;
-}
-
-.achLink {
   color: var(--app-color-link-external);
 }
 
 .achLink .rule {
   text-underline-offset: var(--app-space-2xs);
-}
-
-.achNote {
-  margin-block-start: var(--app-space-2xs);
-  color: var(--app-color-text-secondary);
-  font-size: var(--app-text-body-dense-size);
-  line-height: var(--app-text-body-dense-line-height);
 }
 
 .achMore {

@@ -25,6 +25,29 @@
   }
 }
 
+/* タブの帯が無い入力欄は、帯の高さ（タブ 2rem と罫 1px）を引き、コードを出す高さを帯があるときに合わせる。低い画面で入力している間は付けない */
+.denseEditor.bare {
+  block-size: calc(10rem - 2rem - 1px);
+}
+
+@media (pointer: coarse) {
+  .denseEditor.bare {
+    block-size: calc(10rem - 2.75rem - 1px);
+  }
+}
+
+@media (max-height: 499.98px) {
+  .denseEditor.bare {
+    block-size: calc(8rem - 2rem - 1px);
+  }
+}
+
+@media (max-height: 499.98px) and (pointer: coarse) {
+  .denseEditor.bare {
+    block-size: calc(8rem - 2.75rem - 1px);
+  }
+}
+
 .denseBody {
   display: flex;
   min-block-size: 0;
@@ -33,6 +56,16 @@
   gap: var(--app-space-sm);
   padding-inline: var(--app-space-md);
   padding-block: var(--app-space-sm);
+}
+
+/* constraint: 高さが足りないときは、入力欄を 3rem まで縮め、実行の行を画面下のキーの列より上に出す */
+.denseEditor.bare {
+  flex-shrink: 1;
+  min-block-size: 3rem;
+}
+
+.denseEditor.bare + .denseBody {
+  min-block-size: calc(2rem + 2 * var(--app-space-sm));
 }
 
 .wide {

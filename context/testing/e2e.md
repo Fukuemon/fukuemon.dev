@@ -108,7 +108,9 @@ pnpm --filter @fukuemon/web e2e
   - Node の実行環境を `apps/playground/e2e/tests/fixtures/` の偽物（`fakeRuntimeBackend`）に差し替えるため、モジュールごとに配信する `vp dev` を起動する。
   - 配信ポートは実行ごとに空きポートを選び、`PREVIEW_PORT` で固定できる。`BASE_URL` を渡したときは配信を立てない。
   - 型チェックは `pnpm --filter @fukuemon/playground typecheck`（`tsc --noEmit` の後に `tsc -p e2e/tsconfig.json`）で行う。
-- CI は `.github/workflows/e2e.yml` が pull request のみでサイト、カタログ、プレイグラウンドの E2E を実行する（`develop` への push では流さない）。`pnpm run check` は `lint:e2e` と `test:garden` だけを実行する。
+- CI は `.github/workflows/e2e.yml` が pull request のみでサイト、カタログ、プレイグラウンドの E2E を実行し、`develop` への push では実行しない。
+  - 変更が `scripts/e2e-scope.mjs` の `UNRELATED` に当たる文書だけの pull request では E2E の実行を省く。
+  - `pnpm run check` は E2E 関連の項目のうち `lint:e2e` と `test:garden` だけを実行する。
 - サイト撮影の設定は `apps/web/e2e/playwright.capture.config.ts`（`captureConfig`）にある。字幕関数は `packages/e2e/tests/fixtures/caption.ts`、出力先は `apps/web/e2e/tests/evidence/`（Git 非追跡）である。
 
   ```sh
@@ -171,7 +173,7 @@ pnpm --filter @fukuemon/web e2e
          *) encoding=identity ;;
        esac
        curl -fsS -H "Accept-Encoding: $encoding" "$base/$key" -o "$DIR/images/$key"
-       pnpm --filter @fukuemon/shell exec wrangler r2 object put "fukuemon-dev-shell-images-dev/images/$key" \
+       pnpm --filter @fukuemon/runtime-images exec wrangler r2 object put "fukuemon-dev-runtime-images-dev/images/$key" \
          --env dev --local --file "$DIR/images/$key"
      done
    done
@@ -188,7 +190,7 @@ pnpm --filter @fukuemon/web e2e
 4. 1 つ目の端末で、イメージの origin を起動する（`DIR` を手順 1 と同じ値にする）。
 
    ```sh
-   pnpm --filter @fukuemon/shell exec wrangler dev --env dev --port 8791 --local-protocol https \
+   pnpm --filter @fukuemon/runtime-images exec wrangler dev --env dev --port 8791 --local-protocol https \
      --https-key-path "$DIR/key.pem" --https-cert-path "$DIR/cert.pem" \
      --var ALLOWED_ORIGIN:http://localhost:5173
    ```

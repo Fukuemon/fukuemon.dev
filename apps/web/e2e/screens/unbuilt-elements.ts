@@ -17,7 +17,7 @@ export const UNBUILT_ELEMENTS: readonly UnbuiltElement[] = [
     kind: "操作",
     testid: "top-garden-more-achievements-{list}",
     parent: "経歴セクション",
-    after: "登壇と執筆の項目",
+    after: "執筆の項目",
     reason: "not-captured",
     note: "一覧が 4 件以下の間は出ない",
   },

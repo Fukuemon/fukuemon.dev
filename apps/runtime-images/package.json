@@ -1,5 +1,5 @@
 {
-  "name": "@fukuemon/shell",
+  "name": "@fukuemon/runtime-images",
   "version": "0.0.0",
   "private": true,
   "type": "module",

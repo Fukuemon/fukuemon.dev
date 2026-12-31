@@ -1,7 +1,7 @@
 ---
 // 2 つ目のセクション。経歴を年ごとの詳細の開閉で並べ、最後の行は最初から開いて表示する
 import AchievementList from "./AchievementList.astro";
-import { talks, writings } from "./achievements.logic";
+import { writings } from "./achievements.logic";
 import { career } from "./profile.logic";
 import styles from "./paper.module.css";
 ---
@@ -41,7 +41,6 @@ import styles from "./paper.module.css";
         ))
       }
     </ul>
-    <AchievementList listId="talks" heading="登壇と運営" items={talks} />
     <AchievementList listId="writings" heading="執筆" items={writings} />
   </div>
 </section>

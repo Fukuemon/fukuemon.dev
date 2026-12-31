@@ -37,6 +37,12 @@ import * as Stories from "./EditorFrame.stories";
 
 <Canvas of={Stories.Short} />
 
+### タブの並びが無い
+
+`withoutTabs` に `true` を渡すと、ファイルのタブの並びを作らず、エンジンだけを置く。
+
+<Canvas of={Stories.WithoutTabs} />
+
 ### 起動を待つ空
 
 `state` に `pending` を渡すと、題だけを出し、ファイルのタブ、コード、下の状態の帯を出さない。  
