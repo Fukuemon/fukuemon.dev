@@ -3,11 +3,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SeriesPager } from "../case/SeriesPager/SeriesPager";
 import { ThemeMenu } from "../case/ThemeMenu/ThemeMenu";
 import { signSvg } from "../sign/sign";
+import { restoreTheme } from "../../.storybook/restore-theme";
 import signSource from "../sign/sign.svg?raw";
 import styles from "./Article.stories.module.css";
 
 const meta = {
   title: "画面/記事",
+  beforeEach: restoreTheme,
   parameters: { layout: "fullscreen" },
 } satisfies Meta;
 

@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { restoreTheme } from "../../../.storybook/restore-theme";
 import { ThemeMenu } from "./ThemeMenu";
 
 const meta = {
   title: "コンポーネント/Case/ThemeMenu",
   component: ThemeMenu,
+  beforeEach: restoreTheme,
 } satisfies Meta<typeof ThemeMenu>;
 
 export default meta;
