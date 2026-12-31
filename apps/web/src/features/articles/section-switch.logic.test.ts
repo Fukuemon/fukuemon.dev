@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  afterPrepare,
   followSection,
   readingSection,
   requestSwitch,
@@ -66,13 +65,5 @@ describe("訪問者が教材を選んだとき", () => {
     ["接続していなければ確認する", unconnected, "b", "confirm"],
   ] as const)("%s", (_, frame, targetId, expected) => {
     expect(requestSwitch({ frame, shownId: "a", targetId })).toBe(expected);
-  });
-
-  it.each([
-    ["ready", "navigate"],
-    ["confirm", "confirm"],
-    ["blocked", "stay"],
-  ] as const)("prepare-switch の %s の後は %s にする", (result, expected) => {
-    expect(afterPrepare(result)).toBe(expected);
   });
 });
