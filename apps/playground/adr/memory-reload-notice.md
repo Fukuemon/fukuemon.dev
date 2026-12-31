@@ -29,6 +29,6 @@
 ## 関連
 
 - [プレイグラウンド](../DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../../../docs/design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../../../docs/guide/playground.md)
 - [save-visitor-files](save-visitor-files.md)
 - [no-input-zoom-on-ios](../../../docs/adr/no-input-zoom-on-ios.md)

@@ -26,7 +26,7 @@
 ## 関連
 
 - [プレイグラウンド](../../apps/playground/DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [subdomains-and-workers](subdomains-and-workers.md)
 - [playground-origin-boundary](playground-origin-boundary.md)
 - [go-sandbox-origin](go-sandbox-origin.md)

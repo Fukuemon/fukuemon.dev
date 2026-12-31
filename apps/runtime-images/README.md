@@ -2,7 +2,7 @@
 
 `runtime-images.fukuemon.dev` の Worker。  
 R2 バケットのイメージを Node のペインの unkernel に返す。  
-設計は [packages/node-runtime/DesignDoc.md](../../packages/node-runtime/DesignDoc.md#イメージの配信) にある。
+設計は [Design Doc](DesignDoc.md) にある。
 
 ## 環境
 

@@ -29,7 +29,7 @@
 
 ## 関連
 
-- [プレイグラウンドのコードの実行環境の Design Doc](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [実行環境のつなぎの Design Doc](../../packages/runtime-bridge/DesignDoc.md)
 - [runtime-packages-and-bridge](runtime-packages-and-bridge.md)
 - [shell-pane-with-unkernel](shell-pane-with-unkernel.md)

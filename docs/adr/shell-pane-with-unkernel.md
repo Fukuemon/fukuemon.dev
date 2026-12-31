@@ -38,7 +38,7 @@
 
 ## 関連
 
-- [プレイグラウンドのコードの実行環境の Design Doc](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [実行環境のつなぎの Design Doc](../../packages/runtime-bridge/DesignDoc.md)
 - [node-runtime-with-unkernel](../../packages/node-runtime/adr/node-runtime-with-unkernel.md)
 - [no-reader-identity](no-reader-identity.md)

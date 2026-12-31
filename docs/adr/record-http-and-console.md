@@ -27,6 +27,6 @@
 ## 関連
 
 - [Node の実行環境](../../packages/node-runtime/DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [runtime-packages-and-bridge](runtime-packages-and-bridge.md)
 - [packages/node-runtime/src/record-lines.ts](../../packages/node-runtime/src/record-lines.ts)

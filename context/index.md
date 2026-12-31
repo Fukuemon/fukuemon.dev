@@ -51,10 +51,11 @@
 - [執筆アプリ（apps/admin）](../apps/admin/DesignDoc.md) — 運営者がブラウザで記事の下書きを編集し公開するアプリの目的、範囲、画面と API の構成、リクエストの検証、CSP、鍵が漏れたときの影響と停止手順（draft）
 - [ドキュメントサイト（apps/docs-site）](../apps/docs-site/DesignDoc.md) — 設計の文書、カタログ、画面仕様書のビューアーを並べて docs.fukuemon.dev から配信するアプリの目的、範囲、ビルドから配信までの流れ、Zensical と配信の制約
 - [プレイグラウンド](../apps/playground/DesignDoc.md) — apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React のツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約（draft）
+- [プレビューの中継](../apps/preview/DesignDoc.md) — 別の origin の中継ページと Service Worker の目的、範囲、流れ、メッセージ、制約（draft）
+- [実行環境のイメージの配信](../apps/runtime-images/DesignDoc.md) — R2 のイメージを Node の実行環境に返す Worker の目的、範囲、パス、制約（draft）
 - [サイト（apps/web）](../apps/web/DesignDoc.md) — fukuemon.dev のページを Astro でビルドするアプリの目的、範囲、原稿からビルドの出力までの流れ、JavaScript なしで読めること、表示の設定、動きの規則の例外（draft）
 - [AI からの操作](../docs/design/features/ai-operations/DesignDoc.md) — AI のエージェントに公開する操作の名前と入力と結果、許可のスイッチ、確認の画面、操作の記録の欄、localStorage のキーと期限、登録から実行までの流れ（draft）
 - [キャンバス](../docs/design/features/canvas/DesignDoc.md) — draw.io と Excalidraw のツールのパスとページの構成、IndexedDB に保存する図の形、図の一覧の画面、保存と書き出しの流れ、記事の図の置き場と書き方、記事の図をキャンバスで開く流れ（draft）
-- [プレイグラウンドのコードの実行環境](../docs/design/features/playground-code/DesignDoc.md) — コードの実行環境の画面の、ペインと実行環境の対応、origin と配信、ペインの間の要求の流れ、起動と読み込みの順、状態の置き場、コードの置き場、ADR の対応（draft）
 - [スライド](../docs/design/features/slides/DesignDoc.md) — スライドのエディタのパスと画面、テーマとテンプレートの一覧、packages/slides の関数、保存と書き出し、公開するスライドのビルドとページ送り、記事への埋め込みの書き方（draft）
 - [トップの水墨の門と立体の庭](../docs/design/features/top-garden/DesignDoc.md) — トップの水墨の門と立体の庭の目的、範囲、5 つの兄弟機能への分割構成と import の向き、head のスクリプトから場面のバンドルまでの流れ、表示の設定の面、コードに出ない制約（draft）
 - [基盤](../infra/DesignDoc.md) — Cloudflare の基盤を Terraform で持つ単位の目的、範囲、bootstrap と本体の分け方、state backend の制約
