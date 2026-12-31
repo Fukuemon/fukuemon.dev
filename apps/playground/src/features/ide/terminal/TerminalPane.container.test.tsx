@@ -9,7 +9,7 @@ import { fakeShellTerminal } from "../session/fake-session.adapter";
 import { createNodePendingReset } from "../session/pending-reset.adapter";
 import type { Startup, WorkspaceState } from "../session/session-state.logic";
 import { RuntimeContext } from "../state/useRuntimeContext";
-import { TerminalPane } from "./TerminalPane.container";
+import { TerminalPane, terminalFallback } from "./TerminalPane.container";
 
 const { terminals } = vi.hoisted((): { terminals: ((data: string) => void)[] } => ({
   terminals: [],
@@ -108,14 +108,29 @@ const show = async ({
 
 const type = (data: string) => act(async () => terminals.at(-1)?.(data));
 
+describe("読み上げの領域の名前", () => {
+  it("読み込みを待つ間も「ターミナル」にする", () => {
+    render(terminalFallback);
+
+    expect(screen.queryByRole("region", { name: "ターミナル" })).not.toBeNull();
+  });
+
+  it("「ターミナル」にする", async () => {
+    await show();
+
+    expect(screen.queryByRole("region", { name: "ターミナル" })).not.toBeNull();
+  });
+});
+
 describe("実行環境の起動の失敗", () => {
-  it("「ターミナルを開けません」の見出しと理由を出す", async () => {
+  it("領域の名前を保ったまま、「ターミナルを開けません」の見出しと理由を出す", async () => {
     await show({ reason: "failed" });
 
     expect([
+      screen.queryByRole("region", { name: "ターミナル" }) !== null,
       screen.queryByText("ターミナルを開けません") !== null,
       screen.queryByText(/実行環境を起動できませんでした。/) !== null,
-    ]).toStrictEqual([true, true]);
+    ]).toStrictEqual([true, true, true]);
   });
 });
 
