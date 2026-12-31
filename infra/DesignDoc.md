@@ -58,7 +58,8 @@ flowchart TD
 
 ### bootstrap と本体
 
-`infra/bootstrap/` は state を置く R2 のバケットとシェルのイメージのバケット（`r2_shell_images.tf`）を作り、その state は運用者の手元に置いて commit しない。  
+`infra/bootstrap/` は state を置く R2 のバケットとイメージのバケット（`r2_shell_images.tf` と `r2_runtime_images.tf`）を作る。  
+`infra/bootstrap/` の state は運用者の手元に置いて commit しない。  
 `infra/cloudflare/` は zone と custom domain を持ち、state を bootstrap が作ったバケットに置く。  
 apply の token に R2 の権限を与えないので、バケットは `infra/cloudflare/` に置かない。  
 シェルのイメージのバケットの中身は、Terraform が持たない。  

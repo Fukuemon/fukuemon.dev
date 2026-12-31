@@ -25,3 +25,15 @@ variable "dev_shell_images_bucket_name" {
   type        = string
   default     = "fukuemon-dev-shell-images-dev"
 }
+
+variable "runtime_images_bucket_name" {
+  description = "実行環境のイメージを置く R2 のバケットの名前"
+  type        = string
+  default     = "fukuemon-dev-runtime-images"
+}
+
+variable "dev_runtime_images_bucket_name" {
+  description = "dev 環境の実行環境のイメージを置く R2 のバケットの名前"
+  type        = string
+  default     = "fukuemon-dev-runtime-images-dev"
+}

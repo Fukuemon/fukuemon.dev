@@ -111,6 +111,8 @@ verified_commit: 356ef733
     - `--experimental-provision` は隠しの実験のフラグである。wrangler を更新するときは、`wrangler deploy --dry-run --experimental-provision=false` が通ることを確認する。未知のフラグは wrangler が拒否するので、消えていれば失敗する。消えていたら、deploy で R2 のバケットが作られないかを確認し直す。
     - バケットは `prod` が `fukuemon-dev-shell-images`、`dev` が `fukuemon-dev-shell-images-dev` である。
     - バケット名は、`wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
+    - `infra/bootstrap/r2_runtime_images.tf` は `fukuemon-dev-runtime-images`（`prod`）と `fukuemon-dev-runtime-images-dev`（`dev`）も作る。
+      どの Worker も `r2_runtime_images.tf` の 2 つのバケットをバインドしていない。
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
     - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手で確認する。ネットワークに依存するので、`pnpm run check` には入れない。
       - `dev` は `pnpm run check:unkernel-manifests https://dev-shell.fukuemon.dev --include-drafts` を実行する。
