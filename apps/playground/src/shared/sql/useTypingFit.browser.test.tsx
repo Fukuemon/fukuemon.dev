@@ -18,7 +18,7 @@ type FixtureProps = {
   withEditor?: boolean;
 };
 
-/** 入力欄 100px（行の高さ 20px）と実行の行 40px を持つペインと、その外のタブの帯 */
+/** 入力欄 100px（上の余白 4px、行の高さ 20px）と実行の行 40px を持つペインと、その外のタブの帯 */
 function Fixture({ height, active = true, withRow = true, withEditor = true }: FixtureProps) {
   const paneRef = useRef<HTMLDivElement>(null);
   const bandRef = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ function Fixture({ height, active = true, withRow = true, withEditor = true }: F
         <div style={{ blockSize: 100, flexShrink: 0 }}>
           {withEditor && (
             <div className="cm-scroller">
-              <div className="cm-content">
+              <div className="cm-content" style={{ paddingTop: 4 }}>
                 <div className="cm-line" style={{ lineHeight: "20px" }}>
                   select 1;
                 </div>
@@ -119,6 +119,14 @@ describe("useTypingFit", () => {
     [10, "true true"],
     [0, "true true"],
   ])("高さ %ipx のペインでは、行と帯を隠すかが %s になる", async (height, expected) => {
+    const { state } = show({ height });
+    await expect.poll(state).toBe(expected);
+  });
+
+  it.each([
+    [22, "true true"],
+    [24, "true false"],
+  ])("上の余白も数え、高さ %ipx のペインでは %s になる", async (height, expected) => {
     const { state } = show({ height });
     await expect.poll(state).toBe(expected);
   });
