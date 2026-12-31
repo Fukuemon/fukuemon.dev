@@ -6,6 +6,11 @@
   gap: var(--app-space-md);
 }
 
+.help {
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

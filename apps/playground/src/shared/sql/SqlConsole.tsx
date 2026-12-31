@@ -12,12 +12,13 @@ import {
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useKeyBarRun } from "../key-bar/key-bar-store";
+import { useTyping } from "../layout/typing";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import { formatResultSummary, formatTruncatedSummary } from "./result/result";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
 import { SqlInput } from "./input/SqlInput";
 import { SqlResults } from "./result/SqlResults";
-import { SqlRunHint, SqlRunRow } from "./input/SqlRunRow";
+import { SqlHelpButton, SqlRunHint, SqlRunRow } from "./input/SqlRunRow";
 import { type SqlConsolePanes, useSqlPanes } from "./useSqlPanes";
 import { type ShownResult, useSqlRun } from "./useSqlRun";
 import styles from "./SqlConsole.module.css";
@@ -44,8 +45,11 @@ export type SqlConsoleProps = {
   runLabel?: string;
   /** 実行のボタンの見た目。同じ画面にほかの主のボタンがあるときは secondary にする（PRIMARY-ACTION-ONE）。 */
   runVariant?: "primary" | "secondary";
-  /** 入力欄のタブに出すファイルの名前。 */
-  fileName: string;
+  /**
+   * 入力欄のタブに出すファイルの名前。渡さないときは、タブの帯を作らず、「?」を実行のボタンの行の右端に置いて上に開く。
+   * 省くのは `dense` で実行のボタンの行を出すときである。
+   */
+  fileName?: string;
   /** 渡すと、結果の欄に、PGlite の読み込みか SQL の実行を待っていることを、この文で出す。 */
   progress?: string | undefined;
   /**
@@ -106,7 +110,7 @@ export type SqlConsoleProps = {
  * SQL の入力欄、実行のボタン、結果の表と実行計画。
  * 広い配置（`dense` でないとき）は、入力欄と実行の行を上、結果を下に置き、境界を動かして高さを変える。親の高さを埋めるので、呼ぶ側が高さを与える。
  * dense のときは、入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（apps/playground/adr/flush-panes.md）。
- * dense のときは、入力欄を面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
+ * dense のときは、入力欄を面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。`fileName` を渡さず「?」を実行の行に置くときは、高さが足りないと入力欄が 48px まで縮む。
  * dense のときの入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（packages/ui/adr/inset-focus-ring.md）。
  */
 export function SqlConsole({
@@ -141,6 +145,8 @@ export function SqlConsole({
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
   const hintId = useId();
   const layout = useLayoutMode();
+  const { hideFileTabs } = useTyping();
+  const bare = fileName === undefined;
   const mode = stacked ? "wide" : controlled && layout === "wide" ? "narrow" : layout;
   const { panes, rootRef, showResult } = useSqlPanes(givenPanes);
   const { shown, run } = useSqlRun({
@@ -190,6 +196,7 @@ export function SqlConsole({
       runVariant={runVariant}
       hintId={hintId}
       actions={actions}
+      {...(bare && !hideFileTabs && { help: <SqlHelpButton placement="top" /> })}
     />
   ) : (
     <SqlRunHint id={hintId} />
@@ -208,7 +215,15 @@ export function SqlConsole({
   if (dense) {
     return (
       <div className={styles["dense"]}>
-        <div className={styles["denseEditor"]}>{editor}</div>
+        <div
+          className={
+            bare && !hideFileTabs
+              ? `${styles["denseEditor"]} ${styles["bare"]}`
+              : styles["denseEditor"]
+          }
+        >
+          {editor}
+        </div>
         <div className={styles["denseBody"]}>
           {runRow}
           {results}

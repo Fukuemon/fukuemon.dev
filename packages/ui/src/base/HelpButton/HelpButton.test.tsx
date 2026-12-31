@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./HelpButton.stories";
 
-const { Closed, Compact } = composeStories(stories);
+const { Closed, Compact, Above } = composeStories(stories);
 
 const text = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
@@ -80,6 +80,30 @@ describe("HelpButton", () => {
     expect(screen.queryByText(text)).toBeNull();
   });
 
+  it("説明の中を送れるときは、Tab キーで説明へ移って矢印キーで送り、もう一度 Tab キーを押すと閉じる", async () => {
+    render(
+      <div>
+        <Closed>
+          {Array.from({ length: 200 }, (_, index) => (
+            <p key={index}>{index} 行目</p>
+          ))}
+        </Closed>
+        <button type="button">エディタ</button>
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    if (!panel) throw new Error("説明が出ていない");
+    expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    await userEvent.tab();
+    expect(panel).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(() => panel.scrollTop).toBeGreaterThan(0);
+    await userEvent.tab();
+    expect(panel).not.toBeInTheDocument();
+  });
+
   it("説明の外を押すと閉じ、説明の中を押しても閉じない", async () => {
     render(
       <div>
@@ -110,6 +134,48 @@ describe("HelpButton", () => {
       .getByRole("button", { name: "エディタの操作のヘルプ" })
       .getBoundingClientRect();
     expect([rect.width, rect.height]).toStrictEqual([28, 28]);
+  });
+
+  it.each([
+    ["渡さないとき", Closed, "下"],
+    ["placement が top のとき", Above, "上"],
+  ])("%sは、説明をボタンの%sに開く", async (_name, Story, side) => {
+    render(<Story />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    const buttonRect = button.getBoundingClientRect();
+    const panelRect = screen.getByText(text).getBoundingClientRect();
+    if (side === "上") expect(panelRect.bottom).toBeLessThanOrEqual(buttonRect.top);
+    else expect(panelRect.top).toBeGreaterThanOrEqual(buttonRect.bottom);
+  });
+
+  it.each([
+    [2, 0],
+    [2, 30],
+    [1, 0],
+    [1, 30],
+  ])("拡大率 %i で余りが %ipx のときは、拡大中だけ高さの上限を付けない", async (scale, room) => {
+    render(<Above />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    const viewport = window.visualViewport;
+    if (!viewport) throw new Error("visualViewport が無い");
+    const top = button.getBoundingClientRect().top;
+    Object.defineProperties(viewport, {
+      scale: { configurable: true, get: () => scale },
+      offsetTop: { configurable: true, get: () => top - room },
+    });
+    try {
+      await userEvent.click(button);
+      const panel = screen.getByText(text);
+      if (scale === 1) expect(panel.style.maxHeight).not.toBe("");
+      else expect(panel.style.maxHeight).toBe("");
+      expect(panel.style.maxWidth).not.toBe("");
+      Object.defineProperty(viewport, "scale", { configurable: true, get: () => 1 });
+      viewport.dispatchEvent(new Event("resize"));
+      await expect.poll(() => panel.style.maxHeight).not.toBe("");
+    } finally {
+      for (const name of ["scale", "offsetTop"]) Reflect.deleteProperty(viewport, name);
+    }
   });
 
   it("testIds を渡すと、ボタンと開いた説明に data-testid を付ける", async () => {

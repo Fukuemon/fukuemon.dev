@@ -110,7 +110,6 @@ function SqlPaneConsole({
       editorStates={editorStates}
       resets={resets}
       pending={pending.active}
-      fileName="query.sql"
       onChange={setQuery}
       runVariant="secondary"
       onRun={run}

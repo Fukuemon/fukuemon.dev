@@ -4,3 +4,8 @@
   justify-content: flex-end;
   padding: var(--app-space-lg);
 }
+
+.below {
+  display: flex;
+  align-items: flex-end;
+}

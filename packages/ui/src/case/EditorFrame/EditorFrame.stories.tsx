@@ -14,7 +14,14 @@ const FILES: EditorFile[] = [
 function EditorFrameExample(
   props: Pick<
     EditorFrameProps,
-    "files" | "state" | "status" | "themeName" | "minBodyHeight" | "emptyMessage" | "tabsTestId"
+    | "files"
+    | "state"
+    | "status"
+    | "themeName"
+    | "minBodyHeight"
+    | "emptyMessage"
+    | "tabsTestId"
+    | "withoutTabs"
   > & {
     isClosable?: boolean;
   },
@@ -37,6 +44,7 @@ function EditorFrameExample(
       minBodyHeight={props.minBodyHeight}
       emptyMessage={props.emptyMessage}
       tabsTestId={props.tabsTestId}
+      withoutTabs={props.withoutTabs}
     >
       {(theme, file) => (
         <DummyEngine
@@ -81,6 +89,7 @@ export const Short: Story = {
     ),
   ],
 };
+export const WithoutTabs: Story = { name: "タブの並びが無い", args: { withoutTabs: true } };
 export const Pending: Story = { name: "起動を待つ空", args: { state: { kind: "pending" } } };
 export const Loading: Story = {
   name: "読み込み中",

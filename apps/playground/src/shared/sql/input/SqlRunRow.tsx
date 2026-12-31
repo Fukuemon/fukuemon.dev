@@ -1,4 +1,4 @@
-import { Button } from "@fukuemon/ui";
+import { Button, HelpButton } from "@fukuemon/ui";
 import type { ReactNode, Ref } from "react";
 
 import { SQL_HINT } from "./sql-hint";
@@ -13,9 +13,24 @@ type SqlRunRowProps = {
   /** 読み上げの説明を置く要素の id。入力欄が、この id で説明を参照する。 */
   hintId: string;
   actions: ReactNode;
+  /** 行の右端に置く「?」。入力欄のタブの帯に置くときは渡さない。 */
+  help?: ReactNode;
 };
 
-/** 入力欄のキーの操作の説明。画面に常に出さず、入力欄のタブの帯の ? で開く。読み上げでは、入力欄の説明として常に伝える。 */
+/** 入力欄のキーの操作の「?」。 */
+export function SqlHelpButton({ placement }: { placement?: "bottom" | "top" }) {
+  return (
+    <HelpButton
+      density="compact"
+      label="SQL の入力欄の操作のヘルプ"
+      {...(placement && { placement })}
+    >
+      {SQL_HINT}
+    </HelpButton>
+  );
+}
+
+/** 入力欄のキーの操作の説明。画面に常に出さず、? で開く。読み上げでは、入力欄の説明として常に伝える。 */
 export function SqlRunHint({ id }: { id: string }) {
   return (
     <span className={styles["srOnly"]} id={id}>
@@ -33,6 +48,7 @@ export function SqlRunRow({
   runVariant,
   hintId,
   actions,
+  help,
 }: SqlRunRowProps) {
   return (
     <div className={styles["root"]} data-toast-avoid="bottom">
@@ -50,6 +66,7 @@ export function SqlRunRow({
       </Button>
       <SqlRunHint id={hintId} />
       {actions}
+      {help !== undefined && <div className={styles["help"]}>{help}</div>}
     </div>
   );
 }
