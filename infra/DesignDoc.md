@@ -24,7 +24,7 @@ verified_commit: unverified
 - Terraform の state を置く R2 バケット
 - 実行環境のイメージを置く R2 バケット
 
-全体の構成は [Design Doc](../docs/design/DesignDoc.md#components) にある。
+全体の構成は [Design Doc](../docs/design/DesignDoc.md#architecture) にある。
 
 `infra/` をアプリから分けるのは、どこからも import されず、アプリの deploy と別の credential と承認で apply するため。
 

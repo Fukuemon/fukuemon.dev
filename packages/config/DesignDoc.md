@@ -15,7 +15,7 @@ verified_commit: unverified
 `@fukuemon/config` は、workspace の package が共有する tsconfig を 1 か所に置く。  
 独立したパッケージにするのは、各パッケージが `devDependencies` に追加して設定を `extends` できるようにするため。  
 新しい package は、設定を複製せずにこの tsconfig を参照する（[context/tech-stack.md の Scaffolding](../../context/tech-stack.md#scaffolding)）。  
-全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
+全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#architecture) にある。
 
 ## Scope
 

@@ -11,7 +11,7 @@ status: draft
 
 執筆アプリは、運営者（1 名）がスマートフォンと PC のブラウザから記事の下書きを作成、編集、公開するアプリである。  
 本番は `admin.fukuemon.dev`、`dev` 環境は `dev-admin.fukuemon.dev` の独立した Worker として、実装時に構築し配信する。  
-全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) に、目的と要求は [PRD](../../docs/PRD.md) にある。
+全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#architecture) に、目的と要求は [PRD](../../docs/PRD.md) にある。
 
 - ルートの ADR: [admin-app-auth-and-permissions](../../docs/adr/admin-app-auth-and-permissions.md)
 - ルートの ADR: [drafts-in-private-repo](../../docs/adr/drafts-in-private-repo.md)
