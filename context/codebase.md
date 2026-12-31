@@ -24,13 +24,13 @@ verified_commit: f4d17538
 ## Module Boundaries
 
 `apps/`（1 Worker 1 アプリ）、workspace 外の `infra/`、ルート配置の `zensical.toml` と Python 依存は [コードベースの境界と依存規約](codebase/boundaries.md#module-boundaries) にある。  
-共有設定、`packages/ui` のコンポーネント分類、実行環境パッケージの所有境界も同文書にまとめる。
+共有設定、`packages/ui` のコンポーネント分類、実行環境パッケージの所有境界も [コードベースの境界と依存規約](codebase/boundaries.md) にまとめる。
 
 ## Dependency Rules
 
 依存規約は 5 つあり、描画レイヤの差し替えとデータソースの移行を成り立たせる。  
 規約 1・3・4・5 はルートの `oxlint.config.ts` の `no-restricted-imports` で、規約 2 は package の依存宣言と knip で機械検査する。  
-2 つのアプリの層と依存の向きは、同じ設定ファイルで読み込む `fvsa-rule.mjs` でも検査する。  
+2 つのアプリの層と依存の向きは、ルートの `oxlint.config.ts` で読み込む `fvsa-rule.mjs` でも検査する。  
 層と向きは [層と置き場](conventions/code-layers.md) にある。
 
 - 各規約の内容と package ごとの許可する依存先は [コードベースの境界と依存規約](codebase/boundaries.md#dependency-rules) にある。
@@ -48,4 +48,4 @@ verified_commit: f4d17538
 `apps/web/src/` のディレクトリは共有の度合いで分けず、そのディレクトリが答える問いで分ける。  
 `features/` 内は関心ごとのディレクトリで分け、実装種別のディレクトリと re-export 用の `index.ts` を作らない。
 
-- `apps/web` のディレクトリ分割と `.astro` の islands 規約、`packages` 切り出し基準、`apps/playground`、`infra`、URL 規約は [配置規則と URL 規約](codebase/placement.md) にある。
+`apps/web` のディレクトリ分割と `.astro` の islands 規約、`packages` 切り出し基準、`apps/playground`、`infra`、URL 規約は [配置規則と URL 規約](codebase/placement.md) にある。
