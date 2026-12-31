@@ -1,7 +1,7 @@
 import { type SqlResponse, readSchema } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { Button, EditorFrame } from "@fukuemon/ui";
-import { useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
 import { SqlConsole } from "../../../shared/sql/SqlConsole";
@@ -78,6 +78,8 @@ function SqlPaneConsole({
   const switched = selection.switched ?? "result";
   const [openTables, toggleTable] = useOpenTables();
   const switchRef = useRef<HTMLDivElement>(null);
+  const [tabsHidden, setTabsHidden] = useState(false);
+  const tabBand = useMemo(() => ({ root: switchRef, onHidden: setTabsHidden }), []);
   const phase = useSyncExternalStore(
     database.phase.subscribe,
     database.phase.getSnapshot,
@@ -107,6 +109,7 @@ function SqlPaneConsole({
   const sqlConsole = (
     <SqlConsole
       dense
+      tabBand={tables === "switch" ? tabBand : undefined}
       editorStates={editorStates}
       resets={resets}
       pending={pending.active}
@@ -147,6 +150,7 @@ function SqlPaneConsole({
           er={<ErDiagram owner={database} read={read} version={runs + resets} />}
           results={sqlConsole}
           selected={switched}
+          tabsHidden={tabsHidden}
           tables={tableList}
         />
       </div>

@@ -6,6 +6,13 @@
   gap: var(--app-space-md);
 }
 
+/* constraint: 高さの判定が行の高さを測るので、折り返す幅を変えずに、場所だけを空ける */
+.hidden {
+  position: absolute;
+  inset-inline: var(--app-space-md);
+  visibility: hidden;
+}
+
 .help {
   display: inline-flex;
   margin-inline-start: auto;
