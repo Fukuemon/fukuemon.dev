@@ -74,7 +74,14 @@ describe("LogView", () => {
       fields: view.querySelectorAll("input, textarea, [contenteditable]").length,
       sent: write.mock.calls,
       live: view.getAttribute("aria-live"),
-    }).toStrictEqual({ text: "12:03:04$node server.js", fields: 0, sent: [], live: "off" });
+      name: view.getAttribute("aria-label"),
+    }).toStrictEqual({
+      text: "12:03:04$node server.js",
+      fields: 0,
+      sent: [],
+      live: "off",
+      name: "出力",
+    });
     act(() => root.unmount());
     container.remove();
   });

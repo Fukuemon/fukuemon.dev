@@ -131,7 +131,7 @@ export function LogView({ log, theme }: { log: CommandLog; theme: VsCodeTheme })
   }, [lines]);
   return (
     <div
-      aria-label="ログ"
+      aria-label="出力"
       // constraint: role="log" は既定で追加の行を読み上げる。失敗は通知で伝えるので、出力は読み上げない
       aria-live="off"
       className={styles["root"]}

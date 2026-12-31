@@ -1,0 +1,10 @@
+.frame {
+  display: flex;
+  min-block-size: 12rem;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.panel {
+  inline-size: 18rem;
+}

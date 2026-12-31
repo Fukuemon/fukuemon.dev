@@ -100,7 +100,7 @@ Astro のページは `client:*` を付けずに React コンポーネントを�
 DADS に同じ役割のコンポーネントがある Base は、それを元にする。  
 元にするのは、ボタン、リンク、タブ、モーダルダイアログ、メニューリスト、インプットテキスト、テーブル、ラベル、ノティフィケーションバナー、アコーディオン、チェックボックス、プログレスインジケーター、パンくずリスト。  
 DADS にない `Switch`、`TreeView`、`SplitPane` は、WAI-ARIA Authoring Practices Guide のパターンに従う。  
-`HelpButton`、`PageLoading`、`FileIcon`、`Select`、`ArtBand` は DADS を元にしない。
+`Popover`、`HelpButton`、`PageLoading`、`FileIcon`、`Select`、`ArtBand` は DADS を元にしない。
 
 - 出典: [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/)
 
