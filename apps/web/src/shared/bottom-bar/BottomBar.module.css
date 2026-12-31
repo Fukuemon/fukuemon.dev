@@ -86,3 +86,52 @@
     display: none;
   }
 }
+
+/* constraint: 下へ読み進める間は、文字を隠して小さくする。html の data-bar-compact は shared/site-header が付ける。文字は読み上げの名前に残るよう、display では消さない */
+@media not all and (min-width: 48rem) {
+  .bar {
+    max-inline-size: 100%;
+    transition:
+      max-inline-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      block-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      padding var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+  }
+
+  :global(html[data-bar-compact]) .bar {
+    max-inline-size: 8.5rem;
+    block-size: 3rem;
+    padding: var(--app-space-2xs);
+  }
+
+  .item > span {
+    overflow: hidden;
+    max-inline-size: 10rem;
+    max-block-size: 1.5rem;
+    transition:
+      max-inline-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      max-block-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      opacity var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+  }
+
+  :global(html[data-bar-compact]) .item {
+    gap: 0;
+  }
+
+  :global(html[data-bar-compact]) .item > span {
+    max-inline-size: 0;
+    max-block-size: 0;
+    opacity: 0;
+  }
+}
+
+/* constraint: 強制カラーでは今いる項目の枠とバーの枠が幅の配り方に入るので、縮んだ形は項目の幅を決めて、バーの枠の 1px を左右の余白から引く */
+@media (forced-colors: active) and (not (min-width: 48rem)) {
+  :global(html[data-bar-compact]) .bar {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 余白の段からバーの枠の 1px を引いた値で、段のトークンに無い */
+    padding-inline: calc(var(--app-space-2xs) - 1px);
+  }
+
+  :global(html[data-bar-compact]) .item {
+    flex: 1 0 4rem;
+  }
+}

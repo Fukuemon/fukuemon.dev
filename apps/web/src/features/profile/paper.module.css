@@ -472,4 +472,44 @@
     padding-block: 50vh 7.5rem;
   }
 }
+
+/*
+ * constraint: プロフィールの上の余白は 47vh とし、GitHub と X のリンクが庭の帯に重なる高さでは、重ならない分まで縮める。
+ * 中身の高さは CSS から読めないので、47vh の空の要素を置き、max-block-size を超える分だけ flex で縮めさせる。
+ * 上限は、端末のブラウザの帯が出ている高さ（svh）で決める。
+ * 下限は固定ヘッダーの高さと間にする。先頭より上へは送れないので、下回ると見出しを見せられない。
+ */
+@media (width < 48rem) {
+  :global(html.stage-on) .section:first-child {
+    display: flex;
+    flex-direction: column;
+    min-block-size: min(100vh, calc(100svh - var(--garden-nav-cover) + 6rem));
+    max-block-size: calc(100svh - var(--garden-nav-cover) + 6rem);
+    padding-block: 0 6rem;
+  }
+
+  :global(html.stage-on) .section:first-child::before {
+    content: "";
+    flex: 0 1 47vh;
+    min-block-size: var(--site-header-scroll-offset);
+  }
+
+  :global(html.stage-on) .section:first-child > * {
+    flex-shrink: 0;
+  }
+}
+
+/*
+ * constraint: 下限まで縮めても中身が収まらない高さでは、section を中身の高さに伸ばし、次のセクションと重ねない。
+ * 27.5rem は、下限と中身と帯の高さの和である。上下で位置が飛ばないように、空の要素の高さを下限にする。
+ */
+@media (width < 48rem) and (height < 27.5rem) {
+  :global(html.stage-on) .section:first-child {
+    max-block-size: none;
+  }
+
+  :global(html.stage-on) .section:first-child::before {
+    flex-basis: var(--site-header-scroll-offset);
+  }
+}
 /* stylelint-enable scale-unlimited/declaration-strict-value */

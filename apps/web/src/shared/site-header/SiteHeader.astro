@@ -61,6 +61,7 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
 </header>
 
 <script>
+  import { SCROLL_JUMP, startScrollTrack, trackScroll } from "../lib/scroll-direction.logic";
   import { SETTINGS_CHANGE } from "../site-settings/settings";
 
   const SCROLL_THRESHOLD_PX = 40;
@@ -72,7 +73,7 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
     const root = document.documentElement;
     const wide = window.matchMedia(WIDE_QUERY);
     const reduced = window.matchMedia(REDUCED_MOTION_QUERY);
-    let lastY = Math.max(0, window.scrollY);
+    let track = startScrollTrack(Math.max(0, window.scrollY));
 
     const isMotionReduced = () =>
       root.dataset["motion"] === "off" || (root.dataset["motion"] !== "on" && reduced.matches);
@@ -80,6 +81,34 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
     const hasFocusVisible = () => header.querySelector(":focus-visible") !== null;
     // constraint: 開いたメニューはヘッダーの中にあるので、隠すとメニューも画面の外へ出る。
     const hasOpenMenu = () => header.querySelector('[aria-expanded="true"]') !== null;
+
+    // constraint: 下のナビ、下のバー、歯車は、SiteHeader の外の部品が data の属性で描く。縮んだ形は各部品の CSS が html の data-bar-compact で決める。
+    const hasBarFocus = () =>
+      document.querySelector(
+        "[data-bottom-bar] :focus-visible, [data-garden-nav] :focus-visible, [data-top-footer] :focus-visible",
+      ) !== null;
+
+    const expandBar = () => {
+      delete root.dataset["barCompact"];
+    };
+
+    // constraint: popover を使えないブラウザは :popover-open で例外を投げ、後のリスナーの登録まで進まないので、使えることを確かめてから調べる
+    const isSettingsOpen = () => {
+      const settings = document.querySelector<HTMLElement>("[data-site-settings]");
+      if (typeof settings?.showPopover !== "function") return false;
+      return settings.matches(":popover-open");
+    };
+
+    const syncBar = (y: number, direction: "down" | "up" | null) => {
+      // constraint: 表示の設定の面は歯車の位置から置くので、開いている間は形を変えない。
+      if (isSettingsOpen()) return;
+      const isAtEnd = y >= root.scrollHeight - window.innerHeight - 1;
+      if (wide.matches || y < SCROLL_THRESHOLD_PX || isAtEnd || hasBarFocus() || direction === "up") {
+        expandBar();
+      } else if (direction === "down") {
+        root.dataset["barCompact"] = "";
+      }
+    };
 
     const show = () => {
       header.removeAttribute("data-hidden");
@@ -91,6 +120,10 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
       if (isScrolled) header.setAttribute("data-scrolled", "true");
       else header.removeAttribute("data-scrolled");
 
+      const next = trackScroll(track, y);
+      track = next.track;
+      syncBar(y, next.direction);
+
       if (
         root.classList.contains("stage-on") ||
         wide.matches ||
@@ -100,13 +133,11 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
         hasOpenMenu()
       ) {
         show();
-      } else if (y > lastY && isScrolled) {
+      } else if (next.direction === "down" && isScrolled) {
         header.setAttribute("data-hidden", "true");
-      } else if (y < lastY) {
+      } else if (next.direction === "up") {
         show();
       }
-
-      lastY = y;
     };
 
     sync();
@@ -114,6 +145,26 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
     wide.addEventListener("change", sync);
     reduced.addEventListener("change", sync);
     root.addEventListener(SETTINGS_CHANGE, sync);
+    document.addEventListener("focusin", () => {
+      if (!isSettingsOpen() && hasBarFocus()) expandBar();
+    });
+    // constraint: 開いている間に位置が先頭か一番下へ移っても形は変わらないので、閉じたときに今の位置で判定し直す。向きを渡さず、閉じただけでは縮めない。
+    document.querySelector("[data-site-settings]")?.addEventListener("toggle", (event) => {
+      if ("newState" in event && event.newState === "closed") {
+        syncBar(Math.max(0, window.scrollY), null);
+      }
+    });
+    // constraint: 項目を押した移動は読み進めた操作でないので、移った先から距離を数え直す。
+    document.addEventListener(SCROLL_JUMP, () => {
+      expandBar();
+      track = startScrollTrack(Math.max(0, window.scrollY));
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("[data-garden-nav] button")) {
+        expandBar();
+        track = startScrollTrack(track.y);
+      }
+    });
     header.addEventListener("focusin", (event) => {
       if (event.target instanceof Element && event.target.matches(":focus-visible")) {
         show();
