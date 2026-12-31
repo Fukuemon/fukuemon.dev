@@ -6,10 +6,13 @@
 - 出すページは `SiteLayout` の `bottomBar` で指定し、記事のページとトップには出さない。
 - 幅 `48rem` 以上では表示せず、幅 `48rem` 未満の対象ページではヘッダーのリンクを `nav` ごと非表示にする。
 - 項目は「記事」と「プレイグラウンド」を並べ、ヘッダーと同じ `site-nav.ts` の `SITE_NAV` と `ariaCurrent` からリンクを作る。
-- 各項目は印と文字を縦に並べ、JavaScript は使わず、JavaScript が無効でも移動できる。
+- 各項目は印と文字を縦に並べ、移動に JavaScript は使わず、JavaScript が無効でも縮まずに移動できる。
 - 今いるページは `aria-current="page"` と薄い地（`--app-color-primary-surface`）で示し、シリーズのページと 404 ではどちらにも印を付けない。
 - ハイコントラスト表示（`forced-colors: active`）では、今いる項目に 2px の `Highlight` の枠を付ける。
 - 画面の下端から 12px に安全な領域（`env(safe-area-inset-bottom)`）を足した位置に固定し、下へスクロールしても隠さない。
+- 40px 以上の位置から下へ 8px スクロールすると、高さ 48px、幅の上限 `8.5rem`（各項目 64×44px）のアイコンだけの形に縮む。
+- 上へ 8px 進む、先頭（40px 未満）か一番下に達する、バー内に `:focus-visible` が入る、または幅 `48rem` 以上になると元の形へ戻る。
+- 縮んだ形でも読み上げの名前は残し、動きを減らす設定とアニメーションがオフのときは途中の動きなしで切り替える。
 - 面には、記事のバーと同じ透過ガラス（`glassSurfaceClassName({ shape: "pill" })`）を使い、寸法は記事のバーの値を写す。
 - バーを出すページでは、幅 `48rem` 未満で `body` の下の余白と `html` の `scroll-padding-block-end` を `4.875rem + env(safe-area-inset-bottom)` にする。
 - `nav` の読み上げの名前は「下のバー」にする。
