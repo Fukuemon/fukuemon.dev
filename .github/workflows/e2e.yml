@@ -14,8 +14,31 @@ permissions:
   contents: read
 
 jobs:
-  e2e:
+  # E2E の結果を変えない文書だけの pull request かを判定する (scripts/e2e-scope.mjs)
+  scope:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      # HEAD^1 (base) との差分を取るので、2 つ分の履歴を取る
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      - id: scope
+        run: |
+          result="$(node scripts/e2e-scope.mjs HEAD^1 HEAD)"
+          echo "$result" | tee -a "$GITHUB_OUTPUT"
+
+  run:
+    needs: scope
+    runs-on: ubuntu-latest
+    # 判定が失敗したときも実行する
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -65,3 +88,24 @@ jobs:
             apps/playground/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # 上のジョブの結果をまとめる。マージの道具がこの名前の成功を求めるので、E2E を実行しないときも skip にしない
+  e2e:
+    needs: [scope, run]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: always()
+    steps:
+      - name: 判定と E2E の結果を確かめる
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          WANTED: ${{ needs.scope.outputs.run }}
+          RUN: ${{ needs.run.result }}
+        run: |
+          echo "scope=$SCOPE wanted=$WANTED run=$RUN"
+          test "$SCOPE" = success
+          if [ "$WANTED" = false ]; then
+            test "$RUN" = skipped
+          else
+            test "$RUN" = success
+          fi
