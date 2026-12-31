@@ -70,7 +70,7 @@ lint で検出できる規則はここに書かない。
 
 ## React
 
-React の誤りのうち lint で検出できるものは `oxlint.config.ts` に任せ、lint で検出できない次の書き方を守る。
+React の誤りのうち lint で止まるものは `oxlint.config.ts` に任せ、lint で止まらない次の書き方を守る。
 
 - props が変わったときに state を初期値に戻すのは `key` で行い、Effect 内の `setState` で戻さない。
 - 利用者の操作で起きる処理はイベントハンドラに書き、Effect に書かない。

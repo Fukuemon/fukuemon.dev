@@ -60,7 +60,7 @@ verified_commit: 3179802f
 - セクションで使うコードは、そのセクションの直前に `playground` のコードフェンスで指定する。次の `playground` のコードフェンスか記事の末尾まで、同じコードを使う。
 - 段階ごとにコードを変えるときは、段階ごとに別の埋め込み名を付ける。
   - apps/web の ADR: [直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない](../../apps/web/adr/section-code-from-preceding-embed.md)
-- プロジェクトは記事の Markdown と同じディレクトリの `playground/<埋め込みの名前>/` に置き、`playground.json` と初期ファイルを置く。形式は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある。
+- プロジェクトは記事の Markdown と同じディレクトリの `playground/<埋め込みの名前>/` に置き、`playground.json` と初期ファイルを置く。`playground.json` と初期ファイルの形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある。
 - プロジェクト配下の全ファイルが公開 JSON に含まれる。ドットで始まるファイルやディレクトリ（`.env` など）を置くとビルドが失敗する。初期ファイルは UTF-8 の文字列にする。
 - 埋め込み名は英小文字・数字・ハイフンで書き、1 本の記事内で重複させない。
 - Node から DB に接続する記事は `playground.json` に `"database": true` と初期 SQL のパス（`initialSql`）を書き、`package.json` の依存に `pg` を書く。
