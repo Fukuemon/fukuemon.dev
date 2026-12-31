@@ -84,16 +84,18 @@ const header = () => found(byId("run").closest("header"));
 const selectedTab = () => screen.getByRole("tab", { name: "index.js" });
 const indicator = () => found(selectedTab().previousElementSibling);
 
-describe("狭い配置の「実行」", () => {
+describe("「実行」", () => {
   it.each([
-    [320, true],
-    [374, true],
-    [375, false],
-    [390, false],
+    [320, 700, true],
+    [374, 700, true],
+    [375, 700, false],
+    [390, 844, false],
+    [844, 390, false],
+    [1280, 800, false],
   ] as const)(
-    "幅 %dpx では 44px 以上を押せて、374px 以下は三角だけにする",
-    async (width, iconOnly) => {
-      await openEdited(width, 700);
+    "%d×%d では 32px で 44px 以上を押せて、374px 以下は三角だけにする",
+    async (width, height, iconOnly) => {
+      await openEdited(width, height);
       const run = byId("run");
       const svg = found(run.querySelector("svg"));
       const label = found(svg.nextElementSibling);
@@ -226,7 +228,7 @@ describe("狭い配置のファイルの一覧", () => {
 });
 
 describe("幅 1280px の配置", () => {
-  it("「実行」、帯、タブ、「保存」「差分」は変わらない", async () => {
+  it("「実行」は狭い配置と同じ大きさで、帯、タブ、「保存」「差分」は変わらない", async () => {
     await openEdited(1280, 800);
 
     expect({
@@ -239,7 +241,7 @@ describe("幅 1280px の配置", () => {
         style(button).color === computed("var(--app-color-primary)"),
       ]),
     }).toStrictEqual({
-      run: ["44px", "14px"],
+      run: ["32px", "13px"],
       band: 54,
       radius: "0px",
       masked: true,
@@ -291,11 +293,17 @@ describe("forced-colors: active の狭い配置", () => {
     });
   });
 
-  it.each([320, 374])(
-    "幅 %dpx でも「実行」は「…」を覆わず、どちらも 44px 以上を押せる",
-    async (width) => {
+  it.each([
+    [320, 700],
+    [374, 700],
+    [390, 844],
+    [844, 390],
+    [1280, 800],
+  ] as const)(
+    "%d×%d でも「実行」は「…」を覆わず、どちらも 44px 以上を押せる",
+    async (width, height) => {
       await emulate("active");
-      await openEdited(width, 700);
+      await openEdited(width, height);
       const run = byId("run");
       const menu = byId("menu");
       const size = touchSize(run);

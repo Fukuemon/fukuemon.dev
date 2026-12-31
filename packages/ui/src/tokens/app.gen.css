@@ -325,9 +325,6 @@
   --app-text-course-title-size-mobile: var(--base-font-size-17);
   --app-text-course-title-line-height: var(--base-font-line-height-140);
   --app-text-course-title-weight: var(--base-font-weight-700);
-  --app-text-run-size: var(--base-font-size-14);
-  --app-text-run-size-mobile: var(--base-font-size-15);
-  --app-text-run-line-height: var(--base-font-line-height-100);
   --app-text-notice-size: var(--base-font-size-14);
   --app-text-notice-line-height: var(--base-font-line-height-155);
   --app-text-notice-panel-line-height: var(--base-font-line-height-160);
