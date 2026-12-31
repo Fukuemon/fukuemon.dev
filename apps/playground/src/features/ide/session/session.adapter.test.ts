@@ -3387,6 +3387,20 @@ describe("パッケージを取得できない失敗", () => {
     shell.output.append(OUTPUT);
     expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
   });
+
+  it("再起動の読み込みの途中に届く前のシェルの失敗は、数えない", async () => {
+    const { session, shell, latest } = await failedInShell();
+    let finishRead: () => void = () => undefined;
+    latest().readAll.mockImplementationOnce(
+      () => new Promise((resolve) => (finishRead = () => resolve([]))),
+    );
+    const restarting = session.restart();
+    await vi.waitFor(() => expect(latest().readAll).toHaveBeenCalled());
+    shell.output.append(OUTPUT);
+    finishRead();
+    await restarting;
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
 });
 
 describe("記事の埋め込み（embedded）", () => {
@@ -3487,6 +3501,42 @@ describe("記事の埋め込み（embedded）", () => {
       releaseBoot: (index = 0) => bootGates[index]?.(),
     };
   }
+
+  const OUTPUT = "npm error code EAI_AGAIN\r\n";
+  const failedInShell = async () => {
+    const fixture = setupEmbedded();
+    await settle(fixture.session);
+    await fixture.session.start();
+    const fake = fixture.runtimes.at(-1);
+    const shell = fake?.handles[0];
+    if (!fake || !shell) throw new Error("シェルが無い");
+    shell.output.append(OUTPUT);
+    expect(fixture.session.terminalFetchFailures.getSnapshot()).toBe(1);
+    return { ...fixture, fake, shell };
+  };
+
+  it.each(["run", "restart"] as const)(
+    "パッケージを取得できない失敗の数は、%s で 0 に戻る",
+    async (operation) => {
+      const { session } = await failedInShell();
+      await session[operation]();
+      expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+    },
+  );
+
+  it("再起動の読み込みの途中に届く前のシェルの失敗は、数えない", async () => {
+    const { session, fake, shell } = await failedInShell();
+    let finishRead: () => void = () => undefined;
+    fake.readAll.mockImplementationOnce(
+      () => new Promise((resolve) => (finishRead = () => resolve([]))),
+    );
+    const restarting = session.restart();
+    await vi.waitFor(() => expect(fake.readAll).toHaveBeenCalled());
+    shell.output.append(OUTPUT);
+    finishRead();
+    await restarting;
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
 
   it("枠で作った時点では boot を呼ばず、idle の状態とファイルの表を持つ", async () => {
     const { session, boot } = setupEmbedded();

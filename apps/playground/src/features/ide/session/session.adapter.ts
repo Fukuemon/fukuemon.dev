@@ -607,8 +607,15 @@ export function createNodeSession({
       reloadNotice.set(undefined);
       state.terminalFetchFailures.set(0);
       const ignored = busy.getSnapshot();
-      if (!ignored) clearErrors();
-      await replaceRuntime(() => restartWithWorkdir(state, runtimeStore));
+      const old = state.current;
+      if (!ignored) {
+        clearErrors();
+        old.restarting = true;
+      }
+      await replaceRuntime(() => restartWithWorkdir(state, runtimeStore)).finally(() => {
+        // constraint: 起動し直せずに前の実行環境が残ると、そのシェルを使い続ける。無視した呼び出しでは、進行中の起動し直しの印を外さない
+        if (!ignored) old.restarting = false;
+      });
       // constraint: 起動の失敗は reject せず unavailable で返る
       if (!ignored && (await runtimeStore.getSnapshot()).kind === "running") countRecovery();
     },

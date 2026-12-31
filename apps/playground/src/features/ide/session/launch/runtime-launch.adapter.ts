@@ -98,7 +98,7 @@ export const createInstance = (
         queueBeforeShell: state.embedded,
         ...(state.embedded && { dropInput: () => state.resetting }),
         onShellFetchFailure: () => {
-          if (state.current !== instance) return;
+          if (state.current !== instance || instance.restarting) return;
           state.terminalFetchFailures.set(state.terminalFetchFailures.getSnapshot() + 1);
         },
       },
@@ -106,6 +106,7 @@ export const createInstance = (
     commandQueue: Promise.resolve(),
     touched,
     disposed: false,
+    restarting: false,
     staged: false,
     installSkipped: false,
     installOffline: false,

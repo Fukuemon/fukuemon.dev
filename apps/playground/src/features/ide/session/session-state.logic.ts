@@ -108,6 +108,8 @@ export type Instance = {
   touched: boolean;
   /** 起動し直すために、破棄を始めたか。破棄の間に終了したシェルを、起動し直さない。 */
   disposed: boolean;
+  /** 「実行環境を再起動」で替えている途中か。途中のシェルの失敗は数えない。 */
+  restarting: boolean;
   /** 実行環境が、起動の段階を知らせたか。 */
   staged: boolean;
   /** 依存がそろっていたので、npm install を省いたか。 */

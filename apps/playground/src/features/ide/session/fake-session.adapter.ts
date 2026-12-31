@@ -187,6 +187,7 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   commandQueue: Promise.resolve(),
   touched: false,
   disposed: false,
+  restarting: false,
   staged: false,
   installSkipped: false,
   installOffline: false,
