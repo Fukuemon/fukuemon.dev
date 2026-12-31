@@ -43,7 +43,8 @@ Cloudflare はファイルを配るだけである。
 - ADR: [shell-pane-with-unkernel](../adr/shell-pane-with-unkernel.md)
 - packages/node-runtime の ADR: [preview-on-sibling-origin](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
 
-2 つの Worker の設計は [実行環境のイメージの配信](../../apps/runtime-images/DesignDoc.md) と [プレビューの中継](../../apps/preview/DesignDoc.md) にある。
+2 つの Worker の設計は [実行環境のイメージの配信](../../apps/runtime-images/DesignDoc.md) と [プレビューの中継](../../apps/preview/DesignDoc.md) にある。  
+表の 3 つのほかに、記事のサイト（`fukuemon.dev`）とドキュメントサイト（`docs.fukuemon.dev`）の Worker があり、5 つの Worker の構成は [インフラの構成](infrastructure.md#インフラ構成) にある。
 
 現在動いているペインごとに、動く環境、origin、保存先は次のとおり。
 
