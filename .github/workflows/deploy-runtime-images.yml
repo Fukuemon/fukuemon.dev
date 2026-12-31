@@ -1,6 +1,6 @@
-name: Deploy Shell
+name: Deploy Runtime Images
 
-# apps/shell を shell.fukuemon.dev (prod) と dev-shell.fukuemon.dev (dev) の Worker へ配信する (docs/adr/shell-pane-with-unkernel.md / docs/adr/two-environments-dev-and-prod.md)。
+# constraint: apps/runtime-images を runtime-images.fukuemon.dev (prod) と dev-runtime-images.fukuemon.dev (dev) の Worker へ配信する (docs/adr/shell-pane-with-unkernel.md / docs/adr/two-environments-dev-and-prod.md)。
 # develop の check が成功すると dev 環境へ、main の check が成功すると prod 環境へ配信する。
 # custom domain と R2 のバケットは Terraform の管轄で、この workflow は触らない (docs/adr/terraform-wrangler-boundary.md)。
 # バケットは infra/bootstrap/ を手元で apply して作る (infra/README.md の手順 1)。バケットが無いと配信は失敗する見込み（未確認）である。
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-shell-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  group: deploy-runtime-images-${{ github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -61,7 +61,7 @@ jobs:
         run: pnpm run check:closed-workers-dev
 
       - name: Cloudflare へ配信する
-        run: pnpm --filter @fukuemon/shell run "$DEPLOY_SCRIPT"
+        run: pnpm --filter @fukuemon/runtime-images run "$DEPLOY_SCRIPT"
         env:
           DEPLOY_SCRIPT: ${{ steps.target.outputs.script }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -8,8 +8,8 @@ governs:
   - apps/playground/public/_headers
   - apps/playground/public/_redirects
   - apps/docs-site/public/_headers
-  - apps/shell/src/cors.ts
-  - apps/shell/src/route.ts
+  - apps/runtime-images/src/cors.ts
+  - apps/runtime-images/src/route.ts
   - apps/preview/src/worker/handler.ts
   - apps/preview/src/client/sw.ts
   - apps/web/astro.config.ts
@@ -38,7 +38,7 @@ verified_commit: 2e832180
 ## shell.fukuemon.dev
 
 シェルのイメージの Worker は、`_headers` を持たず、Worker のコード（`apps/shell/src/`）が R2 のオブジェクトごとにヘッダを返す。
-返すパスとヘッダの一覧は [apps/shell/README.md](../../apps/shell/README.md) にある。
+返すパスとヘッダの一覧は [apps/runtime-images/README.md](../../apps/runtime-images/README.md) にある。
 
 - イメージは `Cache-Control: public, max-age=31536000, immutable`、`node/<material-id>.json` は `no-cache` で返す。
 - `.erofs` には `Content-Encoding` を付けない。カーネルだけ `Content-Encoding: br` を付ける。

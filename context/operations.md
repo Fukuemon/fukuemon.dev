@@ -8,7 +8,7 @@ governs:
   - apps/web/wrangler.jsonc
   - apps/playground/wrangler.jsonc
   - apps/docs-site/wrangler.jsonc
-  - apps/shell/wrangler.jsonc
+  - apps/runtime-images/wrangler.jsonc
   - apps/preview/wrangler.jsonc
 verified_commit: e7ff1200
 ---

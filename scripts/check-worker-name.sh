@@ -92,15 +92,15 @@ check_bucket() {
 }
 
 status=0
-check_bucket apps/shell/wrangler.jsonc shell_images_bucket_name dev_shell_images_bucket_name || status=1
+check_bucket apps/runtime-images/wrangler.jsonc runtime_images_bucket_name dev_runtime_images_bucket_name || status=1
 check apps/web/wrangler.jsonc prod worker_name || status=1
 check apps/web/wrangler.jsonc dev dev_worker_name || status=1
 check apps/playground/wrangler.jsonc prod playground_worker_name || status=1
 check apps/playground/wrangler.jsonc dev dev_playground_worker_name || status=1
 check apps/docs-site/wrangler.jsonc prod docs_worker_name || status=1
 check apps/docs-site/wrangler.jsonc dev dev_docs_worker_name || status=1
-check apps/shell/wrangler.jsonc prod shell_worker_name || status=1
-check apps/shell/wrangler.jsonc dev dev_shell_worker_name || status=1
+check apps/runtime-images/wrangler.jsonc prod runtime_images_worker_name || status=1
+check apps/runtime-images/wrangler.jsonc dev dev_runtime_images_worker_name || status=1
 check apps/preview/wrangler.jsonc prod preview_worker_name || status=1
 check apps/preview/wrangler.jsonc dev dev_preview_worker_name || status=1
 

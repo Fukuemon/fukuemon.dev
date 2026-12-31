@@ -7,7 +7,7 @@ governs:
   - .github/workflows/deploy.yml
   - .github/workflows/deploy-playground.yml
   - .github/workflows/deploy-docs.yml
-  - .github/workflows/deploy-shell.yml
+  - .github/workflows/deploy-runtime-images.yml
   - .github/workflows/deploy-preview.yml
   - .github/workflows/apply.yml
   - .github/workflows/article-gate.yml
@@ -122,7 +122,7 @@ verified_commit: 356ef733
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
     - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-shell.<zone>` への到達である。
-    - `prod` の初回の配信と `shell.<zone>` の作成は、まだ行っていない。`prod` の R2 バケットにイメージを置いた後の疎通は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
+    - `prod` の初回の配信と `shell.<zone>` の作成は、まだ行っていない。`prod` の R2 バケットにイメージを置いた後の疎通は未確認である。確認項目は [apps/runtime-images/README.md](../../apps/runtime-images/README.md) にある。
   - 環境ごとの origin は、ビルド時の環境変数で切り替える。未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
     - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
       - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`

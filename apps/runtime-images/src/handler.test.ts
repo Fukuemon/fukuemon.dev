@@ -5,7 +5,7 @@ import { parseSimpleRange } from "./http";
 import type { Env } from "./r2";
 import { resolveRoute } from "./route";
 
-const HOST = "https://shell.fukuemon.dev";
+const HOST = "https://runtime-images.fukuemon.dev";
 const PLAY = "https://play.fukuemon.dev";
 const UPLOADED = new Date("2026-12-01T00:00:00.789Z");
 const LAST_MODIFIED = "Tue, 01 Dec 2026 00:00:00 GMT";

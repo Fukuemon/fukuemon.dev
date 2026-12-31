@@ -267,7 +267,7 @@ const DEFAULT_EXPORT_REQUIRED = [
   "**/.storybook/*",
   "**/*.config.*",
   "apps/preview/src/index.ts",
-  "apps/shell/src/index.ts",
+  "apps/runtime-images/src/index.ts",
   "**/oxlint-plugin.mjs",
   "lint/design-system-rule.mjs",
   `${ARTICLE_SOURCES}/articles/**/playground/**`,
