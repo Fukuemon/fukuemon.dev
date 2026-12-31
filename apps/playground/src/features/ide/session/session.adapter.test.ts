@@ -2,6 +2,7 @@ import {
   BootError,
   type BootOptions,
   type FileContents,
+  type OpenPort,
   type ProcessHandle,
   type ReadAllOptions,
   ReadLimitError,
@@ -90,6 +91,7 @@ function fakeRuntime(
     let finish: (code: number) => void = () => undefined;
     const created: FakeHandle = {
       hasListened: () => false,
+      listenedPorts: () => [],
       id: String(handles.length),
       killed: false,
       output: createOutputLog(),
@@ -114,7 +116,15 @@ function fakeRuntime(
       text,
     }));
   });
+  const ports = createStore<readonly OpenPort[]>([]);
+  const openPort = (port: number) => {
+    if (ports.getSnapshot().some((open) => open.port === port)) return;
+    ports.set([...ports.getSnapshot(), { port, url: "", relayUrl: "", sandbox: "", allow: "" }]);
+  };
+  const closePort = (port: number) =>
+    ports.set(ports.getSnapshot().filter((open) => open.port !== port));
   const runtime = fakeNodeRuntime({
+    ports: Object.assign(ports, { attachPreview: () => () => undefined }),
     files: fakeRuntimeFiles({
       changes: {
         subscribe: (onChange: (paths: readonly string[]) => void) => {
@@ -164,6 +174,8 @@ function fakeRuntime(
     links,
     readAll,
     handles,
+    openPort,
+    closePort,
     /** 実行環境の中のコマンドがファイルを書いたときと同じく、中身を変えて通知を出す。 */
     change: (path: string, text?: string) => {
       if (text !== undefined) contents.set(path, text);
@@ -173,6 +185,12 @@ function fakeRuntime(
 }
 
 type Fake = ReturnType<typeof fakeRuntime>;
+
+/** port を待ち受けの一覧に足してから、その画面の読み込みが成功したことを知らせる。 */
+const showScreen = (session: NodeSession, fake: Fake, port = 3000) => {
+  fake.openPort(port);
+  session.markScreenShown(port);
+};
 
 function fakeWorkspace() {
   const saves: NodeRecord[] = [];
@@ -1911,7 +1929,7 @@ describe("startup", () => {
     installed(0);
     await vi.advanceTimersByTimeAsync(0);
     expect({ before, after: session.startup.getSnapshot() }).toStrictEqual({
-      before: { kind: "installing", autoStart: true },
+      before: { kind: "installing", autoStart: true, booted: true },
       after: { kind: "started" },
     });
   });
@@ -1938,7 +1956,7 @@ describe("startup", () => {
     await session.restart();
     expect({ failed, restarted: session.startup.getSnapshot() }).toStrictEqual({
       failed: { kind: "install-failed" },
-      restarted: { kind: "installing", autoStart: false },
+      restarted: { kind: "installing", autoStart: false, booted: true },
     });
   });
 });
@@ -1957,7 +1975,7 @@ describe("自動の npm install の省略", () => {
     const { session, latest } = setup({ kind: "empty" }, { workdir: () => INSTALLED });
     await settle(session);
     expect(latest().calls).toStrictEqual(["shell", ...COMMANDS]);
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "started" });
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "started", skipped: true });
   });
 
   it("省いた後も、実行のボタンで起動のコマンドを実行できる", async () => {
@@ -7069,6 +7087,7 @@ describe("起動のコマンドの終了の失敗", () => {
         kill: () => finish(130),
         exit,
         hasListened: () => listened,
+        listenedPorts: () => (listened ? [3000] : []),
       };
     });
     await context.session.run();
@@ -7082,22 +7101,23 @@ describe("起動のコマンドの終了の失敗", () => {
   };
 
   it("両方が待ち受け、片方の画面だけが出た後の終了コード 0 は、失敗にしない", async () => {
-    const { session, exit, failureLines } = await run([true, true]);
-    session.markScreenShown();
+    const { session, latest, exit, failureLines } = await run([true, true]);
+    showScreen(session, latest());
     await exit(1);
     expect([session.startFailures.getSnapshot(), await failureLines()]).toStrictEqual([0, 0]);
   });
 
   it("片方の画面が出た後でも、待ち受けないまま終了コード 0 で終わったコマンドは、失敗にする", async () => {
-    const { session, exit, failureLines } = await run([true, false]);
-    session.markScreenShown();
+    const { session, latest, exit, failureLines } = await run([true, false]);
+    showScreen(session, latest());
     await exit(1);
     expect([session.startFailures.getSnapshot(), await failureLines()]).toStrictEqual([1, 1]);
   });
 
   it("画面が出た印は、実行するたびに戻し、次の画面の前の終了を失敗にする", async () => {
-    const { session, exit } = await run([true, true]);
-    session.markScreenShown();
+    const { session, latest, exit } = await run([true, true]);
+    showScreen(session, latest());
+    latest().closePort(3000);
     await session.run();
     expect(session.screenShown.getSnapshot()).toBe(false);
     await exit(0);
@@ -7131,9 +7151,13 @@ describe("起動のコマンドの終了の失敗", () => {
     expect(session.errorClears.getSnapshot()).toBe(before);
   });
 
-  it("待ち受ける前に届いた画面の知らせは、数えない", async () => {
-    const { session } = await run([false, false]);
-    session.markScreenShown();
+  it("止めた後も待ち受けに残る、前の実行のポートの画面の知らせは、数えない", async () => {
+    const { session, latest } = await run([true, true]);
+    latest().openPort(3000);
+    const rerun = session.run();
+    await vi.advanceTimersByTimeAsync(2_000);
+    await rerun;
+    session.markScreenShown(3000);
     expect(session.screenShown.getSnapshot()).toBe(false);
   });
 
@@ -7202,5 +7226,320 @@ describe("起動のコマンドの終了の失敗", () => {
       failedStart.session.startFailures.getSnapshot(),
       failedInstall.session.startFailures.getSnapshot(),
     ]).toStrictEqual([0, 0]);
+  });
+});
+
+describe("サーバーの起動の失敗", () => {
+  /** 2 つの起動のコマンドを、番号ごとに start の成否と待ち受けを決めて実行する。 */
+  const run = async (plan: readonly ({ listens: boolean; port?: number } | "cannot-start")[]) => {
+    const context = setup({ kind: "saved", record: savedRecord });
+    await settle(context.session);
+    const finishes: ((code: number) => void)[] = [];
+    let started = 0;
+    vi.mocked(context.latest().runtime.processes.start).mockImplementation(async () => {
+      const step = plan[started++ % plan.length];
+      if (step === undefined || step === "cannot-start") throw new Error("起動できない");
+      let finish: (code: number) => void = () => undefined;
+      const exit = new Promise<number>((resolve) => (finish = resolve));
+      finishes.push(finish);
+      return {
+        id: `c${started}`,
+        output: createOutputLog(),
+        write: () => undefined,
+        resize: () => undefined,
+        kill: () => finish(130),
+        exit,
+        hasListened: () => step.listens,
+        listenedPorts: () => (step.listens ? [step.port ?? 3000] : []),
+      };
+    });
+    await context.session.run().catch(() => undefined);
+    const exit = async (index: number, code: number) => {
+      finishes[index]?.(code);
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    return { ...context, exit, failure: () => context.session.serverFailure.getSnapshot() };
+  };
+  const exited = { kind: "exited", startFailures: 1 };
+
+  it.each([
+    { listens: false, code: 1 },
+    { listens: false, code: 0 },
+    { listens: true, code: 1 },
+    { listens: true, code: 0 },
+  ])("画面が出る前の終了は失敗にする（待ち受け $listens、終了コード $code）", async (input) => {
+    const { exit, failure } = await run([{ listens: input.listens }, { listens: false }]);
+    await exit(0, input.code);
+    expect(failure()).toStrictEqual(exited);
+  });
+
+  it.each([0, 1])("画面が出た後の終了コード %i は、起動の失敗にしない", async (code) => {
+    const { session, latest, exit, failure } = await run([{ listens: true }, { listens: false }]);
+    showScreen(session, latest());
+    await exit(1, code);
+    expect(failure()).toBeUndefined();
+  });
+
+  it("実行し直すと失敗を戻し、止めたコマンドの終了は数えない", async () => {
+    const { session, exit, failure } = await run([{ listens: false }, { listens: false }]);
+    await exit(0, 1);
+    await session.run();
+    expect(failure()).toBeUndefined();
+  });
+
+  it.each([
+    ["1 つ目", ["cannot-start", { listens: true }]],
+    ["2 つ目", [{ listens: true }, "cannot-start"]],
+  ] as const)(
+    "%s を始められなくても、もう片方を起動し、失敗の表示にせず、画面を出せる",
+    async (_, plan) => {
+      const { session, failure, latest, log } = await run(plan);
+      showScreen(session, latest());
+      expect((await log()).getSnapshot().filter((line) => line.kind === "error")).toHaveLength(0);
+      expect([
+        vi.mocked(latest().runtime.processes.start).mock.calls.length >= 2,
+        failure(),
+        session.commandFailed.getSnapshot(),
+        session.screenShown.getSnapshot(),
+      ]).toStrictEqual([true, undefined, true, true]);
+    },
+  );
+
+  it("片方の読み込みの途中にもう片方が終わって失敗にした後でも、読み込みが終わると画面を出す", async () => {
+    const { session, latest, exit, failure } = await run([{ listens: true }, { listens: false }]);
+    await exit(1, 1);
+    showScreen(session, latest());
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([exited, true]);
+  });
+
+  it("片方を始められず、もう片方も画面の前に終わると、終了の失敗にする", async () => {
+    const { exit, failure } = await run(["cannot-start", { listens: false }]);
+    await exit(0, 0);
+    expect(failure()).toStrictEqual(exited);
+  });
+
+  it("待ち受けたコマンドを止めた後は、ポートが一覧から消えるのを待って起動する", async () => {
+    const { session, latest } = await run([{ listens: true }, { listens: true }]);
+    const listeners = new Set<() => void>();
+    const listening: OpenPort = { port: 3000, url: "", relayUrl: "", sandbox: "", allow: "" };
+    let open: readonly OpenPort[] = [listening];
+    const { ports } = latest().runtime;
+    vi.spyOn(ports, "getSnapshot").mockImplementation(() => open);
+    vi.spyOn(ports, "subscribe").mockImplementation((listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    });
+    const before = vi.mocked(latest().runtime.processes.start).mock.calls.length;
+    const rerun = session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    const whileOpen = vi.mocked(latest().runtime.processes.start).mock.calls.length;
+    open = [];
+    for (const listener of listeners) listener();
+    await rerun;
+    expect([
+      whileOpen - before,
+      vi.mocked(latest().runtime.processes.start).mock.calls.length - before,
+    ]).toStrictEqual([0, 2]);
+  });
+
+  it("1 つも始められないと、始められなかった失敗にし、ターミナルのサーバーの画面は受ける", async () => {
+    const { session, latest, failure } = await run(["cannot-start", "cannot-start"]);
+    showScreen(session, latest());
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([
+      { kind: "not-started" },
+      true,
+    ]);
+  });
+
+  const notExited = { listens: false };
+  const port3000 = (fake: Fake) => fake.openPort(3000);
+
+  it("待ち受けないコマンドが動く間に、新しいポートの画面の知らせが届くと、画面を出す", async () => {
+    const { session, latest } = await run([notExited, notExited]);
+    showScreen(session, latest(), 4000);
+    expect(session.screenShown.getSnapshot()).toBe(true);
+  });
+
+  it("終了したコマンドのポートの知らせは数えず、一度消えて開き直すと数える", async () => {
+    const { session, latest, exit, failure } = await run([{ listens: true }, notExited]);
+    port3000(latest());
+    await exit(0, 1);
+    session.markScreenShown(3000);
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([exited, false]);
+    latest().closePort(3000);
+    showScreen(session, latest());
+    expect(session.screenShown.getSnapshot()).toBe(true);
+  });
+
+  /** 前からあるサーバーの画面を 3000 番に出してから、実行し直す。 */
+  const rerunWithScreen = async (plan: Parameters<typeof run>[0] = [notExited, notExited]) => {
+    const context = await run(plan);
+    showScreen(context.session, context.latest());
+    await context.session.run().catch(() => undefined);
+    return context;
+  };
+
+  it("前からあるサーバーの知らせでは、段階の表示を消さない", async () => {
+    const { session } = await rerunWithScreen();
+    session.markScreenShown(3000);
+    expect([session.screenShown.getSnapshot(), session.uncovered.getSnapshot()]).toStrictEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("前からあるサーバーの画面があれば、コマンドが画面の前に終わっても、失敗にせずその画面を出す", async () => {
+    const { session, exit, failure, log } = await rerunWithScreen();
+    await exit(2, 0);
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([undefined, true]);
+    expect((await log()).getSnapshot().filter((line) => line.kind === "error")).toHaveLength(1);
+    expect(session.startFailures.getSnapshot()).toBe(1);
+  });
+
+  it("前からあるサーバーの画面があれば、コマンドを始められなくても、その画面を出す", async () => {
+    const { session, failure } = await rerunWithScreen(["cannot-start", "cannot-start"]);
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([undefined, true]);
+    expect(session.commandFailed.getSnapshot()).toBe(true);
+  });
+
+  it("画面が出たことのない前からのポートは、戻さずに失敗にし、後で知らせが届くと出す", async () => {
+    const { session, latest, exit, failure } = await run([notExited, notExited]);
+    port3000(latest());
+    await session.run();
+    await exit(2, 1);
+    expect([failure()?.kind, session.screenShown.getSnapshot()]).toStrictEqual(["exited", false]);
+    session.markScreenShown(3000);
+    expect(session.screenShown.getSnapshot()).toBe(true);
+  });
+
+  it("終了したコマンドが使っていたポートのサーバーは、前からあるサーバーとして戻し、空くのを待たない", async () => {
+    const { session, latest, exit, failure } = await run([
+      { listens: true },
+      notExited,
+      notExited,
+      notExited,
+    ]);
+    port3000(latest());
+    await exit(0, 1);
+    latest().closePort(3000);
+    showScreen(session, latest());
+    await session.run();
+    await exit(2, 1);
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([undefined, true]);
+  });
+
+  it("列で待つ間に画面が出たターミナルのサーバーへ、起動のコマンドの失敗で戻す", async () => {
+    const { session, latest, exit, failure } = await run([
+      { listens: true, port: 3001 },
+      notExited,
+    ]);
+    latest().openPort(3001);
+    // constraint: 前のポートが一覧に残ると、次の実行は空くのを待つ。その間に押した「実行」は列で待つ
+    const first = session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    const second = session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    showScreen(session, latest());
+    await vi.advanceTimersByTimeAsync(4_000);
+    await Promise.all([first, second]);
+    await exit(4, 1);
+    expect([failure(), session.screenShown.getSnapshot()]).toStrictEqual([undefined, true]);
+  });
+
+  describe("起動のコマンドのポートの読み込みが時間切れになるとき", () => {
+    const listening = { listens: true };
+    const timedOutAfterRerun = async (terminal: number, port: number) => {
+      const context = await run([notExited, notExited, listening, notExited]);
+      showScreen(context.session, context.latest(), terminal);
+      await context.session.run();
+      context.latest().openPort(3000);
+      context.session.markScreenTimedOut(port);
+      return context;
+    };
+
+    it("前からあるサーバーの画面があれば、そのポートに戻す", async () => {
+      const { session } = await timedOutAfterRerun(4000, 3000);
+      expect([session.uncovered.getSnapshot(), session.restoredPort.getSnapshot()]).toStrictEqual([
+        true,
+        4000,
+      ]);
+    });
+
+    it("起動のコマンドのものでないポートの時間切れでは、戻さない", async () => {
+      const { session } = await timedOutAfterRerun(4000, 4000);
+      expect(session.uncovered.getSnapshot()).toBe(false);
+    });
+  });
+
+  describe("起動のコマンドが待ち受けも終わりもしないとき", () => {
+    it.each([
+      [29_999, false],
+      [30_000, true],
+    ])("%i ms の時点で、前からあるサーバーの画面に戻したかは %s", async (ms, uncovered) => {
+      const { session } = await rerunWithScreen();
+      await vi.advanceTimersByTimeAsync(ms);
+      expect([session.uncovered.getSnapshot(), session.screenShown.getSnapshot()]).toStrictEqual([
+        uncovered,
+        false,
+      ]);
+    });
+
+    it("戻せる画面が無ければ段階を続け、後で前からのポートの知らせが届くと戻す", async () => {
+      const { session, latest } = await run([notExited, notExited]);
+      port3000(latest());
+      await session.run();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(session.uncovered.getSnapshot()).toBe(false);
+      session.markScreenShown(3000);
+      expect(session.uncovered.getSnapshot()).toBe(true);
+    });
+
+    it("戻したサーバーが終わると、段階の表示に戻す", async () => {
+      const { session, latest } = await rerunWithScreen();
+      await vi.advanceTimersByTimeAsync(30_000);
+      latest().closePort(3000);
+      expect(session.uncovered.getSnapshot()).toBe(false);
+    });
+
+    it("待ち受けているコマンドがあれば、戻さない", async () => {
+      const { session } = await rerunWithScreen([
+        notExited,
+        notExited,
+        notExited,
+        { listens: true },
+      ]);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(session.uncovered.getSnapshot()).toBe(false);
+    });
+
+    it("29 秒で実行し直すと、時間を測り直す", async () => {
+      const { session } = await rerunWithScreen();
+      await vi.advanceTimersByTimeAsync(29_000);
+      await session.run();
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(session.uncovered.getSnapshot()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(session.uncovered.getSnapshot()).toBe(true);
+    });
+
+    it("起動し直した後は、前の実行環境の時間で戻さない", async () => {
+      const { session, latest } = await rerunWithScreen();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await session.restart();
+      port3000(latest());
+      await session.run();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(session.uncovered.getSnapshot()).toBe(false);
+    });
+
+    it("戻した後に、待ち受けたコマンドが画面の前に終了コード 0 で終わると、「ログ」に行を出す", async () => {
+      const late = { listens: false, port: 3001 };
+      const { session, exit, log } = await rerunWithScreen([notExited, notExited, late]);
+      await vi.advanceTimersByTimeAsync(30_000);
+      late.listens = true;
+      await exit(2, 0);
+      expect((await log()).getSnapshot().filter((line) => line.kind === "error")).toHaveLength(1);
+      expect(session.screenShown.getSnapshot()).toBe(true);
+    });
   });
 });

@@ -44,8 +44,24 @@ test.describe("ポートフォリオの作品の画像", () => {
     await expect(itemImages(page, 0).first()).toHaveAccessibleName(DAY_GARDEN);
     await expect(itemImages(page, 0).last()).toHaveAccessibleName(/^プレイグラウンドの画面。/);
     await expect(itemImages(page, 1)).toHaveAccessibleName(/^depwalk の実行結果。/);
-    await expect(itemImages(page, 2)).toHaveCount(0);
+    await expect(itemImages(page, 2)).toHaveCount(2);
     await expect(itemImages(page, 3)).toHaveAccessibleName(/^agent-harness の全体像。/);
+  });
+
+  test("1 枚の画像は、代わりの文とファイルと寸法を持ち、遅れて読み込むこと", async ({ page }) => {
+    await openWorks(page);
+    const images = itemImages(page, 2);
+    await expect(images).toHaveCount(2);
+    for (const [image, file, alt] of [
+      [images.first(), "work-visiting-nurse-calendar", /^予定のカレンダーのデザイン案。/],
+      [images.last(), "work-visiting-nurse-check", /^予定と実績の照合の結果のデザイン案。/],
+    ] as const) {
+      await expect(image).toHaveAccessibleName(alt);
+      await expect(image).toHaveAttribute("src", new RegExp(`/_astro/${file}\\.`));
+      await expect(image).toHaveAttribute("width", "1280");
+      await expect(image).toHaveAttribute("height", "800");
+      await expect(image).toHaveAttribute("loading", "lazy");
+    }
   });
 
   for (const { os, picked, garden, tone, unused } of [
@@ -64,7 +80,13 @@ test.describe("ポートフォリオの作品の画像", () => {
       await expect(itemImages(page, 0).first()).toHaveAccessibleName(garden);
       const night = tone === "dark" ? "-night" : "";
       expect([...new Set(loaded)].sort()).toStrictEqual(
-        [`work-depwalk-${tone}`, `work-editor-${tone}`, `work-fukuemon-dev${night}`].sort(),
+        [
+          `work-depwalk-${tone}`,
+          `work-editor-${tone}`,
+          `work-fukuemon-dev${night}`,
+          "work-visiting-nurse-calendar",
+          "work-visiting-nurse-check",
+        ].sort(),
       );
       expect(loaded.filter((name) => name.includes(unused) || name.includes("full"))).toStrictEqual(
         [],

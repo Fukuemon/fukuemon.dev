@@ -18,6 +18,7 @@ function fakeProcess({ listens = false }: { listens?: boolean } = {}) {
     kill: vi.fn(() => finish(130)),
     exit: new Promise<number>((resolve) => (finish = resolve)),
     hasListened: () => listens,
+    listenedPorts: () => (listens ? [3000] : []),
   } satisfies ProcessHandle;
   return {
     handle,

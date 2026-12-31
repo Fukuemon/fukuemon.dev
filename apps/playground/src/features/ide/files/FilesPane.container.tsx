@@ -1,4 +1,11 @@
-import { ConfirmDialog, FileTree, Notice, useNoticeCenter, useToast } from "@fukuemon/ui";
+import {
+  ConfirmDialog,
+  FileTree,
+  Notice,
+  PlaceholderLines,
+  useNoticeCenter,
+  useToast,
+} from "@fukuemon/ui";
 import { useEffect, useSyncExternalStore } from "react";
 
 import {
@@ -27,11 +34,20 @@ import styles from "./FilesPane.module.css";
 
 /** 読み込みを待つ間の、面を塗らないファイルの木。狭い配置の引き出しの中で使う。 */
 export const filesFallback = (
-  <FileTree items={[]} onSelect={() => undefined} state={{ kind: "pending" }} />
+  <FileTree
+    items={[]}
+    onSelect={() => undefined}
+    state={{ kind: "pending", content: <PlaceholderLines count={6} /> }}
+  />
 );
 /** 読み込みを待つ間の、面を地の色で塗ったファイルの木。広い配置の左の列で使う。 */
 export const sidebarFilesFallback = (
-  <FileTree items={[]} onSelect={() => undefined} sidebar state={{ kind: "pending" }} />
+  <FileTree
+    items={[]}
+    onSelect={() => undefined}
+    sidebar
+    state={{ kind: "pending", content: <PlaceholderLines count={6} /> }}
+  />
 );
 
 const FAILURE_TITLE = "ファイルを操作できませんでした";

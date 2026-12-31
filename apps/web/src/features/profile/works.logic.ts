@@ -8,6 +8,8 @@ import editorDark from "./work-editor-dark.webp?url";
 import editorLight from "./work-editor-light.webp?url";
 import gardenNight from "./work-fukuemon-dev-night.webp?url";
 import gardenDay from "./work-fukuemon-dev.webp?url";
+import nurseCalendar from "./work-visiting-nurse-calendar.webp?url";
+import nurseCheck from "./work-visiting-nurse-check.webp?url";
 
 const MIN_SENTENCES = 1;
 const MAX_SENTENCES = 2;
@@ -278,6 +280,22 @@ export const works: Works = parseWorks([
     title: "訪問看護施設の業務改善",
     description:
       "専門学校の 2 年次から、訪問看護ステーションの業務を効率化するプロジェクトに取り組んでいます。",
+    images: [
+      {
+        kind: "single",
+        src: nurseCalendar,
+        alt: "予定のカレンダーのデザイン案。左に職員の一覧、右に 1 か月の訪問と会議の予定",
+        width: 1280,
+        height: 800,
+      },
+      {
+        kind: "single",
+        src: nurseCheck,
+        alt: "予定と実績の照合の結果のデザイン案。上に不整合、予定のみ、実績のみ、整合の件数、下に違いのある訪問の表",
+        width: 1280,
+        height: 800,
+      },
+    ],
     href: "https://youtu.be/2rlU68ikCJs",
   },
   {

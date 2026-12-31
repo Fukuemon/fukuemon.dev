@@ -1,4 +1,10 @@
-import { EditorFrame, HelpButton, type LiveAnnouncement, LiveRegion } from "@fukuemon/ui";
+import {
+  EditorFrame,
+  HelpButton,
+  type LiveAnnouncement,
+  LiveRegion,
+  PlaceholderLines,
+} from "@fukuemon/ui";
 import {
   type ReactNode,
   use,
@@ -37,7 +43,11 @@ import styles from "./EditorPane.module.css";
 
 /** 読み込みを待つ間の、エディタ。 */
 export const editorFallback = (
-  <EditorFrame files={[]} onSelect={() => undefined} state={{ kind: "pending" }}>
+  <EditorFrame
+    files={[]}
+    onSelect={() => undefined}
+    state={{ kind: "pending", content: <PlaceholderLines count={8} /> }}
+  >
     {() => null}
   </EditorFrame>
 );

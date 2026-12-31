@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import type { ElementMark } from "../../base/element-mark";
 import { IconButton } from "../../base/IconButton/IconButton";
@@ -14,7 +14,9 @@ export type PreviewFrameProps = {
   title?: string | undefined;
   /** プレビューが開いている URL。欄に出す。 */
   url: string;
-  /** 渡すと、再読み込みのボタンを出す。 */
+  /** `url` が空のときに、欄に薄い色で出す文。 */
+  urlPlaceholder?: string | undefined;
+  /** 渡すと、再読み込みのボタンを出す。キーボードの操作で押してボタンが消えるときは、フォーカスを URL の欄に移す。 */
   onReload?: (() => void) | undefined;
   /**
    * 渡すと、欄を書き換えられるようにし、Enter キーで欄の文字を渡して呼ぶ。
@@ -55,6 +57,7 @@ export type PreviewFrameProps = {
 export function PreviewFrame({
   title = "プレビュー",
   url,
+  urlPlaceholder,
   onReload,
   onNavigate,
   state,
@@ -68,6 +71,15 @@ export function PreviewFrame({
     setShownUrl(url);
     setDraft(undefined);
   }
+  const urlInput = useRef<HTMLInputElement>(null);
+  /** キーボードの操作で再読み込みを押した直後の描画の間だけ true である。 */
+  const pressedByKeyboard = useRef(false);
+  useLayoutEffect(() => {
+    if (!pressedByKeyboard.current) return;
+    pressedByKeyboard.current = false;
+    // constraint: フォーカスのあるボタンが消えると、フォーカスが文書の先頭に戻る
+    if (onReload === undefined) urlInput.current?.focus();
+  });
 
   return (
     <ToolPane
@@ -92,7 +104,11 @@ export function PreviewFrame({
               }
               density="compact"
               label="再読み込み"
-              onClick={onReload}
+              onClick={(event) => {
+                // constraint: マウスで押したボタンから移すと、欄にフォーカスの罫が出て見た目が変わる
+                pressedByKeyboard.current = event.currentTarget.matches(":focus-visible");
+                onReload();
+              }}
             />
           )}
           <div className={styles["url"]}>
@@ -116,7 +132,9 @@ export function PreviewFrame({
                 if (event.key === "Enter") onNavigate?.(draft ?? url);
                 if (event.key === "Enter" || event.key === "Escape") setDraft(undefined);
               }}
+              placeholder={urlPlaceholder}
               readOnly={onNavigate === undefined}
+              ref={urlInput}
               spellCheck={false}
               value={draft ?? url}
             />

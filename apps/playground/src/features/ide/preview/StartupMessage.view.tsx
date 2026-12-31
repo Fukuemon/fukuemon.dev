@@ -1,21 +1,51 @@
+import type { BootFailureReason } from "@fukuemon/node-runtime";
 import { Loading, Notice } from "@fukuemon/ui";
 
 import {
-  BOOT_STAGE_MESSAGES,
   BOOTING_TITLE,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
   NOT_STARTED_MESSAGE,
   NOT_STARTED_TITLE,
-  WAITING_RUN_MESSAGE,
+  SERVER_FAILED_MESSAGE,
+  SERVER_FAILED_TITLE,
+  SERVER_NOT_STARTED_MESSAGE,
   WAITING_RUN_TITLE,
-  bootingMessage,
+  bootFailureMessage,
 } from "../session/messages.logic";
-import type { Startup } from "../session/session-state.logic";
+import type { ServerFailure, Startup } from "../session/session-state.logic";
+import { StartupSteps } from "./StartupSteps.view";
+import { STEP, startupSteps } from "./startup-steps.logic";
 import styles from "./StartupMessage.module.css";
 
-/** サーバーが待ち受けるまで、プレビューの代わりに出す、起動前・起動の進み・実行待ちの案内。started のときは undefined を返す。 */
-export function StartupMessage({ startup }: { startup: Startup }) {
+/** プレビューに画面が出るまで、代わりに出す、起動前・起動の段階・実行待ち・失敗の案内。 */
+export function StartupMessage({
+  startup,
+  bootFailure,
+  serverFailure,
+  listening = false,
+}: {
+  startup: Startup;
+  /** 実行環境を起動できなかった理由。対応していないブラウザのときは渡さない。 */
+  bootFailure?: BootFailureReason | undefined;
+  serverFailure?: ServerFailure | undefined;
+  /** サーバーが待ち受けているか。 */
+  listening?: boolean;
+}) {
+  if (bootFailure !== undefined) {
+    return (
+      <div
+        className={styles["notice"]}
+        data-element="起動の進み"
+        data-testid="playground-code-booting"
+      >
+        <Notice density="compact" isAlert title="プレビューを開けません" tone="danger">
+          {bootFailureMessage(bootFailure)}
+        </Notice>
+        <StartupSteps steps={startupSteps(startup, { failedAt: STEP.boot })} />
+      </div>
+    );
+  }
   switch (startup.kind) {
     case "idle":
       return (
@@ -36,10 +66,8 @@ export function StartupMessage({ startup }: { startup: Startup }) {
           data-element="起動の進み"
           data-testid="playground-code-booting"
         >
-          <Loading density="compact" label={BOOTING_TITLE} />
-          <p className={styles["hint"]}>
-            {startup.stage ? BOOT_STAGE_MESSAGES[startup.stage] : bootingMessage(startup.autoStart)}
-          </p>
+          <Loading density="compact" isAnnounced={false} label={BOOTING_TITLE} />
+          <StartupSteps steps={startupSteps(startup)} />
         </div>
       );
     case "install-failed":
@@ -52,6 +80,7 @@ export function StartupMessage({ startup }: { startup: Startup }) {
           <Notice density="compact" title={INSTALL_FAILED_TITLE} tone="danger">
             {INSTALL_FAILED_MESSAGE}
           </Notice>
+          <StartupSteps steps={startupSteps(startup)} />
         </div>
       );
     case "waiting-run":
@@ -61,12 +90,31 @@ export function StartupMessage({ startup }: { startup: Startup }) {
           data-element="実行待ちの案内"
           data-testid="playground-code-waiting-run"
         >
-          <Notice density="compact" title={WAITING_RUN_TITLE}>
-            {WAITING_RUN_MESSAGE}
-          </Notice>
+          <p className={styles["title"]}>{WAITING_RUN_TITLE}</p>
+          <StartupSteps steps={startupSteps(startup)} />
         </div>
       );
     case "started":
-      return undefined;
+      return (
+        <div
+          className={styles[serverFailure ? "notice" : "booting"]}
+          data-element="起動の進み"
+          data-testid="playground-code-booting"
+        >
+          {serverFailure ? (
+            <Notice density="compact" title={SERVER_FAILED_TITLE} tone="danger">
+              {serverFailure.kind === "exited" ? SERVER_FAILED_MESSAGE : SERVER_NOT_STARTED_MESSAGE}
+            </Notice>
+          ) : (
+            <Loading density="compact" isAnnounced={false} label={BOOTING_TITLE} />
+          )}
+          <StartupSteps
+            steps={startupSteps(startup, {
+              failedAt: serverFailure ? STEP.server : undefined,
+              listening,
+            })}
+          />
+        </div>
+      );
   }
 }

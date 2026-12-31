@@ -44,11 +44,40 @@ export const MOVE_DIALOG_MARKS = {
 /** 起動の進みの題。プレビューの代わりに出す。 */
 export const BOOTING_TITLE = "Node の実行環境を起動しています";
 
-/** 起動の進みの本文。初めての訪問と初期の状態に戻した後は、npm install の後に自動で実行する。 */
-export const bootingMessage = (autoStart: boolean) =>
-  autoStart
-    ? "npm install を実行しています。終わるとプレビューを表示します。"
-    : "npm install を実行しています。終わったら実行を押してください。";
+/** 起動の段階の名前。上から順に進む。 */
+export const STARTUP_STEPS = [
+  "実行環境を起動する",
+  "パッケージを用意する",
+  "サーバーを起動する",
+] as const;
+
+/** 「パッケージを用意する」が進んでいる間の小さい文。 */
+export const INSTALL_HINT = "npm install を実行しています。";
+
+/** npm install を省いたときに「パッケージを用意する」に添える小さい文。 */
+export const INSTALL_SKIPPED_HINT = "足すパッケージが無いので省いた";
+
+/** 起動のコマンドを実行し、サーバーが待ち受けるのを待つ間の小さい文。 */
+export const SERVER_STARTING_HINT = "開発サーバーを起動しています。";
+
+/** サーバーが待ち受け、画面が出るのを待つ間の小さい文。 */
+export const SCREEN_LOADING_HINT = "画面を読み込んでいます。";
+
+/** 「実行」を待つ間の「サーバーを起動する」に添える小さい文。 */
+export const WAITING_RUN_HINT = "「実行」を押すと始まる";
+
+/** 画面が出る前に起動のコマンドが終わったか、始められなかったときの題。 */
+export const SERVER_FAILED_TITLE = "サーバーが起動せずに終わりました";
+
+/** 起動のコマンドが終わったときの本文。 */
+export const SERVER_FAILED_MESSAGE =
+  "ログで原因を確認し、ファイルを直してから、もう一度実行してください。";
+
+/** 起動のコマンドを始められなかったときの本文。ログに行が無いので、ログの確認を勧めない。 */
+export const SERVER_NOT_STARTED_MESSAGE = "もう一度実行してください。";
+
+/** 起動が進んでいる間、プレビューの URL の欄に出す文。 */
+export const URL_PREPARING = "準備中";
 
 /** 起動の段階を知らせる実行環境で、起動の進みの本文にする文。 */
 export const BOOT_STAGE_MESSAGES: Record<BootStage, string> = {
@@ -111,9 +140,6 @@ export const TERMINAL_IDLE_HINT = "文字を入力すると、実行環境を起
 
 /** 依存がそろい、実行を待つ間に、プレビューの代わりに出す題。 */
 export const WAITING_RUN_TITLE = "実行を押すと、開発サーバーを起動します";
-
-/** 依存がそろい、実行を待つ間に、プレビューの代わりに出す本文。 */
-export const WAITING_RUN_MESSAGE = "依存のインストールは終わりました。";
 
 /** プレビューの iframe の読み込みを待つ時間（ms）。PREVIEW_TIMEOUT_MESSAGE の秒数と合わせる。 */
 export const PREVIEW_TIMEOUT_MS = 30_000;
