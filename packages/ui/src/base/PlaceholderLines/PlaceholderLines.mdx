@@ -1,0 +1,30 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { PlaceholderLines } from "./PlaceholderLines";
+import * as Stories from "./PlaceholderLines.stories";
+
+<Meta of={Stories} />
+
+# PlaceholderLines
+
+中身が届くまでの白い所に出す、動かない仮の線。
+
+## 規則
+
+規則の本文は次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「PlaceholderLines」
+
+## 状態
+
+### デフォルト
+
+<Canvas of={Stories.Default} />
+
+### 8 行
+
+<Canvas of={Stories.Many} />
+
+## props
+
+<ArgTypes of={PlaceholderLines} />

@@ -1,0 +1,48 @@
+.root {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--app-space-md);
+  padding: var(--app-space-md);
+  overflow: hidden;
+}
+
+.line {
+  display: block;
+  height: 0.625rem;
+  flex: none;
+  background-color: var(--app-color-border);
+  border-radius: var(--app-radius-control);
+}
+
+/* 長さを行ごとに変え、文字の行に見せる */
+.line:nth-child(6n + 1) {
+  width: 70%;
+}
+
+.line:nth-child(6n + 2) {
+  width: 45%;
+}
+
+.line:nth-child(6n + 3) {
+  width: 60%;
+}
+
+.line:nth-child(6n + 4) {
+  width: 38%;
+}
+
+.line:nth-child(6n + 5) {
+  width: 52%;
+}
+
+.line:nth-child(6n) {
+  width: 64%;
+}
+
+/* ハイコントラストでは背景の色が消えるので、枠で線を描く */
+@media (forced-colors: active) {
+  .line {
+    border: 1px solid CanvasText;
+  }
+}

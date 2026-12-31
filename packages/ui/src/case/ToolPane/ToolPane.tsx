@@ -13,7 +13,7 @@ import styles from "./ToolPane.module.css";
  */
 export type ToolPaneState =
   | { kind: "ready" }
-  | { kind: "pending" }
+  | { kind: "pending"; content?: ReactNode | undefined }
   | { kind: "empty"; message: string }
   | { kind: "loading"; label: string }
   | { kind: "error"; title: string; message?: string };
@@ -88,6 +88,7 @@ export function ToolPane({
         {...bodyMark}
       >
         {state.kind === "ready" && children}
+        {state.kind === "pending" && state.content}
         {state.kind === "empty" && <p className={styles["empty"]}>{state.message}</p>}
         {state.kind === "loading" && (
           <div className={noticeClass}>

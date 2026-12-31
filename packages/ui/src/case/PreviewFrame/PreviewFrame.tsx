@@ -14,6 +14,8 @@ export type PreviewFrameProps = {
   title?: string | undefined;
   /** プレビューが開いている URL。欄に出す。 */
   url: string;
+  /** `url` が空のときに、欄に薄い色で出す文。 */
+  urlPlaceholder?: string | undefined;
   /** 渡すと、再読み込みのボタンを出す。 */
   onReload?: (() => void) | undefined;
   /**
@@ -55,6 +57,7 @@ export type PreviewFrameProps = {
 export function PreviewFrame({
   title = "プレビュー",
   url,
+  urlPlaceholder,
   onReload,
   onNavigate,
   state,
@@ -116,6 +119,7 @@ export function PreviewFrame({
                 if (event.key === "Enter") onNavigate?.(draft ?? url);
                 if (event.key === "Enter" || event.key === "Escape") setDraft(undefined);
               }}
+              placeholder={urlPlaceholder}
               readOnly={onNavigate === undefined}
               spellCheck={false}
               value={draft ?? url}
