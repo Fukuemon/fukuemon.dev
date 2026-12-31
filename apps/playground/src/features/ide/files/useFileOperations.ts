@@ -14,8 +14,15 @@ import {
   fileResetCount,
   isStructuralEditRefusedError,
 } from "../session/save/workspace-files.adapter";
+import { visitorDiscardCount } from "../session/save/visitor-files.adapter";
 
 type EntryKind = "file" | "directory";
+
+/** 操作を呼ぶ直前に呼ぶ。返す関数は、呼んだ後に操作が捨てられたときに true を返す。token は、捨てた回数を数え始める時点の fileResetCount である。 */
+const watchDiscard = (files: NodeRuntime["files"], token = fileResetCount(files)) => {
+  const discards = visitorDiscardCount(files);
+  return () => fileResetCount(files) !== token || visitorDiscardCount(files) !== discards;
+};
 
 /**
  * ファイルのツリーの作成、名前の変更、移動、削除を実行環境に渡し、削除の確認のダイアログと、失敗の知らせの状態を持つ。
@@ -76,16 +83,18 @@ export function useFileOperations({
     create: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
       return runNamed(files, name, path, path, async (token) => {
+        const discarded = watchDiscard(files, token);
         await files.write(path, "");
-        if (fileResetCount(files) !== token) return;
+        if (discarded()) return;
         dispatch({ type: "select-item", path, isFile: true });
       });
     },
     createDirectory: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
       return runNamed(files, name, path, path, async (token) => {
+        const discarded = watchDiscard(files, token);
         await files.createDirectory(path);
-        if (fileResetCount(files) !== token) return;
+        if (discarded()) return;
         dispatch({ type: "select-item", path, isFile: false });
       });
     },
@@ -93,8 +102,9 @@ export function useFileOperations({
       const to = renamedPath(id, name);
       if (to === id) return { id };
       return runNamed(files, name, to, id, async (token) => {
+        const discarded = watchDiscard(files, token);
         await files.rename(id, to);
-        if (fileResetCount(files) !== token) return;
+        if (discarded()) return;
         dispatch({ type: "renamed", from: id, to });
       });
     },
@@ -108,13 +118,14 @@ export function useFileOperations({
       if (invalid !== undefined) return { error: invalid };
       // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、断り以外の失敗は reject のまま返す
       start();
+      const discarded = watchDiscard(files, token);
       try {
         await files.rename(id, to);
       } catch (error) {
         if (isStructuralEditRefusedError(error)) return { error: error.message };
         throw error;
       }
-      if (fileResetCount(files) !== token) return { id };
+      if (discarded()) return { id };
       dispatch({ type: "renamed", from: id, to });
       return { id: to };
     },
@@ -135,9 +146,9 @@ export function useFileOperations({
       setRemoving(undefined);
       if (path === undefined || !files) return;
       run(async () => {
-        const token = fileResetCount(files);
+        const discarded = watchDiscard(files);
         await files.remove(path);
-        if (fileResetCount(files) !== token) return;
+        if (discarded()) return;
         dispatch({ type: "removed", path });
       });
     },
