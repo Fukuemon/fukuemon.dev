@@ -194,7 +194,6 @@ export function NodeLayout({
         startup: session.startup,
         unsavedPaths: session.unsavedPaths,
         unsavablePaths: session.unsavablePaths,
-        installWarning: session.installWarning,
         onScreenShown: session.markScreenShown,
         screenShown: session.screenShown,
         serverFailure: session.serverFailure,

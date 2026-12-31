@@ -89,7 +89,6 @@ describe("EditorPane の差分", () => {
           sqlEditorStates: new Map(),
           sqlResets: session.sqlResets,
           startup: session.startup,
-          installWarning: session.installWarning,
         }}
       >
         <SelectionContext value={{ selection, dispatch }}>

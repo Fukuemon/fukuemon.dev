@@ -132,11 +132,11 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
   ...notCaptured(CODE, "面を畳んで、エラーが届いた状態を撮らない", [
     ["エラーの件数", "操作", `${CODE}-panel-errors`, "パネルのタブ"],
   ]),
-  ...notCaptured(CODE, "install の前の注意が出る状態を撮らない", [
-    ["install の前の注意", "表示", `${CODE}-install-warning`, "ログ"],
+  ...notCaptured(CODE, "ターミナルでパッケージの取得に失敗した状態を撮らない", [
+    ["パッケージの追加の失敗の知らせ", "表示", `${CODE}-terminal-install-offline`, "ログ"],
   ]),
   ...unimplemented(CODE, "#350", [
-    ["ビルドのエラー", "表示", `${CODE}-build-error`, "install の前の注意"],
+    ["ビルドのエラー", "表示", `${CODE}-build-error`, "パッケージの追加の失敗の知らせ"],
   ]),
   ...notCaptured(CODE, "触る端末で、文字の面を開く前の状態を撮らない", [
     ["補助のキーの行", "操作", `${CODE}-terminal-keys`, "ターミナル", "ターミナル"],

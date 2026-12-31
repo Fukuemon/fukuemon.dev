@@ -40,7 +40,6 @@ const value: ComponentProps<typeof RuntimeContext>["value"] & object = {
   sqlEditorStates: new Map(),
   sqlResets: createStore(0),
   startup: createStore<Startup>({ kind: "started" }),
-  installWarning: { shown: createStore(false), read: () => undefined },
 };
 
 let container: HTMLDivElement;

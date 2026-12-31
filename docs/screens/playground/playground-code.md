@@ -446,7 +446,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 67-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
 | 67-9 | 「ターミナルに戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
 | 68 | ログ | 表示 | `playground-code-log` |
-| 69 | install の前の注意 | 表示 | `playground-code-install-warning` |
+| 69 | パッケージの追加の失敗の知らせ | 表示 | `playground-code-terminal-install-offline` |
 | 70 | ビルドのエラー | 表示 | `playground-code-build-error` |
 | 71 | ステータスバー | 表示 | `playground-code-status-bar` |
 | 71-1 | 保存の状態 | 表示 | `playground-code-save-status` |

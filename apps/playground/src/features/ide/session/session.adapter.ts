@@ -18,7 +18,6 @@ import {
 import { projectName } from "../../../domain/project/labels";
 import { materialIdOf } from "../../../domain/project/material-id";
 import { createDraftFiles } from "./save/draft-files.adapter";
-import { type InstallWarning, createInstallWarning } from "./launch/install-warning.adapter";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import {
   type NodeRecord,
@@ -45,7 +44,6 @@ import type {
   ReloadNotice,
   RestartWarning,
   RuntimeResult,
-  SessionBootNotice,
   PreviousPort,
   ServerFailure,
   SessionState,
@@ -103,8 +101,6 @@ export type NodeSession = {
   restartWarning: Store<RestartWarning | undefined>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
   bootFailed: Store<boolean>;
-  /** 今の実行環境が起動で出した知らせ。省くか undefined のときは、知らせを出さない。 */
-  bootNotice?: Store<SessionBootNotice | undefined>;
   /** IndexedDB に保存したファイルがあるか。 */
   hasSaved: Store<boolean>;
   /** 保存したファイルの初期ファイルのバージョンが、プロジェクトのものと違うか。記事から開いていないページ（デフォルトのプロジェクトとサンプル）では、いつも false である。 */
@@ -169,8 +165,8 @@ export type NodeSession = {
   reset: () => Promise<void>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。save、run、restart、setSqlQuery は、確定待ちの間は確定してから働く。 */
   pendingReset: NodePendingReset;
-  /** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときの注意。「実行」と「実行環境を再起動」で消す。 */
-  installWarning: Pick<InstallWarning, "shown" | "read">;
+  /** シェルでパッケージを取得できずに失敗した回数。0 より大きい間は知らせを出し、「実行」と「実行環境を再起動」で 0 に戻す。 */
+  terminalFetchFailures: Store<number>;
 };
 
 /** createNodeSession に渡す、開いたプロジェクト、保存先、読んだレコードと、テストで差し替える依存。 */
@@ -194,12 +190,11 @@ export type NodeSessionOptions = {
   onBootStart?: () => void;
   /** 起動途中の差を 1 回書き込むときの上限時間（ms）。テストから差し替える。 */
   writeTimeoutMs?: number;
-  /** true のときは、起動の段階と知らせを画面に出す。省くと、boot を省いたときだけ true である。 */
+  /** true のときは、起動の段階を画面に出す。省くと、boot を省いたときだけ true である。 */
   reportsBoot?: boolean;
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
   now?: () => number;
-  installWarning?: InstallWarning;
 };
 
 /**
@@ -224,7 +219,6 @@ export function createNodeSession({
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
   now = Date.now,
-  installWarning = createInstallWarning(),
 }: NodeSessionOptions): NodeSession {
   const database = createSessionDatabase({ project, embedId, createDatabase, bridge });
   const { record, needsRewrite } = readSavedRecord(saved);
@@ -286,7 +280,7 @@ export function createNodeSession({
     previousPorts: createStore<ReadonlyMap<number, PreviousPort>>(new Map()),
     startFailures: createStore(0),
     bootFailed: createStore(false),
-    bootNotice: createStore<SessionBootNotice | undefined>(undefined),
+    terminalFetchFailures: createStore(0),
     restartWarning: createStore<RestartWarning | undefined>(undefined),
     versionChanged: createStore(
       record !== undefined && embedId !== undefined && record.version !== project.version,
@@ -309,7 +303,6 @@ export function createNodeSession({
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
     resetting: false,
-    pendingDiskDisposes: 0,
   };
   const { busy } = state;
   const recoveries = createStore(0);
@@ -551,7 +544,6 @@ export function createNodeSession({
     saveForSwitch: async () => (await save({ instance: current, ran: false })).result,
     restartWarning: state.restartWarning,
     bootFailed: state.bootFailed,
-    bootNotice: state.bootNotice,
     ...(sample && { sample }),
     materialId,
     projectName: projectName({
@@ -590,7 +582,7 @@ export function createNodeSession({
       }
       if (embedded && busy.getSnapshot()) return;
       reloadNotice.set(undefined);
-      installWarning.dismiss();
+      state.terminalFetchFailures.set(0);
       if (embedded) {
         await startBoot({ autoStart: true });
       } else {
@@ -613,7 +605,7 @@ export function createNodeSession({
       }
       runRequested = false;
       reloadNotice.set(undefined);
-      installWarning.dismiss();
+      state.terminalFetchFailures.set(0);
       const ignored = busy.getSnapshot();
       if (!ignored) clearErrors();
       await replaceRuntime(() => restartWithWorkdir(state, runtimeStore));
@@ -622,7 +614,7 @@ export function createNodeSession({
     },
     reset,
     pendingReset,
-    installWarning: { shown: installWarning.shown, read: installWarning.read },
+    terminalFetchFailures: state.terminalFetchFailures,
   };
 }
 

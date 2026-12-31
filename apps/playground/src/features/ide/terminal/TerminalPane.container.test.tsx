@@ -93,7 +93,6 @@ const show = async ({
             sqlEditorStates: new Map(),
             sqlResets: createStore(0),
             startup: createStore<Startup>({ kind: "started" }),
-            installWarning: { shown: createStore(false), read: () => undefined },
             pendingReset,
           }}
         >

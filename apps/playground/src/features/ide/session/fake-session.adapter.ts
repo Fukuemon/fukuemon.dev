@@ -10,7 +10,6 @@ import { createLogTerminal, type ShellTerminal } from "./launch/log-terminal.ada
 import type { NodeSession } from "./session.adapter";
 import type {
   Instance,
-  SessionBootNotice,
   PreviousPort,
   ServerFailure,
   SessionState,
@@ -165,7 +164,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   run: done,
   restart: done,
   reset: done,
-  installWarning: { shown: createStore(false), read: noop },
+  terminalFetchFailures: createStore(0),
   ...overrides,
 });
 
@@ -190,7 +189,7 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   disposed: false,
   staged: false,
   installSkipped: false,
-  holdsDisk: false,
+  installOffline: false,
   stopSaving: noop,
   requestSave: noop,
   saveNow: done,
@@ -244,7 +243,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     previousPorts: createStore<ReadonlyMap<number, PreviousPort>>(new Map()),
     startFailures: createStore(0),
     bootFailed: createStore(false),
-    bootNotice: createStore<SessionBootNotice | undefined>(undefined),
+    terminalFetchFailures: createStore(0),
     restartWarning: createStore<RestartWarning | undefined>(undefined),
     versionChanged: createStore(false),
     busy: createStore(false),
@@ -260,7 +259,6 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
     resetting: false,
-    pendingDiskDisposes: 0,
     ...overrides,
   };
 };

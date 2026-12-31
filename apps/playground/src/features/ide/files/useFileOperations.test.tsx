@@ -354,7 +354,6 @@ describe("useFileOperations", () => {
             sqlEditorStates: new Map(),
             sqlResets,
             startup: createStore<Startup>({ kind: "started" }),
-            installWarning: { shown: createStore(false), read: () => undefined },
           }}
         >
           <Probe files={files} />

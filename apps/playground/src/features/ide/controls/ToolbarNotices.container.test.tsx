@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { type NoticeItem, ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,8 +12,9 @@ type Input = Parameters<typeof useToolbarNotices>[0];
 const quiet: Input = {
   saveAlert: undefined,
   reloadNotice: undefined,
-  installWarning: false,
+  terminalFetchFailures: 0,
   installFailed: false,
+  installOffline: false,
   restartWarning: undefined,
   commandFailed: false,
   resetFailed: false,
@@ -128,31 +129,13 @@ describe("続く状態の通知", () => {
       undefined,
     ],
     [
-      "別のタブがディスクを使っている",
-      { bootNotice: "not-persisted" },
-      "warning",
-      "パッケージは残りません",
-      "インストールしたパッケージはタブを閉じると消えます",
-      "別のタブがこの実行環境のディスクを使っています。",
-      undefined,
-    ],
-    [
-      "前の実行環境がディスクを使っている",
-      { bootNotice: "not-persisted-previous" },
-      "warning",
-      "パッケージは残りません",
-      "インストールしたパッケージはタブを閉じると消えます",
-      "前の実行環境が、まだディスクを使っています。",
-      undefined,
-    ],
-    [
-      "ブラウザの制限",
-      { bootNotice: "not-persisted-browser" },
-      "warning",
-      "パッケージは残りません",
-      "インストールしたパッケージはタブを閉じると消えます",
-      "シークレットウィンドウなどでは、ブラウザが保存を制限しています。",
-      undefined,
+      "パッケージを取得できない npm install の失敗",
+      { installFailed: true, installOffline: true },
+      "danger",
+      "新しいパッケージは追加できません",
+      "新しいパッケージは追加できません",
+      "このプレイグラウンドは、インターネットからパッケージを取りに行けません。package.json に足した行を消してから、実行環境を再起動してください。",
+      "ログを見る",
     ],
     [
       "記事のコードの更新",
@@ -212,7 +195,7 @@ describe("Toast だけの通知", () => {
       "読み込み直し（ファイルあり）",
       { reloadNotice: "restored" },
       "メモリ不足で再読み込みしました",
-      "保存したファイルは残っています。node_modules、ログ、動いていたサーバーは消えました。ターミナルで作成したプロジェクトでは、npm install を実行し直してください。",
+      "保存したファイルは残っています。node_modules、ログ、動いていたサーバーは消えました。",
       "注意",
       "status",
     ],
@@ -220,32 +203,16 @@ describe("Toast だけの通知", () => {
       "読み込み直し（ファイルなし）",
       { reloadNotice: "missing" },
       "メモリ不足で再読み込みしました",
-      "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。ターミナルで作成したプロジェクトでは、npm install を実行し直してください。",
+      "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。",
       "注意",
       "status",
     ],
     [
-      "install の前の注意",
-      { installWarning: true },
-      "iPhone と iPad ではメモリ不足になることがあります",
-      "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。",
+      "ターミナルでパッケージを追加できない",
+      { terminalFetchFailures: 1 },
+      "パッケージは追加できませんでした",
+      "このプレイグラウンドは、インターネットからパッケージを取りに行けません。サンプルに入っているパッケージは、そのまま使えます。",
       "注意",
-      "status",
-    ],
-    [
-      "実行環境が新しくなった",
-      { bootNotice: "packages-reset" },
-      "実行環境が新しくなりました",
-      "追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
-      "お知らせ",
-      "status",
-    ],
-    [
-      "起動の失敗の後に作り直した",
-      { bootNotice: "packages-reset-after-failure" },
-      "実行環境を作り直しました",
-      "実行環境を再起動したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
-      "お知らせ",
       "status",
     ],
   ] as const)("%sは、件数に残さない", (_, state, title, message, kind, role) => {
@@ -255,6 +222,26 @@ describe("Toast だけの通知", () => {
     expect(toast.textContent).toContain(message);
     expect(latest.items).toStrictEqual([]);
     expect(spokenRoles(`${kind}: ${title} ${message}`)).toStrictEqual([role]);
+  });
+});
+
+describe("閉じた Toast", () => {
+  it("ターミナルで次の失敗が起きると、出し直す", () => {
+    function Probe({ failures }: { failures: number }) {
+      useToolbarNotices({ ...quiet, terminalFetchFailures: failures });
+      return null;
+    }
+    const tree = (failures: number) => (
+      <ToastProvider>
+        <Probe failures={failures} />
+        <ToastViewport testIds={{ toast: "toast", close: "close" }} />
+      </ToastProvider>
+    );
+    const { rerender } = render(tree(1));
+    fireEvent.click(screen.getByTestId("close"));
+    expect(screen.queryByTestId("toast")).toBeNull();
+    rerender(tree(2));
+    expect(screen.getByTestId("toast").textContent).toContain("パッケージは追加できませんでした");
   });
 });
 

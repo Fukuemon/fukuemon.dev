@@ -1,6 +1,5 @@
 import type {
   BootFailureReason,
-  BootNotice,
   BootOptions,
   BootStage,
   NodeRuntime,
@@ -56,7 +55,7 @@ export type WorkspaceState = {
 };
 
 /**
- * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
+ * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき（offline はパッケージを取得できなかったことを示す）、
  * waiting-run は npm install が成功するか省かれて実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * installing の booted は実行環境の起動が済んで npm install を待っていることを、skipped は npm install を省いたことを示す。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
@@ -65,7 +64,7 @@ export type WorkspaceState = {
 export type Startup =
   | { kind: "idle" }
   | { kind: "installing"; autoStart: boolean; stage?: BootStage; booted?: true }
-  | { kind: "install-failed" }
+  | { kind: "install-failed"; offline?: true }
   | { kind: "waiting-run"; skipped?: true }
   | { kind: "started"; staged?: true; skipped?: true };
 
@@ -77,9 +76,6 @@ export type ServerFailure = { kind: "exited"; startFailures: number } | { kind: 
 
 /** 読み込み直しの知らせの本文の出し分け。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export type ReloadNotice = "restored" | "missing";
-
-/** セッションが画面へ出す起動の知らせ。埋め込み枠で同じタブの前の実行環境がまだディスクを使っているときだけ not-persisted-previous で区別する。 */
-export type SessionBootNotice = BootNotice | "not-persisted-previous";
 
 /** 起動し直しの知らせ。write-unfinished は書き込みが終わらないまま読めたとき、read-failed は作業ディレクトリを読めなかったときである。 */
 export type RestartWarning = "write-unfinished" | "read-failed";
@@ -116,8 +112,8 @@ export type Instance = {
   staged: boolean;
   /** 依存がそろっていたので、npm install を省いたか。 */
   installSkipped: boolean;
-  /** 記事の枠で起動したこの実行環境が、このタブのディスクのロックを保持したか。 */
-  holdsDisk: boolean;
+  /** 自動の npm install が、パッケージを取得できずに失敗したか。 */
+  installOffline: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
@@ -139,7 +135,7 @@ export type SessionState = {
   embedded: boolean;
   bridge: RuntimeBridge;
   boot: (options: BootOptions) => Promise<NodeRuntime>;
-  /** true のときだけ、boot に起動の段階と知らせの受け口を渡す。 */
+  /** true のときだけ、boot に起動の段階の受け口を渡す。 */
   reportsBoot?: boolean;
   recordSaver: RecordSaver;
   startup: WritableStore<Startup>;
@@ -159,8 +155,8 @@ export type SessionState = {
   /** 今の実行環境の起動のコマンドが、失敗で終わった回数の合計。始められなかった失敗は含まない。 */
   startFailures: WritableStore<number>;
   bootFailed: WritableStore<boolean>;
-  /** 今の実行環境が起動で出した知らせ。 */
-  bootNotice: WritableStore<SessionBootNotice | undefined>;
+  /** 今の実行環境のシェルで、パッケージを取得できずに失敗した回数。知らせを消すと 0 に戻す。 */
+  terminalFetchFailures: WritableStore<number>;
   restartWarning: WritableStore<RestartWarning | undefined>;
   versionChanged: WritableStore<boolean>;
   busy: WritableStore<boolean>;
@@ -190,6 +186,4 @@ export type SessionState = {
   sqlChangedWhileRelaunching: boolean;
   /** 記事の枠で「初期の状態に戻す」を処理している間は true である。その間の端末入力を捨てるために使う。 */
   resetting: boolean;
-  /** 記事の枠でディスクを保持したまま破棄が終わっていない前の実行環境の数。 */
-  pendingDiskDisposes: number;
 };

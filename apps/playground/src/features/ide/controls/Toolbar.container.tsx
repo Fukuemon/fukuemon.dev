@@ -87,14 +87,13 @@ export function Toolbar({
     canRun,
     hasSaved,
     versionChanged,
-    bootNotice,
     saveFailed,
     overLimit,
     savePending,
     commandFailed,
     restartWarning,
     reloadNotice,
-    installWarning,
+    terminalFetchFailures,
     running,
     run,
     runRef,
@@ -111,6 +110,7 @@ export function Toolbar({
   const siteItems = useSiteMenuItems(embedded);
   const menuMaxBlockSize = useSiteMenuMaxBlockSize(embedded);
   const installFailed = startup.kind === "install-failed";
+  const installOffline = startup.kind === "install-failed" && startup.offline === true;
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
   const { save, hidden: saveHidden, alert: saveAlert, installing } = projectSave;
@@ -163,10 +163,10 @@ export function Toolbar({
   useToolbarNotices({
     onSave: save,
     saveAlert,
-    bootNotice,
     commandFailed,
     installFailed,
-    installWarning,
+    installOffline,
+    terminalFetchFailures,
     reloadNotice,
     resetFailed,
     restartWarning,

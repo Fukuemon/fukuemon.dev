@@ -47,7 +47,6 @@ function EmbeddedPanesHost({
         sqlEditorStates: new Map(),
         sqlResets: createStore(0),
         startup: createStore(startup),
-        installWarning: { shown: createStore(false), read: () => undefined },
       }}
     >
       <SelectionContext value={{ selection, dispatch }}>{children}</SelectionContext>

@@ -55,12 +55,11 @@ describe("boot を渡さないセッションの起動", () => {
     expect(second?.[0]).toBe(first?.[0]);
   });
 
-  it("起動の段階と知らせの受け口を渡す", async () => {
+  it("起動の段階の受け口を渡す", async () => {
     await open().runtime.getSnapshot();
 
     const options: BootOptions | undefined = unkernel.bootUnkernelRuntime.mock.calls[0]?.[1];
     expect(options?.onStage).toBeTypeOf("function");
-    expect(options?.onNotice).toBeTypeOf("function");
   });
 
   it.each([

@@ -55,7 +55,6 @@ function Providers() {
         sqlEditorStates: new Map(),
         sqlResets: createStore(0),
         startup: createStore<Startup>({ kind: "started" }),
-        installWarning: { shown: createStore(false), read: () => undefined },
       }}
     >
       <SelectionContext value={{ selection, dispatch }}>

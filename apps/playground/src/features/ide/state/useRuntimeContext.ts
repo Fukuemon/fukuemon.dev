@@ -63,8 +63,6 @@ export type RuntimeValue = {
   onScreenShown?: ((port: number) => void) | undefined;
   /** port の iframe の読み込みが上限までに終わらなかったときに呼ぶ。 */
   onScreenTimedOut?: ((port: number) => void) | undefined;
-  /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
-  installWarning: NodeSession["installWarning"];
 };
 
 /** 開いたプロジェクトと実行環境を画面に配る。provider が無いときは null で、読むフックは例外を投げる。 */
@@ -344,20 +342,6 @@ export function useStartup(): Startup {
     value.startup.getSnapshot,
     value.startup.getSnapshot,
   );
-}
-
-/** install の前の注意を出しているかと、シェルの端末への入力を読む関数。起動を待たずに読める。 */
-export function useInstallWarning(): {
-  shown: boolean;
-  read: NodeSession["installWarning"]["read"];
-} {
-  const value = use(RuntimeContext);
-  if (!value) throw new Error("RuntimeContext の provider が無い");
-  const { shown, read } = value.installWarning;
-  return {
-    shown: useSyncExternalStore(shown.subscribe, shown.getSnapshot, shown.getSnapshot),
-    read,
-  };
 }
 
 /** 選択の状態と dispatch を読む。`SelectionContext` の provider の外では例外を投げる。 */
