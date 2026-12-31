@@ -349,6 +349,7 @@ describe("syncFile", () => {
     s.changeFromCommand("old");
     first.resolve("old");
     await flush();
+    pendingWrite(s.files);
     s.setDoc("typed");
     sync.input("typed");
     fail();
@@ -387,6 +388,7 @@ describe("syncFile", () => {
     const s = await reloadTwice();
     s.succeed();
     await flush();
+    pendingWrite(s.files);
     s.setDoc("typed");
     s.sync.input("typed");
     s.fail();
