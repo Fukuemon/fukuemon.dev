@@ -224,6 +224,35 @@ test.describe("触る端末の縦向きの入力中", () => {
     await expect(keyBarClose(page)).toBeVisible();
     await expect(sqlHelpButton(page)).toBeVisible();
   });
+
+  test("高さが足りるときは、入力欄が 115px のままであること", async ({ page }) => {
+    await openStandalone(page);
+    await sqlContent(page).click();
+    await openKeyboard(page, 300);
+    await expect(keyBarClose(page)).toBeVisible();
+    await expect(async () => {
+      expect((await boxOf(sqlInputBody(page))).height).toBeCloseTo(115, 0);
+    }).toPass();
+  });
+});
+
+test.describe("触る端末の縦向きの入力中で、高さが足りない画面", () => {
+  test.use({ viewport: { width: 320, height: 520 }, hasTouch: true, isMobile: true });
+
+  test("入力欄が縮み、「?」、「SQL を実行」、「キーボードを閉じる」を押せること", async ({
+    page,
+  }) => {
+    await openStandalone(page);
+    await sqlContent(page).click();
+    await openKeyboard(page, 300);
+    for (const control of [sqlHelpButton(page), sqlRunButton(page), keyBarClose(page)]) {
+      await expectCenterHit(control);
+    }
+    const { height } = await boxOf(sqlInputBody(page));
+    expect(height).toBeGreaterThanOrEqual(48);
+    expect(height).toBeLessThan(115);
+    await expectLineInView(sqlActiveLine(page), sqlScroller(page), { top: 0, bottom: 220 });
+  });
 });
 
 /** DB を使う Node の教材を開き、文字を size にする */

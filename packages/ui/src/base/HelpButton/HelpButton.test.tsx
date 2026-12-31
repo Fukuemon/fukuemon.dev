@@ -149,6 +149,35 @@ describe("HelpButton", () => {
     else expect(panelRect.top).toBeGreaterThanOrEqual(buttonRect.bottom);
   });
 
+  it.each([
+    [2, 0],
+    [2, 30],
+    [1, 0],
+    [1, 30],
+  ])("拡大率 %i で余りが %ipx のときは、拡大中だけ高さの上限を付けない", async (scale, room) => {
+    render(<Above />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    const viewport = window.visualViewport;
+    if (!viewport) throw new Error("visualViewport が無い");
+    const top = button.getBoundingClientRect().top;
+    Object.defineProperties(viewport, {
+      scale: { configurable: true, get: () => scale },
+      offsetTop: { configurable: true, get: () => top - room },
+    });
+    try {
+      await userEvent.click(button);
+      const panel = screen.getByText(text);
+      if (scale === 1) expect(panel.style.maxHeight).not.toBe("");
+      else expect(panel.style.maxHeight).toBe("");
+      expect(panel.style.maxWidth).not.toBe("");
+      Object.defineProperty(viewport, "scale", { configurable: true, get: () => 1 });
+      viewport.dispatchEvent(new Event("resize"));
+      await expect.poll(() => panel.style.maxHeight).not.toBe("");
+    } finally {
+      for (const name of ["scale", "offsetTop"]) Reflect.deleteProperty(viewport, name);
+    }
+  });
+
   it("testIds を渡すと、ボタンと開いた説明に data-testid を付ける", async () => {
     render(<Closed testIds={{ button: "help", panel: "help-text" }} />);
     await userEvent.click(screen.getByTestId("help"));

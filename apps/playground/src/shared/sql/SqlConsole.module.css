@@ -58,6 +58,16 @@
   padding-block: var(--app-space-sm);
 }
 
+/* constraint: 高さが足りないときは、入力欄を 3rem まで縮め、実行の行を画面下のキーの列より上に出す */
+.denseEditor.bare {
+  flex-shrink: 1;
+  min-block-size: 3rem;
+}
+
+.denseEditor.bare + .denseBody {
+  min-block-size: calc(2rem + 2 * var(--app-space-sm));
+}
+
 .wide {
   display: flex;
   min-block-size: 0;
