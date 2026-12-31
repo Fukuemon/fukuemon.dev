@@ -244,6 +244,21 @@ export const helpPanel = async (scope: Page | FrameLocator, button: Locator) =>
 export const sqlRunButton = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-sql-run");
 
+/** 「SQL の切り替え」のタブの帯。隠した帯は取れない。 */
+export const sqlSwitchTabs = (page: Page | FrameLocator) =>
+  page.getByRole("tablist", { name: "SQL の切り替え" });
+
+/** 「SQL の切り替え」のタブの帯の要素。隠した帯も取れる。 */
+export const sqlSwitchTabList = (page: Page) =>
+  page.getByTestId("playground-code-sql-switch").getByRole("tablist", { includeHidden: true });
+
+/** 「SQL の切り替え」で選んでいるタブ。 */
+export const sqlSwitchSelectedTab = (page: Page) =>
+  sqlSwitchTabList(page).getByRole("tab", { selected: true, includeHidden: true });
+
+/** 記事のページの、教材の枠の要素。 */
+export const articleFrameElement = (page: Page) => page.locator("iframe");
+
 /** 「SQL を実行」のある行。行には testid が無い。 */
 export const sqlRunRow = (page: Page | FrameLocator) => sqlRunButton(page).locator("..");
 

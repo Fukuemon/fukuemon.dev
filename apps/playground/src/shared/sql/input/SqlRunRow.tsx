@@ -15,6 +15,8 @@ type SqlRunRowProps = {
   actions: ReactNode;
   /** 行の右端に置く「?」。入力欄のタブの帯に置くときは渡さない。 */
   help?: ReactNode;
+  /** true のときは、行の場所を空けて、行を画面と読み上げから隠す。高さを測れるように、要素は残す。 */
+  hidden?: boolean;
 };
 
 /** 入力欄のキーの操作の「?」。 */
@@ -49,9 +51,13 @@ export function SqlRunRow({
   hintId,
   actions,
   help,
+  hidden = false,
 }: SqlRunRowProps) {
   return (
-    <div className={styles["root"]} data-toast-avoid="bottom">
+    <div
+      className={hidden ? `${styles["root"]} ${styles["hidden"]}` : styles["root"]}
+      data-toast-avoid={hidden ? undefined : "bottom"}
+    >
       <Button
         data-element="「SQL を実行」ボタン"
         data-kind="操作"
