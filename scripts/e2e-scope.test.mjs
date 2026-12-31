@@ -38,6 +38,10 @@ describe("needsE2e", () => {
     assert.equal(needsE2e(["context/testing/e2e.md", "CONTRIBUTING.md"]), false);
   });
 
+  it("apps の README だけなら実行しない", () => {
+    assert.equal(needsE2e(["apps/runtime-images/README.md", "apps/web/README.md"]), false);
+  });
+
   it("コードを含むなら実行する", () => {
     assert.equal(needsE2e(["CONTRIBUTING.md", "apps/web/src/pages/index.astro"]), true);
   });
