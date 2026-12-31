@@ -17,9 +17,13 @@ export function LoadError({
   embedded: boolean;
   reason: LoadFailed["reason"];
 }) {
+  function Heading() {
+    return title;
+  }
   return (
     <div className={styles["root"]}>
-      {!embedded && title}
+      {/* oxlint-disable-next-line react/static-components */}
+      {!embedded && <Heading />}
       {reason === "unavailable" ? (
         <div
           className={styles["failed"]}
