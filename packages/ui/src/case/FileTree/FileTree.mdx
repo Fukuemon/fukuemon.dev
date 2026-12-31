@@ -7,13 +7,13 @@ import * as Stories from "./FileTree.stories";
 
 # FileTree
 
-ファイルとディレクトリの一覧と、作成、名前の変更、移動、削除の操作。
+ファイルとディレクトリの一覧と、作成、名前変更、移動、削除の操作。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「FileTree」
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「FileTree」
 
 ## 状態
 
@@ -43,21 +43,21 @@ import * as Stories from "./FileTree.stories";
 
 ### 移す先を選んでいる
 
-メニューの「移動」で開くダイアログ。
-ディレクトリだけの木の先頭に「プロジェクトのルート」の行を置き、初めは項目のいまの親を選ぶ。
+メニューの「移動」で開くダイアログ。  
+ディレクトリだけのツリーの先頭に「プロジェクトのルート」の行を置き、初期状態では項目の現在の親を選択する。
 
 <Canvas of={Stories.Moving} story={{ autoplay: true }} />
 
 ### 移す先に同じ名前がある
 
-ダイアログを開いたまま、木の下に理由を出す。
+ダイアログを開いたまま、ツリーの下に理由を表示する。
 
 <Canvas of={Stories.MoveError} story={{ autoplay: true }} />
 
 ### 薄い項目がある
 
-`mutedIds` に渡した項目は、名前だけを薄い色で出す。  
-選んでも開いていても薄いままで、アイコンとディレクトリの中の項目の色は変えない。
+`mutedIds` に渡した項目は、名前だけを薄い色で表示する。  
+選択しても開いていても薄いままで、アイコンとディレクトリ内の項目の色は変えない。
 
 <Canvas of={Stories.Muted} />
 
@@ -71,9 +71,9 @@ import * as Stories from "./FileTree.stories";
 
 ### 起動を待つ空
 
-`state` に `pending` を渡すと、題だけを出し、操作のボタン、名前を入力する欄、ファイルの木を出さない。  
+`state` に `pending` を渡すと、タイトルだけを表示し、操作ボタン、名前入力欄、ファイルツリーを表示しない。  
 画面の全ての領域が同じ処理を待つ間に使う。  
-待ちの印は、画面を覆う `PageLoading` が出す。
+待機中の表示は、画面を覆う `PageLoading` が出す。
 
 <Canvas of={Stories.Pending} />
 

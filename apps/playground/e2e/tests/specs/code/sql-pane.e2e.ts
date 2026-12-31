@@ -271,6 +271,74 @@ async function openHelp(page: Page, button: Locator) {
   return panel;
 }
 
+/** 説明の中を送りながら、文字ごとに中心の座標を調べ、ほかの要素か画面の外で読めない文字を返す */
+const unreadChars = (panel: Locator) =>
+  panel.evaluate((element) => {
+    const text = element.lastChild;
+    if (!text?.textContent) return "説明の文が無い";
+    const range = document.createRange();
+    let unread = "";
+    for (const [index, char] of Array.from(text.textContent).entries()) {
+      if (char.trim() === "") continue;
+      range.setStart(text, index);
+      range.setEnd(text, index + 1);
+      const box = element.getBoundingClientRect();
+      const before = range.getBoundingClientRect();
+      if (before.bottom > box.bottom) element.scrollTop += before.bottom - box.bottom;
+      if (before.top < box.top) element.scrollTop -= box.top - before.top;
+      const rect = range.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const hidden = [rect.top + 3, rect.top + rect.height / 2, rect.bottom - 3].some(
+        (y) => !element.contains(document.elementFromPoint(x, y)),
+      );
+      if (hidden) unread += char;
+    }
+    return unread;
+  });
+
+/** DB を使う Node の教材を開き、エディタを出す */
+async function openEditor(page: Page) {
+  await fakeRuntimeBackend(page);
+  await openNodeDatabasePage(page);
+  await expect(editorContent(page)).toBeVisible();
+}
+
+for (const [name, width, height, touch] of [
+  ["PC 1280×800px", 1280, 800, false],
+  ["幅 320×568px のスマホ", 320, 568, true],
+  ["横向き 844×390px の触る端末", 844, 390, true],
+] as const) {
+  test.describe(`${name}の説明`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+
+    test("文字 32px で、エディタの「?」の説明の全文を読めること", async ({ page }) => {
+      await openWithFont(page, 32, openEditor);
+      const panel = await openHelp(page, editorHelpButton(page));
+      await expect(async () => {
+        expect(await unreadChars(panel)).toBe("");
+        const help = await boxOf(panel);
+        const button = await boxOf(editorHelpButton(page));
+        expect(help.x + help.width).toBeCloseTo(button.x + button.width, 0);
+      }).toPass();
+    });
+
+    test("通常の文字で、エディタと SQL の「?」の説明の全文を読めること", async ({ page }) => {
+      await openStandalone(page);
+      const sql = await openHelp(page, sqlHelpButton(page));
+      await expect(async () => {
+        expect(await unreadChars(sql)).toBe("");
+      }).toPass();
+      await sqlHelpButton(page).press("Escape");
+      // constraint: 幅の狭い画面と低い画面は、ペインを 1 つずつ出すので、エディタのペインに戻る
+      if (width < 768 || height < 500) await paneTab(page, "エディタ").click();
+      const editor = await openHelp(page, editorHelpButton(page));
+      await expect(async () => {
+        expect(await unreadChars(editor)).toBe("");
+      }).toPass();
+    });
+  });
+}
+
 test.describe("文字を大きくしたときの説明", () => {
   test.describe("横向き 844×390px、文字 32px", () => {
     test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
