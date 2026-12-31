@@ -31,7 +31,8 @@ import {
 
 /** 矢印キーの 1 回で仕切りを動かす幅 */
 const SPLIT_STEP = 40;
-/** 百分率と秒の換算 */ const PERCENT = 100;
+/** 百分率の換算 */
+const PERCENT = 100;
 /** 横向きで面が止まる段 */
 const LOW_STOPS: readonly SheetStop[] = ["closed", "full"];
 /** 低い枠の行が 48px になる幅の上限。単位は rem */
@@ -67,6 +68,8 @@ type State = {
   measuredHeight: number;
   /** 拡大中に、知らせが止んでから閉じたかを判定し直すタイマー */
   settleTimer: number | undefined;
+  /** 本文の位置が操作で変わる間、節を判定しないための予約 */
+  holdFrame: number | undefined;
 };
 
 type Context = {
@@ -212,6 +215,9 @@ function render(context: Context): void {
   const open = state.stop !== "closed";
   const at = stopOf(context);
   const full = at === "full" && !wide.matches;
+  // constraint: 面の開閉で本文が折り返し直されるのは、左右に並ぶ幅だけ
+  const toggled = open !== document.documentElement.hasAttribute("data-article-pane");
+  if (toggled && wide.matches) holdScroll(context);
   parts.pane.dataset["at"] = at;
   parts.pane.inert = !open;
   parts.grab.setAttribute("aria-expanded", String(full));
@@ -225,16 +231,18 @@ function render(context: Context): void {
   renderModal(context);
 }
 
-/** 本文を覆う面（全面の段か、入力中に広げた面）の背後を操作できなくし、面をダイアログにする */
+/** 本文を覆う面（全面の段か、入力中に広げた面）の背後を操作できなくし、面とバーをダイアログにする */
 function renderModal(context: Context): void {
   const { parts, state, wide } = context;
   const modal =
     state.stop !== "closed" && (state.expanded || (stopOf(context) === "full" && !wide.matches));
   setBackgroundInert(parts.root, modal);
-  // constraint: 背後を inert にするので、支援技術にもモーダルのダイアログとして伝える
-  parts.pane.setAttribute("role", modal ? "dialog" : "complementary");
-  if (modal) parts.pane.setAttribute("aria-modal", "true");
-  else parts.pane.removeAttribute("aria-modal");
+  // constraint: 背後を inert にするので、支援技術にもモーダルのダイアログとして伝える。面だけに付けると下のバーに届かないので、両方を含む要素に付ける
+  const attributes = { role: "dialog", "aria-modal": "true", "aria-label": "コードの実行環境" };
+  for (const [name, value] of Object.entries(attributes)) {
+    if (modal) parts.root.setAttribute(name, value);
+    else parts.root.removeAttribute(name);
+  }
 }
 
 function close(context: Context): void {
@@ -290,13 +298,21 @@ function follow(context: Context): void {
   if (reading) context.connection.follow(reading);
 }
 
-/** 拡大と大きさの変更で起きたスクロールでは、節を変えない */
+/** 大きさや本文の幅を変える操作で起きるスクロールが届くまで、節を判定しない */
+function holdScroll({ state }: Context): void {
+  if (state.holdFrame !== undefined) cancelAnimationFrame(state.holdFrame);
+  // constraint: 折り返し直しのスクロールは次の描画で知らされるので、2 フレーム待つ
+  state.holdFrame = requestAnimationFrame(() => {
+    state.holdFrame = requestAnimationFrame(() => {
+      state.holdFrame = undefined;
+    });
+  });
+}
+
+/** 拡大、大きさの変更、仕切りの移動、面の開閉で起きたスクロールでは、節を変えない */
 function watchScroll(context: Context): void {
-  let size = `${innerWidth}x${innerHeight}`;
   const onScroll = () => {
-    const now = `${innerWidth}x${innerHeight}`;
-    if (now === size) follow(context);
-    size = now;
+    if (context.state.holdFrame === undefined) follow(context);
   };
   addEventListener("scroll", onScroll, { passive: true });
 }
@@ -364,7 +380,7 @@ function watchGrab(context: Context): void {
       press: drag.hold,
       accept: (axis) => axis === "y",
       move: (_, _dx, dy) => drag.move(dy),
-      release: (_, release) => drag.release(release),
+      release: (_, release, cancelled) => (cancelled ? drag.restore() : drag.release(release)),
       drop: drag.restore,
     }),
   );
@@ -463,6 +479,7 @@ function watchSplit(context: Context): void {
   const resize = (width: number) => {
     const range = paneWidthRange(innerWidth);
     state.paneWidth = clampPaneWidth(width, range.min, range.max);
+    holdScroll(context);
     renderSplit(context);
   };
   const current = () => paneWidth(state);
@@ -635,6 +652,7 @@ export function mountArticlePlayground(): void {
       placed: undefined,
       measuredHeight: 0,
       settleTimer: undefined,
+      holdFrame: undefined,
     },
   };
   root.hidden = false;
@@ -646,7 +664,11 @@ export function mountArticlePlayground(): void {
   watchBar(context);
   watchSplit(context);
   const viewport = visualViewport;
-  viewport?.addEventListener("resize", () => fitKeyboard(context, viewport));
+  viewport?.addEventListener("resize", () => {
+    // constraint: 拡大は window の resize を起こさないことがある
+    holdScroll(context);
+    fitKeyboard(context, viewport);
+  });
   viewport?.addEventListener("scroll", () => fitKeyboard(context, viewport));
   document.addEventListener("focusin", () => refitKeyboard(context));
   wide.addEventListener("change", () => {
@@ -658,6 +680,7 @@ export function mountArticlePlayground(): void {
     // constraint: 引いている間に端末を回すと面が途中の高さで残るので、幅が変わったら引く操作を捨てる
     if (width !== innerWidth) for (const abort of context.abortDrags) abort();
     width = innerWidth;
+    holdScroll(context);
     // constraint: 端末を回すと、innerHeight が visualViewport の知らせより後に変わることがある
     refitKeyboard(context);
     renderSheet(context);

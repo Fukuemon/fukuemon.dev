@@ -57,7 +57,8 @@ export const articleSplit = (page: Page): Locator =>
   page.getByRole("separator", { name: "記事とコードの幅を変える" });
 
 /** 書き換えを捨てて切り替えるかの確認。 */
-export const discardDialog = (page: Page): Locator => page.getByRole("dialog");
+export const discardDialog = (page: Page): Locator =>
+  page.getByRole("dialog", { name: "変更を破棄して、別のコードに切り替えますか。" });
 
 /** 全面の面の背後で inert になった本文も拾う。 */
 export const mainIncludingHidden = (page: Page): Locator =>
@@ -106,7 +107,8 @@ export const mainLastText = (page: Page): Locator =>
 export const barRun = (page: Page): Locator => page.getByTestId("article-detail-bar-run");
 
 /** 本文に出る、使えないペインの理由の吹き出し。 */
-export const paneReason = (page: Page, reason: string): Locator => page.getByText(reason).first();
+export const paneReason = (page: Page, reason: string): Locator =>
+  page.locator("[data-why]").filter({ hasText: reason });
 
 /** 本文の埋め込みのコードの、横に送れる `pre`。 */
 export const codeBlocks = (page: Page): Locator => page.locator(".expressive-code pre");
@@ -149,7 +151,31 @@ export const stubFrameLink = (page: Page): Locator =>
 export const stubFrameMemo = (page: Page): Locator =>
   page.frameLocator(".playground-embed-frame").getByRole("textbox", { name: "メモ" });
 
-/** 面。全面では role が dialog に変わるので、属性で引く */
+/** 面を閉じている間の、保存の失敗の吹き出し。役割を持たないので属性で指す */
+export const saveFailureBubble = (page: Page): Locator => page.locator("[data-save-failure]");
+
+/** 面を閉じている間の、保存の失敗の読み上げの領域 */
+export const saveFailureAlert = (page: Page): Locator => page.getByRole("alert");
+
+/** 面とバーを含むダイアログ。面が本文を覆う間だけある */
+export const sheetDialog = (page: Page): Locator =>
+  page.getByRole("dialog", { name: "コードの実行環境" });
+
+/** ダイアログの中の「保存」 */
+export const dialogSave = (page: Page): Locator =>
+  sheetDialog(page).getByRole("button", { name: "保存" });
+
+/** ダイアログの中の面 */
+export const dialogPane = (page: Page): Locator => sheetDialog(page).locator("[data-pane]");
+
+/** 接続したスタブの枠の見出し。接続を待たずに読み込みを確かめる */
+export const embedFrameHeading = (page: Page): Locator =>
+  page.frameLocator(".playground-embed-frame").getByRole("heading", { name: "スタブの枠" });
+
+/** 仕切りの線 */
+export const splitLine = (page: Page): Locator => page.locator("[data-split]");
+
+/** 面。閉じている間は役割で引けないので、属性で引く */
 export const sheetPane = (page: Page): Locator => page.locator("[data-pane]");
 
 /** 記事とコードの幅を変える境目。 */

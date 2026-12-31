@@ -107,19 +107,3 @@ export function requestSwitch(input: {
   if (shownId === targetId) return "open";
   return frame.kind === "connected" ? "prepare" : "confirm";
 }
-
-/** 枠の `switch-result` の `result` */
-export type PrepareResult = "ready" | "confirm" | "blocked";
-
-const AFTER_PREPARE = { ready: "navigate", confirm: "confirm", blocked: "stay" } as const;
-
-/**
- * `prepare-switch` の応答の後の動きを決める。`blocked` は、枠が自分で確認を出しているので、切り替えない。
- *
- * @param result - `switch-result` の `result`
- * @returns `navigate`（切り替える）、`confirm`（破棄の確認を出す）、`stay`（切り替えない）
- * @example
- * afterPrepare("ready"); // => "navigate"
- */
-export const afterPrepare = (result: PrepareResult): "navigate" | "confirm" | "stay" =>
-  AFTER_PREPARE[result];

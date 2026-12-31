@@ -67,7 +67,10 @@ import styles from "./ArticlePlayground.module.css";
     hidden
   >
   </button>
+  <div class={styles["sr"]} data-save-alert role="alert"></div>
   <nav class={styles["dock"]} data-dock aria-label="表示の切り替え">
+    <div class:list={[styles["why"], styles["save-failure"]]} data-save-failure aria-hidden="true" hidden>
+    </div>
     <div class={styles["why"]} data-why aria-hidden="true" hidden></div>
     <div
       class:list={[styles["actions"], glassSurfaceClassName({ shape: "pill" })]}
