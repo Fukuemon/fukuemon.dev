@@ -68,6 +68,13 @@
   min-block-size: calc(2rem + 2 * var(--app-space-sm));
 }
 
+/* constraint: 実行の行を隠した分の高さは、入力欄に回す */
+.denseBody.runRowHidden,
+.denseEditor.bare + .denseBody.runRowHidden {
+  position: relative;
+  min-block-size: 0;
+}
+
 .wide {
   display: flex;
   min-block-size: 0;

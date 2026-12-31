@@ -7,9 +7,11 @@ import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/ke
 import { waitForSql } from "../../fixtures/sql-wait";
 import {
   anyTab,
+  articleFrameElement,
   editorContent,
   editorHelpButton,
   helpPanel,
+  keyBarButton,
   keyBarClose,
   namedTabList,
   paneTab,
@@ -26,6 +28,8 @@ import {
   sqlRunButton,
   sqlRunRow,
   sqlScroller,
+  sqlSwitchTabList,
+  sqlSwitchTabs,
   sqlTextbox,
 } from "../../selectors/code-page";
 import { openCode } from "./steps";
@@ -252,6 +256,162 @@ test.describe("触る端末の縦向きの入力中で、高さが足りない�
     expect(height).toBeGreaterThanOrEqual(48);
     expect(height).toBeLessThan(115);
     await expectLineInView(sqlActiveLine(page), sqlScroller(page), { top: 0, bottom: 220 });
+  });
+});
+
+/** 画面の描き直しを待って、要素が見えるかを 10 コマ続けて読む */
+const sampleVisibility = (target: Locator) =>
+  target.evaluate(
+    (element) =>
+      new Promise<boolean[]>((resolve) => {
+        const seen: boolean[] = [];
+        const sample = () => {
+          seen.push(getComputedStyle(element).visibility === "visible");
+          if (seen.length < 10) requestAnimationFrame(sample);
+          else resolve(seen);
+        };
+        requestAnimationFrame(() => requestAnimationFrame(sample));
+      }),
+  );
+
+const keyBarRunButton = (page: Page) =>
+  keyBarButton(page.getByTestId("playground-code-key-bar"), "実行");
+
+/** 文字を font にして SQL を 1 行書き、高さ keyboard のキーボードを出す */
+async function typeWithKeyboard(page: Page, font: number, keyboard: number) {
+  await openStandalone(page);
+  await page.evaluate((px) => {
+    document.documentElement.style.fontSize = `${px}px`;
+  }, font);
+  await sqlContent(page).fill("select 889 as n;");
+  await openKeyboard(page, keyboard);
+  await expect(keyBarClose(page)).toBeVisible();
+}
+
+/** キーボードを閉じると行が戻り、「SQL を実行」で実行でき、「?」で説明が開く */
+async function expectRowBackAfterClose(page: Page) {
+  // constraint: 文字 32px の幅の狭い画面は「キーボードを閉じる」が右の外に出るので、フォーカスを外して閉じる
+  await sqlContent(page).blur();
+  await closeKeyboard(page);
+  await expect(keyBarClose(page)).toBeHidden();
+  await sqlRunButton(page).click();
+  await waitForSql(sqlResultTable(page));
+  const panel = await openHelp(page, sqlHelpButton(page));
+  await expect(panel).toBeVisible();
+}
+
+for (const [width, height, keyboard, font, tabsHidden] of [
+  [320, 520, 300, 24, true],
+  [320, 520, 300, 32, true],
+  [375, 568, 300, 32, true],
+  [390, 490, 260, 16, false],
+  [390, 450, 200, 16, false],
+  [390, 400, 200, 16, true],
+] as const) {
+  test.describe(`触る端末の ${width}×${height}px、キーボード ${keyboard}px、文字 ${font}px`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test(`入力中は「SQL を実行」の行を隠し、タブの帯は${tabsHidden ? "隠し" : "出し"}、打っている行が見え、閉じると戻ること`, async ({
+      page,
+    }) => {
+      await typeWithKeyboard(page, font, keyboard);
+      await expect(sqlRunButton(page)).toBeHidden();
+      await expect(sqlHelpButton(page)).toBeHidden();
+      await expect(sqlTextbox(page)).toHaveAccessibleDescription(/Esc の後の Tab/);
+      await expectCenterHit(keyBarRunButton(page));
+      await expect(sqlSwitchTabs(page)).toBeVisible({ visible: !tabsHidden });
+      await expectLineInView(sqlActiveLine(page), sqlScroller(page), {
+        top: 0,
+        bottom: height - keyboard,
+      });
+      await expectRowBackAfterClose(page);
+      await expect(sqlSwitchTabs(page)).toBeVisible();
+    });
+  });
+}
+
+test.describe("入力欄の高さの下限", () => {
+  test.use({ viewport: { width: 320, height: 520 }, hasTouch: true, isMobile: true });
+
+  test("320×520px、キーボード 325px で、入力欄が 48px で止まり、行が出ていること", async ({
+    page,
+  }) => {
+    await typeWithKeyboard(page, 16, 325);
+    await expect(async () => {
+      expect((await boxOf(sqlInputBody(page))).height).toBeCloseTo(48, 0);
+    }).toPass();
+    await expectCenterHit(sqlRunButton(page));
+  });
+
+  test("キーボードの高さを 1px ずつ変えると、行と帯の出し隠しが 1 回ずつ切り替わること", async ({
+    page,
+  }) => {
+    await typeWithKeyboard(page, 16, 320);
+    const row: boolean[] = [];
+    const tabs: boolean[] = [];
+    for (let keyboard = 320; keyboard <= 385; keyboard++) {
+      await openKeyboard(page, keyboard);
+      for (const [seen, target] of [
+        [row, sqlRunButton(page)],
+        [tabs, sqlSwitchTabList(page)],
+      ] as const) {
+        const samples = await sampleVisibility(target);
+        expect(new Set(samples).size, `キーボード ${keyboard}px`).toBe(1);
+        seen.push(samples[0] ?? false);
+      }
+    }
+    for (const seen of [row, tabs]) {
+      expect(seen[0]).toBe(true);
+      expect(seen.at(-1)).toBe(false);
+      expect(seen.filter((value, i) => i > 0 && value !== seen[i - 1])).toHaveLength(1);
+    }
+  });
+});
+
+test.describe("行を操作している間に高さが足りなくなるとき", () => {
+  test.use({ viewport: { width: 320, height: 520 }, hasTouch: true, isMobile: true });
+
+  for (const [name, control] of [
+    ["「SQL を実行」", sqlRunButton],
+    ["「?」", sqlHelpButton],
+  ] as const) {
+    test(`${name}にフォーカスがある間は行を隠さず、外れると隠すこと`, async ({ page }) => {
+      await typeWithKeyboard(page, 16, 300);
+      await control(page).focus();
+      await openKeyboard(page, 340);
+      expect(await sampleVisibility(sqlRunButton(page))).not.toContain(false);
+      await expect(control(page)).toBeFocused();
+      await sqlContent(page).focus();
+      await expect(sqlRunButton(page)).toBeHidden();
+    });
+  }
+
+  test("フォーカスが無くても、説明を開いている間は行を隠さず、閉じると隠すこと", async ({
+    page,
+  }) => {
+    await typeWithKeyboard(page, 16, 300);
+    // constraint: iOS の Safari は、押したボタンにフォーカスを移さないので、フォーカスを動かさずに開く
+    await sqlHelpButton(page).evaluate((button: HTMLElement) => button.click());
+    const panel = await helpPanel(page, sqlHelpButton(page));
+    await openKeyboard(page, 340);
+    expect(await sampleVisibility(sqlRunButton(page))).not.toContain(false);
+    await expect(panel).toBeVisible();
+    await sqlHelpButton(page).evaluate((button: HTMLElement) => button.click());
+    await expect(sqlRunButton(page)).toBeHidden();
+  });
+});
+
+test.describe("記事の枠の中の入力中", () => {
+  test.use({ viewport: { width: 390, height: 700 } });
+
+  test("高さが足りなくても、行を隠さないこと", async ({ page, baseURL }) => {
+    const { frame, send } = await openFrame(page, baseURL ?? "", { controlsPanes: true });
+    await articleFrameElement(page).evaluate((element) => {
+      element.style.height = "200px";
+    });
+    await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+    await expect(sqlHelpButton(frame)).toHaveCount(1);
+    await expect(sqlRunButton(frame)).toBeVisible();
   });
 });
 
