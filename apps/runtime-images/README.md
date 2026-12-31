@@ -60,6 +60,7 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 
 イメージの生成では、`scripts/build-unkernel-images.mts` に `--require-os-licenses npm,simdutf,icu-libs,icu-data-en,sqlite-libs` を渡す。  
 GPL、LGPL、AGPL の部品に控えの組が無いと、生成は「`<名前> <バージョン>`: ソースの控えがない」で失敗し、`NOTICE.md` はできない。  
+`(MIT OR GPL-3.0-or-later)` のように GPL 以外を選べる式の部品も、控えの組が無いと失敗する。  
 MPL の部品は対象外である。  
 GPL と LGPL の部品のバージョンか `unkernel` を更新するときは、先に「ソースの控えを更新する」の一覧を直す。
 
@@ -84,9 +85,16 @@ GPL と LGPL の部品のバージョンか `unkernel` を更新するときは�
        失敗の文に、lock のパスと直す値が出る。
 5. `unkernel` を更新するときは、BusyBox と Linux の `unkernelVersion` を新しい値に替える。  
    BusyBox は `aportsCommit` も替える。
-6. `node --test scripts/unkernel-images.test.mjs` を実行して通す。
-   - `overrides.json` の件数のテスト（26 件）を、実際の件数に合わせる。
-   - 控えの組のバージョンを替えたら、`KERNEL_VERSION` と `CLI_APK` の BusyBox のバージョンも替える。
+6. 控えの一覧と `overrides.json` の両方を直した後、`node --test scripts/unkernel-images.test.mjs scripts/unkernel-sources.test.mjs` を実行して通す。
+   - `scripts/unkernel-images.test.mjs` で合わせる値は次のとおり。
+     - `overrides.json` の件数のテスト（26 件）を、実際の件数に合わせる。
+     - 控えの組のバージョンを替えたら、`KERNEL_VERSION` と `CLI_APK` の BusyBox のバージョンを替える。
+     - `aportsCommit` を替えたら、`pinned` のコミットを替える。
+     - Linux のバージョンが変わるときは、`THIRD_PARTY` の Linux のバージョンを替える。
+     - zlib を替えたら、zlib のバージョンを替える。
+   - `scripts/unkernel-sources.test.mjs` で合わせる値は次のとおり。
+     - 控えの組のバージョンを替えたら、`VERSION` と `COPYLEFT_PURLS` を替える。
+     - OpenSSL を替えたら、`libcrypto3` と `libssl3` のバージョンと、その下の正規表現を替える。
 
 ### ソースの控えを更新する
 
@@ -95,9 +103,15 @@ GPL と LGPL の部品のバージョンか `unkernel` を更新するときは�
 2. `node scripts/build-unkernel-sources.mts --out <出力先> [--sources-dir <dir>]` で tar を作成し、失敗のメッセージに出るサイズと SHA-256 を `tar` に書く。
    - 同じコマンドをもう一度実行し、一覧と一致することを確認する。
 3. 組を追加するときは、`apps/runtime-images/src/route.ts` の `SOURCE_GROUPS` にも同じ名前を追加する。
-4. `node --test scripts/unkernel-sources.test.mjs` と `pnpm --filter @fukuemon/runtime-images test` を実行して通す。
-   - 控えの組のバージョンを替えたら、`scripts/unkernel-sources.test.mjs` の `VERSION` と `COPYLEFT_PURLS` も替える。
-5. R2 へ配置するときは、ソースの控えの tar を先に置いてから `NOTICE.md` を反映する。
+4. `pnpm --filter @fukuemon/runtime-images test` を実行して通す。  
+   `node --test scripts/unkernel-images.test.mjs scripts/unkernel-sources.test.mjs` は、控えの一覧と `overrides.json` の両方を直した後に実行する。
+   - `scripts/unkernel-sources.test.mjs` は `overrides.json` の代表の表示の purl も使うため、`overrides.json` を直す前は失敗する。
+5. R2 へ配置する順は次のとおり。
+   - `SOURCE_GROUPS` に組を追加したときは、Worker の配信が成功したことを確認する。  
+     `/images/sources/` のパスの許可は Worker のコードにある。
+   - ソースの控えの tar を R2 に置く。
+   - tar の URL が 200 を返すことを確認する。
+   - `NOTICE.md` を反映する。
 
 ## 実際の Cloudflare での未確認の項目
 
