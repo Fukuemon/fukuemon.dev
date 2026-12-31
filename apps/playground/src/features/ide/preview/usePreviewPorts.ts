@@ -16,7 +16,7 @@ const initialView = (port: OpenPort): PortView => ({ path: initialPath(port.url)
  * 欄に別のポートの URL を入れると、そのポートに切り替える。待ち受けていないポートと、`localhost:<ポート>` の形でない文字では何も開かない。
  * 読み込まれなかった印と開いたパスは、そのポートが一覧から消えると消える。サーバーを起動し直したときに、印とパスが残らないためである。
  */
-export function usePreviewPorts() {
+export function usePreviewPorts(fallback?: number) {
   const { runtime } = useRuntime();
   const { selection, dispatch } = useSelection();
   const store = runtime?.ports ?? noPorts;
@@ -31,7 +31,10 @@ export function usePreviewPorts() {
     setViews((current) => keepOpenPorts(current, ports));
   }
   const viewOf = (port: OpenPort) => views.get(portKey(port)) ?? initialView(port);
-  const active = ports.find((port) => port.port === selection.preview) ?? ports[0];
+  const active =
+    ports.find((port) => port.port === selection.preview) ??
+    ports.find((port) => port.port === fallback) ??
+    ports[0];
 
   /** port のパスを開き、iframe を作り直す。読み込まれなかった印は外す。 */
   const open = (port: OpenPort, path: string) => {
@@ -48,7 +51,7 @@ export function usePreviewPorts() {
 
   return {
     ports,
-    /** 出すポート。選んだポートが一覧に無いときは、最初のポートである。 */
+    /** 出すポート。選んだポートが一覧に無いときは fallback で、それも無いときは最初のポートである。 */
     active,
     activeTimedOut: active !== undefined && timedOut.has(portKey(active)),
     viewOf,

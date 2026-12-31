@@ -27,6 +27,7 @@ const show = (wrap: (view: ReactNode, shown: boolean) => ReactNode = (view) => v
       kill: () => undefined,
       exit: new Promise(() => undefined),
       hasListened: () => false,
+      listenedPorts: () => [],
     },
     "node server.js",
   );
@@ -91,6 +92,7 @@ describe("ログのスクロール", () => {
         kill: () => undefined,
         exit: new Promise(() => undefined),
         hasListened: () => false,
+        listenedPorts: () => [],
       },
       "node next.js",
     );

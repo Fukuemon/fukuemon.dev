@@ -38,6 +38,7 @@ describe("LogView", () => {
       kill: () => undefined,
       exit: new Promise(() => undefined),
       hasListened: () => false,
+      listenedPorts: () => [],
     });
     logTerminal.attach(
       {
@@ -48,6 +49,7 @@ describe("LogView", () => {
         kill: () => undefined,
         exit: new Promise(() => undefined),
         hasListened: () => false,
+        listenedPorts: () => [],
       },
       "node server.js",
     );
@@ -92,6 +94,7 @@ describe("LogView", () => {
         kill: () => undefined,
         exit: Promise.resolve(1),
         hasListened: () => false,
+        listenedPorts: () => [],
       },
       "node server.js",
     );

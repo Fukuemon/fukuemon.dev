@@ -1,21 +1,18 @@
-/* 起動の案内は、ペインの中央に置く */
+/* 起動の案内は、ペインの中央に置く。低いペインでは、上が切れないように safe で上から並べる */
 .booting,
 .notice {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: var(--app-space-md);
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   padding: var(--app-space-md);
+  overflow: auto;
   text-align: center;
 }
 
-.booting {
-  gap: var(--app-space-xs);
-}
-
-.hint {
-  color: var(--app-color-text-secondary);
-  font-size: var(--app-text-compact-size);
-  line-height: var(--app-text-compact-line-height);
+.title {
+  margin: 0;
+  font-weight: 700;
 }

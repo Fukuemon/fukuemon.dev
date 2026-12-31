@@ -64,6 +64,15 @@
       "ancestors": []
     },
     {
+      "name": "起動の進み",
+      "testid": "playground-code-booting",
+      "ancestors": []
+    },
+    {
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["起動の進み"]
+    },
+    {
       "name": "パネルのタブ",
       "kind": "操作",
       "testid": "playground-code-panel-tabs",
@@ -195,6 +204,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["起動の進み"]
+    },
+    {
       "name": "パネルのタブ",
       "kind": "操作",
       "testid": "playground-code-panel-tabs",
@@ -270,6 +283,10 @@
       "name": "起動の進み",
       "testid": "playground-code-booting",
       "ancestors": []
+    },
+    {
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["起動の進み"]
     }
   ],
   "console.desktop": [
@@ -829,6 +846,10 @@
       "name": "起動の進み",
       "testid": "playground-code-booting",
       "ancestors": []
+    },
+    {
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["起動の進み"]
     },
     {
       "name": "パネルのタブ",
@@ -2806,6 +2827,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["実行待ちの案内"]
+    },
+    {
       "name": "パネルのタブ",
       "kind": "操作",
       "testid": "playground-code-panel-tabs",
@@ -2890,6 +2915,10 @@
       "name": "実行待ちの案内",
       "testid": "playground-code-waiting-run",
       "ancestors": []
+    },
+    {
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["実行待ちの案内"]
     }
   ]
 }

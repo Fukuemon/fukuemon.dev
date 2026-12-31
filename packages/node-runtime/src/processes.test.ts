@@ -71,6 +71,16 @@ describe("processes", () => {
     expect(server.hasListened()).toBe(true);
   });
 
+  it("待ち受けたポートを、待ち受けたプロセスごとに、終了した後も答える", async () => {
+    const { runtime, created } = await bootFake();
+    const server = await runtime.processes.start("node", ["server.js"]);
+    const other = await runtime.processes.start("node", ["client.js"]);
+    created.processes[0]?.emit('@@fd:http {"type":"listen","port":3000}\r\n');
+    created.processes[0]?.finish(0);
+    await server.exit;
+    expect([server.listenedPorts(), other.listenedPorts()]).toStrictEqual([[3000], []]);
+  });
+
   const emitRecords = async () => {
     const { runtime, created } = await bootFake();
     const handle = await runtime.processes.start("node", ["client.js"], { name: "クライアント" });

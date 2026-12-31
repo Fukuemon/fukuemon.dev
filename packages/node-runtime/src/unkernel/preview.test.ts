@@ -564,3 +564,97 @@ describe("WebSocket の接続を閉じる", () => {
     expect(write).not.toHaveBeenCalled();
   });
 });
+
+describe("画面の遷移の失敗", () => {
+  const pageRequest = { ...request, navigate: true };
+  /** 失敗の受け口を付けて窓を登録し直した中継。 */
+  const watched = (context: ReturnType<typeof setup>) => {
+    const onLoadFailed = vi.fn<() => void>();
+    context.relay.attachPreview(5173, context.frame, onLoadFailed);
+    const load = () => context.send({ type: "preview:loaded" });
+    return { ...context, onLoadFailed, load };
+  };
+  const refused = () => setup({ connect: () => Promise.reject(new Error("refused")) });
+
+  it.each([
+    ["接続の失敗", refused],
+    [
+      "本文の途中の切断",
+      () =>
+        setupGuest(() => ({
+          chunks: ["HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nab"],
+          end: "reset",
+        })),
+    ],
+  ])("%s の後の読み込みは、失敗を伝える", async (_, create) => {
+    const context = watched(create());
+    await context.respondTo(pageRequest);
+    context.load();
+    expect(context.onLoadFailed).toHaveBeenCalledOnce();
+  });
+
+  it("期限切れの後の読み込みは、失敗を伝える", async () => {
+    vi.useFakeTimers();
+    const context = watched(setupGuest(() => ({ chunks: [], end: "open" })));
+    context.send(pageRequest, { port: new MessageChannel().port2 });
+    await vi.advanceTimersByTimeAsync(30_000);
+    vi.useRealTimers();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    context.load();
+    expect(context.onLoadFailed).toHaveBeenCalledOnce();
+  });
+
+  it("返事の前の読み込みは、失敗を伝える", () => {
+    const context = watched(setupGuest(() => ({ chunks: [], end: "open" })));
+    context.send(pageRequest, { port: new MessageChannel().port2 });
+    context.load();
+    expect(context.onLoadFailed).toHaveBeenCalledOnce();
+    context.relay.dispose();
+  });
+
+  it.each(["200 OK", "404 Not Found", "500 Internal Server Error"])(
+    "サーバーが返した %s は、失敗にしない",
+    async (status) => {
+      const context = watched(setupGuest(() => answer([], "", status)));
+      await context.respondTo(pageRequest);
+      context.load();
+      expect(context.onLoadFailed).not.toHaveBeenCalled();
+    },
+  );
+
+  /** 1 回目は first を返し、2 回目からは接続に失敗する。 */
+  const failingAfter = (first: FakeReply) => {
+    const guest = createFakeGuest(() => first);
+    let count = 0;
+    return watched(
+      setup({
+        connect: (port) =>
+          count++ === 0 ? guest.connect(port) : Promise.reject(new Error("refused")),
+      }),
+    );
+  };
+
+  it("ページを返した後の、ページの中の iframe の失敗は、失敗にしない", async () => {
+    const context = failingAfter(answer());
+    await context.respondTo(pageRequest);
+    await context.respondTo(pageRequest);
+    context.load();
+    expect(context.onLoadFailed).not.toHaveBeenCalled();
+  });
+
+  it("転送の後の失敗は、失敗を伝える", async () => {
+    const context = failingAfter(answer(["Location: /next"], "", "302 Found"));
+    await context.respondTo(pageRequest);
+    await context.respondTo(pageRequest);
+    context.load();
+    expect(context.onLoadFailed).toHaveBeenCalledOnce();
+  });
+
+  it("失敗を次の読み込みに持ち越さない", async () => {
+    const context = watched(refused());
+    await context.respondTo(pageRequest);
+    context.load();
+    context.load();
+    expect(context.onLoadFailed).toHaveBeenCalledOnce();
+  });
+});
