@@ -1,6 +1,6 @@
 name: Check
 
-# 品質ゲート (docs/adr/quality-tools.md)。pnpm の check を 1 本で通す。中身は package.json の check にある。
+# 品質ゲート (docs/adr/quality-tools.md)。pnpm の check の項目を複数のジョブに分けて実行する。項目は scripts/check-items.mjs にある。
 #
 # build は apps/web の build の script が devDependency の vp で `vp run` を呼ぶ。setup-vp は使わず、
 # タスクのキャッシュを run をまたいで持ち越さない (docs/adr/vite-plus-scope.md)。
@@ -23,14 +23,37 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # constraint: matrix は scripts/check-items.mjs から作る。項目とジョブをここに書くと、一覧とずれる
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # PR のある枝では push と pull_request が二重に走る。
     # PR か、develop・main への push だけを対象にする
     if: >-
       github.event_name == 'pull_request' ||
       github.ref_name == 'develop' ||
       github.ref_name == 'main'
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      - id: matrix
+        run: |
+          matrix="$(node scripts/run-check.mjs --matrix)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  # constraint: 各ジョブは別の checkout で動き、ほかのジョブの出力を使えない
+  items:
+    name: items (${{ matrix.name }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       # react-doctor が基点のブランチとの差分を読む
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -46,6 +69,7 @@ jobs:
 
       # agent-harness は private なので、GitHub App のトークンで取得する
       - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        if: matrix.apm
         id: app
         with:
           client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
@@ -54,9 +78,48 @@ jobs:
           repositories: agent-harness
 
       # packages/ui の build-storybook が、apm の配置先の build-screen-spec.mts で仕様パネルの panel.json を書く
-      - run: apm install --frozen
+      - if: matrix.apm
+        run: apm install --frozen
         env:
           GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+
+      # packages/ui のテストは、Vitest のブラウザのモードで chromium を使う。庭の E2E も chromium を使う
+      - if: matrix.playwright != ''
+        env:
+          PACKAGE: ${{ matrix.playwright }}
+        run: pnpm --filter "$PACKAGE" exec playwright install --with-deps chromium
+
+      - env:
+          JOB: ${{ matrix.job }}
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/run-check.mjs --job "$JOB" --shard "$SHARD"
+
+      # トップの庭の見た目の回帰が落ちたときに、CI で描いた絵と差分を取り出せるようにする（context/testing/e2e-garden.md）
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: garden-test-results-${{ strategy.job-index }}
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.ref_name == 'develop' ||
+      github.ref_name == 'main'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      - run: pnpm install --frozen-lockfile
 
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
@@ -74,26 +137,30 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm exec commitlint --from "origin/$BASE_REF" --to HEAD
 
-      # packages/ui のテストは、Vitest のブラウザのモードで chromium を使う
-      - run: pnpm --filter @fukuemon/ui exec playwright install --with-deps chromium
-
-      # unkernel のイメージ作成、NOTICE.md・sbom.json の生成、article-gate の確認のテスト。pnpm の check には含まれない
-      - run: node --test scripts/unkernel-images.test.mjs scripts/unkernel-materials.test.mjs scripts/article-gate.test.mjs
+      # constraint: scripts/ のこれらのテストは、pnpm の check には含まれない
+      - run: node --test scripts/unkernel-images.test.mjs scripts/unkernel-materials.test.mjs scripts/article-gate.test.mjs scripts/run-check.test.mjs scripts/e2e-scope.test.mjs
 
       # constraint: ルートの lint/ は pnpm の workspace の package でなく、pnpm run check がテストを実行しない(2026-12-23 に package.json で確認)
       - run: node --test lint/no-export-all-rule.test.mjs
 
-      # knip は check に含む。無指摘の状態から始めるので、増えたら落とす
-      - run: pnpm run check
-
-      # トップの庭の見た目の回帰が落ちたときに、CI で描いた絵と差分を取り出せるようにする（context/testing/e2e-garden.md）
-      - if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: garden-test-results
-          path: apps/web/test-results/
-          if-no-files-found: ignore
-          retention-days: 7
+  # constraint: マージの道具がこの名前の成功を求める
+  check:
+    needs: [plan, items, repo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # constraint: always() が無いと、needs の失敗の後にこのジョブが skip になる。対象でない push では skip のままにする
+    if: >-
+      always() &&
+      (github.event_name == 'pull_request' ||
+      github.ref_name == 'develop' ||
+      github.ref_name == 'main')
+    steps:
+      - name: 全てのジョブの成功を確かめる
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq 'map_values(.result)'
+          echo "$NEEDS" | jq -e 'length == 3 and all(.[]; .result == "success")'
 
   # review-by-viewpoints の規定どおり、ジョブ名を check-weakened-verification に固定する
   check-weakened-verification:

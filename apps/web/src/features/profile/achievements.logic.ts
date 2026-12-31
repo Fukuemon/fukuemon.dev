@@ -1,14 +1,13 @@
 /** 一覧ごとに、たたまずに出す件数 */
 const SHOWN_COUNT = 4;
 
-/** 登壇と運営、執筆の 1 件。`href` の無いものは、題を文字だけで出す */
+/** 執筆の 1 件 */
 export type Achievement = Readonly<{
   date: string;
-  /** 登壇と運営では種類、執筆では媒体の名前 */
+  /** 媒体の名前 */
   kind: string;
   title: string;
-  href?: string;
-  note?: string;
+  href: string;
 }>;
 
 /** 1 件が一覧の何件目かを持つ 1 件 */
@@ -29,22 +28,6 @@ export function splitAchievements(items: readonly Achievement[]): Readonly<{
   const numbered = items.map((item, index) => ({ ...item, index }));
   return { shown: numbered.slice(0, SHOWN_COUNT), folded: numbered.slice(SHOWN_COUNT) };
 }
-
-/** 登壇と運営の一覧。新しい順に並べる */
-export const talks: readonly Achievement[] = [
-  {
-    date: "2025/12/13",
-    kind: "運営スタッフ",
-    title: "Go Workshop Conference 2025 IN KOBE",
-  },
-  {
-    date: "2025/07/25",
-    kind: "登壇",
-    title: "メモ整理が苦手な者による頑張らないObsidian活用術",
-    href: "https://speakerdeck.com/optim/20250725-obsidian-fukuura",
-    note: "イベント「Obsidianのすべて 知識・思考・AI時代を支えるノート術」",
-  },
-];
 
 /** 執筆の一覧。新しい順に並べる */
 export const writings: readonly Achievement[] = [

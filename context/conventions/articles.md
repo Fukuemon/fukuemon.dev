@@ -21,19 +21,21 @@ verified_commit: 3179802f
 - ページ（`apps/web/src/pages/`）の `.astro` ファイルは URL パスに対応する小文字、`index.astro`、または動的ルート（`[...slug].astro`、`[series].astro`）にする。
 - `.astro` の `<script>` は 1 ファイルに 1 つだけにする。
   - knip は最初の `<script>` しか読まず、2 つ目の import を追跡しない。
-  - `type="application/json"` のようなデータ要素を足すときは、module の `<script>` より後ろに書く。
+  - `type="application/json"` のようなデータ要素を追加するときは、module の `<script>` より後ろに書く。
 
 ## Oxfmt 非対応ファイルの方針
 
 - Oxfmt は `.astro` を扱わないため、pre-commit と `pnpm run format` の整形対象に含めない。
   - `lefthook.yml` の `format` コマンドには、`ignorePatterns` などで対象ファイルが 0 件になっても失敗しないよう `--no-error-on-unmatched-pattern` を付けている。
-- `.astro` 用に別のフォーマッターを追加しない。フロントマター・テンプレート・CSS のインデント（半角スペース 2 つ）とセミコロンは、周辺の `.ts`・`.tsx` の Oxfmt 出力に合わせて手でそろえる。
+- `.astro` 用に別のフォーマッターを追加しない。フロントマター・テンプレート・CSS のインデント（半角スペース 2 つ）とセミコロンは、周辺の `.ts`・`.tsx` の Oxfmt 出力に合わせて手動でそろえる。
 
 ## 記事の本文
 
 記事の本文は `apps/web/src/content/articles/` に置く。  
 コンテンツの用語と frontmatter の不変条件は [domain.md](../domain.md) と [domain/content.md](../domain/content.md) にある。  
-記事を 1 本足すときに触るファイルは Markdown の 1 枚だけにし、新しいシリーズを作るときだけ `index.md` を、実行環境を埋め込むときだけプロジェクトのディレクトリを足す。
+記事を 1 本追加するときに触るファイルは Markdown の 1 枚だけにし、新しいシリーズを作るときだけ `index.md` を、実行環境を埋め込むときだけプロジェクトのディレクトリを追加する。
+
+### 文体とファイル配置
 
 - 原稿の本文と frontmatter の `description` は `である` 調で書く。
   - 箇条書きと表のセルは体言止めか終止形で書く。
@@ -42,8 +44,11 @@ verified_commit: 3179802f
 - サイトの UI の文言（ボタン、状態の表示、空の状態の案内）は `ですます` 調で書く。
 - シリーズに入れる記事は `articles/<series>/` に、シリーズに入れない記事は `articles/` 直下に置く。ディレクトリは 1 階層までにする。
   - 実行環境のプロジェクトを置く `playground/` はシリーズとして扱わず、階層に数えない。
-- シリーズ内の記事は frontmatter の `order` を書き、シリーズ外の記事は `order` を書かない。
+- シリーズ内の記事は frontmatter に `order` を書き、シリーズ外の記事は `order` を書かない。
 - frontmatter に `format` を書くときは `page` だけを書く。
+
+### 実行環境の埋め込み
+
 - 実行環境は、言語を `playground` にしたコードフェンスに埋め込み名を 1 行で書く。
 
   ````md
@@ -52,25 +57,29 @@ verified_commit: 3179802f
   ```
   ````
 
-  - 節で使うコードは、その節の直前に `playground` のフェンスで指定する。次の `playground` のフェンスか記事の末尾まで、同じコードを使う。
-  - 段階ごとにコードを変えるときは、段階ごとに別の埋め込み名を付ける。
-    - apps/web の ADR: [直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない](../../apps/web/adr/section-code-from-preceding-embed.md)
-  - プロジェクトは記事の Markdown と同じディレクトリの `playground/<埋め込みの名前>/` に置き、`playground.json` と初期ファイルを置く（形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある）。
-  - プロジェクト配下の全ファイルが公開 JSON に入る。ドットで始まるファイルやディレクトリ（`.env` など）を置くとビルドが失敗する。初期ファイルは UTF-8 の文字列にする。
-  - 埋め込みの名前は英小文字・数字・ハイフンで書き、1 本の記事内で重複させない。
-  - Node から DB に接続する記事は `playground.json` に `"database": true` と初期 SQL のパス（`initialSql`）を書き、`package.json` の依存に `pg` を書く。
-  - DB に接続するコードは `new Pool()` か `new Pool({ connectionString: process.env.DATABASE_URL })` で書く。実行環境は TCP で待ち受けず、環境変数（`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`）で接続先を渡すため、`host: "localhost"` と `port: 5432` では接続できない。
+- セクションで使うコードは、そのセクションの直前に `playground` のコードフェンスで指定する。次の `playground` のコードフェンスか記事の末尾まで、同じコードを使う。
+- 段階ごとにコードを変えるときは、段階ごとに別の埋め込み名を付ける。
+  - apps/web の ADR: [直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない](../../apps/web/adr/section-code-from-preceding-embed.md)
+- プロジェクトは記事の Markdown と同じディレクトリの `playground/<埋め込みの名前>/` に置き、`playground.json` と初期ファイルを置く。`playground.json` と初期ファイルの形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある。
+- プロジェクト配下の全ファイルが公開 JSON に含まれる。ドットで始まるファイルやディレクトリ（`.env` など）を置くとビルドが失敗する。初期ファイルは UTF-8 の文字列にする。
+- 埋め込み名は英小文字・数字・ハイフンで書き、1 本の記事内で重複させない。
+- Node から DB に接続する記事は `playground.json` に `"database": true` と初期 SQL のパス（`initialSql`）を書き、`package.json` の依存に `pg` を書く。
+- DB に接続するコードは `new Pool()` か `new Pool({ connectionString: process.env.DATABASE_URL })` で書く。
+  - 実行環境は TCP で待ち受けず、環境変数（`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`）で接続先を渡すため、`host: "localhost"` と `port: 5432` では接続できない。
   - ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
-  - Node 実行環境を埋め込む記事には別 origin の画像と埋め込み（`img`、`iframe`、`video` など）を置かず、SQL と Go のツールも置かない。`COEP: require-corp` を返すためブラウザが読み込まず、置くとビルドが失敗する。
+- Node 実行環境を埋め込む記事には別 origin の画像と埋め込み（`img`、`iframe`、`video` など）を置かず、SQL と Go のツールも置かない。
+  - `COEP: require-corp` を返すためブラウザが読み込まず、置くとビルドが失敗する。
   - ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 
-- 図は `mermaid` のコードフェンスで書き、`style` や `classDef` で色を指定しない（暗い背景で読めなくなる）。
+### 図・コード・段落
+
+- 図は `mermaid` のコードフェンスで書き、`style` や `classDef` で色を指定しない（暗い背景で読めなくなるため）。
   - ビルド時に Pele が SVG に変換するため、Pele 非対応の記法を書くとビルドが失敗する。
   - 図の中に外部画像（`img`）を描かない。図の中のリンク（`click`）は使ってよい。
   - apps/web の ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/mermaid-with-pele.md)
-- コードは言語名を付けたコードフェンスで書き、ファイル名を出すときは `title="<ファイルの名前>"` を付ける。
+- コードは言語名を付けたコードフェンスで書き、ファイル名を表示するときは `title="<ファイルの名前>"` を付ける。
 - 段落は 1 文を 1 行に書く。
-  - 行末が和文の約物（`。`、`、` など）のときと、改行の前後がどちらも和文のときは、ビルド時に `apps/web/src/shared/rehype/rehype-ja-linebreak.ts` が改行を消す。
+  - 行末が和文の約物（`。`、`、` など）のときと、改行の前後がどちらも和文のときは、ビルド時に `apps/web/src/shared/rehype/rehype-ja-linebreak.ts` が改行を削除する。
   - 約物で終わらない行の和文と欧文の間の改行は空白として残る。
 
 書いた記事は `pnpm --filter @fukuemon/web dev` で確認する。

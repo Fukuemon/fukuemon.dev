@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
 import {
+  achievementHeadings,
   achievementItems,
   achievementLinks,
   achievementListItems,
@@ -51,10 +52,8 @@ test.describe("トップの本文と巻末セクション", () => {
       await expect(careerDetails(page).last()).toHaveAttribute("open", "");
       await expect(page.getByTestId("top-garden-career")).toContainText("農業分野のサービス開発");
       await expect(portfolioHeading(page)).toBeVisible();
-      await expect(achievementListItems(page, "登壇と運営")).toContainText([
-        "Go Workshop Conference 2025 IN KOBE",
-        "メモ整理が苦手な者による頑張らないObsidian活用術",
-      ]);
+      await expect(achievementHeadings(page)).toHaveText(["執筆"]);
+      await expect(page.getByTestId("top-garden-career")).not.toContainText("登壇と運営");
       await expect(achievementListItems(page, "執筆")).toContainText([
         "Playwright の E2E テストの整備を通して気づいた",
         "今日からはじめる知識管理",
@@ -87,28 +86,25 @@ test.describe("トップの本文と巻末セクション", () => {
     });
   });
 
-  test.describe("登壇と執筆の一覧と、作品の一覧", () => {
+  test.describe("執筆の一覧と、作品の一覧", () => {
     test.use({ viewport: { width: 1280, height: 800 } });
 
-    test("リンクのある 1 件は日付、種類、題を含む 1 つのリンクになり、リンクの無い 1 件はリンクを持たないこと", async ({
-      page,
-    }) => {
+    test("執筆の 1 件は日付、媒体、題を含む 1 つのリンクになること", async ({ page }) => {
       await openPlainTop(page);
-      const talks = achievementListItems(page, "登壇と運営");
-      await expect(achievementLinks(talks.first())).toHaveCount(0);
-      await expect(achievementLinks(talks.last())).toHaveAccessibleName(
-        /2025\/07\/25\s+登壇\s+メモ整理が苦手な者による頑張らないObsidian活用術/,
+      const link = achievementLinks(achievementListItems(page, "執筆").first());
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAccessibleName(
+        /2026\/12\/23\s+OPTiM TECH BLOG\s+Playwright の E2E テストの整備を通して気づいた/,
       );
     });
 
-    test("登壇と運営が 2 件、執筆が 4 件出て、5 件のリンクがそれぞれの記事を指すこと", async ({
+    test("一覧は執筆だけが出て 4 件あり、4 件のリンクがそれぞれの記事を指すこと", async ({
       page,
     }) => {
       await openPlainTop(page);
-      await expect(achievementListItems(page, "登壇と運営")).toHaveCount(2);
+      await expect(achievementHeadings(page)).toHaveText(["執筆"]);
       await expect(achievementListItems(page, "執筆")).toHaveCount(4);
       const hrefs = [
-        "https://speakerdeck.com/optim/20250725-obsidian-fukuura",
         "https://tech-blog.optim.co.jp/entry/2026/12/23/100000",
         "https://tech-blog.optim.co.jp/entry/2025/12/25/100000",
         "https://qiita.com/fukuemon0709/items/cd8e6de4e1269458dcd3",
@@ -299,7 +295,7 @@ test.describe("トップの本文と巻末セクション", () => {
           smallSocials: 0,
           headingLines: 1,
           overflow: false,
-          achievementCount: 5,
+          achievementCount: 4,
           smallAchievements: 0,
           workCount: 4,
           smallWorks: 0,

@@ -7,13 +7,13 @@ import * as Stories from "./Loading.stories";
 
 # Loading
 
-処理を待っている間に出す、読み込み中の印。
+処理を待っている間に表示する読み込み中のインジケーター。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Loading」
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「Loading」
 
 ## 状態
 
@@ -27,8 +27,10 @@ import * as Stories from "./Loading.stories";
 
 ### compact
 
-コードを動かす画面の領域の中に使う（apps/playground/adr/dense-text-and-targets.md）。  
-文は 13px である。
+コードを動かす画面の領域の中に使う。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
+
+文は 13px。
 
 <Canvas of={Stories.Compact} />
 
