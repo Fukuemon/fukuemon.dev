@@ -3,8 +3,10 @@ import {
   type BootNotice,
   type BootOptions,
   type NodeRuntime,
+  type ProcessHandle,
 } from "@fukuemon/node-runtime";
 
+import { PREVIEW_TIMEOUT_MS } from "../messages.logic";
 import { createDraftTable } from "../save/draft-table.logic";
 import { flushDraftToRuntime } from "../save/flush-draft.adapter";
 import { isInstallUpToDate } from "./install-skip.logic";
@@ -13,7 +15,9 @@ import { attachSaveWatch } from "../save/save-watch.adapter";
 import type {
   Instance,
   NodeProject,
+  PreviousPort,
   RuntimeResult,
+  ServerFailure,
   SessionBootNotice,
   SessionState,
   Startup,
@@ -94,6 +98,11 @@ export const createInstance = (
     install: new Promise((resolve) => (installed = resolve)),
     resolveInstall: (code) => installed(code),
     commands: [],
+    exited: new WeakSet(),
+    loadedPorts: new Set(),
+    run: 0,
+    overdue: false,
+    screenTimer: undefined,
     log: createLogTerminal(
       () => {
         instance.touched = true;
@@ -120,68 +129,199 @@ export const createInstance = (
   return instance;
 };
 
-/** ports の番号が、待ち受けの一覧から全て消えるのを待つ。 */
-const portsClosed = (runtime: NodeRuntime, ports: readonly number[]) =>
+/** ports の番号が、待ち受けの一覧から全て消えるのを、ms まで待つ。 */
+const portsClosed = (runtime: NodeRuntime, ports: readonly number[], ms: number) =>
   new Promise<void>((resolve) => {
     const closed = () => !runtime.ports.getSnapshot().some((open) => ports.includes(open.port));
     if (closed()) {
       resolve();
       return;
     }
-    const unsubscribe = runtime.ports.subscribe(() => {
-      if (!closed()) return;
+    const finish = () => {
+      clearTimeout(timer);
       unsubscribe();
       resolve();
+    };
+    const unsubscribe = runtime.ports.subscribe(() => {
+      if (closed()) finish();
     });
+    const timer = setTimeout(finish, ms);
   });
 
+const listenedBy = (handles: readonly ProcessHandle[]) =>
+  new Set(handles.flatMap((handle) => handle.listenedPorts()));
+
+const runningCommands = (instance: Instance) =>
+  instance.commands.filter((handle) => !instance.exited.has(handle));
+
+/** handles が待ち受けたポートのうち、今の一覧にあるものを、終わった起動のコマンドのポートにする。 */
+const markEnded = (
+  state: SessionState,
+  runtime: NodeRuntime,
+  handles: readonly ProcessHandle[],
+) => {
+  const ended = listenedBy(handles);
+  const marks = new Map(state.previousPorts.getSnapshot());
+  for (const { port } of runtime.ports.getSnapshot()) {
+    if (ended.has(port)) marks.set(port, "ended");
+  }
+  state.previousPorts.set(marks);
+};
+
+/** 今の一覧の全てのポートに、次の実行の画面と数えない印を付ける。 */
+const markPrevious = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
+  const running = listenedBy(runningCommands(instance));
+  const marks = state.previousPorts.getSnapshot();
+  state.previousPorts.set(
+    new Map(
+      runtime.ports
+        .getSnapshot()
+        .map(({ port }): [number, PreviousPort] => [
+          port,
+          running.has(port) || marks.get(port) === "ended" ? "ended" : "before",
+        ]),
+    ),
+  );
+};
+
+/** 画面を戻せる、前から待ち受けているサーバーがあるか。画面が出たことがあり、今も待ち受けているポートである。 */
+const hasPreviousScreen = (state: SessionState, instance: Instance, runtime: NodeRuntime) =>
+  runtime.ports
+    .getSnapshot()
+    .some(
+      ({ port }) =>
+        state.previousPorts.getSnapshot().get(port) === "before" && instance.loadedPorts.has(port),
+    );
+
+/** 待ち受けから消えたポートの印を外す。起動し直した実行環境では、空から始める。 */
+const watchPorts = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
+  if (state.current !== instance) return;
+  state.previousPorts.set(new Map());
+  state.uncovered.set(false);
+  runtime.ports.subscribe(() => {
+    if (state.current !== instance) return;
+    const open = new Set(runtime.ports.getSnapshot().map(({ port }) => port));
+    for (const port of instance.loadedPorts) {
+      if (!open.has(port)) instance.loadedPorts.delete(port);
+    }
+    const marks = state.previousPorts.getSnapshot();
+    if ([...marks.keys()].some((port) => !open.has(port))) {
+      state.previousPorts.set(new Map([...marks].filter(([port]) => open.has(port))));
+    }
+    // constraint: 戻した画面のサーバーが終わったら、戻せる画面が無いので、段階の表示に戻す
+    if (state.uncovered.getSnapshot() && !hasPreviousScreen(state, instance, runtime)) {
+      state.uncovered.set(false);
+    }
+  });
+};
+
+/** 今の実行の起動の失敗と画面の状態を、始めに戻す。 */
+const resetScreen = (state: SessionState) => {
+  state.screenShown.set(false);
+  state.uncovered.set(false);
+  state.serverFailure.set(undefined);
+};
+
+/** 起動のコマンドが画面の前に終わったか、始められなかったとき。前からあるサーバーの画面があれば出し、無ければ失敗を表示する。 */
+const showFailure = (
+  state: SessionState,
+  instance: Instance,
+  runtime: NodeRuntime,
+  failure: ServerFailure,
+) => {
+  if (hasPreviousScreen(state, instance, runtime)) {
+    state.screenShown.set(true);
+    return;
+  }
+  state.uncovered.set(false);
+  state.serverFailure.set(failure);
+};
+
+/**
+ * 起動のコマンドを始めてから PREVIEW_TIMEOUT_MS たっても、どのコマンドも待ち受けていなければ、前からあるサーバーの画面に戻す。
+ * 画面が出たとはしないので、後でコマンドが終わると「ログ」に失敗の行が出る。
+ */
+const watchScreen = (
+  state: SessionState,
+  instance: Instance,
+  runtime: NodeRuntime,
+  run: number,
+) => {
+  const isStale = () => run !== instance.run || state.current !== instance || instance.disposed;
+  if (isStale()) return;
+  instance.screenTimer = setTimeout(() => {
+    if (isStale()) return;
+    instance.overdue = true;
+    if (state.screenShown.getSnapshot() || state.serverFailure.getSnapshot() !== undefined) return;
+    if (instance.commands.some((handle) => handle.hasListened())) return;
+    if (hasPreviousScreen(state, instance, runtime)) state.uncovered.set(true);
+  }, PREVIEW_TIMEOUT_MS);
+};
+
 /** DB の中継が待ち受けるのを待ち、前に起動した起動のコマンドを止め、ポートが空くのを待ってから、起動のコマンドを起動する。 */
-const startCommands = async (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
+const startCommands = async (
+  state: SessionState,
+  instance: Instance,
+  runtime: NodeRuntime,
+  run: number,
+) => {
   await state.bridge.ready();
+  const running = runningCommands(instance);
   const previous = instance.commands.splice(0);
-  const stalePorts = previous.some((handle) => handle.hasListened())
-    ? runtime.ports.getSnapshot().map((open) => open.port)
-    : [];
+  const stalePorts = [...listenedBy(running)];
+  if (state.current === instance) {
+    markEnded(state, runtime, running);
+    // constraint: 列で待つ間に、前の実行の画面の知らせと失敗が届くので、止めるのと同じ同期の区間で戻す
+    resetScreen(state);
+  }
   for (const handle of previous) instance.log.stop(handle);
   await withTimeout(Promise.all(previous.map((handle) => handle.exit)), STOP_TIMEOUT_MS).catch(
     () => undefined,
   );
   for (const handle of previous) instance.log.detach(handle);
   // constraint: 同じポートが一覧に残ったまま待ち受け直すと、iframe が作り直されず、画面が出たことを知れない
-  await withTimeout(portsClosed(runtime, stalePorts), STOP_TIMEOUT_MS).catch(() => undefined);
+  await portsClosed(runtime, stalePorts, STOP_TIMEOUT_MS);
   if (state.current !== instance) return;
-  state.screenShown.set(false);
-  const startCommand = {
-    hasShownScreen: () => state.screenShown.getSnapshot(),
-    onFailure: () => {
-      // constraint: 起動し直すと、破棄で前の実行環境のコマンドが終わる。その終了は数えない
-      if (state.current !== instance || instance.disposed) return;
-      const startFailures = state.startFailures.getSnapshot() + 1;
-      // constraint: 件数の読み上げは serverFailure を読んで省くので、startFailures より先に立てる
-      if (!state.screenShown.getSnapshot() && state.serverFailure.getSnapshot() === undefined) {
-        state.serverFailure.set({ kind: "exited", startFailures });
-      }
-      state.startFailures.set(startFailures);
-    },
+  const onFailure = (handle: ProcessHandle) => {
+    // constraint: 起動し直すと、破棄で前の実行環境のコマンドが終わる。その終了は数えない
+    if (state.current !== instance || instance.disposed) return;
+    markEnded(state, runtime, [handle]);
+    const startFailures = state.startFailures.getSnapshot() + 1;
+    // constraint: 件数の読み上げは serverFailure を読んで省くので、startFailures より先に立てる
+    if (!state.screenShown.getSnapshot() && state.serverFailure.getSnapshot() === undefined) {
+      showFailure(state, instance, runtime, { kind: "exited", startFailures });
+    }
+    state.startFailures.set(startFailures);
   };
   const errors: unknown[] = [];
   for (const { command, args, name } of state.project.start) {
     try {
       const handle = await runtime.processes.start(command, args, { name });
-      instance.log.attach(handle, [command, ...args].join(" "), startCommand);
+      const markExited = () => void instance.exited.add(handle);
+      void handle.exit.then(markExited, markExited);
+      instance.log.attach(handle, [command, ...args].join(" "), {
+        hasShownScreen: () => state.screenShown.getSnapshot(),
+        onFailure: () => onFailure(handle),
+      });
       instance.commands.push(handle);
     } catch (error) {
       errors.push(error);
     }
   }
+  watchScreen(state, instance, runtime, run);
   if (errors.length > 0) throw errors[0];
 };
 
 /** 起動のコマンドの実行を列に足す。前の実行の失敗は、次の実行を止めない。 */
 export const queueCommands = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
   const { startup, commandFailed } = state;
+  clearTimeout(instance.screenTimer);
+  instance.run += 1;
+  instance.overdue = false;
+  const { run: number } = instance;
   if (state.current === instance) {
-    state.screenShown.set(false);
+    markPrevious(state, instance, runtime);
+    resetScreen(state);
     startup.set({
       kind: "started",
       ...(instance.staged && { staged: true }),
@@ -190,14 +330,15 @@ export const queueCommands = (state: SessionState, instance: Instance, runtime: 
   }
   const run = instance.commandQueue.then(() => {
     commandFailed.set(false);
-    state.serverFailure.set(undefined);
-    return startCommands(state, instance, runtime);
+    return startCommands(state, instance, runtime, number);
   });
   instance.commandQueue = run.catch((error: unknown) => {
     console.error("起動のコマンドを実行できない", error);
     if (state.current !== instance) return;
     commandFailed.set(true);
-    if (instance.commands.length === 0) state.serverFailure.set({ kind: "not-started" });
+    if (instance.commands.length === 0) {
+      showFailure(state, instance, runtime, { kind: "not-started" });
+    }
   });
   return run;
 };
@@ -300,6 +441,7 @@ export const bootEmbedded = (
         state.writeTimeoutMs === undefined ? {} : { writeTimeoutMs: state.writeTimeoutMs },
       );
       instance.runtime = startedRuntime;
+      watchPorts(state, instance, startedRuntime);
       if (state.current === instance) {
         startup.set({ kind: "installing", autoStart: displayAutoStart(), booted: true });
       }
@@ -386,6 +528,7 @@ export const launch = (
         : {};
       const runtime = await state.boot(bootOptions(state.project, files, events));
       instance.runtime = runtime;
+      watchPorts(state, instance, runtime);
       if (state.current === instance) {
         startup.set({ kind: "installing", autoStart, booted: true });
       }

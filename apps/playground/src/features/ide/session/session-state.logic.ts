@@ -81,6 +81,9 @@ export type ReloadNotice = "restored" | "missing";
 /** セッションが画面へ出す起動の知らせ。埋め込み枠で同じタブの前の実行環境がまだディスクを使っているときだけ not-persisted-previous で区別する。 */
 export type SessionBootNotice = BootNotice | "not-persisted-previous";
 
+/** 今の実行の前から待ち受けていたポートは before、止めたか終わった起動のコマンドのポートは ended である。 */
+export type PreviousPort = "before" | "ended";
+
 /** 起動した 1 つの実行環境と、その上で起動したもの。 */
 export type Instance = {
   runtime?: NodeRuntime;
@@ -89,6 +92,15 @@ export type Instance = {
   /** install の Promise を解決する。 */
   resolveInstall: (code: number | undefined) => void;
   commands: ProcessHandle[];
+  /** commands のうち、終了したもの。 */
+  exited: WeakSet<ProcessHandle>;
+  /** プレビューに画面が出たことのあるポート。待ち受けの一覧から消えたら外す。 */
+  loadedPorts: Set<number>;
+  /** 起動のコマンドの実行の番号。実行するたびに増やす。 */
+  run: number;
+  /** 今の実行で、起動のコマンドを始めてから、画面を待つ上限が過ぎたか。 */
+  overdue: boolean;
+  screenTimer: ReturnType<typeof setTimeout> | undefined;
   /** ログ（npm install と起動のコマンドの出力）と、シェルの端末。 */
   log: ReturnType<typeof createLogTerminal>;
   /** 起動のコマンドの実行の列。自動の実行と、実行のボタンを、1 つずつ順に進める。 */
@@ -131,6 +143,10 @@ export type SessionState = {
   commandFailed: WritableStore<boolean>;
   /** 今の実行の起動のコマンドで、プレビューに画面が出たか。起動のコマンドを実行するたびに false に戻す。 */
   screenShown: WritableStore<boolean>;
+  /** 画面を待つ上限が過ぎても起動のコマンドが待ち受けず、前からあるサーバーの画面に戻すために、段階の表示を外しているか。 */
+  uncovered: WritableStore<boolean>;
+  /** 今の実行の起動のコマンドの画面と数えないポート。待ち受けの一覧から消えたら外す。 */
+  previousPorts: WritableStore<ReadonlyMap<number, PreviousPort>>;
   /** 今の実行のサーバーの起動の失敗。起動のコマンドを実行するたびに undefined に戻す。 */
   serverFailure: WritableStore<ServerFailure | undefined>;
   /** 今の実行環境の起動のコマンドが、失敗で終わった回数の合計。始められなかった失敗は含まない。 */

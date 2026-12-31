@@ -46,12 +46,13 @@ const value: ComponentProps<typeof RuntimeContext>["value"] & object = {
 let container: HTMLDivElement;
 let root: Root;
 
-const show = (port: OpenPort, { generation = 0, isVisible = true } = {}) =>
+const show = (port: OpenPort, { generation = 0, isVisible = true, isCovered = false } = {}) =>
   act(async () =>
     root.render(
       <RuntimeContext value={value}>
         <PortFrame
           generation={generation}
+          isCovered={isCovered}
           isVisible={isVisible}
           onTimeout={onTimeout}
           path="/a"
@@ -122,7 +123,41 @@ describe("PortFrame", () => {
     const { contentWindow } = load();
     expect(onScreenShown).not.toHaveBeenCalled();
     receive(contentWindow, "https://preview.example.test", { type: "preview:loaded" });
-    expect(onScreenShown).toHaveBeenCalledOnce();
+    expect(onScreenShown).toHaveBeenCalledExactlyOnceWith(5173);
+  });
+
+  /** 読み込みの失敗を実行環境が伝えてから、中継のページの知らせを届ける。 */
+  const receiveFailed = (contentWindow: Window) => {
+    act(() => attachPreview.mock.lastCall?.[2]?.());
+    receive(contentWindow, "https://preview.example.test", { type: "preview:loaded" });
+  };
+
+  it.each([
+    { isCovered: true, timeouts: 1 },
+    { isCovered: false, timeouts: 0 },
+  ])(
+    "失敗した読み込みは画面と数えず、知らせの時点で覆っている（$isCovered）間だけ時間切れにする",
+    async ({ isCovered, timeouts }) => {
+      const onScreenShown = vi.fn();
+      value.onScreenShown = onScreenShown;
+      await show(RELAYED, { isCovered: !isCovered });
+      const { contentWindow } = load();
+      await show(RELAYED, { isCovered });
+      receiveFailed(contentWindow);
+      act(() => void vi.advanceTimersByTime(PREVIEW_TIMEOUT_MS));
+      expect(onScreenShown).not.toHaveBeenCalled();
+      expect(onTimeout).toHaveBeenCalledTimes(timeouts);
+    },
+  );
+
+  it("失敗の後の読み込みの知らせは、画面と数える", async () => {
+    const onScreenShown = vi.fn();
+    value.onScreenShown = onScreenShown;
+    await show(RELAYED);
+    const { contentWindow } = load();
+    receiveFailed(contentWindow);
+    receive(contentWindow, "https://preview.example.test", { type: "preview:loaded" });
+    expect(onScreenShown).toHaveBeenCalledExactlyOnceWith(5173);
   });
 
   it("中継のページの preview:loaded で、読み込みの完了とする", async () => {

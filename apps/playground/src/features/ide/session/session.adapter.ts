@@ -44,6 +44,7 @@ import type {
   ReloadNotice,
   RuntimeResult,
   SessionBootNotice,
+  PreviousPort,
   ServerFailure,
   SessionState,
   Startup,
@@ -112,8 +113,12 @@ export type NodeSession = {
   screenShown: Store<boolean>;
   /** 今の実行のサーバーの起動の失敗。 */
   serverFailure: Store<ServerFailure | undefined>;
-  /** プレビューに画面が出たことを知らせる。 */
-  markScreenShown: () => void;
+  /** 起動のコマンドが待ち受けないまま上限を過ぎて、前からあるサーバーの画面に戻すために、段階の表示を外しているか。 */
+  uncovered: Store<boolean>;
+  /** 今の実行の起動のコマンドの画面と数えないポート。 */
+  previousPorts: Store<ReadonlyMap<number, PreviousPort>>;
+  /** port の画面の読み込みが成功したことを知らせる。 */
+  markScreenShown: (port: number) => void;
   /** 起動のコマンドが失敗で終わった回数。0 でない終了コードか、待ち受ける前か画面が出る前の終了である。 */
   startFailures: Store<number>;
   /** 出ているエラーの件数を消す操作の回数。「実行」、起動し直し、初期の状態に戻すを押した時点で増える。確認のダイアログを出すときは、確認で進めると決めた時点で増える。 */
@@ -267,6 +272,8 @@ export function createNodeSession({
     commandFailed: createStore(false),
     screenShown: createStore(false),
     serverFailure: createStore<ServerFailure | undefined>(undefined),
+    uncovered: createStore(false),
+    previousPorts: createStore<ReadonlyMap<number, PreviousPort>>(new Map()),
     startFailures: createStore(0),
     bootFailed: createStore(false),
     bootNotice: createStore<SessionBootNotice | undefined>(undefined),
@@ -544,16 +551,9 @@ export function createNodeSession({
     startup: state.startup,
     commandFailed: state.commandFailed,
     screenShown: state.screenShown,
-    markScreenShown: () => {
-      // constraint: 前の実行の iframe は、サーバーが止まって残りの要求が失敗すると、次の実行が待ち受ける前にも知らせを送る
-      // limit: 失敗の後は、ターミナルから起動したサーバーの画面も受ける
-      if (
-        current.commands.some((handle) => handle.hasListened()) ||
-        state.serverFailure.getSnapshot() !== undefined
-      ) {
-        state.screenShown.set(true);
-      }
-    },
+    uncovered: state.uncovered,
+    previousPorts: state.previousPorts,
+    markScreenShown: (port) => markScreenShown(state, port),
     serverFailure: state.serverFailure,
     startFailures: state.startFailures,
     errorClears,
@@ -607,6 +607,24 @@ export function createNodeSession({
     installWarning: { shown: installWarning.shown, read: installWarning.read },
   };
 }
+
+/**
+ * port の画面の読み込みが成功したことを受ける。今の実行の画面と数えるのは、今の一覧にあり、前の実行の印が無いポートである。
+ * 前からあるサーバーは、失敗の表示を出している間は画面と数え、起動のコマンドが待ち受けないまま上限を過ぎた後は、段階の表示を外すだけにする。
+ */
+const markScreenShown = (state: SessionState, port: number) => {
+  const instance = state.current;
+  if (!instance.runtime?.ports.getSnapshot().some((open) => open.port === port)) return;
+  instance.loadedPorts.add(port);
+  const mark = state.previousPorts.getSnapshot().get(port);
+  const failed = state.serverFailure.getSnapshot() !== undefined;
+  if (mark === undefined || (mark === "before" && failed)) {
+    state.screenShown.set(true);
+    return;
+  }
+  if (mark !== "before" || !instance.overdue) return;
+  if (!instance.commands.some((handle) => handle.hasListened())) state.uncovered.set(true);
+};
 
 /** 手動の保存を押した時点の実行環境と、その実行環境で起動のコマンドを実行していたか。 */
 type SavePress = { instance: Instance; ran: boolean };

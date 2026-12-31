@@ -66,7 +66,7 @@ export function StartupMessage({
           data-element="起動の進み"
           data-testid="playground-code-booting"
         >
-          <Loading density="compact" label={BOOTING_TITLE} />
+          <Loading density="compact" isAnnounced={false} label={BOOTING_TITLE} />
           <StartupSteps steps={startupSteps(startup)} />
         </div>
       );
@@ -106,7 +106,7 @@ export function StartupMessage({
               {serverFailure.kind === "exited" ? SERVER_FAILED_MESSAGE : SERVER_NOT_STARTED_MESSAGE}
             </Notice>
           ) : (
-            <Loading density="compact" label={BOOTING_TITLE} />
+            <Loading density="compact" isAnnounced={false} label={BOOTING_TITLE} />
           )}
           <StartupSteps
             steps={startupSteps(startup, {

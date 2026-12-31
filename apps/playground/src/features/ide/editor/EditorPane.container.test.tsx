@@ -200,6 +200,7 @@ describe("EditorPane（記事の埋め込み）", () => {
       resize: () => undefined,
       kill: () => undefined,
       hasListened: () => true,
+      listenedPorts: () => [3000],
     };
     const runtime = fakeRuntime({
       files: runtimeFiles,

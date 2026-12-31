@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 import {
+  countAnnounced,
+  countAnnouncements,
   driveFakeRuntime,
   fakeInstallExitCode,
   fakeRelayPage,
@@ -202,6 +204,7 @@ test("画面が出た後の「実行」は、3 から段階を出し直し、サ
 
 test("失敗の表示は、画面が 30 秒たっても出なくても残す", async ({ page }) => {
   await page.clock.install();
+  await fakeRuntimeFlags(page, { __fakeKeepsPorts: true });
   await openStarted(page);
   await driveFakeRuntime(page, "listen(3000)");
   await driveFakeRuntime(page, "exitCommandAt(0, 1)");
@@ -290,4 +293,64 @@ test("対応していないブラウザでは、段階を出さない", async ({
     textOnPage(frame, "このブラウザでは、Node の実行環境を動かせません。").first(),
   ).toBeVisible();
   await expect(startupSteps(frame)).toHaveCount(0);
+});
+
+const waitForRelay = (page: Page) =>
+  expect.poll(() => page.evaluate<number>("window.__fakeRelays.length")).toBeGreaterThan(0);
+
+for (const order of [
+  { name: "失敗した読み込みの知らせが先", steps: ["failScreen()", "exitCommandAt(0, 1)"] },
+  { name: "コマンドの終了が先", steps: ["exitCommandAt(0, 1)", "failScreen()"] },
+]) {
+  test(`待ち受けた後に画面の前に落ち、${order.name}でも、起動の失敗を残す`, async ({ page }) => {
+    await fakeRuntimeFlags(page, { __fakeKeepsPorts: true });
+    await openStarted(page);
+    await driveFakeRuntime(page, "listen(3000)");
+    await waitForRelay(page);
+
+    for (const step of order.steps) await driveFakeRuntime(page, step);
+
+    await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+    await expectStates(page, ["done", "done", "failed"]);
+  });
+}
+
+test("段階の間にターミナルから起動した別のサーバーの画面を出し、起動中の題は 1 回だけ読む", async ({
+  page,
+}) => {
+  await countAnnouncements(page, BOOTING);
+  await fakeRuntimeFlags(page, { __fakeBootHangs: true, __fakeInstallHangs: true });
+  await page.goto("/code/");
+  await expect(bootingNotice(page)).toContainText("ディスクを取得しています。");
+  await driveFakeRuntime(page, "finishBoot()");
+  await expectStates(page, ["done", "current", "todo"]);
+  await driveFakeRuntime(page, "finishInstall(0)");
+  await expect.poll(() => startCount(page)).toBeGreaterThan(1);
+  await expectStates(page, ["done", "done", "current"]);
+
+  await driveFakeRuntime(page, "openPort(4000)");
+  await showScreen(page);
+
+  await expect(startupSteps(page)).toBeHidden();
+  await expect(previewUrl(page)).toHaveValue(/^localhost:4000/u);
+  expect(await countAnnounced(page)).toBe(1);
+});
+
+test("ターミナルのサーバーの画面を出している間に、やり直した起動のコマンドが失敗すると、その画面を出す", async ({
+  page,
+}) => {
+  await openStarted(page);
+  await driveFakeRuntime(page, "exitCommandAt(0, 1)");
+  await driveFakeRuntime(page, "openPort(3000)");
+  await showScreen(page);
+  await expect(startupSteps(page)).toBeHidden();
+  await runButton(page).click();
+  await expect.poll(() => startCount(page)).toBeGreaterThan(2);
+  await expectStates(page, ["done", "done", "current"]);
+
+  await driveFakeRuntime(page, "exitCommandAt(1, 1)");
+
+  await expect(startupSteps(page)).toBeHidden();
+  await expect(previewUrl(page)).toHaveValue(/^localhost:3000/u);
+  await expect(textOnPage(page, SERVER_FAILED)).toHaveCount(0);
 });

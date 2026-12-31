@@ -18,18 +18,19 @@ import styles from "./PreviewPane.module.css";
 /**
  * プレビューのペイン。選んだポートのページを iframe で出し、欄に `localhost:<ポート><パス>` の形で URL を出す。
  * 起動のコマンドを実行してから画面が出るまでは、iframe の上に起動の段階か失敗を重ね、欄と再読み込みを使えなくする。
+ * 起動のコマンドが待ち受けないまま上限を過ぎ、前からあるサーバーの画面があるときは、重ねるのをやめる。
  * 選んでいないポートの iframe も、Activity で隠して残す。ポートを切り替えても、ページの状態が消えないためである。
  * 読み込まれないポートは、そのポートを選んだときにだけ理由を出し、ほかのポートの iframe は残す。
  */
 export function PreviewPane() {
   const { reason } = useRuntime();
   const startup = useStartup();
-  const { screenShown, failure } = useServerStartup();
+  const { screenShown, uncovered, failure, previousPorts } = useServerStartup();
   const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } = usePreviewPorts();
 
   const bootFailure = reason === "failed" || reason === "timeout" ? reason : undefined;
   const unsupported = reason !== undefined && bootFailure === undefined;
-  const awaiting = reason === undefined && startup.kind === "started" && !screenShown;
+  const awaiting = reason === undefined && startup.kind === "started" && !screenShown && !uncovered;
   const serverFailure = awaiting ? failure : undefined;
   // constraint: 失敗の表示は、時間切れになっても残す
   const covering = awaiting && (serverFailure !== undefined || !activeTimedOut);
@@ -40,7 +41,7 @@ export function PreviewPane() {
   const message = (
     <StartupMessage
       bootFailure={bootFailure}
-      listening={active !== undefined}
+      listening={ports.some((port) => !previousPorts.has(port.port))}
       serverFailure={serverFailure}
       startup={startup}
     />

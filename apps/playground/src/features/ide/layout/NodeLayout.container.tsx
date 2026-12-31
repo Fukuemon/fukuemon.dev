@@ -209,6 +209,8 @@ export function NodeLayout({
         onScreenShown: session.markScreenShown,
         screenShown: session.screenShown,
         serverFailure: session.serverFailure,
+        uncovered: session.uncovered,
+        previousPorts: session.previousPorts,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({

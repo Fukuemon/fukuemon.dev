@@ -12,6 +12,7 @@ import type { CommandLog, ShellTerminal } from "../session/launch/log-terminal.a
 import type { NodeSession } from "../session/session.adapter";
 import type {
   NodeProject,
+  PreviousPort,
   RuntimeResult,
   ServerFailure,
   Startup,
@@ -50,8 +51,12 @@ export type RuntimeValue = {
   screenShown?: NodeSession["screenShown"] | undefined;
   /** 今の実行のサーバーの起動の失敗。 */
   serverFailure?: NodeSession["serverFailure"] | undefined;
-  /** プレビューに画面が出たときに呼ぶ。 */
-  onScreenShown?: (() => void) | undefined;
+  /** 前からあるサーバーの画面に戻すために、段階の表示を外しているか。 */
+  uncovered?: NodeSession["uncovered"] | undefined;
+  /** 今の実行の起動のコマンドの画面と数えないポート。 */
+  previousPorts?: NodeSession["previousPorts"] | undefined;
+  /** port の画面の読み込みが成功したときに呼ぶ。 */
+  onScreenShown?: ((port: number) => void) | undefined;
   /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
   installWarning: NodeSession["installWarning"];
 };
@@ -76,6 +81,8 @@ const NO_PENDING_STATE = createStore<PendingResetState>("none");
 const NO_COMMITS = createStore(0);
 const NOT_SHOWN = createStore(false);
 const NO_FAILURE = createStore<ServerFailure | undefined>(undefined);
+const NOT_UNCOVERED = createStore(false);
+const NO_PREVIOUS_PORTS = createStore<ReadonlyMap<number, PreviousPort>>(new Map());
 const NO_UNSAVED = createStore<ReadonlySet<string>>(new Set());
 const NO_LAUNCHED = createStore<Promise<unknown> | undefined>(undefined);
 const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
@@ -163,20 +170,37 @@ export function useRuntime({ keepsInput = false }: { keepsInput?: boolean } = {}
   };
 }
 
-/** 今の実行の、プレビューに画面が出たかと、サーバーの起動の失敗。 */
-export function useServerStartup(): { screenShown: boolean; failure: ServerFailure | undefined } {
+/** 今の実行の、プレビューに画面が出たか、段階の表示を外しているか、サーバーの起動の失敗と、画面と数えないポート。 */
+export function useServerStartup(): {
+  screenShown: boolean;
+  uncovered: boolean;
+  failure: ServerFailure | undefined;
+  previousPorts: ReadonlyMap<number, PreviousPort>;
+} {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const shown = value.screenShown ?? NOT_SHOWN;
+  const uncovered = value.uncovered ?? NOT_UNCOVERED;
   const failure = value.serverFailure ?? NO_FAILURE;
+  const previous = value.previousPorts ?? NO_PREVIOUS_PORTS;
   return {
     screenShown: useSyncExternalStore(shown.subscribe, shown.getSnapshot, shown.getSnapshot),
+    uncovered: useSyncExternalStore(
+      uncovered.subscribe,
+      uncovered.getSnapshot,
+      uncovered.getSnapshot,
+    ),
     failure: useSyncExternalStore(failure.subscribe, failure.getSnapshot, failure.getSnapshot),
+    previousPorts: useSyncExternalStore(
+      previous.subscribe,
+      previous.getSnapshot,
+      previous.getSnapshot,
+    ),
   };
 }
 
 /** プレビューに画面が出たことを知らせる関数。provider が渡さないときは undefined である。 */
-export function useScreenShown(): (() => void) | undefined {
+export function useScreenShown(): ((port: number) => void) | undefined {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   return value.onScreenShown;

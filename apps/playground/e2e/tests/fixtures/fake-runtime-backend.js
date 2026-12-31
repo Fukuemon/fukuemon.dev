@@ -45,7 +45,10 @@ const createRuntime = ({ files: initial }) => {
   const relays = [];
   log.listen = (port) => {
     const command = handles.findLast((created) => created.command !== "npm");
-    if (command) command.listened = true;
+    if (command) {
+      command.listened = true;
+      command.ports.push(port);
+    }
     log.openPort(port);
   };
   log.openPort = (port) => {
@@ -61,6 +64,22 @@ const createRuntime = ({ files: initial }) => {
   log.showScreen = () => {
     for (const load of relays.splice(0)) load();
   };
+  const loadFailures = new Map();
+  log.failScreen = () => {
+    for (const load of relays.splice(0)) {
+      loadFailures.get(load.relayWindow)?.();
+      load();
+    }
+  };
+  /** 実行環境と同じく、終了したコマンドのポートは、少し後に一覧から消える。 */
+  const closePortsOf = (command) =>
+    setTimeout(() => {
+      if (window.__fakeKeepsPorts) return;
+      // constraint: 後から始めたコマンドが同じポートを待ち受けていれば、一覧に残す
+      const taken = handles.filter((other) => !other.exited).flatMap((other) => other.ports);
+      const gone = command.ports.filter((port) => !taken.includes(port));
+      ports.set(ports.getSnapshot().filter((open) => !gone.includes(open.port)));
+    }, 100);
   const commands = () => handles.filter((created) => created.command !== "npm" && created.command);
   log.exitCommandAt = (index, code) => commands()[index]?.finish(code);
   log.finishInstall = (code) => handles.find((created) => created.command === "npm")?.finish(code);
@@ -80,10 +99,16 @@ const createRuntime = ({ files: initial }) => {
       kill: () => finish(130),
       exit: Promise.race([exit, new Promise((resolve) => (finish = resolve))]),
       hasListened: () => window.__fakeListens === true || created.listened === true,
+      listenedPorts: () => created.ports,
+      ports: [],
       command,
       finish: (code) => finish(code),
     };
     handles.push(created);
+    void created.exit.then(() => {
+      created.exited = true;
+      closePortsOf(created);
+    });
     return created;
   };
   const never = () => new Promise(() => undefined);
@@ -130,7 +155,12 @@ const createRuntime = ({ files: initial }) => {
         );
       },
     },
-    ports: Object.assign(ports, { attachPreview: () => () => undefined }),
+    ports: Object.assign(ports, {
+      attachPreview: (port, contentWindow, onLoadFailed) => {
+        loadFailures.set(contentWindow, onLoadFailed);
+        return () => loadFailures.delete(contentWindow);
+      },
+    }),
     httpExchanges: createStore([]),
     consoleEntries,
     consoleErrors,
