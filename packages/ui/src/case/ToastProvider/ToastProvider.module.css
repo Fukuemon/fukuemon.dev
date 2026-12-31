@@ -1,6 +1,6 @@
 .viewport {
   position: fixed;
-  z-index: 45;
+  z-index: var(--app-layer-toast);
   pointer-events: none;
 }
 

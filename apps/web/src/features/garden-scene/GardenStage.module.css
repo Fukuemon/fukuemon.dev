@@ -26,7 +26,7 @@
 
 /* 庭を描いた後は、ヘッダーを庭の上に重ねる */
 :global(html.stage-on.garden-ready [data-site-header]) {
-  z-index: 30;
+  z-index: var(--app-layer-garden-header);
 }
 
 /* constraint: 最初の訪問のイントロの間は、まだ見せていないヘッダーと本文のリンク、summary、ボタンにフォーカスが移らないよう、文を出すまで隠す。本文は、h1 を読み上げから隠さないよう、リンク、summary、ボタンだけを隠す。head の時点では要素が無く、場面のバンドルが動くまで効かないので、inert は使わない */
@@ -54,7 +54,7 @@
 :global(html.stage-on.garden-ready [data-top-footer]) {
   position: fixed;
   inset: auto var(--app-space-sm) var(--app-space-sm) auto;
-  z-index: 30;
+  z-index: var(--app-layer-garden-footer);
   display: block;
   padding: 0;
   border: 0;
