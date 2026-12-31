@@ -113,7 +113,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - `controlsPanes: true` の枠は、`place-actions` の `inFrame` が真のとき、描いた後に同じ `request` で `actions-placed` を返す。幅 48rem 未満では、`place-actions` を受ける前は状態の行を残し、`inFrame` の値によらず `place-actions` を受けると状態の行を出さない。
 - `show-pane` で指定したペインを出し、要求があればフォーカスを移す。`save` は手動保存、`run` は「実行」と同じ処理を呼ぶ。
 - 記事のページは、接続した枠へ値が変わったときと入力中に `ready` を受けたときに `set-typing`（`typing`、`hideFileTabs`）を送る。枠は `connect` を受けると入力中でない状態に戻す。
-- `MESSAGE_VERSION` は 1 のままとし、`set-typing` を知らない枠は捨てて従来のまま操作できる。入力中に枠が隠す要素は「[React のツリーと状態](#react-のツリーと状態)」にある。
+- `MESSAGE_VERSION` は 1 のままとし、`set-typing` を知らない枠は捨てて従来のまま操作できる。入力中に枠が隠す要素は [playground-code](../../docs/screens/playground/playground-code.md) にある。`hideFileTabs` は、キーボードを除く前の高さが 500px 未満のときの入力中に真になる。
 - 記事のページは、接続の後とウィンドウの高さが 500px の境目を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
   枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
   `MESSAGE_VERSION` は 1 のままとし、`set-window-height` を知らない枠はこのメッセージだけを捨てる。
