@@ -29,7 +29,7 @@ export type ToolPaneProps = {
   /** 中身の下に置く 1 行の帯（カーソルの位置、言語）。ready のときだけ出す。 */
   footer?: ReactNode | undefined;
   state?: ToolPaneState | undefined;
-  /** 真のときは、loading と error の知らせを中身の領域の中央に置く。省くと左上に置く。 */
+  /** 真のときは、loading と error の知らせを中身の領域の中央に置く。省くと、読み込み中は左上、エラーは上端の左右中央に置く。 */
   isStatusCentered?: boolean | undefined;
   /**
    * code はペインの面と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
@@ -50,6 +50,7 @@ export type ToolPaneProps = {
  * ToolPane は高さを指定しない。中身だけをスクロールさせるときは、親を高さの決まった縦方向の flex か grid にする。
  * スクロールさせる要素は、中身として渡す側が `min-height: 0`、`flex: 1`、`overflow-y: auto` を指定して用意する。
  * フォーカスできるスクロールさせる要素は、`data-focus-ring="frame"` を付けた要素の直下に 1 つだけ置く（packages/ui/adr/inset-focus-ring.md）。
+ * エラーの知らせは、領域が低いと欠けるので、知らせの中を縦に送れるようにする。
  */
 export function ToolPane({
   title,
@@ -84,6 +85,7 @@ export function ToolPane({
           surface === "code" && state.kind === "ready" && styles["bodyCode"],
           surface === "sidebar" && styles["bodySidebar"],
         )}
+        data-focus-ring={state.kind === "error" ? "frame" : undefined}
         data-testid={bodyTestId}
         {...bodyMark}
       >
@@ -96,11 +98,16 @@ export function ToolPane({
           </div>
         )}
         {state.kind === "error" && (
-          <div className={noticeClass}>
+          <section
+            aria-label={`${title}の知らせ`}
+            className={noticeClass}
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 縦に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
+            tabIndex={0}
+          >
             <Notice density="compact" isAlert title={state.title} tone="danger">
               {state.message}
             </Notice>
-          </div>
+          </section>
         )}
       </div>
       {state.kind === "ready" && footer !== undefined && (

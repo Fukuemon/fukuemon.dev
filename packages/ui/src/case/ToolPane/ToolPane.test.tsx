@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser/context";
 
 import { tokenColor } from "../../test/token-color";
 import { ToolPane } from "./ToolPane";
@@ -63,4 +64,34 @@ describe("ToolPane", () => {
     );
     expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
   });
+
+  it.each([false, true])(
+    "低い領域のエラーの知らせは、先頭から出し、キーボードで末尾まで送れる（中央寄せ %s）",
+    async (isStatusCentered) => {
+      render(
+        <div style={{ display: "flex", flexDirection: "column", height: "3rem" }}>
+          <ToolPane
+            isStatusCentered={isStatusCentered}
+            state={{ kind: "error", title: "開けません", message: "本文です。" }}
+            title="ログ"
+          >
+            中身
+          </ToolPane>
+        </div>,
+      );
+      const notice = screen.getByRole("region", { name: "ログの知らせ" });
+      expect(screen.getByRole("alert").getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        notice.getBoundingClientRect().top,
+      );
+
+      await userEvent.tab();
+      expect(notice).toHaveFocus();
+      await userEvent.keyboard("{End}");
+
+      await expect
+        .poll(() => notice.scrollTop + notice.clientHeight)
+        .toBeGreaterThanOrEqual(notice.scrollHeight - 1);
+      expect(notice.scrollTop).toBeGreaterThan(0);
+    },
+  );
 });

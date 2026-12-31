@@ -23,18 +23,22 @@ export function ResultView({ response, showSummary = true }: ResultViewProps) {
     if (code === undefined) {
       return (
         <Notice density="compact" isAlert title="実行できませんでした" tone="danger">
-          <span className={styles["message"]}>{message}</span>
+          <div className={styles["detail"]}>
+            <span className={styles["message"]}>{message}</span>
+          </div>
         </Notice>
       );
     }
     return (
       <Notice density="compact" isAlert title="SQL を実行できませんでした" tone="danger">
-        <span className={styles["message"]}>{message}</span>
-        <span className={styles["block"]}>
-          SQLSTATE {code}
-          {position !== undefined && `、${position} 文字目`}
-        </span>
-        <span className={styles["block"]}>この実行による変更は、全て取り消しました。</span>
+        <div className={styles["detail"]}>
+          <span className={styles["message"]}>{message}</span>
+          <span className={styles["block"]}>
+            SQLSTATE {code}
+            {position !== undefined && `、${position} 文字目`}
+          </span>
+          <span className={styles["block"]}>この実行による変更は、全て取り消しました。</span>
+        </div>
       </Notice>
     );
   }
