@@ -44,6 +44,26 @@ function setup(initial: string) {
   };
 }
 
+/** 次の読み込みを、resolve を呼ぶまで終わらせない。 */
+function pendingRead(files: ReturnType<typeof setup>["files"]) {
+  let resolve: (value: string) => void = () => undefined;
+  const promise = new Promise<string>((r) => (resolve = r));
+  vi.mocked(files.read).mockImplementationOnce(() => promise);
+  return { resolve: (value: string) => resolve(value) };
+}
+
+/** 次の書き込みを、resolve を呼ぶまでファイルに反映せず、終わらせない。 */
+function pendingWrite(files: ReturnType<typeof setup>["files"]) {
+  let resolve: (value: void) => void = () => undefined;
+  const promise = new Promise<void>((r) => (resolve = r));
+  const write = vi.mocked(files.write).getMockImplementation();
+  vi.mocked(files.write).mockImplementationOnce(async (path, contents) => {
+    await promise;
+    await write?.(path, contents);
+  });
+  return { resolve: () => resolve() };
+}
+
 /** 開いて、最初の読み込みを終えた状態。 */
 async function opened(initial: string) {
   const s = setup(initial);
@@ -100,13 +120,13 @@ describe("syncFile", () => {
   });
 
   it("自分が書いた中身の通知では、置き換えない", async () => {
-    const s = await opened("");
-    s.setDoc("typed more");
+    const s = await opened("a");
+    s.setDoc("typed");
     s.sync.input("typed");
     await flush();
     s.changeFromCommand("typed");
     await flush();
-    expect(s.getDoc()).toBe("typed more");
+    expect(s.document.replace).toHaveBeenCalledTimes(1);
   });
 
   it("書き込みの途中の通知では、置き換えない", async () => {
@@ -159,5 +179,134 @@ describe("syncFile", () => {
     const s = await opened("a");
     s.sync.close();
     expect(s.listeners()).toBe(0);
+  });
+
+  it("後に始めた読み込みより遅れて届いた古い中身では、置き換えない", async () => {
+    const s = await opened("a");
+    const stale = pendingRead(s.files);
+    s.changeFromCommand("old");
+    s.changeFromCommand("new");
+    await flush();
+    stale.resolve("old");
+    await flush();
+    expect(s.getDoc()).toBe("new");
+  });
+
+  it.each(["", "origina"])(
+    "書き込みの途中に始めた読み込みが、書き込みの後に %j を返しても置き換えない",
+    async (result) => {
+      const s = await opened("original");
+      const write = pendingWrite(s.files);
+      s.setDoc("original!");
+      s.sync.input("original!");
+      const read = pendingRead(s.files);
+      s.changeFromCommand("original");
+      write.resolve();
+      await flush();
+      read.resolve(result);
+      await flush();
+      expect(s.getDoc()).toBe("original!");
+    },
+  );
+
+  it("続けて打つと、最後の書き込みの後に 1 回だけ読み直し、エディタとファイルが一致する", async () => {
+    const s = await opened("");
+    vi.mocked(s.files.read).mockClear();
+    for (const text of ["a", "ab", "abc"]) {
+      s.setDoc(text);
+      s.sync.input(text);
+    }
+    await flush();
+    expect(s.files.read).toHaveBeenCalledTimes(1);
+    expect(s.getDoc()).toBe("abc");
+    expect(await s.files.read("index.js")).toBe("abc");
+  });
+
+  it("前の書き込みが残っている間は、読み直さない", async () => {
+    const s = await opened("");
+    const first = pendingWrite(s.files);
+    vi.mocked(s.files.read).mockClear();
+    s.sync.input("a");
+    s.sync.input("ab");
+    await flush();
+    expect(s.files.read).not.toHaveBeenCalled();
+    first.resolve();
+    await flush();
+    expect(s.files.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("書き込みの後の読み直しの間に次の入力があれば、結果を使わない", async () => {
+    const s = await opened("");
+    const read = pendingRead(s.files);
+    s.setDoc("a");
+    s.sync.input("a");
+    await flush();
+    pendingWrite(s.files);
+    s.setDoc("ab");
+    s.sync.input("ab");
+    read.resolve("a");
+    await flush();
+    expect(s.getDoc()).toBe("ab");
+  });
+
+  it("最後の書き込みが失敗したときは、読み直さずに入力した中身を残す", async () => {
+    const s = await opened("old");
+    vi.mocked(s.files.read).mockClear();
+    vi.mocked(s.files.write).mockRejectedValueOnce(new Error("EACCES"));
+    s.setDoc("typed");
+    s.sync.input("typed");
+    await flush();
+    expect(s.files.read).not.toHaveBeenCalled();
+    expect(s.getDoc()).toBe("typed");
+  });
+
+  it("コマンドが中身を書き換えた後に、前に打った中身へ戻しても、エディタに写す", async () => {
+    const s = await opened("");
+    s.setDoc("x");
+    s.sync.input("x");
+    await flush();
+    s.changeFromCommand("y");
+    await flush();
+    s.changeFromCommand("x");
+    await flush();
+    expect(s.document.replace.mock.calls.at(-1)).toStrictEqual(["x", { initial: false }]);
+  });
+
+  it("起動の途中の空の中身は、後の通知で直り、打った文字がファイルに残る", async () => {
+    const s = await opened("original");
+    s.setDoc("original!");
+    s.sync.input("original!");
+    await flush();
+    vi.mocked(s.files.read).mockResolvedValueOnce("");
+    s.changeFromCommand("original!");
+    await flush();
+    s.changeFromCommand("original!");
+    await flush();
+    expect(s.getDoc()).toBe("original!");
+    s.setDoc(`${s.getDoc()}a`);
+    s.sync.input(s.getDoc());
+    await flush();
+    expect(await s.files.read("index.js")).toBe("original!a");
+  });
+
+  it("最初の読み込みが後の読み込みに替わっても、入力を受け付け、元に戻す履歴に入れずに写す", async () => {
+    const s = setup("new");
+    const first = pendingRead(s.files);
+    syncFile(s.files, "index.js", s.document);
+    s.changeFromCommand("new");
+    await flush();
+    first.resolve("old");
+    await flush();
+    expect(s.document.replace.mock.calls).toStrictEqual([["new", { initial: true }]]);
+    expect(s.document.setEditable.mock.calls).toStrictEqual([[true]]);
+  });
+
+  it("書き込みの途中で閉じたときは、書き込みの後に読み直さない", async () => {
+    const s = await opened("");
+    vi.mocked(s.files.read).mockClear();
+    s.sync.input("x");
+    s.sync.close();
+    await flush();
+    expect(s.files.read).not.toHaveBeenCalled();
   });
 });

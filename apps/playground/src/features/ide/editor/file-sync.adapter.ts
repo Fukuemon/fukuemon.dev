@@ -5,21 +5,25 @@ import type { EditorConnection, EditorDocument } from "./CodeEditor.container";
 /**
  * エディタと、実行環境の 1 つのファイルをつなぐ。開いたときにファイルを読み、コマンドがファイルを書き換えたら読み直す。
  * 最初に読めるまで、エディタは入力を受け付けない。読めないファイルは、読み取り専用のまま空で出す。
- * 返す input は、訪問者の入力のたびに呼び、ファイルに書き込む。自分が書いた中身の通知と、書き込みの途中の通知では、入力中の中身を置き換えない。
+ * 返す input は、訪問者の入力のたびに呼び、ファイルに書き込む。最後の書き込みが成功したら 1 回読み直し、失敗したら次の通知まで読み直さない。
+ * 読み直しの結果は、後に始めた読み直しがあるときと、開始時か途中に input の書き込みがあったときは使わない。
  */
 export function syncFile(
   files: NodeRuntime["files"],
   path: string,
   document: EditorDocument,
 ): EditorConnection {
-  let lastWritten: string | undefined;
   let writing = 0;
   let inputVersion = 0;
+  let loadVersion = 0;
+  let latestWriteFailed = false;
   let loaded = false;
   let closed = false;
 
   const load = async () => {
-    const versionAtStart = inputVersion;
+    const version = ++loadVersion;
+    const writingAtStart = writing > 0;
+    const inputVersionAtStart = inputVersion;
     const text = await files.read(path).catch((error: unknown) => {
       console.error(`${path} を読めない`, error);
       return undefined;
@@ -27,9 +31,9 @@ export function syncFile(
     if (
       closed ||
       text === undefined ||
-      writing > 0 ||
-      inputVersion !== versionAtStart ||
-      text === lastWritten
+      version !== loadVersion ||
+      writingAtStart ||
+      inputVersion !== inputVersionAtStart
     ) {
       return;
     }
@@ -47,14 +51,21 @@ export function syncFile(
 
   return {
     input: (text: string) => {
-      inputVersion += 1;
-      lastWritten = text;
+      const version = ++inputVersion;
       writing++;
       void files
         .write(path, text)
-        .catch((error: unknown) => console.error(`${path} に書き込めない`, error))
-        .finally(() => {
+        .then(
+          () => false,
+          (error: unknown) => {
+            console.error(`${path} に書き込めない`, error);
+            return true;
+          },
+        )
+        .then((failed) => {
           writing--;
+          if (version === inputVersion) latestWriteFailed = failed;
+          if (writing === 0 && !latestWriteFailed && !closed) void load();
         });
     },
     close: () => {
