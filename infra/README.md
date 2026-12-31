@@ -1,7 +1,7 @@
 # infra
 
 Cloudflare の基盤を Terraform で作成・変更する手順。  
-構成は [infra/DesignDoc.md](DesignDoc.md) に、管轄、apply の条件、credential の置き場は [context/operations.md](../context/operations.md) にある。  
+構成は [infra/DesignDoc.md](DesignDoc.md) に、管轄は [context/operations.md](../context/operations.md) に、apply の条件と credential の置き場は [context/operations/deploy.md](../context/operations/deploy.md) にある。  
 判断の理由は [ルートの ADR（terraform-wrangler-boundary）](../docs/adr/terraform-wrangler-boundary.md) にある。
 
 ## Prerequisites

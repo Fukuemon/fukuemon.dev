@@ -66,14 +66,18 @@ packages/node-runtime/src/
 - `database` が `true` のときは、訪問者のプロセスに DB 接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は持たない。
 - `startScript` はスクリプトを作業ディレクトリの外に書き込み、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が中継スクリプトを起動するために使う。
 - `processes` が返す `ProcessHandle.hasListened()` は、そのプロセスの出力に `listen` の記録があったかを返す。
-  - `node:http` のサーバーだけが記録を出すため、`net` などのサーバーでは `false` のままになる。
-  - `exit` が解決した後も読める。
+  - `ProcessHandle.listenedPorts()` は、そのプロセスが待ち受けたポートを返し、待ち受けをやめた後も `exit` が解決した後も残る。
+  - `node:http` のサーバーだけが記録を出すため、`net` などのサーバーでは `hasListened()` が `false`、`listenedPorts()` が空のままになる。
+  - どちらも `exit` が解決した後も読める。
 - `files.readAll` は、作業ディレクトリのファイルをパス、種別、サイズ、テキストの中身で返す。
   - `exclude` に該当するパスは読み込まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。
   - `limit` を超えた時点で `ReadLimitError` で失敗する。
   - 同時に読み込むのはツリー全体で 32 個までにする。
 - ツリーの store は、`node_modules` 配下をパッケージのディレクトリまでにする。中身まで出すと項目が数千になるため。
-- `ports` は、中継ページのウィンドウを backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。
+- `ports` は、中継ページのウィンドウを backend に登録する `attachPreview(port, contentWindow, onLoadFailed?)` を持つ。
+  - 返す関数を呼ぶと登録を解除する。
+  - 省略できる `onLoadFailed` は、読み込みの知らせを受けたときに、そのページの画面遷移の要求が失敗していれば呼ぶ。
+  - サーバーが返した 4xx と 5xx は失敗にしない。
 - 起動引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice` を持つ。`onNotice` の値は次のとおり。
   - `packages-reset`: バージョン変更で追加パッケージが消えたことを通知する。
   - `packages-reset-after-failure`: 永続ディスクでの起動が一度も完了しないうちに、記録にあるディスクを破棄して起動したとき、追加パッケージが消えたことを通知する。
@@ -85,17 +89,17 @@ packages/node-runtime/src/
 
 直下と実装（`unkernel/`）の間は `RuntimeBackend`（`src/backend.ts`）で分ける。
 
-| 処理              | `unkernel/` の責務                                                                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isSupported`     | `crossOriginIsolated` と `checkSupport()` の判定。起動できないときは理由（`not-isolated`、`unsupported-engine`）を返す                                      |
-| `boot`            | 起点 JSON の取得、OPFS ディスクの確保、カーネルの起動、初期ファイルと `guest/` の書き込み                                                                   |
-| `commit`          | 省略可能。起動全体の完了後に呼ばれる確定処理。通知の発行、OPFS ディスクの記録、古いディスクの削除を行う                                                     |
-| `spawn`           | `NODE_OPTIONS` と環境変数の組み立て、`vite` の直接起動の判定。`internal` のプロセスには渡さない                                                             |
-| `spawnShell`      | `/bin/sh -l` の PTY の起動                                                                                                                                  |
-| `ports`           | `/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで待ち受けたポートを通知し、中継ページの `url` と `relayUrl`、iframe の `sandbox` と `allow` を渡す |
-| `previewMessages` | プレビューからの `postMessage` の受信。`attachPreview(port, contentWindow)` で登録した中継ページの `contentWindow` でポートを識別して渡す                   |
-| `files`           | BusyBox の `find` 等による一覧取得、読み込み、書き込み、変更監視（`guest/watch-files.cjs`）。パスが無いときは `PathNotFoundError` を投げる                  |
-| `teardown`        | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、OPFS ディスクのロックを解放する                                                                              |
+| 処理              | `unkernel/` の責務                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `isSupported`     | `crossOriginIsolated` と `checkSupport()` の判定。起動できないときは理由（`not-isolated`、`unsupported-engine`）を返す                                                                                                   |
+| `boot`            | 起点 JSON の取得、OPFS ディスクの確保、カーネルの起動、初期ファイルと `guest/` の書き込み                                                                                                                                |
+| `commit`          | 省略可能。起動全体の完了後に呼ばれる確定処理。通知の発行、OPFS ディスクの記録、古いディスクの削除を行う                                                                                                                  |
+| `spawn`           | `NODE_OPTIONS` と環境変数の組み立て、`vite` の直接起動の判定。`internal` のプロセスには渡さない                                                                                                                          |
+| `spawnShell`      | `/bin/sh -l` の PTY の起動                                                                                                                                                                                               |
+| `ports`           | `/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで待ち受けたポートを通知し、中継ページの `url` と `relayUrl`、iframe の `sandbox` と `allow` を渡す                                                              |
+| `previewMessages` | プレビューからの `postMessage` の受信。`attachPreview(port, contentWindow, onLoadFailed?)` で登録した中継ページの `contentWindow` でポートを識別して渡し、遷移の要求が失敗した読み込みの知らせでは `onLoadFailed` を呼ぶ |
+| `files`           | BusyBox の `find` 等による一覧取得、読み込み、書き込み、変更監視（`guest/watch-files.cjs`）。パスが無いときは `PathNotFoundError` を投げる                                                                               |
+| `teardown`        | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、OPFS ディスクのロックを解放する                                                                                                                                           |
 
 - 直下では、store、記録行を抜き出す処理、30 秒の判定、プレビュー URL の確認、`startScript` を扱う。
 - 直下は、`url` と `relayUrl` の両方が `https:` で、ツールページと別の origin であり、かつ 2 つが同じ origin であるポートだけを `ports` の store に入れる。同じ origin のページを `allow-same-origin` の iframe で開くと、プレビューのスクリプトがツールページを操作できるため。
@@ -321,6 +325,8 @@ sequenceDiagram
      - `url` は、中継ページと同じ origin で、パスが `/__uk/<そのページのポート>/` で始まるものだけを受ける。
   4. 内側の iframe の読み込みが完了したら、中継ページは `{ type: "preview:loaded" }` をツールページの origin を宛先にして送る。
   5. `PortFrame` は、開いた中継ページの `contentWindow` と origin の両方が一致する `preview:loaded` を受けたときに、`PREVIEW_TIMEOUT_MS` の判定で読み込み完了とする。
+     - 画面遷移の要求が失敗した読み込みの知らせ（接続の失敗、本文の途中の切断、期限切れ、返事の前の知らせ）は、起動の段階で覆っている間は読み込み完了にせず、時間切れにする。
+     - サーバーが返した 4xx と 5xx は読み込み完了とする。
 - 「別のタブで開く」ボタンは出さない。直接開いたタブには中継ページが無いため。
   - 中継ページを使うポートには、別のタブでプレビューを開く経路を作らない。
 - ポートは origin では識別できないため、中継ページごとの `contentWindow` で識別する。
