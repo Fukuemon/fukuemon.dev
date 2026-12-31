@@ -10,7 +10,10 @@ export type ButtonVariant = "primary" | "secondary" | "danger";
  */
 export type ButtonSize = "XS" | "S" | "M";
 
-/** ボタンの丸い形。pill はどの幅でも丸い角にし、色は変えない。narrow-pill は、幅 48rem 未満で祖先に `data-narrow-layout` があるときだけ、丸い角、薄い枠、本文の色の文字にする。 */
+/**
+ * ボタンの丸い形。pill はどの幅でも丸い角にし、色は変えない。narrow-pill は、幅 48rem 未満で祖先に `data-narrow-layout` があるときだけ、丸い角、薄い枠、本文の色の文字にする。
+ * narrow-pill は secondary と組み合わせる。文字を本文の色にするので、primary や danger の塗りの面では読みにくくなる。
+ */
 export type ButtonShape = "pill" | "narrow-pill";
 
 /** ボタンの見た目の指定。 */
