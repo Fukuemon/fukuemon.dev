@@ -608,7 +608,7 @@ void describe("上流の文書の写し", () => {
 
   void test("写しの SHA-256 が合い、著作権の表示は写しの中にある", () => {
     const overrides = readOverrides(overridesDir);
-    assert.equal(overrides.size, 16);
+    assert.equal(overrides.size, 24);
     for (const [purl, entry] of overrides) {
       if (entry.copyrightFrom !== undefined) continue;
       for (const line of entry.copyrights ?? [])

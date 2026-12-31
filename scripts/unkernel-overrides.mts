@@ -24,6 +24,8 @@ type OverrideEntry = Readonly<{
   copyrights?: readonly string[];
   /** 著作権の表示を、写しを置かないファイルから取ったときの、そのファイル名。 */
   copyrightFrom?: string;
+  /** 表示が `copyrightFrom` の 1 ファイルのもので、部品の全部の表示でないとき true。 */
+  representative?: boolean;
   /** 文書が、部品のライセンスの全部の全文でないとき true。共通の全文も併せて載せる。 */
   incomplete?: boolean;
   /** ソースの入手先の aports を、このコミットに固定する。 */
@@ -93,8 +95,13 @@ export function supplementEvidence(
     if (override === undefined) continue;
     const own = evidence.get(component.purl) ?? { copyrights: [], files: [] };
     const useFiles = own.files.length === 0 && override.files.length > 0;
+    const representative =
+      own.copyrights.length === 0 && override.representative && override.copyrightFrom !== undefined
+        ? { file: override.copyrightFrom, ref: override.ref }
+        : undefined;
     result.set(component.purl, {
       ...own,
+      ...(representative ? { representative } : {}),
       copyrights: own.copyrights.length > 0 ? own.copyrights : (override.copyrights ?? []),
       files: useFiles ? override.files : own.files,
       origins: useFiles ? override.origins : [],

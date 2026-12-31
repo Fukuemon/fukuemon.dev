@@ -240,7 +240,93 @@
       "purl": "pkg:generic/busybox@1.37.0",
       "unkernelVersion": "0.3.0-261211-8c60aa6",
       "ref": "busybox-static 1.37.0-r32",
-      "aportsCommit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c"
+      "aportsCommit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+      "copyrights": [
+        "Copyright (C) tons of folks.  Tracking down who wrote what",
+        "isn't something I'm going to worry about...  If you wrote something",
+        "here, please feel free to acknowledge your work.",
+        "Based in part on code from sash, Copyright (c) 1999 by David I. Bell"
+      ],
+      "copyrightFrom": "libbb/appletlib.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:generic/linux@7.3",
+      "unkernelVersion": "0.3.0-261211-8c60aa6",
+      "ref": "Linux 7.3.8",
+      "copyrights": ["Copyright (C) 1991, 1992  Linus Torvalds"],
+      "copyrightFrom": "init/main.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/busybox@1.37.0-r31?arch=aarch64",
+      "ref": "BusyBox 1.37.0",
+      "copyrights": [
+        "Copyright (C) tons of folks.  Tracking down who wrote what",
+        "isn't something I'm going to worry about...  If you wrote something",
+        "here, please feel free to acknowledge your work.",
+        "Based in part on code from sash, Copyright (c) 1999 by David I. Bell"
+      ],
+      "copyrightFrom": "libbb/appletlib.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=aarch64",
+      "ref": "BusyBox 1.37.0",
+      "copyrights": [
+        "Copyright (c) 1989, 1991, 1993, 1994",
+        "The Regents of the University of California.  All rights reserved.",
+        "Copyright (c) 1997-2005 Herbert Xu <herbert@gondor.apana.org.au>"
+      ],
+      "copyrightFrom": "shell/ash.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/apk-tools@3.0.9-r0?arch=aarch64",
+      "ref": "apk-tools v3.0.9",
+      "copyrights": [
+        "Copyright (C) 2005-2008 Natanael Copa <n@tanael.org>",
+        "Copyright (C) 2008-2011 Timo Teräs <timo.teras@iki.fi>",
+        "All rights reserved."
+      ],
+      "copyrightFrom": "src/apk.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/libapk@3.0.9-r0?arch=aarch64",
+      "ref": "apk-tools v3.0.9",
+      "copyrights": [
+        "Copyright (C) 2005-2008 Natanael Copa <n@tanael.org>",
+        "Copyright (C) 2008-2011 Timo Teräs <timo.teras@iki.fi>",
+        "All rights reserved."
+      ],
+      "copyrightFrom": "src/database.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/scanelf@1.3.9-r1?arch=aarch64",
+      "ref": "pax-utils 1.3.9",
+      "copyrights": [
+        "Copyright 2003-2024 Gentoo Foundation",
+        "Copyright 2003-2012 Ned Ludd        - <solar@gentoo.org>",
+        "Copyright 2004-2024 Mike Frysinger  - <vapier@gentoo.org>"
+      ],
+      "copyrightFrom": "scanelf.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/libgcc@15.2.0-r5?arch=aarch64",
+      "ref": "GCC 15.2.0",
+      "copyrights": ["Copyright (C) 1989-2025 Free Software Foundation, Inc."],
+      "copyrightFrom": "libgcc/libgcc2.c",
+      "representative": true
+    },
+    {
+      "purl": "pkg:apk/alpine/libstdc++@15.2.0-r5?arch=aarch64",
+      "ref": "GCC 15.2.0",
+      "copyrights": ["Copyright (C) 1997-2025 Free Software Foundation, Inc."],
+      "copyrightFrom": "libstdc++-v3/libsupc++/new_op.cc",
+      "representative": true
     }
   ]
 }

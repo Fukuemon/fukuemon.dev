@@ -23,6 +23,8 @@ export type ComponentEvidence = Readonly<{
   thirdParty?: readonly LicenseFile[];
   /** 文書を上流から補ったときの、取得元。 */
   origins?: readonly string[];
+  /** 表示が一部のファイルのものであるときの、そのファイル名と版。 */
+  representative?: Readonly<{ file: string; ref: string }>;
 }>;
 
 /** 共通の全文のうち、別の識別子の本文を使うもの。 */
@@ -128,11 +130,13 @@ function fenced(text: string): string[] {
  * @param components NOTICE.md に載せる部品
  * @param evidence purl ごとの、配布ファイルから取れたもの
  * @param standardTexts SPDX の識別子ごとの標準の全文
+ * @param sourceLinks purl ごとの、ソースの控えへのリンク。一部のファイルの表示を載せる部品に無いと失敗にする
  */
 export function renderLicenseSections(
   components: readonly Component[],
   evidence: ReadonlyMap<string, ComponentEvidence>,
   standardTexts: ReadonlyMap<string, string>,
+  sourceLinks: ReadonlyMap<string, readonly string[]> = new Map(),
 ): Result<string> {
   if (components.length === 0) return { ok: true, value: "" };
   const lines = ["", "## 部品ごとの著作権表示とライセンス", ""];
@@ -144,9 +148,19 @@ export function renderLicenseSections(
       files,
       thirdParty = [],
       origins = [],
+      representative,
     } = evidence.get(c.purl) ?? { copyrights: [], files: [] };
     lines.push(`### ${c.name} ${c.version}`, "", `- ライセンス: ${c.license}`);
-    if (copyrights.length > 0)
+    if (representative !== undefined) {
+      const links = sourceLinks.get(c.purl);
+      if (links === undefined) problems.push(`${c.name} ${c.version}: ソースの控えがない`);
+      else
+        lines.push(
+          `- 著作権表示（一部のファイルの表示。取得元: ${representative.ref} の \`${representative.file}\`）:`,
+          ...copyrights.map((line) => `  - ${line}`),
+          `- 全ての著作権表示は、ソースの控えにある: ${links.join("、")}`,
+        );
+    } else if (copyrights.length > 0)
       lines.push("- 著作権表示:", ...copyrights.map((line) => `  - ${line}`));
     else {
       const note = c.license === PUBLIC_DOMAIN_LICENSE ? "（パブリックドメイン宣言）" : "";
