@@ -79,8 +79,8 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
     - 使うトークンは、`text-compact`、`text-label-compact`、`text-body-compact`、`text-code-compact` の 4 つである。
     - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
   - 例外: 一覧の行（`LinkRow`）の技術の名前は、`--app-text-compact-*`（12px）を使う。
-  - 例外: コードを動かす画面の「実行」は 14px にし、狭い画面では 15px にする。実装済みのコードを動かす画面と、未実装の図とスライドのエディタの通知は 14px にする。
-    - トークンには `--app-text-run-*` と `--app-text-notice-*` を使う。
+  - 例外: 実装済みのコードを動かす画面と、未実装の図とスライドのエディタの通知は 14px にする。
+    - トークンには `--app-text-notice-*` を使う。
   - 確認: `pnpm run check:css-modules`。4 つのトークンを実装済みのコードを動かす画面、未実装の図とスライドのエディタ、`LinkRow` の技術の名前の外で使っていないかは、レビューで見る。
 - `PRIMARY-ACTION-ONE`: 主のボタンは、1 つの画面かダイアログに 1 つまでにする。
   - 例外: 記事の本文の「エディタで開く」は、面を開く前だけ全てのボタンを `primary` の塗りにする。
