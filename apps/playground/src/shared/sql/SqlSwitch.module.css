@@ -8,6 +8,13 @@
   background-color: var(--app-color-surface-pane);
 }
 
+/* constraint: 高さの判定が帯の高さを測るので、幅を変えずに、場所だけを空ける */
+.root[data-tabs-hidden] [role="tablist"] {
+  position: absolute;
+  inset-inline: 0;
+  visibility: hidden;
+}
+
 .content {
   display: flex;
   min-block-size: 0;

@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 import { KeyBar } from "../../shared/key-bar/KeyBar";
 import { useKeyBarShown } from "../../shared/key-bar/key-bar-store";
 import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
-import { useLayoutMode, useNarrowWidth } from "../../shared/layout/useLayoutMode";
 import { useShortcuts } from "../../shared/lib/useShortcuts";
 import { useManualSave } from "../../shared/notices/useManualSave";
 import { SaveButton } from "../../shared/page-header/SaveButton";
@@ -47,11 +46,11 @@ import {
   answerPrepareSwitch,
   articleLink,
 } from "../../infrastructure/article-link/article-connection";
+import { useArticleFrame } from "../../infrastructure/article-link/useArticleFrame";
+import { useArticleFrameFocus } from "../../infrastructure/article-link/useArticleFrameFocus";
 import { useArticleCommand } from "../../infrastructure/article-link/useArticleCommand";
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
-import { useFocusPaneWhenActionsLeave } from "../../shared/layout/useFocusPaneWhenActionsLeave";
-import { useKeepInputFocus } from "../../shared/layout/useKeepInputFocus";
 import { useStore } from "../../shared/store/useStore";
 import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
 import type { SqlSession } from "./session.adapter";
@@ -94,7 +93,8 @@ export function SqlOnlyView({
   const runRef = useRef<HTMLButtonElement>(null);
   const consoleRef = useRef<SqlConsoleHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const mode = useLayoutMode();
+  const { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow } =
+    useArticleFrame(projectId);
   const {
     query,
     resets,
@@ -124,11 +124,6 @@ export function SqlOnlyView({
   const [editorStates] = useState<EditorStates>(() => new Map());
   // constraint: 配置が替わると SQL の入力欄が作り直されるので、フォーカスの引き継ぎはここで持つ
   const [carriedFocus] = useState(createCarriedFocus);
-  const connection = useStore(articleLink.connection);
-  const connected = projectId !== undefined && connection !== undefined;
-  const controlled = connected && connection.controlsPanes;
-  const actionsInFrame = controlled && connection.actionsInFrame;
-  const stacked = connected && !controlled && mode !== "short";
   const executed = useStore(session.executed);
   const { focusPane } = usePaneRequest(
     articleLink,
@@ -140,10 +135,7 @@ export function SqlOnlyView({
     projectId !== undefined,
     rootRef,
   );
-  useKeepInputFocus(articleLink.connection, projectId !== undefined);
-  useFocusPaneWhenActionsLeave(articleLink.connection, () =>
-    focusPane(onInput ? "input" : "result"),
-  );
+  useArticleFrameFocus(projectId, () => focusPane(onInput ? "input" : "result"));
   useArticleReport(
     projectId === undefined
       ? undefined
@@ -218,11 +210,7 @@ export function SqlOnlyView({
     void answerPrepareSwitch(command.requestId, () => prepareSqlSwitch(session));
   });
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
-  const narrowWidth = useNarrowWidth();
   const compact = narrowWidth && !stacked;
-  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」の置き場を受ける前は、状態の行を残す。記事のバーに出すときは、バーの「保存」が状態を伝える
-  const actionsInBar = controlled && connection.actionsInBar;
-  const statusRow = !narrowWidth || (connected && !actionsInFrame && !actionsInBar);
   const keyBarShown = useKeyBarShown();
   const statusLabel = saveStatusLabel({
     canSave: session.canSave,

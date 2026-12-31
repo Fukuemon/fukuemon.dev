@@ -19,7 +19,6 @@ import { type EditorStates, EditorStatesContext } from "../../../shared/code-edi
 import { FloatingNoticeButton } from "../../../shared/notices/FloatingNoticeButton";
 import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
-import { useLayoutMode, useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { type ShortcutActions, ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
 import { ShortcutsDialog } from "../../../shared/page-header/ShortcutsDialog";
 import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
@@ -27,9 +26,8 @@ import { EditorStatusContext, createEditorStatusStore } from "../state/useEditor
 import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
 import { nodeArticlePanes } from "./article-panes.logic";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
-import { useFocusPaneWhenActionsLeave } from "../../../shared/layout/useFocusPaneWhenActionsLeave";
-import { useKeepInputFocus } from "../../../shared/layout/useKeepInputFocus";
-import { useStore } from "../../../shared/store/useStore";
+import { useArticleFrame } from "../../../infrastructure/article-link/useArticleFrame";
+import { useArticleFrameFocus } from "../../../infrastructure/article-link/useArticleFrameFocus";
 import { usePaneRequest } from "../../../shared/layout/usePaneRequest";
 import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "../session/messages.logic";
 import {
@@ -90,7 +88,8 @@ export function NodeLayout({
   // constraint: SQL のペインの入力欄の履歴は、ファイルのパスと混ざらないよう別の入れ物に保つ。結果の表は残さない
   const [sqlEditorStates] = useState<EditorStates>(() => new Map());
   const [editorStatus] = useState(() => createEditorStatusStore({ autoFocus: !embedded }));
-  const mode = useLayoutMode();
+  const { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow } =
+    useArticleFrame(projectId);
   // constraint: 記事の一覧は、開いた時点（保存から戻したファイルを含む）にディレクトリがあれば開く。配置が替わっても、初期の状態に戻しても、訪問者が選んだ開閉を保つ
   const [hasDirectory] = useState(() =>
     (
@@ -103,18 +102,9 @@ export function NodeLayout({
   // constraint: 「ログ」を選んでいるまま段を手で送った後も、「ログを見る」と記事の要求で段を送り直すために数える
   const [revealRequests, setRevealRequests] = useState(0);
   const requestReveal = () => setRevealRequests((count) => count + 1);
-  const connection = useStore(articleLink.connection);
-  const connected = projectId !== undefined && connection !== undefined;
-  const controlled = connected && connection.controlsPanes;
-  const actionsInFrame = controlled && connection.actionsInFrame;
-  const stacked = connected && !controlled && mode !== "short";
   const wide = mode === "wide" && !connected;
   const collapsible = wide && !embedded;
   const { collapse, watcher } = useBottomCollapse(session, collapsible);
-  const narrowWidth = useNarrowWidth();
-  // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」の置き場を受ける前は、状態の行を残す。記事のバーに出すときは、バーの「保存」が状態を伝える
-  const actionsInBar = controlled && connection.actionsInBar;
-  const statusRow = !narrowWidth || (connected && !actionsInFrame && !actionsInBar);
   const filesOpen = chosenFilesOpen ?? (hasDirectory && !(stacked && narrowWidth));
   // constraint: 広い配置から狭い配置に替えたときは、エディタのタブから始める。記事と接続した枠は、選んでいるペインを変えない
   if (!connected && mode === "wide" && chosenPane !== undefined) setNarrowPane(undefined);
@@ -153,8 +143,7 @@ export function NodeLayout({
     },
     projectId !== undefined,
   );
-  useKeepInputFocus(articleLink.connection, projectId !== undefined);
-  useFocusPaneWhenActionsLeave(articleLink.connection, () => focusPane(narrowPane));
+  useArticleFrameFocus(projectId, () => focusPane(narrowPane));
   const databaseStatus = session.database?.status ?? noDatabaseStatus;
   const database = useSyncExternalStore(databaseStatus.subscribe, databaseStatus.getSnapshot);
   const sqlResets = useSyncExternalStore(
