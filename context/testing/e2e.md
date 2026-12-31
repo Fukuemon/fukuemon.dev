@@ -191,15 +191,16 @@ pnpm --filter @fukuemon/web e2e
 4. 1 つ目の端末で、イメージの origin を起動する（`DIR` を手順 1 と同じ値にする）。
 
    ```sh
-   pnpm --filter @fukuemon/runtime-images exec wrangler dev --env dev --port 8791 --local-protocol https \
+   pnpm --filter @fukuemon/runtime-images exec wrangler dev --env dev --port 8791 --inspector-port 9891 --local-protocol https \
      --https-key-path "$DIR/key.pem" --https-cert-path "$DIR/cert.pem" \
      --var ALLOWED_ORIGIN:http://localhost:5173
    ```
 
-5. 2 つ目の端末で、プレビューの origin を起動する（`DIR` を手順 1 と同じ値にする）。
+5. 2 つ目の端末で、プレビューの origin を起動する（`DIR` を手順 1 と同じ値にする）。  
+   2 つの `wrangler dev` でデフォルトのインスペクタ用ポートが重なるため、`--inspector-port` は手順 4 と違う値にする。
 
    ```sh
-   pnpm --filter @fukuemon/preview exec wrangler dev --env dev --port 8792 --local-protocol https \
+   pnpm --filter @fukuemon/preview exec wrangler dev --env dev --port 8792 --inspector-port 9892 --local-protocol https \
      --https-key-path "$DIR/key.pem" --https-cert-path "$DIR/cert.pem" \
      --var TOOL_ORIGIN:http://localhost:5173
    ```
