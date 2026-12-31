@@ -53,7 +53,7 @@
 ## 関連
 
 - [Node の実行環境](../DesignDoc.md)
-- [プレイグラウンドのコードの実行環境の Design Doc](../../../docs/design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../../../docs/guide/playground.md)
 - [コードベースの境界と依存規約](../../../context/codebase/boundaries.md)
 - [runtime-files-outside-workdir](runtime-files-outside-workdir.md)
 - [preview-on-sibling-origin](preview-on-sibling-origin.md)

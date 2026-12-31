@@ -31,5 +31,5 @@
 - [Node の実行環境](../../packages/node-runtime/DesignDoc.md)
 - [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md)
 - [Go の実行環境](../../packages/go-runtime/DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../guide/playground.md)
 - [pnpm-workspace-monorepo](pnpm-workspace-monorepo.md)

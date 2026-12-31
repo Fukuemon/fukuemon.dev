@@ -101,9 +101,10 @@ flowchart TD
 機能ごとの設計は次の文書にある。
 
 - [トップの庭](features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
-- [プレイグラウンドのコードの実行環境](features/playground-code/DesignDoc.md): ペインと実行環境の対応、origin と配信、要求の流れ、起動と読み込みの順、状態とコードの置き場
 - [キャンバス](features/canvas/DesignDoc.md): ツールのパス、保存する図の形、図の一覧、記事の図の置き場と書き方
 - [スライド](features/slides/DesignDoc.md): エディタのパスと画面、テーマとテンプレート、`@fukuemon/slides` の関数、公開するスライドのビルドとページ送り
+
+プレイグラウンドの実行環境の全体像は [プレイグラウンドの仕組み](../guide/playground.md) にある。
 
 ## Deployment
 

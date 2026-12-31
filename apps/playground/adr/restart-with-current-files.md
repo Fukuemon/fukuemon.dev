@@ -27,6 +27,6 @@
 ## 関連
 
 - [プレイグラウンド](../DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../../../docs/design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../../../docs/guide/playground.md)
 - [node-runtime-boot](node-runtime-boot.md)
 - [save-visitor-files](save-visitor-files.md)

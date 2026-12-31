@@ -28,7 +28,7 @@
 ## 関連
 
 - [プレイグラウンド](../DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../../../docs/design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../../../docs/guide/playground.md)
 - [cross-origin-isolation-scope](../../../docs/adr/cross-origin-isolation-scope.md)
 - [embed-runtimes-for-database-node](../../../docs/adr/embed-runtimes-for-database-node.md)
 - [same-url-for-embed-and-top-level](same-url-for-embed-and-top-level.md)

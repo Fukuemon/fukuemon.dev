@@ -42,7 +42,7 @@
 ## 関連
 
 - [プレイグラウンド](../DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../../../docs/design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../../../docs/guide/playground.md)
 - [playground-origin-boundary](../../../docs/adr/playground-origin-boundary.md)
 - [node-runtime-boot](node-runtime-boot.md)
 - [restart-with-current-files](restart-with-current-files.md)

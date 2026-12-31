@@ -23,7 +23,7 @@
 ## 関連
 
 - [プレイグラウンド](../DesignDoc.md)
-- [プレイグラウンドのコードの実行環境](../../../docs/design/features/playground-code/DesignDoc.md)
+- [プレイグラウンドの仕組み](../../../docs/guide/playground.md)
 - [SQL の実行環境](../../../packages/sql-runtime/DesignDoc.md)
 - [shared-pglite](../../../docs/adr/shared-pglite.md)
 - [embed-runtimes-for-database-node](../../../docs/adr/embed-runtimes-for-database-node.md)
