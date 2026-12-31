@@ -3083,6 +3083,39 @@ describe("単独の画面の書き込みの順番", () => {
     },
   );
 
+  it.each(["dir", "dir/sub", "dir/sub/deep"])(
+    "削除を待つ間に作った %s は、削除の後に作って残る",
+    async (created) => {
+      const p = await prepare();
+      const directories = new Set<string>();
+      vi.mocked(p.fake.runtime.files.createDirectory).mockImplementation(async (path) => {
+        directories.add(path);
+      });
+      vi.mocked(p.fake.runtime.files.remove).mockImplementation(async () => {
+        directories.clear();
+      });
+      const release = p.hold();
+      void p.ef.write("dir/sub/t.js", "a");
+      void p.v.files.remove("dir/sub");
+      void p.v.files.createDirectory(created);
+      void p.v.files.createDirectory("other");
+      await vi.advanceTimersByTimeAsync(0);
+      const whileWaiting = [...directories];
+      release();
+      await vi.advanceTimersByTimeAsync(0);
+      expect([whileWaiting, [...directories]]).toStrictEqual([["other"], [created]]);
+    },
+  );
+
+  it("ディレクトリの作成が失敗しても、次の書き込みは実行する", async () => {
+    const p = await prepare();
+    vi.mocked(p.fake.runtime.files.createDirectory).mockRejectedValueOnce(new Error("作れない"));
+    const created = expect(p.v.files.createDirectory("dir")).rejects.toThrow("作れない");
+    await p.ef.write("dir/t.js", "b");
+    await created;
+    expect(p.fake.contents.get("dir/t.js")).toBe("b");
+  });
+
   it("順番を待つ間は savePending を保ち、全て終わって保存すると下ろす", async () => {
     const p = await prepare();
     const first = p.hold();

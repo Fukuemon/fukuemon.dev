@@ -75,7 +75,7 @@ const createWriteOrder = () => {
 const writeOrders = new WeakMap<Instance, ReturnType<typeof createWriteOrder>>();
 
 /**
- * 単独の画面の instance で、起動し直しが読むパスへの書き込み、名前の変更、削除が終わるまで待つ。保存しないパスも待つ。
+ * 単独の画面の instance で、起動し直しが読むパスへの書き込み、ディレクトリの作成、名前の変更、削除が終わるまで待つ。保存しないパスも待つ。
  * 記事の枠の instance では待たない。
  */
 export const visitorWritesSettled = (instance: Instance): Promise<void> =>
@@ -134,7 +134,7 @@ const trackWrite =
 
 /**
  * 画面に渡すファイル操作。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける。
- * 単独の画面では、同じパスへの書き込み、名前の変更、削除を呼んだ順に 1 つずつ実行する。記事の枠では、createWorkspaceFiles が書き込みを並べる。
+ * 単独の画面では、同じパスか配下の関係にあるパスへの書き込み、ディレクトリの作成、名前の変更、削除を、呼んだ順に 1 つずつ実行する。記事の枠では、createWorkspaceFiles が書き込みを並べる。
  */
 export const forVisitor = (
   state: SessionState,
@@ -153,7 +153,7 @@ export const forVisitor = (
     if (state.current === instance && !instance.disposed) state.visitorActed = true;
   };
   const scope = { state, instance, pending, touch };
-  let { write, rename, remove } = files;
+  let { write, createDirectory, rename, remove } = files;
   // constraint: 記事の枠でも並べると、終わらない書き込みの後の削除と名前の変更が終わらなくなる
   if (!state.embedded) {
     const order = createWriteOrder();
@@ -164,6 +164,7 @@ export const forVisitor = (
       order.discard();
     };
     write = (path, contents) => order.run([path], () => files.write(path, contents));
+    createDirectory = (path) => order.run([path], () => files.createDirectory(path));
     rename = (from, to) => order.run([from, to], () => files.rename(from, to));
     remove = (path) => order.run([path], () => files.remove(path));
   }
@@ -171,7 +172,7 @@ export const forVisitor = (
     ...files,
     // constraint: ツリーからの新規作成は、失敗したときにエディタへ開かないので、失敗を保持しない
     write: trackWrite(scope, write, (path) => [path]),
-    createDirectory: trackWrite(scope, files.createDirectory, (path) => [path]),
+    createDirectory: trackWrite(scope, createDirectory, (path) => [path]),
     rename: trackWrite(scope, rename, (from, to) => [from, to], {
       onSuccess: (from) => recordSaver.clearFailedWrite(from),
     }),
