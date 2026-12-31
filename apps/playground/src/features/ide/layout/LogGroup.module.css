@@ -8,11 +8,6 @@
   background-color: var(--app-color-surface-pane);
 }
 
-/* 下のパネルのタブの帯と、左の余白をそろえる */
-.root > div > div > [role="tablist"] {
-  padding-inline: var(--app-space-xs);
-}
-
 .panels {
   display: flex;
   min-block-size: 0;

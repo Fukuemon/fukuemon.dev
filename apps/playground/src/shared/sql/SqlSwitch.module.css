@@ -8,10 +8,6 @@
   background-color: var(--app-color-surface-pane);
 }
 
-.root > div > div > [role="tablist"] {
-  padding-inline: var(--app-space-xs);
-}
-
 .content {
   display: flex;
   min-block-size: 0;
