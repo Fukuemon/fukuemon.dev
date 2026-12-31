@@ -8,6 +8,8 @@ governs:
   - apps/web/src/
   - lefthook.yml
   - .oxfmtrc.jsonc
+  - .textlintrc.articles.json
+  - .textlintignore.articles
 verified_commit: 3179802f
 ---
 
@@ -37,11 +39,17 @@ verified_commit: 3179802f
 
 ### 文体とファイル配置
 
-- 原稿の本文と frontmatter の `description` は `である` 調で書く。
+- 公開する記事の本文は `ですます` 調で書き、frontmatter の `description` は `である` 調で書く。
+  - 本文では文の途中の「であるため」「であり、」も検査で失敗するため、「なので」「で、」のように書く。
   - 箇条書きと表のセルは体言止めか終止形で書く。
-  - 手順の指示は「〜する」「〜を確認する」と書き、「〜してください」と書かない。
-  - リポジトリの文書（context、PRD、Design Doc、ADR など）も `である` 調で書く。
+  - 箇条書きと見出しは `である` 調で検査し、`ですます` 調を書くと失敗する。
+  - 表のセルと frontmatter の `description` は文体の検査の対象外。
+- サンプル記事の `article-elements/` は `である` 調で書き、ルートの textlint 設定で検査する。
+- リポジトリの文書（context、PRD、Design Doc、ADR など）は `である` 調で書く。
 - サイトの UI の文言（ボタン、状態の表示、空の状態の案内）は `ですます` 調で書く。
+
+公開する記事の手順の指示は、本文では `〜します` や `〜を確認します`、箇条書きでは `〜する` や `〜を確認する` と書き、`〜してください` と書かない。
+
 - シリーズに入れる記事は `articles/<series>/` に、シリーズに入れない記事は `articles/` 直下に置く。ディレクトリは 1 階層までにする。
   - 実行環境のプロジェクトを置く `playground/` はシリーズとして扱わず、階層に数えない。
 - シリーズ内の記事は frontmatter に `order` を書き、シリーズ外の記事は `order` を書かない。
