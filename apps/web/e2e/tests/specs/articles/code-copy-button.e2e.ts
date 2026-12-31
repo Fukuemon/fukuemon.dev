@@ -83,24 +83,27 @@ test.describe("記事のページ", () => {
       });
     }
 
-    for (const [name, marker] of [
-      ["ファイル名の帯", "article-pages.ts"],
-      ["端末の帯", "web build"],
+    for (const [name, marker, kind, longTitle] of [
+      ["ファイル名の帯", "article-pages.ts", "改行できる", "very-long-file-name-".repeat(5)],
+      ["ファイル名の帯", "article-pages.ts", "改行できない", "a_b".repeat(40)],
+      ["端末の帯", "web build", "改行できる", "very-long-file-name-".repeat(5)],
     ] as const) {
-      test(`${name}の題がボタンの位置まで届く長さの場合、題がボタンに重ならないこと`, async ({
-        page,
-      }) => {
+      test(`${name}の題が${kind}長い文字列の場合、題がボタンに重ならないこと`, async ({ page }) => {
         const frame = codeFrame(page, marker);
         await frame.scrollIntoViewIfNeeded();
 
-        const overlaps = await frame.evaluate((el) => {
+        const overlaps = await frame.evaluate((el, text) => {
           const title = el.querySelector(".header .title");
           const button = el.querySelector(".copy button")?.getBoundingClientRect();
           if (!title || !button) throw new Error("比べる要素が無い");
-          title.textContent = "very-long-file-name-".repeat(5);
-          const box = title.getBoundingClientRect();
-          return box.right > button.left && box.left < button.right;
-        });
+          title.textContent = text;
+          // constraint: 題が切られないと、字は題の箱の外にも出る
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const clipped = getComputedStyle(title).overflow === "hidden";
+          const drawn = (clipped ? title : range).getBoundingClientRect();
+          return drawn.right > button.left && drawn.left < button.right;
+        }, longTitle);
 
         expect(overlaps).toBe(false);
       });
