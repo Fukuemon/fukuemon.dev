@@ -107,8 +107,8 @@ DB を新しく作ったときは、[初期データの SQL](../../packages/sql-
 - ④ Web Worker の中で unkernel が小さな Linux を起動する（`kernel.ts`）。
 - ⑤ `node_modules` のディスクを overlay で重ね、コードを `/work` に書く（`backend.ts`）。
 - ⑥ 依存がそろわないときと、`package.json` に `overrides` か `workspaces` があるときだけ `npm install --ignore-scripts` を実行する。
-  - 今の実行環境は npm の registry に接続できず、registry からの取得が要る `npm install` は失敗する。
-  - 依存を変えていないサンプルは、依存がイメージにそろっていて `npm install` を省くので、起動できる。
+  - 実行時にゲストはインターネットに接続しないため、registry からの取得が要る `npm install` は失敗する。
+  - サンプルに入っているパッケージはイメージに入れて配るため、依存を変えていないサンプルは `npm install` を省いて起動できる。
 - ⑦ 起動コマンドを実行する。
 - ⑧ 待ち受けポートを 250 ms ごとに読んで検出したら、プレビューを開く（`ports.ts`）。
 
@@ -203,6 +203,7 @@ Node と SQL は使えるが、Go は画面に無く、Alpine のシェルは未
   - 計画では、`runtime-images` の `/fetch/<ホスト>/<パス>` で `dl-cdn.alpinelinux.org` への平文の GET と HEAD を中継する。`/fetch/` は、ほかのホスト、`https://` の URL、`POST` を断る。
   - 現在 `apps/runtime-images` は `/images/` だけを返し、`/fetch/` は無い。
   - ゲストの平文 HTTP を `fetchRoutes` で受ける設定も `createKernel` に渡していない。
-  - Node の実行環境から npm の registry への接続は、今は失敗する。
-- npm registry のレスポンスの Edge キャッシュ
-  - unkernel の Node の `npm install` における registry のレスポンスの Edge キャッシュは未実装である（[Node の実行環境の Design Doc](../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。
+
+Node の実行環境では、実行時にゲストはインターネットに接続しない。  
+サンプルに入っているパッケージはイメージに入れて配る。  
+registry からの取得が要る `npm install` は失敗する（[Node の実行環境の Design Doc](../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。

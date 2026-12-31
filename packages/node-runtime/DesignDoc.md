@@ -118,6 +118,8 @@ packages/node-runtime/src/
 - `start` で起動するプロセスとシェルには、次の環境変数を渡す。
   - `NODE_OPTIONS`: preload ごとの `--require <絶対パス>`。HTTP とコンソールの preload は常に、終了させない preload は DB を使うときだけ追加する。
   - `PLAYGROUND_PORTS_FILE`: ポートの URL を書くファイルのパス。
+  - `npm_config_fetch_retries=0`: 取得できないときに npm が取り直しを待たず、すぐ失敗で終わるようにするため。
+    - 自動の `npm install` にも渡る。
   - DB を使うときは、`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`。
 
 ### unkernel の実装
@@ -126,7 +128,9 @@ packages/node-runtime/src/
 unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮想マシンの操作を型 `Vm`（`vm.ts`）で受ける。  
 教材の ID、イメージの URL、プレビューの origin は `createUnkernelBackend` の引数で受け取る。
 
-registry のレスポンスの Edge キャッシュは未実装。
+実行時にゲストはインターネットに接続しない。  
+サンプルに入っているパッケージはイメージに入れて配る。  
+registry からの取得が要る `npm install` は失敗する。
 
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、HTTP ディスクの `cacheTurns: true` と `chunkSize: 4 MiB` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs`、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
@@ -136,8 +140,8 @@ registry のレスポンスの Edge キャッシュは未実装。
 - 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で実行する。マウントだけを `root` で実行し、最後に `/work` と `/work/node_modules` の所有者を標準の `user`（uid 1000）にする。
 - `nm-pb.erofs` は、中のファイルの所有者を uid 1000 にして作成する。overlay の下の層のディレクトリとファイルはこの所有者のまま見えるため、root の所有にすると `npm install` が書き換えられない。
 - 訪問者のプロセス、ファイル操作、実行環境が追加するファイルの書き込みは、`user` を指定せず、標準の `user` で実行する。
-- 自動の `npm install` は `--ignore-scripts` を付けて実行し、registry のレスポンスは Edge でキャッシュする（未実装）。
-  - 今は registry に接続できず、registry からの取得が要る `npm install` は失敗する。
+- 自動の `npm install` は `--ignore-scripts` を付けて実行する。
+  - 実行時にゲストはインターネットに接続しないため、registry からの取得が要る `npm install` は失敗する。
   - `--ignore-scripts` は `apps/playground` が付ける。
 - 入っている依存（`node_modules/.package-lock.json`）が作業ディレクトリのロックファイルと一致するときは、自動の `npm install` を省く。省く条件は `apps/playground` が決める。
   - apps/playground の ADR: [node-runtime-boot](../../apps/playground/adr/node-runtime-boot.md)
@@ -191,10 +195,11 @@ sequenceDiagram
   - 上限を超えた後に前の段階が終わっても、古いディスクの削除や 2 回目の記録へは進まない。古いディスクは、記録を書き終えた後にだけ消す。
 - バージョンが変わったときは、`/data/nm-upper` だけを残さずディスクごと消す。lower を変えた overlay の upper は動作が保証されないため。
   - 出典: [Linux kernel: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)
-- バージョンが変わったときに破棄するのは、追加でインストールしたパッケージ、`.vite` の再生成物、npm のキャッシュだけ。作業ディレクトリのファイルは起動のたびに起動引数で受けたファイルを tmpfs に書き込むため、退避しない。追加でインストールしたパッケージは、`package.json` から `npm install` でインストールし直す。
+- バージョンが変わったときに消えるのは、古い世代のディスクの内容（`node_modules` への書き込み、`.vite` の再生成物、npm のキャッシュ）だけ。
+  - 作業ディレクトリのファイルは起動のたびに起動引数で受けたファイルを tmpfs に書き込むため、退避しない。
 - 同じページでは同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると使用中になるため。
   - ハンドルを持ち続ける理由は未確認。
-- 同じページの再起動でも古い世代のディスクを消すため、追加でインストールしたパッケージと npm のキャッシュは再起動のたびに入れ直す。
+- 同じページの再起動でも、新しい世代のディスクに切り替えた後に古い世代のディスクを消すため、その内容は消える。
 - 追加パッケージが消えたことを知らせる通知は、version が変わったときと、永続ディスクでの起動が完了する前に記録にあるディスクを破棄したときに出す。
   - ページで永続ディスクでの起動が一度も完了しないうちに、記録と version が同じディスクを破棄して永続ディスクで起動できたときは通知を出す。別のタブが使用中のためディスクなしで起動し、その後に起動し直したときも含む。
   - 永続ディスクでの起動が完了した後の起動し直しでは、失敗やディスクなしの起動を挟んでも通知を出さない。
