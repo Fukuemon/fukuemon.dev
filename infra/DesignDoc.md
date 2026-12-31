@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: 基盤
-description: Cloudflare の基盤を Terraform で持つ単位の目的、範囲、bootstrap と本体の分け方、deploy と apply の流れ、state backend の制約
+description: Cloudflare の基盤を Terraform で持つ単位の目的、範囲、bootstrap と本体の分け方、state backend の制約
 status: stable
 governs:
   - infra/
@@ -24,7 +24,7 @@ verified_commit: unverified
 - Terraform の state を置く R2 バケット
 - 実行環境のイメージを置く R2 バケット
 
-全体の構成は [Design Doc](../docs/design/DesignDoc.md#architecture) にある。
+全体の構成は [インフラの構成](../docs/guide/infrastructure.md) にある。
 
 `infra/` をアプリから分けるのは、どこからも import されず、アプリの deploy と別の credential と承認で apply するため。
 
@@ -36,10 +36,10 @@ verified_commit: unverified
 
 - `infra/bootstrap/` と `infra/cloudflare/` の分け方
 - R2 の state backend の設定
-- deploy と apply の流れ
 
 対象外。
 
+- deploy と apply の流れ。[インフラの構成](../docs/guide/infrastructure.md#リソースの管理方法) にある。
 - Worker の script と静的アセットの deploy。Wrangler で扱う。
 - Terraform と Wrangler の管轄。[context/operations.md](../context/operations.md) にある。
 - deploy と apply の条件と credential の置き場。[context/operations/deploy.md](../context/operations/deploy.md) にある。
@@ -48,37 +48,16 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-次の図は、Worker の deploy と、運用者が手動で起動する apply が、別の credential で分かれていることを示す。
-
-```mermaid
-flowchart TD
-    check["develop か main の check の成功（初回も含む）"] --> deploy["deploy の workflow（5 つの Worker）"]
-    dispatch["出し直しの手動の起動"] --> deploy
-    deploy -->|"deploy 用の token"| wd["wrangler deploy（develop は dev、main は prod）"]
-    wd --> workers["Worker script と静的なアセット"]
-    manual["運用者が手動で起動（plan、次に apply）"] --> env["environment の承認"]
-    env -->|"apply 用の token"| tf["terraform plan と apply"]
-    tf --> base["zone と custom domain"]
-    tf -->|"state"| r2["R2 のバケット"]
-    boot["運用者のローカル環境で 1 回"] -->|"bootstrap"| r2
-    deploy -. "触らない" .-x base
-```
+アプリの配信と Terraform apply の流れは [インフラの構成](../docs/guide/infrastructure.md#リソースの管理方法) にある。
 
 ### bootstrap と本体
 
 `infra/bootstrap/` は state を置く R2 バケットとイメージのバケット（`r2_runtime_images.tf`）を作る。  
 `infra/bootstrap/` の state は運用者のローカル環境に置いて commit しない。  
 `infra/cloudflare/` は zone と custom domain を管理し、state を bootstrap が作ったバケットに置く。  
-apply の token に R2 の権限を与えないため、バケットは `infra/cloudflare/` に置かない。  
-イメージの 2 つのバケット（`r2_runtime_images.tf`）の中身は、Terraform で管理しない。  
-CI は `infra:check` で、fmt の確認、backend なしの init、validate だけを実行する。
-
-### deploy と apply
-
-deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動テストに頼る。  
-deploy の workflow は Worker ごとに 1 本、合わせて 5 本あり、手動でも起動できる。  
 `dev` と `prod` の custom domain は、同じ state の同じ Terraform で管理する。  
-apply の workflow は、plan と apply を分けて手動で起動し、environment の承認を挟む。
+apply の token に R2 の権限を与えないため、バケットは `infra/cloudflare/` に置かない。  
+イメージの 2 つのバケット（`r2_runtime_images.tf`）の中身は、Terraform で管理しない。
 
 ## Constraints
 
@@ -100,7 +79,3 @@ apply の workflow は、plan と apply を分けて手動で起動し、environ
 - 実行環境のイメージのバケット名は、`apps/runtime-images/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。  
   `pnpm run check:worker-name` が `runtime_images_bucket_name` と `dev_runtime_images_bucket_name` との一致を確認する。
 - イメージの 2 つのバケット（`r2_runtime_images.tf`）には `prevent_destroy` を付け、`location` を変数で明示する。
-
-## Open Questions
-
-なし
