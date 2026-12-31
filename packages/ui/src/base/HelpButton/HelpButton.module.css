@@ -35,3 +35,14 @@
   margin-top: 0;
   margin-bottom: var(--app-space-xs);
 }
+
+/* constraint: 最前面の層では位置の基準が画面になるので、位置は panel-fit.ts が「?」から決める。popover を使えないブラウザは、この規則を無視する */
+.panel:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: var(--app-space-xs) 0 0;
+}
+
+.top:popover-open {
+  margin: 0 0 var(--app-space-xs);
+}

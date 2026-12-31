@@ -7,13 +7,13 @@ import * as Stories from "./Notice.stories";
 
 # Notice
 
-記事の注意書きと、実行の結果を知らせる帯。
+記事の注意書きと実行結果を知らせるバナー。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Notice」
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「Notice」
 
 ## 状態
 
@@ -39,8 +39,10 @@ import * as Stories from "./Notice.stories";
 
 ### compact
 
-コードを動かす画面の領域の中に使う（apps/playground/adr/dense-text-and-targets.md）。  
-余白は 8px、題と本文は 13px、印は 16px である。
+コードを動かす画面の領域の中に使う。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
+
+余白は 8px、タイトルと本文は 13px、アイコンは 16px。
 
 <Canvas of={Stories.Compact} />
 
