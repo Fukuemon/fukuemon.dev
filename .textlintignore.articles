@@ -1,0 +1,6 @@
+# textlint は dir/ の形ではファイルを外さないので、dir/** の形で書く
+apm_modules/**
+.claude/**
+.agents/**
+.codex/**
+apps/web/src/content/articles/article-elements/**

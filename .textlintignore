@@ -4,3 +4,6 @@ apm_modules/**
 .agents/**
 .codex/**
 docs/screens/**
+# constraint: article-elements のほかの記事は .textlintrc.articles.json が見る。どの記事も 1 つの設定だけで見る
+apps/web/src/content/articles/*.md
+apps/web/src/content/articles/!(article-elements)/**
