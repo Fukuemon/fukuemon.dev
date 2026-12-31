@@ -169,7 +169,7 @@ apps/playground/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
       key-bar/         コードと SQL の入力欄のキーの列（KeyBar）、出し方の判定（useKeyBarTarget）、実行の受け渡し（key-bar-store）
       layout/          配置の判定（useLayoutMode）、入力中の状態（typing.ts、standalone-typing.adapter.ts）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
-      lib/             このビルドが使う origin（SITE_ORIGIN、SHELL_ORIGIN、PREVIEW_ORIGIN）、行の差分（line-diff.logic.ts）、手動保存、ショートカット
+      lib/             このビルドが使う origin（SITE_ORIGIN、RUNTIME_IMAGES_ORIGIN、PREVIEW_ORIGIN）、行の差分（line-diff.logic.ts）、手動保存、ショートカット
       notices/         下端の状態の行の枠（StatusBarFrame）、通知の面（NoticeSurfaces）、フォーカスの戻し先、手動保存と遅延確定 Toast のフック
       page-header/     共通のヘッダー、ページのヘッダー（PageHeader）、帯の左端の移動と「…」のサイト項目（SiteRow）、戻る矢印、帯、「実行」、「保存」、保存の状態、教材の名前、キーの一覧、「…」のメニュー（保存の状態のヘルプを含む）、サンプルのメニュー、確認のダイアログの testid
       sql/             SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
@@ -524,12 +524,12 @@ Node の実行環境は unkernel で起動する。`src/features/ide/session/lau
 
 unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origins.ts`）。
 
-| 定数             | 使い道                                    | 本番のビルド                   | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
-| ---------------- | ----------------------------------------- | ------------------------------ | ------------------------------------------------ |
-| `SHELL_ORIGIN`   | `/images` の下からイメージを読む          | `https://shell.fukuemon.dev`   | `https://dev-shell.fukuemon.dev`                 |
-| `PREVIEW_ORIGIN` | プレビューの中継のページと Service Worker | `https://preview.fukuemon.dev` | `https://dev-preview.fukuemon.dev`               |
+| 定数                    | 使い道                                    | 本番のビルド                          | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
+| ----------------------- | ----------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| `RUNTIME_IMAGES_ORIGIN` | `/images` の下からイメージを読む          | `https://runtime-images.fukuemon.dev` | `https://dev-runtime-images.fukuemon.dev`        |
+| `PREVIEW_ORIGIN`        | プレビューの中継のページと Service Worker | `https://preview.fukuemon.dev`        | `https://dev-preview.fukuemon.dev`               |
 
-開発サーバーと dev のビルドは、環境変数 `VITE_SHELL_ORIGIN` と `VITE_PREVIEW_ORIGIN` で値を替えられる。
+開発サーバーと dev のビルドは、環境変数 `VITE_RUNTIME_IMAGES_ORIGIN` と `VITE_PREVIEW_ORIGIN` で値を替えられる。
 
 ### 手元で Node の実行環境を動かす
 
@@ -546,12 +546,13 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
      -keyout /tmp/fukuemon-https/key.pem -out /tmp/fukuemon-https/cert.pem
    ```
 
-2. 動かす教材のイメージを `dev-shell.fukuemon.dev` から取得し、手元の R2 のエミュレーターに入れる。`for` の行には、動かす教材の ID を並べる。  
+2. 動かす教材のイメージを `dev-runtime-images.fukuemon.dev` から取得し、手元の R2 のエミュレーターに入れる。  
+   `for` の行には、動かす教材の ID を並べる。  
    カーネルは Brotli で圧縮したまま入れ、ほかのファイルは圧縮せずに入れる。
 
    ```sh
    for id in react-vite; do
-     base=https://dev-shell.fukuemon.dev/images
+     base=https://dev-runtime-images.fukuemon.dev/images
      mkdir -p "/tmp/fukuemon-https/images/node"
      curl -fsS "$base/node/$id.json" -o "/tmp/fukuemon-https/images/node/$id.json"
      files=$(node -p 'const m = require(process.argv[1]); [m.kernel.path, m.os.path, m.nm.path].join("\n")' "/tmp/fukuemon-https/images/node/$id.json")
@@ -590,7 +591,7 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
 5. 3 つ目の端末で、開発サーバーを起動する。
 
    ```sh
-   VITE_SHELL_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
+   VITE_RUNTIME_IMAGES_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
      pnpm --filter @fukuemon/playground run dev
    ```
 

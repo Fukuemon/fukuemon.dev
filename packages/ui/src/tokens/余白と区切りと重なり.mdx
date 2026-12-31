@@ -9,10 +9,10 @@ import shape from "./Shape.stories.module.css";
 
 # 余白と区切りと重なり
 
-画面のコードが余白、区切りの罫、重なる面、フォーカスの表示を書くときの変数と属性を、見本と使う場面で並べる。
+画面のコードで余白、区切りの罫、重なる面、フォーカス表示を指定するときに使う変数と属性について、見本と使う場面を並べる。
 
 - 使う場面と規則: `packages/ui/design/tokens.md` の「レイアウト、区切り、重なり、動き」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `SPACING-SCALE`、`FOCUS-ONE`
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `SPACING-SCALE`、`FOCUS-ONE`
 - 値: `src/tokens/app.gen.css`、`src/tokens/focus.css`
 
 ## 余白
@@ -60,7 +60,7 @@ import shape from "./Shape.stories.module.css";
     <span aria-hidden="true" className={docs.raised} />
     <p className={docs.note}>
       var(--app-color-surface-raised) と 1px solid var(--app-color-border-field):
-      ダイアログ、メニュー、候補の一覧
+      ダイアログ、メニュー、候補一覧
     </p>
     <span
       aria-hidden="true"
@@ -75,7 +75,8 @@ import shape from "./Shape.stories.module.css";
 
 ## 角とステッチ
 
-ステッチ（`stitch`、`stitch-current`）とボタングループ（`band`）の見本は、`Shape.stories.module.css` のクラスを当てた要素を描く。実装は `Button.module.css` と `apps/web` の `band.module.css` にある。
+ステッチ（`stitch`、`stitch-current`）とボタングループ（`band`）の見本は、`Shape.stories.module.css` のクラスを適用した要素を描画する。
+実装は `Button.module.css` と `apps/web` の `band.module.css` にある。
 
 <Unstyled>
   <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
@@ -89,7 +90,7 @@ import shape from "./Shape.stories.module.css";
     />
     <p className={docs.note}>
       stitch stitch-current: 主のボタン、danger
-      のボタン、選択中のボタン、押せないボタン。破線は文字の色の濃度 70%
+      のボタン、選択中のボタン、押せないボタン。破線は文字色の濃度 70%
     </p>
     <div aria-hidden="true" className={shape.band}>
       {["自動", "春", "夏", "秋", "冬"].map((label) => (
@@ -104,7 +105,7 @@ import shape from "./Shape.stories.module.css";
     </div>
     <p className={docs.note}>
       band: ボタングループの親要素。子要素をつなぎ、最初の子要素の左の 2 つの角と最後の子要素の右の
-      2 つの角だけを丸める。子要素の枠線、ステッチ、選択中の反転も band が描く
+      2 つの角だけを丸める。子要素の枠線、ステッチ、選択中の反転も band で描画する
     </p>
     <span
       aria-hidden="true"
@@ -133,7 +134,8 @@ import shape from "./Shape.stories.module.css";
 
 ## フォーカス
 
-要素に `data-focus-ring` を付けると、`focus.css` が `:focus-visible` のときに輪を引く。見本は、Tab のキーでフォーカスを移すと輪が出る。
+要素に `data-focus-ring` を付けると、`focus.css` が `:focus-visible` のときにフォーカスリングを描画する。
+見本は Tab キーでフォーカスを移すとフォーカスリングが表示される。
 
 <Unstyled>
   <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
@@ -141,21 +143,21 @@ import shape from "./Shape.stories.module.css";
       フォーカスの表示
     </button>
     <p className={docs.note}>
-      data-focus-ring="outer"（属性の値を省いた形も同じ）:
-      操作できる要素のフォーカスの表示（FOCUS-ONE）
+      data-focus-ring="outer"（属性値を省略した場合も同じ）:
+      操作できる要素のフォーカス表示（FOCUS-ONE）
     </p>
     <p className={docs.note}>
-      data-focus-ring="inset": コードを動かす画面の詰めたペインの中の行（FOCUS-ONE
+      data-focus-ring="inset": コードを動かす画面の詰めたペイン内の行（FOCUS-ONE
       の例外、packages/ui/adr/inset-focus-ring.md）
     </p>
     <p className={docs.note}>
       data-focus-ring="frame":
-      ペインの全体を占める、フォーカスできるスクロールする領域を直下に置く要素。内側の輪を外側の
-      ::after に引く（FOCUS-ONE の例外、packages/ui/adr/inset-focus-ring.md）
+      ペイン全体を占める、フォーカス可能なスクロール領域を直下に置く要素。内側のフォーカスリングを外側の
+      ::after に描画する（FOCUS-ONE の例外、packages/ui/adr/inset-focus-ring.md）
     </p>
   </div>
 </Unstyled>
 
-## story の見本
+## Story の見本
 
 <Canvas of={Stories.Overview} />

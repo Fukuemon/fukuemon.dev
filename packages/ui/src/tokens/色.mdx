@@ -6,12 +6,12 @@ import * as Stories from "./Color.stories";
 
 # 色
 
-画面のコードが色を書くときのセマンティックトークンを、1 色ずつ使う場面と並べる。
-見本は、ツールバーで選んだテーマの色で描く。
+画面のコードで色を指定するときに使うセマンティックトークンを、1 色ずつ使う場面と並べる。
+見本はツールバーで選択したテーマの色で描画する。
 
 - 使う場面と規則: `packages/ui/design/tokens.md` の「色」
 - テーマを切り替える条件: `packages/ui/design/tokens.md` の「テーマ」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `COLOR-TOKEN`、`STATE-NOT-COLOR-ONLY`
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `COLOR-TOKEN`、`STATE-NOT-COLOR-ONLY`
 - 値: `src/tokens/app.gen.css`（ライトと `--app-dark-…`）と `src/tokens/app-dark.css`（ダークの割り当て）
 
 ## 面
@@ -24,32 +24,32 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="surface-subtle"
-    subtitle="surface の上で押せる行とボタンの hover の面（surface-raised の上は surface-raised-subtle）、TextField の boxed の入力欄の面、neutral の状態のラベルの面、HTTP の流れの一覧の選んだ行の面"
+    subtitle="surface 上で押せる行とボタンの hover 時の面（surface-raised 上は surface-raised-subtle）、TextField の boxed 入力欄の面、neutral 状態のラベルの面、HTTP の流れの一覧で選択した行の面"
     colors={{ "surface-subtle": "var(--app-color-surface-subtle)" }}
   />
   <ColorItem
     title="surface-disabled"
-    subtitle="無効の入力欄とボタンの面"
+    subtitle="無効な入力欄とボタンの面"
     colors={{ "surface-disabled": "var(--app-color-surface-disabled)" }}
   />
   <ColorItem
     title="surface-raised"
-    subtitle="面の上に重なる面（ダイアログ、メニュー、候補の一覧）。border-field の 1px の枠と組にする"
+    subtitle="面の上に重なる面（ダイアログ、メニュー、候補一覧）。border-field の 1px の枠と組み合わせて使う"
     colors={{ "surface-raised": "var(--app-color-surface-raised)" }}
   />
   <ColorItem
     title="surface-raised-subtle"
-    subtitle="重なる面の上の、押せる項目とボタンの hover の面（メニューの項目、検索の候補、ダイアログとファイルのドロワーの閉じるボタン）"
+    subtitle="重なる面の上にある押せる項目とボタンの hover 時の面（メニュー項目、検索候補、ダイアログとファイルドロワーの閉じるボタン）"
     colors={{ "surface-raised-subtle": "var(--app-color-surface-raised-subtle)" }}
   />
   <ColorItem
     title="surface-pane-side"
-    subtitle="コードを動かす画面の、PC の配置のファイルの一覧の面"
+    subtitle="コードを動かす画面の、PC 配置でのファイル一覧の面"
     colors={{ "surface-pane-side": "var(--app-color-surface-pane-side)" }}
   />
   <ColorItem
     title="surface-glass"
-    subtitle="操作の面にだけ使う透過ガラスの面。ぼかし（--app-blur-glass）と内縁（--app-shadow-glass-inset）と浮く影（--app-shadow-floating）と組にする"
+    subtitle="操作の面にだけ使う透過ガラスの面。ぼかし（--app-blur-glass）、内縁（--app-shadow-glass-inset）、浮く影（--app-shadow-floating）と組み合わせて使う"
     colors={{ "surface-glass": "var(--app-color-surface-glass)" }}
   />
   <ColorItem
@@ -59,7 +59,7 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="overlay"
-    subtitle="ダイアログの後ろの幕"
+    subtitle="ダイアログの背面の幕"
     colors={{ overlay: "var(--app-color-overlay)" }}
   />
 </ColorPalette>
@@ -79,7 +79,7 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="text-disabled"
-    subtitle="無効の操作のラベル。WCAG 1.4.3 の対象外なので、読ませたい文に使わない"
+    subtitle="無効な操作のラベル。WCAG 1.4.3 の対象外のため、読ませたい文には使わない"
     colors={{ "text-disabled": "var(--app-color-text-disabled)" }}
   />
   <ColorItem
@@ -94,12 +94,12 @@ import * as Stories from "./Color.stories";
 <ColorPalette>
   <ColorItem
     title="border"
-    subtitle="飾りの区切りの罫と、無効の boxed の入力欄の下罫。押せるものと、有効の入力欄の境界には使わない"
+    subtitle="装飾の区切り罫と、無効な boxed 入力欄の下罫。押せる要素と有効な入力欄の境界には使わない"
     colors={{ border: "var(--app-color-border)" }}
   />
   <ColorItem
     title="border-field"
-    subtitle="入力欄と押せるものの境界、重なる面の枠。面に対して 3:1 以上"
+    subtitle="入力欄と押せる要素の境界、重なる面の枠。面に対して 3:1 以上"
     colors={{ "border-field": "var(--app-color-border-field)" }}
   />
 </ColorPalette>
@@ -109,20 +109,20 @@ import * as Stories from "./Color.stories";
 <ColorPalette>
   <ColorItem
     title="primary"
-    subtitle="主のボタンの面、選んだタブと選んだ行の罫、検索の欄のフォーカスの罫、読み込み中の印の罫"
+    subtitle="主のボタンの面、選択したタブと選択した行の罫、検索欄のフォーカス時の罫、読み込み中の印の罫"
     colors={{ primary: "var(--app-color-primary)" }}
   />
   <ColorItem
     title="primary-hover"
-    subtitle="主のボタンの hover の面"
+    subtitle="主のボタンの hover 時の面"
     colors={{ "primary-hover": "var(--app-color-primary-hover)" }}
   />
   <ColorItem
     title="primary-surface"
-    subtitle="木の選んだ項目、検索の候補の選んだ項目、サイトのヘッダーのナビの今いるページの薄い地、SQL のテーブルの一覧の PK の印の面"
+    subtitle="ツリーで選択した項目、検索候補で選択した項目、サイトヘッダーのナビゲーションにおける現在ページの薄い背景、SQL のテーブル一覧の PK の印の面"
     colors={{ "primary-surface": "var(--app-color-primary-surface)" }}
   />
-  <ColorItem title="link" subtitle="内部のリンク" colors={{ link: "var(--app-color-link)" }} />
+  <ColorItem title="link" subtitle="内部リンク" colors={{ link: "var(--app-color-link)" }} />
   <ColorItem
     title="link-visited"
     subtitle="訪問済みのリンク。link と同じ色を指す"
@@ -130,7 +130,7 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="link-external"
-    subtitle="外部のリンク"
+    subtitle="外部リンク"
     colors={{ "link-external": "var(--app-color-link-external)" }}
   />
   <ColorItem
@@ -145,7 +145,7 @@ import * as Stories from "./Color.stories";
 <ColorPalette>
   <ColorItem
     title="focus"
-    subtitle="フォーカスの表示の墨の輪。画面のコードは `data-focus-ring` で書き、この名前を直に使わない"
+    subtitle="フォーカス表示の墨のリング。画面のコードでは `data-focus-ring` で指定し、この名前を直接使わない"
     colors={{ focus: "var(--app-color-focus)" }}
   />
 </ColorPalette>
@@ -160,12 +160,12 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="danger-hover"
-    subtitle="danger のボタンの hover の面"
+    subtitle="danger のボタンの hover 時の面"
     colors={{ "danger-hover": "var(--app-color-danger-hover)" }}
   />
   <ColorItem
     title="danger-surface"
-    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの地、コンソールの warn と error の行の面。info-surface は SQL のテーブルの一覧の FK の印の面にも使う"
+    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの背景、コンソールの warn と error の行の面。info-surface は SQL のテーブル一覧の FK の印の面にも使う"
     colors={{ "danger-surface": "var(--app-color-danger-surface)" }}
   />
   <ColorItem
@@ -175,7 +175,7 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="warning-surface"
-    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの地、コンソールの warn と error の行の面。info-surface は SQL のテーブルの一覧の FK の印の面にも使う"
+    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの背景、コンソールの warn と error の行の面。info-surface は SQL のテーブル一覧の FK の印の面にも使う"
     colors={{ "warning-surface": "var(--app-color-warning-surface)" }}
   />
   <ColorItem
@@ -185,7 +185,7 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="success-surface"
-    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの地、コンソールの warn と error の行の面。info-surface は SQL のテーブルの一覧の FK の印の面にも使う"
+    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの背景、コンソールの warn と error の行の面。info-surface は SQL のテーブル一覧の FK の印の面にも使う"
     colors={{ "success-surface": "var(--app-color-success-surface)" }}
   />
   <ColorItem
@@ -195,7 +195,7 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="info-surface"
-    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの地、コンソールの warn と error の行の面。info-surface は SQL のテーブルの一覧の FK の印の面にも使う"
+    subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの背景、コンソールの warn と error の行の面。info-surface は SQL のテーブル一覧の FK の印の面にも使う"
     colors={{ "info-surface": "var(--app-color-info-surface)" }}
   />
 </ColorPalette>
@@ -240,32 +240,32 @@ import * as Stories from "./Color.stories";
 <ColorPalette>
   <ColorItem
     title="categorical-1"
-    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して当てる"
+    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して割り当てる"
     colors={{ "categorical-1": "var(--app-color-categorical-1)" }}
   />
   <ColorItem
     title="categorical-2"
-    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して当てる"
+    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して割り当てる"
     colors={{ "categorical-2": "var(--app-color-categorical-2)" }}
   />
   <ColorItem
     title="categorical-3"
-    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して当てる"
+    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して割り当てる"
     colors={{ "categorical-3": "var(--app-color-categorical-3)" }}
   />
   <ColorItem
     title="categorical-4"
-    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して当てる"
+    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して割り当てる"
     colors={{ "categorical-4": "var(--app-color-categorical-4)" }}
   />
   <ColorItem
     title="categorical-5"
-    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して当てる"
+    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して割り当てる"
     colors={{ "categorical-5": "var(--app-color-categorical-5)" }}
   />
   <ColorItem
     title="categorical-6"
-    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して当てる"
+    subtitle="意味を持たない並びの色分け。HTTP の流れの通信する者に、流れの中で 1 色ずつ固定して割り当てる"
     colors={{ "categorical-6": "var(--app-color-categorical-6)" }}
   />
 </ColorPalette>
@@ -310,17 +310,17 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="toast-action"
-    subtitle="Toast の「取り消す」の文字とフォーカスの輪"
+    subtitle="Toast の「取り消す」の文字とフォーカスリング"
     colors={{ "toast-action": "var(--app-color-toast-action)" }}
   />
 </ColorPalette>
 
 ## ライトとダークを並べた見本
 
-ライトのテーマの色。
+ライトテーマの色。
 
 <Canvas of={Stories.Light} story={{ inline: false, height: "1080px" }} />
 
-ダークのテーマの色。
+ダークテーマの色。
 
 <Canvas of={Stories.Dark} story={{ inline: false, height: "1080px" }} />

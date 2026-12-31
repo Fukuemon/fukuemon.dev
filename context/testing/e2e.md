@@ -144,7 +144,8 @@ pnpm --filter @fukuemon/web e2e
 撮影に使う環境変数と設定は次のとおり。
 
 - `apps/playground/e2e/playwright.screens.config.ts` は `SCREENS_BROWSER_CHANNEL` と `SCREENS_CERT_SPKI` を受け取る。ポートは `packages/e2e/config.ts` の `previewPort` が `PREVIEW_PORT` で受け取る。どれも渡さなければ、動きは変わらない。
-- `apps/playground/src/shared/lib/runtime-origins.ts` で origin を差し替える。`VITE_DEPLOY_TARGET=dev` のビルドだけ、`VITE_SHELL_ORIGIN` と `VITE_PREVIEW_ORIGIN` が使える。
+- `apps/playground/src/shared/lib/runtime-origins.ts` で origin を差し替える。  
+  `VITE_DEPLOY_TARGET=dev` のビルドだけ、`VITE_RUNTIME_IMAGES_ORIGIN` と `VITE_PREVIEW_ORIGIN` が使える。
 - headless shell ではプレビューが表示されないため、`SCREENS_BROWSER_CHANNEL` には `chromium` を渡す。
 
 コマンドはリポジトリのルートで、bash で実行する。
@@ -162,7 +163,7 @@ pnpm --filter @fukuemon/web e2e
 
    ```sh
    for id in node-http article-elements-playground-node-db.node-pg article-elements-playground-node.node-server; do
-     base=https://dev-shell.fukuemon.dev/images
+     base=https://dev-runtime-images.fukuemon.dev/images
      mkdir -p "$DIR/images/node"
      curl -fsS "$base/node/$id.json" -o "$DIR/images/node/$id.json"
      files=$(node -p 'const m = require(process.argv[1]); [m.kernel.path, m.os.path, m.nm.path].join("\n")' "$DIR/images/node/$id.json")
@@ -183,7 +184,7 @@ pnpm --filter @fukuemon/web e2e
 
    ```sh
    pnpm --filter @fukuemon/preview run build
-   VITE_DEPLOY_TARGET=dev VITE_SHELL_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
+   VITE_DEPLOY_TARGET=dev VITE_RUNTIME_IMAGES_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
      pnpm --filter @fukuemon/playground run build
    ```
 

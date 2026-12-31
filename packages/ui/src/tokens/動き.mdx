@@ -13,16 +13,16 @@ import * as Stories from "./Motion.stories";
 
 # 動き
 
-画面のコードが動きを付けるときの変数を、見本と使う場面で並べる。
-時間と緩急は `--app-motion-duration-…` と `--app-motion-ease-…`、`@keyframes` を使う動きは `--app-motion-animation-…` で渡す。
-見本の動きは、hover、押す操作、横に送る操作をするか、ページを開くと見える。
+画面のコードで動きを付けるときに使う変数について、見本と使う場面を並べる。
+時間とイージングは `--app-motion-duration-…` と `--app-motion-ease-…`、`@keyframes` を使う動きは `--app-motion-animation-…` で指定する。
+見本の動きは、hover、押す操作、横スクロールを行うか、ページを開くと確認できる。
 処理中の印だけは繰り返す。
-ページを開いたときに 1 回だけ動く見本は、ページを読み込み直すと、もう一度動く。
-罫と筆の線、押す操作、処理中の印、横に送る枠の右端は、実際の部品で見せる。
+ページを開いたときに 1 回だけ動く見本は、ページを再読み込みすると、もう一度動く。
+罫と筆の線、押す操作、処理中の印、横スクロールする枠の右端は、実際のコンポーネントで表示する。
 
 - 使う場面と規則: `packages/ui/design/tokens.md` の「レイアウト、区切り、重なり、動き」
-- 動きの長さと付けない所: `packages/ui/DesignDoc.md` の「動き」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `MOTION-TOKEN`、`MOTION-REDUCE`
+- 動きの長さと付けない場所: `packages/ui/DesignDoc.md` の「動き」
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `MOTION-TOKEN`、`MOTION-REDUCE`
 - 値: `src/tokens/app.gen.css`、`src/tokens/effects.css`
 
 ## 色と回転の切り替え
@@ -34,14 +34,14 @@ import * as Stories from "./Motion.stories";
     </button>
     <p className={docs.note}>
       transition に --app-motion-duration-transition と --app-motion-ease-standard:
-      木の行、タブ、タブの閉じるボタンの色の切り替え（150ms）
+      ツリーの行、タブ、タブの閉じるボタンの色の切り替え（150ms）
     </p>
     <span aria-hidden="true" className={motion.chevron}>
       ▶
     </span>
     <p className={docs.note}>
-      transition: transform と rotate(90deg): ファイルの木と Disclosure の山形の開閉、Switch
-      のつまみの移動（150ms）。見本は、この枠に hover すると回る
+      transition: transform と rotate(90deg): ファイルツリーと Disclosure
+      の山形アイコンの開閉、Switch のつまみの移動（150ms）。見本はこの枠に hover すると回転する
     </p>
   </div>
 </Unstyled>
@@ -53,7 +53,7 @@ import * as Stories from "./Motion.stories";
     <span aria-hidden="true" className={motion.stroke} />
     <p className={docs.note}>
       animation に --app-motion-animation-stroke:
-      選んだタブの下、検索の欄のフォーカス、ダイアログの上端の罫を、左から 1 回引く
+      選択したタブの下、検索欄のフォーカス、ダイアログの上端の罫を、左から 1 回引く
     </p>
     <p className={docs.note}>
       mask に --app-mask-brush: 罫を筆の線の形にする。--app-motion-animation-loading
@@ -65,8 +65,8 @@ import * as Stories from "./Motion.stories";
       </Link>
     </div>
     <p className={docs.note}>
-      Link: background-size の切り替えで、hover のとき 2px の罫を左から 1
-      回引く。罫は下線の下に置く。目次の見出しと前後の記事の題も同じ引き方をする
+      Link: background-size の切り替えで、hover 時に 2px の罫を左から 1
+      回引く。罫は下線の下に配置する。目次の見出しと前後の記事タイトルも同じ引き方をする
     </p>
     <div className={motion.stack}>
       <Breadcrumb
@@ -77,7 +77,7 @@ import * as Stories from "./Motion.stories";
       />
     </div>
     <p className={docs.note}>
-      Breadcrumb: clip-path の切り替えで、hover のとき、リンクの箱の下に筆の線を左から 1 回引く
+      Breadcrumb: clip-path の切り替えで、hover 時にリンクのボックスの下に筆の線を左から 1 回引く
     </p>
   </div>
 </Unstyled>
@@ -90,8 +90,8 @@ import * as Stories from "./Motion.stories";
       <Button>押して離す</Button>
     </div>
     <p className={docs.note}>
-      Button を押して離すと、文字の色の墨がにじんで消える。transition に
-      --app-motion-duration-ink-spread と --app-motion-duration-ink-fade
+      Button を押して離すと、文字色の墨がにじんで消える。transition には
+      --app-motion-duration-ink-spread と --app-motion-duration-ink-fade を使う
     </p>
   </div>
 </Unstyled>
@@ -103,7 +103,7 @@ import * as Stories from "./Motion.stories";
     <div className={motion.fadeIn}>濃度を上げて出る面</div>
     <p className={docs.note}>
       animation に --app-motion-animation-fade-in:
-      ダイアログ、メニュー、候補の一覧が、濃度を上げて出る
+      ダイアログ、メニュー、候補一覧が、濃度を上げて表示される
     </p>
   </div>
 </Unstyled>
@@ -115,14 +115,14 @@ import * as Stories from "./Motion.stories";
     <Loading label="読み込み中" />
     <p className={docs.note}>
       animation に --app-motion-animation-loading: Loading の読み込み中の印の罫と、PageLoading
-      の筆の線。ハイコントラストでは、罫と動く線をシステムの色で引く
+      の筆の線。ハイコントラストでは、罫と動く線をシステムカラーで描画する
     </p>
     <div className={motion.stack}>
       <Button isLoading>保存する</Button>
     </div>
     <p className={docs.note}>
-      animation に --app-motion-animation-dot: Button の読み込み中の、3
-      つの点の印。ハイコントラストでは、点をシステムの色で塗る
+      animation に --app-motion-animation-dot: Button の読み込み中に表示する 3
+      つの点の印。ハイコントラストでは、点をシステムカラーで塗る
     </p>
   </div>
 </Unstyled>
@@ -145,17 +145,18 @@ import * as Stories from "./Motion.stories";
       </Table>
     </div>
     <p className={docs.note}>
-      横に送る枠の右端の薄い色は、effects.css の --app-motion-animation-name-scroll-fade-end と
-      --app-scroll-fade-ease で動かす。薄い色は --app-scroll-fade-bg で渡し、未設定なら surface
+      横スクロールする枠の右端の薄い色は、effects.css の --app-motion-animation-name-scroll-fade-end
+      と --app-scroll-fade-ease で動かす。薄い色は --app-scroll-fade-bg で指定し、未設定なら surface
       の色になる
     </p>
     <p className={docs.note}>
-      動きを減らす設定では、緩急が step-end になり、右端まで送ったときに一度に消える。実装は Table
-      の *.module.css（.frame::after）にある
+      動きを減らす設定では、イージングが step-end
+      になり、右端までスクロールしたときに一度に消える。実装は Table の
+      *.module.css（.frame::after）にある
     </p>
   </div>
 </Unstyled>
 
-## story の見本
+## Story の見本
 
 <Canvas of={Stories.Overview} />

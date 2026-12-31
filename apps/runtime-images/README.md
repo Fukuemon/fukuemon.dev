@@ -15,7 +15,7 @@ R2 のバケットのイメージを、Node のペインの unkernel に返す�
 
 - `prod` の custom domain（`runtime-images.fukuemon.dev`）は、Terraform に定義が無い。
   - `prod` で公開するときは、Worker を配信した後に、`infra/cloudflare/workers_domain.tf` へ定義を足して apply する。
-- `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.fukuemon.dev`）も動いており、プレイグラウンドは `dev-shell.fukuemon.dev` を読む。
+- `dev` では、古い Worker `fukuemon-dev-shell-dev`（`dev-shell.fukuemon.dev`）も動いているが、プレイグラウンドは `dev-runtime-images.fukuemon.dev` を読む。
   - 古い Worker は CI から配信されない。
   - `dev` に配るイメージを足すときは、`fukuemon-dev-runtime-images-dev` と `fukuemon-dev-shell-images-dev` の両方のバケットに置く。
 
@@ -56,19 +56,25 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 ## 実際の Cloudflare での未確認の項目
 
 次の項目は、自動テストのフェイクでは確認できない。
-項目 1〜10 は、バケットに印を付けたファイルを置いて `dev-shell.fukuemon.dev` に対して確認する。
+項目 1〜10 は、バケットに印を付けたファイルを置いて `dev-runtime-images.fukuemon.dev` に対して確認する。
 項目 11 は、`prod` の初回の配信で確認する。
 
 1. 強い `ETag` が返り、`W/` が付かない。
-   - `curl -sI https://dev-shell.fukuemon.dev/images/os/node/<os-id>/pruned.erofs`
+   - `curl -sI https://dev-runtime-images.fukuemon.dev/images/os/node/<os-id>/pruned.erofs`
 2. エッジが `.erofs` を自動で圧縮せず、`Accept-Encoding: gzip, br` を送っても `Content-Encoding` が付かない。
-   - `curl -sI -H 'Accept-Encoding: gzip, br' https://dev-shell.fukuemon.dev/images/os/node/<os-id>/pruned.erofs`
+   - `curl -sI -H 'Accept-Encoding: gzip, br' https://dev-runtime-images.fukuemon.dev/images/os/node/<os-id>/pruned.erofs`
 3. 範囲の取得で 206 と `Content-Range` が返り、`If-Range` の一致で 206、不一致で 200 になる。
    - `curl -s -o /dev/null -D - -H 'Range: bytes=0-99' <URL>`
    - `curl -s -o /dev/null -D - -H 'Range: bytes=0-99' -H 'If-Range: <ETag>' <URL>`
 4. カーネルに `Content-Encoding: br` が付き、エッジが展開も再圧縮もせず、`Content-Length` が圧縮後の大きさになる。
-   - `curl -s --compressed -o /dev/null -D - https://dev-shell.fukuemon.dev/images/kernel/<unkernel-version>/unkernel-smp.wasm`
+
+   ```sh
+   curl -s --compressed -o /dev/null -D - \
+     https://dev-runtime-images.fukuemon.dev/images/kernel/<unkernel-version>/unkernel-smp.wasm
+   ```
+
    - `Accept-Encoding` を送らない取得でも、`Content-Length` と本文の大きさを比べる。
+
 5. 許可する origin の preflight が 204 になり、許可しない origin には `Access-Control-Allow-Origin` が付かない。
    - `curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: <origin>' <URL>`
    - `<origin>` には、`https://dev-play.fukuemon.dev` と別の値の両方を入れる。
