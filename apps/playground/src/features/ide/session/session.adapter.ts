@@ -113,8 +113,10 @@ export type NodeSession = {
   markScreenShown: () => void;
   /** 起動のコマンドが失敗で終わった回数。0 でない終了コードか、待ち受ける前か画面が出る前の終了である。 */
   startFailures: Store<number>;
-  /** 出ているエラーの件数を消す操作の回数。「実行」を押したときと、起動し直しか初期の状態に戻す操作をしたときに増える。 */
+  /** 出ているエラーの件数を消す操作の回数。「実行」、起動し直し、初期の状態に戻すを押した時点で増える。確認のダイアログを出すときは、確認で進めると決めた時点で増える。 */
   errorClears: Store<number>;
+  /** 起動し直しか初期の状態に戻す操作を始めてから、実行環境が替わるまで true である。この間の前の実行環境のエラーは数えない。 */
+  replacing: Store<boolean>;
   /**
    * 開く前にタブが落とされて読み込み直されたときの知らせ。restored は保存したファイルが残っていたとき、missing は残っていなかったか読めなかったときである。
    * 読み込み直していないときと、「実行」か「実行環境を起動し直す」を押した後は undefined である（apps/playground/adr/memory-reload-notice.md）。
@@ -248,6 +250,7 @@ export function createNodeSession({
       resize: () => undefined,
     },
   });
+  const replacing = createStore(false);
   const state: SessionState = {
     project,
     embedded,
@@ -278,6 +281,7 @@ export function createNodeSession({
     },
     set current(next) {
       current = next;
+      replacing.set(false);
     },
     bootFiles: initialFiles,
     lastRead: undefined,
@@ -386,16 +390,28 @@ export function createNodeSession({
     if (busy.getSnapshot()) state.sqlChangedWhileRelaunching = true;
     current.requestSave();
   };
+  /** 実行環境を替える操作を実行する。busy の間の操作は何もしないので、replacing を変えない。 */
+  const replaceRuntime = async (operate: () => Promise<void>) => {
+    if (busy.getSnapshot()) return operate();
+    replacing.set(true);
+    try {
+      await operate();
+    } finally {
+      replacing.set(false);
+    }
+  };
   const resetWith = async (guard?: () => void) => {
     runRequested = false;
     const ignored = busy.getSnapshot();
-    await resetToInitial(state, runtimeStore, database, onTerminalInput, guard);
-    if (!ignored) {
-      countRecovery();
-      clearErrors();
-    }
+    await replaceRuntime(() =>
+      resetToInitial(state, runtimeStore, database, onTerminalInput, guard),
+    );
+    if (!ignored) countRecovery();
   };
-  const reset = () => resetWith();
+  const reset = () => {
+    if (!busy.getSnapshot()) clearErrors();
+    return resetWith();
+  };
   const isDirty = () =>
     database !== undefined &&
     (database.unjudged() ||
@@ -438,6 +454,10 @@ export function createNodeSession({
       return result.kind === "running" ? (result.editorFiles ?? result.runtime.files) : undefined;
     },
     applySql: setSqlQuery,
+  });
+  // constraint: 確定待ちは「初期の状態に戻す」を押して始まる。取り消しても件数は戻さない
+  pendingReset.state.subscribe(() => {
+    if (pendingReset.state.getSnapshot() === "pending") clearErrors();
   });
   /** 確定待ちを確定する。起動のコマンドと起動し直しを、確定の起動し直しに任せるときは "done" を返す。 */
   const settlePending = async (): Promise<"proceed" | "done" | "dropped"> => {
@@ -517,9 +537,13 @@ export function createNodeSession({
     startup: state.startup,
     commandFailed: state.commandFailed,
     screenShown: state.screenShown,
-    markScreenShown: () => state.screenShown.set(true),
+    markScreenShown: () => {
+      // constraint: 前の実行の iframe は、サーバーが止まって残りの要求が失敗すると、次の実行が待ち受ける前にも知らせを送る
+      if (current.commands.some((handle) => handle.hasListened())) state.screenShown.set(true);
+    },
     startFailures: state.startFailures,
     errorClears,
+    replacing,
     sqlQuery,
     sqlResets: state.sqlResets,
     setSqlQuery: (sql) => {
@@ -550,15 +574,19 @@ export function createNodeSession({
       await queueCommands(state, instance, runtime);
     },
     restart: async () => {
-      if (pendingReset.state.getSnapshot() !== "none" && (await settlePending()) !== "proceed") {
-        return;
+      if (pendingReset.state.getSnapshot() !== "none") {
+        // constraint: 単独のページは確定の起動し直しで終わるので、その起動の前に件数を消す。確認が要るときは committing にならず、消さない
+        const stop = pendingReset.state.subscribe(() => {
+          if (pendingReset.state.getSnapshot() === "committing") clearErrors();
+        });
+        if ((await settlePending().finally(stop)) !== "proceed") return;
       }
       runRequested = false;
       reloadNotice.set(undefined);
       installWarning.dismiss();
       const ignored = busy.getSnapshot();
-      await restartWithWorkdir(state, runtimeStore);
       if (!ignored) clearErrors();
+      await replaceRuntime(() => restartWithWorkdir(state, runtimeStore));
       // constraint: 起動の失敗は reject せず unavailable で返る
       if (!ignored && (await runtimeStore.getSnapshot()).kind === "running") countRecovery();
     },

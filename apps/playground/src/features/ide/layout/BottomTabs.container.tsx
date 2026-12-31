@@ -37,6 +37,7 @@ type Panes = {
  * コンソールとネットワークのタブの文には記録の件数を添える。
  * プレビューは `hidden` 属性で隠し、ほかの選んでいないタブのパネルは Activity で隠す。隠している間の記録は store が持つ。
  * 畳んでいる間は、どのタブにも選択中の印を出さず、全部のパネルを隠す。タブを選ぶと開く。
+ * 件数を押して開いたときは、ログかコンソールをいちばん新しい行まで送る。タブを選んで開いたときは、読み返しの位置を保つ。
  * ターミナルのエンジンは、隠すと Effect の後始末で破棄され、見せると作り直して出力の記録を書き直す。スクロールの位置と選択は残らない。
  */
 export function BottomTabs({
@@ -53,12 +54,18 @@ export function BottomTabs({
   const { selection, dispatch } = useSelection();
   const collapsed = collapse?.collapsed === true;
   const rootRef = useRef<HTMLDivElement>(null);
-  const focusesTab = useRef(false);
+  const opensFromCount = useRef(false);
   // constraint: 件数のボタンは開くと消えるので、開いたタブが描かれた後にフォーカスを移す
   useLayoutEffect(() => {
-    if (!focusesTab.current || collapsed) return;
-    focusesTab.current = false;
-    rootRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    if (!opensFromCount.current || collapsed) return;
+    opensFromCount.current = false;
+    const root = rootRef.current;
+    root?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    // constraint: ログとコンソールは、上へ戻していると末尾を追わない。scroll の通知をすぐに送り、後から描く行も追わせる
+    for (const rows of root?.querySelectorAll('[role="log"], [aria-label="ログの行"]') ?? []) {
+      rows.scrollTop = rows.scrollHeight;
+      rows.dispatchEvent(new Event("scroll"));
+    }
   });
   const { panels: logPanels, counter } = useLogPanels(orientation);
   const panes: { id: PanelTab; name: string; label: string; node: ReactNode }[] = [
@@ -103,11 +110,11 @@ export function BottomTabs({
         <button
           className={styles["errors"]}
           data-element="エラーの件数"
-          data-focus-ring="outer"
+          data-focus-ring="inset"
           data-kind="操作"
           data-testid="playground-code-panel-errors"
           onClick={() => {
-            focusesTab.current = true;
+            opensFromCount.current = true;
             select(collapse.lastError === "console" ? "console" : "log");
             onReveal?.();
           }}
@@ -121,7 +128,7 @@ export function BottomTabs({
         aria-expanded={!collapsed}
         className={styles["fold"]}
         data-element="「畳む」ボタン"
-        data-focus-ring="outer"
+        data-focus-ring="inset"
         data-kind="操作"
         data-testid="playground-code-panel-fold"
         onClick={collapse.toggle}

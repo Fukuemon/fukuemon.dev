@@ -1,6 +1,6 @@
 import type { ConsoleRecord } from "@fukuemon/node-runtime";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import {
@@ -8,6 +8,7 @@ import {
   fakeShellTerminal,
   fakeWorkerSqlDatabase,
 } from "../features/ide/session/fake-session.adapter";
+import type { LogLine } from "../features/ide/session/launch/log-lines.logic";
 import type { NodeSession } from "../features/ide/session/session.adapter";
 import type { Startup } from "../features/ide/session/session-state.logic";
 import { nodeDefaultProject } from "../domain/project/defaults";
@@ -42,6 +43,32 @@ const openPanelAction = async (name: string) => {
   await click(within(byId("notice-panel")).getByRole("button", { name }));
 };
 
+const PORT = {
+  port: 5173,
+  url: "https://preview.example.test/__uk/5173/",
+  relayUrl: "https://preview.example.test/__relay/5173",
+  sandbox: "",
+  allow: "",
+};
+
+const lines = (count: number): LogLine[] =>
+  Array.from({ length: count }, (_, id) => ({
+    id,
+    time: 0,
+    kind: "output" as const,
+    spans: [{ text: `行 ${id}` }],
+  }));
+
+/** 末尾までの残り（px）。 */
+const remaining = (element: Element) =>
+  element.scrollHeight - element.scrollTop - element.clientHeight;
+
+const scrollToTop = (element: Element) =>
+  act(async () => {
+    element.scrollTop = 0;
+    fireEvent.scroll(element);
+  });
+
 const record = (id: number, level: ConsoleRecord["level"]): ConsoleRecord => ({
   id: String(id),
   level,
@@ -55,13 +82,17 @@ const setup = (overrides: Partial<NodeSession> = {}) => {
   const consoleEntries = createStore<readonly ConsoleRecord[]>([]);
   const startFailures = createStore(0);
   const errorClears = createStore(0);
-  const runtime = fakeRuntime({ consoleEntries });
+  const log = createStore<readonly LogLine[]>([]);
+  const runtime = fakeRuntime({
+    consoleEntries,
+    ports: Object.assign(createStore([PORT]), { attachPreview: () => () => undefined }),
+  });
   const session = nodeSession({
     runtime: createStore(
       Promise.resolve({
         kind: "running" as const,
         runtime,
-        log: createStore([]),
+        log,
         terminal: fakeShellTerminal(),
       }),
     ),
@@ -78,6 +109,7 @@ const setup = (overrides: Partial<NodeSession> = {}) => {
     session,
     emit,
     consoleEntries,
+    log,
     failStart: () => act(async () => startFailures.set(startFailures.getSnapshot() + 1)),
     clear: () => act(async () => errorClears.set(errorClears.getSnapshot() + 1)),
   };
@@ -301,6 +333,91 @@ describe("畳んでいる間のエラーの件数", () => {
       null,
       "false",
     ]);
+  });
+
+  const PANES = [
+    { name: "ログ", rows: () => screen.getByRole("log") },
+    { name: "コンソール", rows: () => screen.getByRole("region", { name: "ログの行" }) },
+  ];
+
+  it.each(PANES)(
+    "上へ戻していた$nameは、件数を押すといちばん新しい行が出る",
+    async ({ name, rows }) => {
+      const { session, emit, failStart, log, consoleEntries } = setup();
+      await open(session);
+      await act(async () => {
+        log.set(lines(200));
+        consoleEntries.set(Array.from({ length: 200 }, (_, id) => record(1000 + id, "log")));
+      });
+      await click(tab(new RegExp(`^${name}`, "u")));
+      await waitFor(() => expect(remaining(rows())).toBeLessThan(2));
+      await scrollToTop(rows());
+      await click(fold());
+      await act(async () => {
+        log.set(lines(230));
+      });
+      await (name === "ログ" ? failStart() : emit());
+
+      await click(byId("panel-errors"));
+
+      await waitFor(() => expect(remaining(rows())).toBeLessThan(2));
+      expect(rows().scrollTop).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(PANES)("上へ戻していた$nameは、タブを押して開くと位置を保つ", async ({ name, rows }) => {
+    const { session, log, consoleEntries } = setup();
+    await open(session);
+    await act(async () => {
+      log.set(lines(200));
+      consoleEntries.set(Array.from({ length: 200 }, (_, id) => record(1000 + id, "log")));
+    });
+    await click(tab(new RegExp(`^${name}`, "u")));
+    await waitFor(() => expect(remaining(rows())).toBeLessThan(2));
+    await scrollToTop(rows());
+    await click(fold());
+
+    await click(tab(new RegExp(`^${name}`, "u")));
+
+    await waitFor(() => expect(rows().checkVisibility()).toBe(true));
+    expect(rows().scrollTop).toBe(0);
+  });
+
+  it("実行環境を替えている間の、前の実行環境のエラーは数えない", async () => {
+    const replacing = createStore(true);
+    const { session, emit, failStart } = setup({ replacing });
+    await open(session);
+    await click(fold());
+    await emit();
+    await failStart();
+    expect(queryById("panel-errors")).toBeNull();
+
+    act(() => replacing.set(false));
+    await emit();
+
+    expect(errorsText()).toBe("✕エラー 1 件");
+  });
+
+  it("プレビューの iframe の知らせを、セッションに伝える", async () => {
+    const markScreenShown = vi.fn();
+    const { session } = setup({ markScreenShown });
+    await open(session);
+    const frame = await screen.findByTitle<HTMLIFrameElement>("5173 番のプレビュー");
+
+    await act(async () => {
+      fireEvent.load(frame);
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source: frame.contentWindow,
+          origin: "https://preview.example.test",
+          data: { type: "preview:loaded" },
+        }),
+      );
+    });
+
+    expect(markScreenShown).toHaveBeenCalled();
   });
 
   it("開いている間と、狭い配置の間のエラーは数えず、前の件数は残す", async () => {

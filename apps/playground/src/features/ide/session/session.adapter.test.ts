@@ -6730,6 +6730,66 @@ describe("起動のコマンドの終了の失敗", () => {
     expect(session.errorClears.getSnapshot()).toBe(before);
   });
 
+  it("待ち受ける前に届いた画面の知らせは、数えない", async () => {
+    const { session } = await run([false, false]);
+    session.markScreenShown();
+    expect(session.screenShown.getSnapshot()).toBe(false);
+  });
+
+  it.each(["restart", "reset"] as const)(
+    "%s は、起動を待たずに件数を消し、実行環境が替わるまで replacing にする",
+    async (operation) => {
+      const { session, latest } = await run([true, true]);
+      let release: () => void = () => undefined;
+      vi.mocked(latest().runtime.dispose).mockReturnValueOnce(
+        new Promise<void>((resolve) => (release = resolve)),
+      );
+      const before = session.errorClears.getSnapshot();
+      const done = session[operation]();
+      await vi.advanceTimersByTimeAsync(0);
+      expect([
+        session.errorClears.getSnapshot() - before,
+        session.replacing.getSnapshot(),
+      ]).toStrictEqual([1, true]);
+      release();
+      await done;
+      expect([
+        session.errorClears.getSnapshot() - before,
+        session.replacing.getSnapshot(),
+      ]).toStrictEqual([1, false]);
+    },
+  );
+
+  it("確認を出さない「初期の状態に戻す」は、押した時点で件数を消し、取り消しても数える状態にする", async () => {
+    const { session } = await run([true, true]);
+    const before = session.errorClears.getSnapshot();
+    session.pendingReset.start();
+    session.pendingReset.undo();
+    expect([
+      session.errorClears.getSnapshot() - before,
+      session.replacing.getSnapshot(),
+    ]).toStrictEqual([1, false]);
+  });
+
+  it("確認を出さない「初期の状態に戻す」の確定では、件数を消し直さない", async () => {
+    const { session } = await run([true, true]);
+    session.pendingReset.start();
+    const before = session.errorClears.getSnapshot();
+    await expect(session.pendingReset.commit()).resolves.toBe(true);
+    expect([
+      session.errorClears.getSnapshot() - before,
+      session.replacing.getSnapshot(),
+    ]).toStrictEqual([0, false]);
+  });
+
+  it("確定待ちの間の起動し直しは、件数を消す", async () => {
+    const { session } = await run([true, true]);
+    session.pendingReset.start();
+    const before = session.errorClears.getSnapshot();
+    await session.restart();
+    expect(session.errorClears.getSnapshot() - before).toBe(1);
+  });
+
   it("起動のコマンドを始められない失敗と、npm install の失敗は、数えない", async () => {
     const failedStart = setup({ kind: "saved", record: savedRecord });
     await settle(failedStart.session);

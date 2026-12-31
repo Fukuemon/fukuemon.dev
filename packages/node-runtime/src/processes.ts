@@ -77,7 +77,7 @@ export function createProcesses(
   const track = (process: BackendProcess, info: Pick<ProcessInfo, "kind" | "name">) => {
     let listened = false;
     const filtered = withoutRecordLines(process, (line, kind) => {
-      if (kind === "http" && parseHttpLine(line)?.type === "listen") listened = true;
+      if (!listened && kind === "http" && parseHttpLine(line)?.type === "listen") listened = true;
       onRecordLine(line, info, kind);
     });
     return trackProcess({ list, tracked }, filtered, info, () => listened);

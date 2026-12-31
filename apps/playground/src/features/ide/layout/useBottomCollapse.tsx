@@ -38,7 +38,7 @@ function ConsoleErrorWatch({ onErrors }: { onErrors: (count: number) => void }) 
 
 /**
  * 下の面の開閉と、畳んでいる間のエラーの件数を持つ。開閉はページを開いている間だけ覚える。
- * 件数は、面を開いたときと、session の errorClears が増えたときに消す。
+ * 件数は、面を開いたときと、session の errorClears が増えたときに消す。session の replacing の間のエラーは数えない。
  * watcher は、コンソールの記録を読み、件数を読み上げる要素である。呼ぶ側が、RuntimeContext の中で、配置が替わっても残る場所に置く。
  *
  * @param session - 起動のコマンドの失敗と、件数を消す操作を知らせるセッション
@@ -53,15 +53,18 @@ export function useBottomCollapse(session: NodeSession, collapsible: boolean) {
     counting.current = collapsed && collapsible;
   }, [collapsed, collapsible]);
 
-  const add = useCallback((kind: BottomErrors["last"], count: number) => {
-    if (!counting.current) return;
-    setErrors((current) => ({
-      ...current,
-      [kind]: current[kind] + count,
-      last: kind,
-      sequence: current.sequence + 1,
-    }));
-  }, []);
+  const add = useCallback(
+    (kind: BottomErrors["last"], count: number) => {
+      if (!counting.current || session.replacing.getSnapshot()) return;
+      setErrors((current) => ({
+        ...current,
+        [kind]: current[kind] + count,
+        last: kind,
+        sequence: current.sequence + 1,
+      }));
+    },
+    [session],
+  );
   const addConsole = useCallback((count: number) => add("console", count), [add]);
   useEffect(() => {
     let read = session.startFailures.getSnapshot();
