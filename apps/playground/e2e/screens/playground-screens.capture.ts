@@ -552,6 +552,7 @@ const TARGETS: Target[] = [
         "パンくず",
         "エディタ",
         "URL の入力欄",
+        "起動の進み",
         "パネルのタブ",
         "「畳む」ボタン",
         "ログ",
@@ -1051,6 +1052,7 @@ const TARGETS: Target[] = [
       });
       await page.goto("/code/");
       await waitReady(page);
+      await expect(byId(page, "booting")).toHaveCount(0);
       await expect(byId(page, "reload-notice")).toBeVisible();
     },
     present: {
