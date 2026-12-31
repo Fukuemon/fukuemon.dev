@@ -52,3 +52,25 @@ export const breakPreferences = (page: Page) =>
       throw new DOMException("broken", "QuotaExceededError");
     };
   });
+
+/** key の保存したレコードから、path のファイルを消す。開いたままの画面の保存に書き戻されないように、保存が済んでから呼ぶ。 */
+export const removeSavedFile = (page: Page, key: string, path: string) =>
+  page.evaluate(
+    async ([recordKey, filePath]) => {
+      const done = <T>(request: IDBRequest<T>) =>
+        new Promise<T>((resolve, reject) => {
+          request.addEventListener("success", () => resolve(request.result));
+          request.addEventListener("error", () => reject(request.error));
+        });
+      const database = await done(indexedDB.open("fukuemon-playground"));
+      const store = database.transaction("workspaces", "readwrite").objectStore("workspaces");
+      const record = await done<unknown>(store.get(recordKey));
+      const hasFiles = (value: unknown): value is { files: Record<string, string> } =>
+        typeof value === "object" && value !== null && "files" in value;
+      if (!hasFiles(record)) throw new Error("保存したレコードが無い");
+      delete record.files[filePath];
+      await done(store.put(record, recordKey));
+      database.close();
+    },
+    [key, path] as const,
+  );
