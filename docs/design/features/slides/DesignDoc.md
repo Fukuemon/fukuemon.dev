@@ -17,13 +17,13 @@ status: draft
 プレイグラウンドのアプリ構成は [プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md) にある。  
 方式は次の ADR で決めている。
 
-- ADR: [スライドのエディタを Marp で作り、テーマの CSS からトークンの CSS 変数を参照する](../../../adr/slides-editor-with-marp.md)
-- ADR: [公開するスライドを、ビルドのときに静的な HTML にして /slides/<slug> に置き、記事には iframe で埋め込む](../../../adr/published-slides-as-static-pages.md)
-- ADR: [キャンバスとスライドのエディタは、ツールごとに名前を付けた複数の図とスライドを IndexedDB に保存する](../../../adr/named-documents-per-tool.md)
+- ADR: [slides-editor-with-marp](../../../adr/slides-editor-with-marp.md)
+- ADR: [published-slides-as-static-pages](../../../adr/published-slides-as-static-pages.md)
+- ADR: [named-documents-per-tool](../../../adr/named-documents-per-tool.md)
 
 ## Scope
 
-持つものは次のとおり。
+対象は次のとおり。
 
 - エディタのパス、ページ構成、状態の配置先
 - テーマとテンプレートの一覧
@@ -32,16 +32,16 @@ status: draft
 - 公開するスライドのビルドの流れとページ送り画面
 - 記事の Markdown からスライドを埋め込む記法
 
-持たないものは次のとおり。
+対象外は次のとおり。
 
-- IndexedDB に保存するレコードの形式と一覧画面の中身。[キャンバスの Design Doc](../canvas/DesignDoc.md) が持つ。
-  - ADR: [図とスライドを、一覧に出す値と中身の 2 つの object store に分け、訪問者のファイルと別のデータベースに保存する](../../../adr/document-records-in-two-stores.md)
-- AI エージェントからの操作の登録と、スイッチ・操作記録の欄の位置。AI からの操作の設計文書が持つ。
-  - ADR: [AI のエージェントからの操作を WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../../adr/ai-operations-with-webmcp.md)
+- IndexedDB に保存するレコードの形式と一覧画面の中身。[キャンバスの Design Doc](../canvas/DesignDoc.md) にある。
+  - ADR: [document-records-in-two-stores](../../../adr/document-records-in-two-stores.md)
+- AI エージェントからの操作の登録と、スイッチ・操作記録の欄の位置。AI からの操作の設計文書にある。
+  - ADR: [ai-operations-with-webmcp](../../../adr/ai-operations-with-webmcp.md)
 - 公開するスライドの一覧ページ。
 - 発表者用の画面（発表者ノート、タイマー）。
 - Markdown に貼った画像を IndexedDB と書き出したファイルに含めること。
-- 画面コンポーネントの見た目。[packages/ui/DESIGN.md](../../../../packages/ui/DESIGN.md) が持つ。
+- 画面コンポーネントの見た目。[packages/ui/DESIGN.md](../../../../packages/ui/DESIGN.md) にある。
 
 ## Structure and Flow
 
@@ -64,7 +64,7 @@ status: draft
   - iframe 内ではページのヘッダを表示せず、AI エージェントからの操作を登録しない。
 - `fukuemon.dev/playground` の一覧の「ツール」の見出しの下にあるカードから、エディタページを開く。カードの文は [キャンバスの Design Doc の「画面の文」](../canvas/DesignDoc.md#画面の文) にある。
 - 明暗を渡すクエリの `theme` の扱いは、[プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md#アプリとパス) と ADR に従う。一覧からエディタへのリンクには、サイトで選択した明暗の値を `theme` で付ける。
-  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../../adr/theme-passed-by-url.md)
+  - ADR: [theme-passed-by-url](../../../adr/theme-passed-by-url.md)
 
 ### ディレクトリと依存
 
@@ -79,15 +79,22 @@ apps/playground/
       code-editor/        CodeMirror 6 の拡張の組み立てと、エディタの状態の保持。Node の実行環境のページ、Go を動かすツールのページ、sql/ と共有する
 
 apps/web/
-  src/content/slides/     運営者が公開するスライドの Markdown
+  src/
+    content/slides/     運営者が公開するスライドの Markdown
+    features/articles/  ::slides を処理するプラグイン（ディレクティブの解析には remark-directive を使う）
 
 packages/
-  slides/src/             テーマの CSS、テンプレート、Marp のインスタンスを作る関数、theme: を読み書きする関数、ページを組み立てる関数
-    page/                 組み立てたページに入れる CSS と、ブラウザで動くスクリプト
+  slides/src/           テーマの CSS、テンプレート、Marp のインスタンスを作る関数、theme: を読み書きする関数、ページを組み立てる関数
+    page/               組み立てたページに入れる CSS と、ブラウザで動くスクリプト
+  ui/
+    src/tokens/           静的ページが使う CSS 変数とスライド用のセマンティックトークン
+    src/base/ActionMenu/  ラジオ項目メニューと 2 段目のメニュー
+    scripts/              トークンの CSS の生成、コントラストチェックの組、色の値チェックの対象
+    DESIGN.md, design/tokens.md, design/components.md  追加したトークン、変種、MOTION-REDUCE の例外
 ```
 
 テーマ、テンプレート、Marp の設定、ページを組み立てる関数は `packages/slides`（`@fukuemon/slides`）に配置する。  
-ADR: [スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を packages/slides に置く](../../../adr/slides-package.md)
+ADR: [slides-package](../../../adr/slides-package.md)
 
 次の図は、スライドに関わるディレクトリと package の間で許可する import の向きを示す。  
 矢印の無い組は import しない。
@@ -118,7 +125,7 @@ flowchart TB
 - `documents/` は `@fukuemon/slides` を import しない。スライドの中身は文字列として受け取る。
 - `documents/` はツールの種類に依らない処理を React の外のモジュールとして持つ。持つ処理の一覧は [キャンバスの Design Doc の「ディレクトリ」](../canvas/DesignDoc.md#ディレクトリ) にある。
 - `features/slides/` はエディタとのやり取り、中身が変わったかの比較、ファイル形式の処理を持つ。
-  - `documents/` に Markdown を渡すタイミング（500 ミリ秒の待ち）も `features/slides/` が持つ。開いているスライド、書き込み、書き込み結果は持たない。
+  - `documents/` に Markdown を渡すタイミング（500 ミリ秒の待ち）も `features/slides/` で扱う。開いているスライド、書き込み、書き込み結果は持たない。
 - `code-editor/` はツールページのディレクトリと `sql/` から import される。`code-editor/` はツールページのディレクトリと `documents/` を import しない。
 - `packages/slides/src/page/` のスクリプトはブラウザで動作する。tsconfig と lint の対象を package のほかのコードと分け、ほかのコードは `page/` のファイルを文字列として読み込む。
 
@@ -193,7 +200,7 @@ declare function slidesAssets(): VitePlugin;
 
 ### テーマ
 
-テーマは 2 つある。
+テーマは次のとおり。
 
 | 名前        | 表示名 | 見た目                                               |
 | ----------- | ------ | ---------------------------------------------------- |
@@ -274,7 +281,7 @@ flowchart TB
 | 11   | 「…」                    | `ActionMenu`                      | 広い配置では「キーの一覧」と「ライセンス」を並べる                                                                       |
 
 - 「スライドの一覧」「新しいスライド」「保存」ボタンは `Button` の `secondary` にする。上部バーに主のボタンは置かない。
-- 狭い配置では上部バーを 1 段にする。「…」メニューには次の 10 項目を並べ、「テーマ」と「テンプレート」は 2 段目のメニューにする。
+- 狭い配置では上部バーを 1 段にする。「…」メニューには次の項目を並べ、「テーマ」と「テンプレート」は 2 段目のメニューにする。
   - スライドの一覧
   - 新しいスライド
   - テーマ
@@ -294,7 +301,7 @@ flowchart TB
   - 入力のたびに `renderSlides` の結果で再描画する。
   - カーソルのあるスライドが見える位置までプレビューのスクロール位置を移動する。移動には動きを付けない。
 - エディタの明暗はサイトで選択した値に合わせる。選択していないときと「自動」のときは端末の設定に従う。上部バーのボタンでページの明暗を切り替えられる。
-  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../../adr/theme-passed-by-url.md)
+  - ADR: [theme-passed-by-url](../../../adr/theme-passed-by-url.md)
 - スライドの名前、一覧、確認ダイアログは `documents/` のコンポーネントを使う。
   - 一覧の中身、名前の前後の空白を取り除いて保存する扱い、削除操作の確認形式は [キャンバスの Design Doc の「図の一覧」](../canvas/DesignDoc.md#図の一覧) と同じとする。
   - 画面に表示する語（「スライド」）と新しく作るものの名前の付け方は props で渡す。
@@ -318,7 +325,7 @@ flowchart TB
 ### 保存
 
 保存するレコードの形式、データベース、IndexedDB を読み書きできないときの動作は次の ADR に従う。  
-ADR: [図とスライドを、一覧に出す値と中身の 2 つの object store に分け、訪問者のファイルと別のデータベースに保存する](../../../adr/document-records-in-two-stores.md)  
+ADR: [document-records-in-two-stores](../../../adr/document-records-in-two-stores.md)  
 スライドエディタは `documents/` のモジュールを通して読み書きする。  
 保存するタイミングは [キャンバスの Design Doc の「保存の流れ」](../canvas/DesignDoc.md#保存の流れ) と同じとする。  
 開くスライドの決め方は [キャンバスの Design Doc の「ツールとパス」](../canvas/DesignDoc.md#ツールとパス) と同じとする。
@@ -373,7 +380,7 @@ sequenceDiagram
 
 ### 書き出し
 
-書き出すファイルは 3 種類ある。  
+書き出すファイルは次のとおり。  
 ファイル名はスライドの名前から付ける。
 
 | 形式        | 作り方                                                                                   |
@@ -427,7 +434,7 @@ sequenceDiagram
 ### ページ送りの画面
 
 `buildSlidesPage` が生成するページは、スライドとその下のページ送りバーで構成する。  
-ADR: [公開するスライドのページ送りを下の帯に置き、JavaScript が有効なときに全画面の表示とスワイプでの操作を足す](../../../adr/slides-pager.md)
+ADR: [slides-pager](../../../adr/slides-pager.md)
 
 ```text
 ┌──────────────────────────────────────────────┐
@@ -457,7 +464,7 @@ ADR: [公開するスライドのページ送りを下の帯に置き、JavaScri
 - バーの幅が 480px より狭いときは、「全画面」ボタンの文を表示せず印だけを表示する。ボタンの名前は読み上げに渡す。480px は画面幅ではなくバーの幅で判定する。
 - スライドを切り替えるときに動きを付けない。
 - 公開するスライドの明暗はサイトで選択した値に合わせる。サイトと同じ origin のため、`localStorage` の `fd-theme` を読み、最初の描画の前に適用する。JavaScript が無いときは端末の設定に従う。
-  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../../adr/theme-passed-by-url.md)
+  - ADR: [theme-passed-by-url](../../../adr/theme-passed-by-url.md)
 
 JavaScript が有効なときは、ページの 1 つの `<script>` が次の操作を追加する。
 
@@ -539,7 +546,7 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が次の操
 
 - 値は `primary` と `primary-surface` と同じプリミティブトークンを指す。
 - `primary` と分ける理由は、主のボタンの色を変更したときにスライドの色が一緒に変わらないようにするため。
-- コントラストのチェックの組に次の 4 つを追加する。
+- コントラストのチェックの組に次を追加する。
   - `slide-accent` の文字と、`surface`、`surface-subtle`、`surface-raised` の背景
   - `slide-accent` の文字と、`slide-accent-surface` の背景
   - `text` の文字と、`slide-accent-surface` の背景
@@ -558,22 +565,6 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が次の操
   - ラジオ項目メニューは項目が 2 つのときも使う。
 - 2 段目のメニュー。狭い配置の「…」メニューの「テーマ」と「テンプレート」項目に使う。
 
-### 置くファイル
-
-- `apps/playground/slides/index.html`、`apps/playground/src/features/slides/`: スライドエディタ。
-- `apps/playground/src/shared/documents/`: 名前を付けた図とスライドの保存と一覧コンポーネント。
-- `packages/slides/`: テーマ、テンプレート、Marp の設定、ページを組み立てる関数。
-- `apps/web/src/content/slides/<slug>.md`: 運営者が公開するスライドの Markdown。
-- `apps/playground/src/shared/code-editor/`: CodeMirror 6 の拡張の組み立てとエディタ状態の保持。
-- `apps/web/src/infrastructure/`: slug の一覧と Markdown を読む関数。
-- `apps/web/src/pages/slides/`: `/slides/<slug>` の HTML を出力するエンドポイント。
-- `apps/web/src/features/articles/`: `::slides` を処理するプラグイン。ディレクティブの解析には `remark-directive` を使う。
-- `packages/ui/package.json`: `exports` にトークンの CSS のサブパスを追加する。
-- `packages/ui/src/tokens/`: 静的ページが使う CSS 変数とスライド用のセマンティックトークン。
-- `packages/ui/src/base/ActionMenu/`: ラジオ項目メニューと 2 段目のメニュー。
-- `packages/ui/scripts/`: トークンの CSS の生成、コントラストチェックの組、色の値チェックの対象。
-- `packages/ui/DESIGN.md`、`packages/ui/design/tokens.md`、`packages/ui/design/components.md`: 追加したトークン、変種、`MOTION-REDUCE` の例外。
-
 ### 読む値
 
 - URL クエリの `doc`: 開くスライドの識別子。
@@ -588,19 +579,14 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が次の操
 
 ## Constraints
 
-### 動くチェック
-
-- ツールページのディレクトリ間の import を止めるチェックは、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
 - package の依存宣言と knip で次の 2 つを確認する。
   - `@fukuemon/slides` が React、`@fukuemon/ui`、workspace のほかの package に依存しないこと
   - `apps/playground` と `apps/web` が `@marp-team/marp-core` を直接 import しないこと
-- `apps/web` のビルド: slug の規則、スライド枚数、`::slides` のタイトルと `slug` を確認する。
 - 次の import は Oxlint で止めず、レビューで確認する。
   - `documents/` から `@fukuemon/slides` への import
   - `code-editor/` からツールページのディレクトリと `documents/` への import
   - `apps/playground/src/` から `@fukuemon/slides/vite` への import
-- 色の値のチェック（`check:raw-values`）: 対象に `packages/slides` を追加する。テーマの CSS とバーの CSS に色の値とプリミティブトークン名を書けない。時間の値はチェック対象外のため、レビューで確認する。
-- コントラストのチェック: スライド用トークンの 4 つの組を追加する。
+- 色の値のチェック（`check:raw-values`）の対象に `packages/slides` を追加する。テーマの CSS とバーの CSS に色の値とプリミティブトークン名を書けない。時間の値はチェック対象外のため、レビューで確認する。
 
 ### 確認した動き
 
