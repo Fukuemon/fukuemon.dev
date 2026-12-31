@@ -35,7 +35,9 @@ Service Worker のレスポンスと、戻るための HTML の `frame-ancestors
 
 `src/client/` のスクリプトは、`pnpm --filter @fukuemon/preview run build` で `dist/` に出力する。  
 `deploy` と `deploy:dev` はビルドを行わないため、配信の前にビルドする。  
-配信は `.github/workflows/deploy-preview.yml` で行う。
+配信は `.github/workflows/deploy-preview.yml` で行う。  
+例外として、`prod` の初回だけは `main` へのマージの前にローカル環境からビルドして配信する。  
+手順は [context/operations/deploy.md](../../context/operations/deploy.md#本番の-runtime-images-と-preview-の初回作成) にある。
 
 ## 未確認の項目
 
