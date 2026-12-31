@@ -33,7 +33,7 @@ AI からの操作は、利用者が接続した AI エージェントに、プ�
 対象外は次のとおり。
 
 - 操作が呼ぶツール内の処理。ツールごとの Design Doc にある。
-- ツールページのヘッダとペインの並べ方。ツールごとの Design Doc にある。この文書は、スイッチと操作記録の欄を置く位置だけを決める。
+- ツールページのヘッダと、ペインの並べ方。ツールごとの Design Doc にある。この文書は、スイッチと操作記録の欄を置く位置だけを決める。
 - `Switch` と `Checkbox` の見た目とキーボード操作。[packages/ui/DESIGN.md](../../../../packages/ui/DESIGN.md) にある。
 - 図とスライドを保存するデータの形式。キャンバスの Design Doc にある。
 - アプリ側からモデルを呼び出す共通の層（LLM Proxy 経由と直接の連携、プロバイダーを切り替えるインターフェース、特定の配信事業者の機能に依存しない、React に依存しない）。`packages/llm-client/`（`@fukuemon/llm-client`）で扱う。
@@ -88,7 +88,7 @@ AI からの操作は、利用者が接続した AI エージェントに、プ�
   - Node の実行環境では、起動の Promise を持つモジュールから現在の `NodeRuntime` のインスタンスを読む。実行環境を起動し直した後も新しいインスタンスを使うため。
   - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/features/sql-client/` のモジュールから現在の SQL を読み、同じモジュールの SQL を実行する関数を呼ぶ。
   - Go を動かすツールでは、ファイルを持つ `src/features/go-workspace/` のモジュールから現在のファイルを読む。
-- polyfill（`@mcp-b/global`）と relay に接続するスクリプト（`@mcp-b/webmcp-local-relay` が配信するもの）は、`apps/playground` の依存に範囲ではなく 1 つのバージョンで書く。読み込むのは `shared/ai-operations/` だけである。
+- polyfill（`@mcp-b/global`）と、relay に接続するスクリプト（`@mcp-b/webmcp-local-relay` が配るもの）は、`apps/playground` の依存に範囲ではなく 1 つのバージョンで書く。読み込むのは `shared/ai-operations/` だけである。
   - 2 つはツールページのスクリプトと別のファイルにして `play.fukuemon.dev` から配信し、スイッチがオンのときにだけ読み込む。
 
 操作定義は次の型で書く。
@@ -153,7 +153,7 @@ relay を通すと、開いている全てのタブの操作が MCP クライア
 | `excalidraw` | `excalidraw_clear`          | 全ての要素を削除する                     | 重大な操作                     |
 | `drawio`     | `drawio_read`               | 図の XML を返す                          | 読み取りだけ、信頼できない内容 |
 | `drawio`     | `drawio_add_cells`          | 図に `mxCell` を追加する                 | 無い                           |
-| `drawio`     | `drawio_write`              | 図の全体を渡した XML に置き換える        | 重大な操作                     |
+| `drawio`     | `drawio_write`              | 図の全体を、渡した XML に置き換える      | 重大な操作                     |
 | `node`       | `node_list_files`           | ファイルの一覧を返す                     | 読み取りだけ                   |
 | `node`       | `node_read_file`            | ファイルの中身を返す                     | 読み取りだけ、信頼できない内容 |
 | `node`       | `node_write_file`           | ファイルを書く                           | 無い                           |
@@ -390,8 +390,9 @@ type NewElement = {
   - コンパイルエラーとテストの失敗は `ok` を `true` にし、`exitCode` を 1 にして `output` にエラーを入れる。コードが `os.Exit` を呼んだときは渡した値を `exitCode` にする。panic で終わったときは `exitCode` を 2 にする。`go_test` は出力（`=== RUN`、`--- PASS`、`--- FAIL`）をそのまま返し、テストごとの結果に分けない。
   - `output` は末尾の 100,000 文字である。切り詰めたときは `truncated` を `true` にする。切り詰める処理は `src/features/go-workspace/` の操作定義で扱う。
   - 実行中にもう 1 つの `go_run` か `go_test` が呼ばれたときは、後の呼び出しに `not_ready` を返す。利用者がボタンで実行している間も同じである。エージェントの操作で実行している間は、画面の実行ボタンとテストボタンを実行中の表示にする。
-- `go_run` と `go_test` は確認を出さない。確認を出さない前提は、`GoRunner` が Yaegi に渡す symbol を絞り、Yaegi で動かすコードがページの `localStorage` と IndexedDB を読み書きできないことである。
+- `go_run` と `go_test` は確認を出さない。
   - ADR: [ai-operations-without-confirmation](../../../adr/ai-operations-without-confirmation.md)
+- 確認を出さない前提は、`GoRunner` が Yaegi に渡す symbol を絞り、Yaegi で動かすコードがページの `localStorage` と IndexedDB を読み書きできないことである。
   - Yaegi に渡す symbol を `stdlib.Symbols` だけにすると、Yaegi で動かすコードは `syscall/js`、`syscall`、`unsafe` を import できない。
   - `GoRunner` は Yaegi を Web Worker の中で動かす。
   - Yaegi で動かすコードは `net/http` を import できる。リクエストの扱いは [go-sandbox-origin](../../../adr/go-sandbox-origin.md) が決めている。
@@ -403,7 +404,7 @@ type NewElement = {
 - コンポーネントは `@fukuemon/ui` の `Switch` を使う。ラベルは「AI からの操作」である。
 - スイッチのほかに、オンかオフかを示す文言を画面に追加しない。操作記録の欄は [ai-operations-permission](../../../adr/ai-operations-permission.md) が決めた欄で、状態を示す文言に該当しない。
 - デフォルトはオフである。
-- オンにすると、polyfill と relay に接続するスクリプトを読み込み、操作を登録し、操作記録の欄を表示する。
+- オンにすると、polyfill と、relay に接続するスクリプトを読み込み、操作を登録し、操作記録の欄を表示する。
 - オフに戻すと、登録を解除し、表示中の確認画面を閉じ、操作記録の欄を隠す。
   - 確認を待っている呼び出しと、順番を待っている呼び出しには `declined` を返す。
   - 実行が始まっている操作は止めない。結果は記録の store に追加する。
