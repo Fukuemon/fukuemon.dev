@@ -36,10 +36,8 @@ jobs:
         run: |
           if [ "$BRANCH" = main ]; then
             echo "name=prod" >> "$GITHUB_OUTPUT"
-            echo "script=deploy" >> "$GITHUB_OUTPUT"
           else
             echo "name=dev" >> "$GITHUB_OUTPUT"
-            echo "script=deploy:dev" >> "$GITHUB_OUTPUT"
           fi
 
       # workflow_run の既定は既定ブランチの HEAD のため、検査した commit を明示する
@@ -108,9 +106,15 @@ jobs:
       - name: workers.dev が閉じていることを確認する
         run: pnpm run check:closed-workers-dev
 
+      # constraint: token を持つ step ではビルドしない。prod の run deploy は predeploy がビルドし直すので、検査した dist を wrangler で直接配信する
       - name: Cloudflare へ配信する
-        run: pnpm --filter @fukuemon/web run "$DEPLOY_SCRIPT"
+        run: |
+          if [ "$TARGET" = prod ]; then
+            pnpm --filter @fukuemon/web exec wrangler deploy
+          else
+            pnpm --filter @fukuemon/web run deploy:dev
+          fi
         env:
-          DEPLOY_SCRIPT: ${{ steps.target.outputs.script }}
+          TARGET: ${{ steps.target.outputs.name }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
