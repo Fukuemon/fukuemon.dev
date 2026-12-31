@@ -8,7 +8,6 @@ import editorDark from "./work-editor-dark.webp?url";
 import editorLight from "./work-editor-light.webp?url";
 import gardenNight from "./work-fukuemon-dev-night.webp?url";
 import gardenDay from "./work-fukuemon-dev.webp?url";
-import visitingNurseSlide from "./work-visiting-nurse.webp?url";
 
 const MIN_SENTENCES = 1;
 const MAX_SENTENCES = 2;
@@ -270,15 +269,6 @@ export const works: Works = parseWorks([
     title: "訪問看護施設の業務改善",
     description:
       "専門学校の 2 年次から、訪問看護ステーションの業務を効率化するプロジェクトに取り組んでいます。",
-    images: [
-      {
-        kind: "single",
-        src: visitingNurseSlide,
-        alt: "発表のスライド「業務課題の発見・細分化」。最も工数が必要な電子カルテの確認を、形式のそろっていない訪問予定と、毎月約 2,000 件の手作業の確認の 2 つの課題に分けている",
-        width: 1024,
-        height: 575,
-      },
-    ],
     href: "https://youtu.be/2rlU68ikCJs",
   },
   {

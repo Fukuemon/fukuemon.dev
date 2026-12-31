@@ -45,8 +45,14 @@ describe("worksSchema と検証用データ", () => {
     ).toStrictEqual([
       ["fukuemon.dev", ["tone", "tone"]],
       ["depwalk", ["tone"]],
-      ["訪問看護施設の業務改善", ["single"]],
+      ["訪問看護施設の業務改善", undefined],
       ["agent-harness", ["diagram"]],
+    ]);
+  });
+
+  it("検証用データの 1 枚の画像は、schema を通した後も 1 枚の形を保つ", () => {
+    expect(parseWorks(WORK_FIXTURES.three)[0]?.images?.map((image) => image.kind)).toStrictEqual([
+      "single",
     ]);
   });
 

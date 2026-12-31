@@ -58,7 +58,7 @@ test.describe("ポートフォリオの作品の画像", () => {
     await expect(itemImages(page, 0).first()).toHaveAccessibleName(DAY_GARDEN);
     await expect(itemImages(page, 0).last()).toHaveAccessibleName(/^プレイグラウンドの画面。/);
     await expect(itemImages(page, 1)).toHaveAccessibleName(/^depwalk の実行結果。/);
-    await expect(itemImages(page, 2)).toHaveAccessibleName(/^発表のスライド「業務課題/);
+    await expect(itemImages(page, 2)).toHaveCount(0);
     await expect(itemImages(page, 3)).toHaveAccessibleName(/^agent-harness の全体像。/);
   });
 
@@ -78,12 +78,7 @@ test.describe("ポートフォリオの作品の画像", () => {
       await expect(itemImages(page, 0).first()).toHaveAccessibleName(garden);
       const night = tone === "dark" ? "-night" : "";
       expect([...new Set(loaded)].sort()).toStrictEqual(
-        [
-          `work-depwalk-${tone}`,
-          `work-editor-${tone}`,
-          `work-fukuemon-dev${night}`,
-          "work-visiting-nurse",
-        ].sort(),
+        [`work-depwalk-${tone}`, `work-editor-${tone}`, `work-fukuemon-dev${night}`].sort(),
       );
       expect(loaded.filter((name) => name.includes(unused) || name.includes("full"))).toStrictEqual(
         [],
