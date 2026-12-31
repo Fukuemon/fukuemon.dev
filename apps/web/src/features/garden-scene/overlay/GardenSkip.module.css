@@ -40,7 +40,7 @@
 :global(html.stage-on.intro.scene-ready:not(.garden-ready)) .skip {
   position: fixed;
   inset: auto var(--app-space-sm) var(--app-space-sm) auto;
-  z-index: 30;
+  z-index: var(--app-layer-garden-skip);
   display: block;
 }
 
