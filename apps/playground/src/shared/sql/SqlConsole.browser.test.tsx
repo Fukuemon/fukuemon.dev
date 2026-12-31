@@ -15,7 +15,7 @@ const status: Store<DatabaseStatus> = {
   getSnapshot: () => READY,
 };
 
-// 高さ 700px の画面で、Node の教材の SQL のペインが持つ高さ
+// constraint: 高さ 700px の画面で Node の教材の SQL のペインが持つ高さにする
 const PANE_HEIGHT = 221;
 
 const found = <T,>(value: T | null | undefined): T => {
