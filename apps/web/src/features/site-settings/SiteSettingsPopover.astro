@@ -1,6 +1,6 @@
 ---
 // トップのフッターの歯車（SiteSettingsButton）で開く設定の面。React は配らず、Switch を静的な HTML に描き、下の script で動かす。
-// 面は popover にする。庭とヘッダーより上の層に出し、Esc と面の外のクリックで閉じ、閉じたら歯車にフォーカスを戻すのを、ブラウザに任せる。
+// 面は popover にする。庭とヘッダーより上の層に出し、Esc と面の外のクリックで閉じるのを、ブラウザに任せる。歯車にフォーカスを戻すのは、Esc で閉じたときだけである。
 // フッターの外に置く。庭を出しているトップでは共通の透過ガラスの面にし、出していないトップでは不透明の面にする。
 import { Switch } from "@fukuemon/ui";
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
