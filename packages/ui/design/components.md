@@ -431,15 +431,19 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
     分け方は「[知らせの出し分け](#知らせの出し分け)」にある。
 - 変種: `info`、`success`、`warning`、`danger`。  
   `isAlert` で、出たときに読み上げる。
+  - 面の色と線は付けず、印、題、本文をこの順で中央に縦に並べる。  
+    そろえは `Notice` が決め、置いた画面の指定に依らない。
   - 密度の `default` と `compact`（余白 8px、13px）。  
     `compact` はプレイグラウンドの作業画面のコンポーネントだけに使う。
     - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
+  - 印は密度に依らず 24px にする。
+  - 印と題は種類の色（`--app-color-<種類>`）、本文は `--app-color-text` にする。
   - 注意（`warning`）は錆の色にする。  
     DADS は注意を黄か橙にするが、錆は橙に近い色相で、旧サイトの差し色であるため。
 - 状態: なし。
 - 内容の制約: `title` を必ず渡す。  
   `isAlert` は、送信できなかったときと実行が失敗したときだけに使う。
-  - 復帰の操作を 1 つだけ、本文の後に `secondary` の `Button` で置いてよい（例: DB が止まったときの「起動し直す」、未実装の図のエディタで、記事の図の読み込みが通信の失敗で終わったときの「もう一度読み込む」）。  
+  - 復帰の操作を 1 つだけ、本文の後に `secondary` の `Button` で置いてよい（例: 未実装の図のエディタで、記事の図の読み込みが通信の失敗で終わったときの「もう一度読み込む」）。  
     主のボタンは置かない。
 - キーボード: なし。
 
