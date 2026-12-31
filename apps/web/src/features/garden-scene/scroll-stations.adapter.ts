@@ -1,3 +1,5 @@
+import { SCROLL_JUMP } from "../../shared/lib/scroll-direction.logic";
+
 /**
  * 帯のボタン、`aria-current`、読み上げの通知、フォーカスをつなぐ。
  * 読み上げにはボタンの名前（プロフィール、経歴、ポートフォリオ）を 1 回だけ書き出し、スクロールでは書き出さない。
@@ -59,6 +61,7 @@ export function wireStations(
     if (!section) return scrollY;
     const targetTop = Math.max(0, Math.round(section.getBoundingClientRect().top + scrollY));
     scrollTo({ top: targetTop, behavior: "instant" });
+    document.dispatchEvent(new Event(SCROLL_JUMP));
     mark(index);
     announce(stops[index]?.textContent?.trim() ?? "");
     return scrollY;

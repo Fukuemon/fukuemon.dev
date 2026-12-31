@@ -144,3 +144,40 @@
     border: 2px solid Highlight;
   }
 }
+
+/* constraint: 下へ読み進める間は、文字を隠して小さくする。html の data-bar-compact は shared/site-header が付ける。文字は読み上げの名前に残るよう、display では消さない */
+@media not all and (min-width: 48rem) {
+  .bar {
+    max-inline-size: 100%;
+    transition:
+      max-inline-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      block-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      padding var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+  }
+
+  :global(html[data-bar-compact]) .bar {
+    max-inline-size: 12.75rem;
+    block-size: 3rem;
+    padding: var(--app-space-2xs);
+  }
+
+  .stop > span {
+    overflow: hidden;
+    max-inline-size: 10rem;
+    max-block-size: 1.5rem;
+    transition:
+      max-inline-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      max-block-size var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+      opacity var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+  }
+
+  :global(html[data-bar-compact]) .stop {
+    gap: 0;
+  }
+
+  :global(html[data-bar-compact]) .stop > span {
+    max-inline-size: 0;
+    max-block-size: 0;
+    opacity: 0;
+  }
+}
