@@ -83,3 +83,5 @@ verified_commit: 59bbee52
 - `packages/sql-runtime` は本物の PGlite を使い、`packages/runtime-bridge` の中継スクリプトは本物の Unix ドメインソケットで動かす。
 - ブラウザ専用 API（unkernel・Web Worker）との境界はテスト用実装やモックで置き換える。置き場は `node-runtime` と `runtime-bridge` の `src/test/` である。
 - E2E の画面比較定数と外部リクエストのスタブは `apps/web/e2e/tests/fixtures/` に集約する（詳細は [E2E のテスト](testing/e2e.md#test-data-and-login)）。
+
+確認のための行。
