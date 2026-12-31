@@ -26,7 +26,7 @@ export type UnkernelOptions = {
  * @example
  * const backend = createUnkernelBackend({
  *   materialId: "hono",
- *   imagesBaseUrl: "https://shell.fukuemon.dev/images",
+ *   imagesBaseUrl: "https://runtime-images.fukuemon.dev/images",
  *   previewOrigin: "https://preview.fukuemon.dev",
  * });
  */

@@ -1,12 +1,12 @@
 import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
 import { bootUnkernelRuntime, createUnkernelBackend } from "@fukuemon/node-runtime/unkernel";
 
-import { PREVIEW_ORIGIN, SHELL_ORIGIN } from "../../../../shared/lib/runtime-origins";
+import { PREVIEW_ORIGIN, RUNTIME_IMAGES_ORIGIN } from "../../../../shared/lib/runtime-origins";
 import type { SupportResult } from "../session-state.logic";
 
 const backendOptions = (materialId: string) => ({
   materialId,
-  imagesBaseUrl: `${SHELL_ORIGIN}/images`,
+  imagesBaseUrl: `${RUNTIME_IMAGES_ORIGIN}/images`,
   previewOrigin: PREVIEW_ORIGIN,
 });
 

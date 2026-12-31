@@ -7,14 +7,14 @@ import * as Stories from "./Button.stories";
 
 # Button
 
-画面の中で何かを起こす操作のボタン。
+画面内で操作を実行するボタン。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Button」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「Button」
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
   - `PRIMARY-ACTION-ONE`
   - `TARGET-SIZE`
 
@@ -58,8 +58,10 @@ import * as Stories from "./Button.stories";
 
 ### XS
 
-コードを動かす画面に使う（apps/playground/adr/dense-text-and-targets.md）。  
-高さは 28px、文字は 13px である。
+コードを動かす画面に使う。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
+
+高さは 28px、文字は 13px。
 
 <Canvas of={Stories.ExtraSmall} />
 
@@ -69,10 +71,10 @@ secondary に `aria-pressed` を渡して、オンとオフを切り替える。
 
 <Canvas of={Stories.ExtraSmallPressed} />
 
-### ペインの面の上の compact の hover と XS の無効（ダーク）
+### 紙の面の上の compact の hover と XS の無効（ダーク）
 
-ダークでは、compact の hover の面と XS の無効の面が同じ色になり、文字の色で見分ける。
-左から、compact の IconButton、hover した compact の IconButton、有効の XS、無効の XS の secondary と primary を並べる。
+ダークでは、compact の hover の背景と XS の無効の背景が同じ色になり、文字の色で見分ける。  
+左から、compact の IconButton、hover した compact の IconButton、有効な XS、無効な XS の secondary と primary を並べる。
 
 <Canvas of={Stories.CompactHoverAndDisabledOnPane} />
 

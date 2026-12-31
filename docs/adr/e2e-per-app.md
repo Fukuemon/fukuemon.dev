@@ -3,7 +3,7 @@
 ## 決定
 
 - E2E は開くアプリの `apps/<アプリ>/e2e` に置く。
-- `packages/e2e` には字幕の関数、E2E の lint の規則、Playwright 設定の共通関数だけを置く。
+- `packages/e2e` には字幕の関数、E2E の lint の規則、Playwright 設定の共通関数、画面仕様書のスナップショットの撮影と構成要素の対応表の処理だけを置く。
 - アプリをまたぐテストは最初に開くアプリの E2E に置き、カタログの E2E は `packages/ui/e2e` に置く。
 
 ## 理由（Why）

@@ -7,14 +7,14 @@ import * as Stories from "./ConsoleEntryList.stories";
 
 # ConsoleEntryList
 
-`console.*` の出力を起きた順に並べ、ログレベルで絞って、値を開いて見るコンソール。
+`console.*` の出力を発生順に並べ、ログレベルで絞り込み、値を展開して確認するコンソール。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「ConsoleEntryList」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「ConsoleEntryList」
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
   - `STATE-NOT-COLOR-ONLY`
   - `TARGET-SIZE`
   - `TEXT-MIN-SIZE`
@@ -51,9 +51,9 @@ import * as Stories from "./ConsoleEntryList.stories";
 
 ### 起動を待つ空
 
-`state` に `pending` を渡すと、題だけを出し、ログレベルのボタンと行を出さない。  
+`state` に `pending` を渡すと、タイトルだけを表示し、ログレベルのボタンと行を表示しない。  
 画面の全ての領域が同じ処理を待つ間に使う。  
-待ちの印は `PageLoading` が画面の右下に出す。
+待機中の表示は `PageLoading` が画面の中央に出す。
 
 <Canvas of={Stories.Pending} />
 
@@ -71,8 +71,8 @@ import * as Stories from "./ConsoleEntryList.stories";
 
 ### キーボードで値の木へ入る
 
-行で右の矢印か Enter のキーを押すと、行の中の最初の木へ入る。  
-この story では、3 行目の木へ入って根を開き、子の項目へ移る。
+行で右矢印キーまたは Enter キーを押すと、行の中の最初のツリーへ入る。  
+この Story では、3 行目のツリーへ入ってルートを開き、子の項目へ移る。
 
 <Canvas of={Stories.KeyboardInTree} />
 

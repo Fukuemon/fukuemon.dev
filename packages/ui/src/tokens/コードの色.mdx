@@ -6,20 +6,20 @@ import * as Stories from "./Code.stories";
 
 # コードの色
 
-記事のコードブロック、エディタ、端末が字句に当てるコードの色を、1 色ずつ並べる。
-見本は、ツールバーで選んだテーマの色で描く。
+記事のコードブロック、エディタ、ターミナルで字句に適用するコードの色を、1 色ずつ並べる。
+見本はツールバーで選択したテーマの色で描画する。
 
 - 使う場面: `packages/ui/design/tokens.md` の「色」の「コード」の行
-- 当てる字句と決まり: `packages/ui/DesignDoc.md` の「コードの色」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `COLOR-TOKEN`、`STATE-NOT-COLOR-ONLY`
-- 値: `src/tokens/app.gen.css` と `src/tokens/app-dark.css` のコードの種類のトークン、生成した `src/tokens/code-theme.gen.json`
+- 字句への割り当てと規則: `packages/ui/DesignDoc.md` の「コードの色」
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `COLOR-TOKEN`、`STATE-NOT-COLOR-ONLY`
+- 値: `src/tokens/app.gen.css` と `src/tokens/app-dark.css` のコード種別のトークン、生成した `src/tokens/code-theme.gen.json`
 
 ## 字句
 
 <ColorPalette>
   <ColorItem
     title="code-surface"
-    subtitle="記事のコードブロック、エディタ、端末の字句"
+    subtitle="記事のコードブロック、エディタ、ターミナルのコードの面"
     colors={{ "code-surface": "var(--app-color-code-surface)" }}
   />
   <ColorItem title="code-text" colors={{ "code-text": "var(--app-color-code-text)" }} />
@@ -99,10 +99,10 @@ import * as Stories from "./Code.stories";
 
 ## ライトとダークを並べた見本
 
-ライトのテーマのコードの色。
+ライトテーマのコードの色。
 
 <Canvas of={Stories.Light} story={{ inline: false, height: "700px" }} />
 
-ダークのテーマのコードの色。
+ダークテーマのコードの色。
 
 <Canvas of={Stories.Dark} story={{ inline: false, height: "700px" }} />

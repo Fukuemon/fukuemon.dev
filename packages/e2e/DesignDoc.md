@@ -38,7 +38,7 @@ E2E テストは、開くアプリの `apps/<アプリ>/e2e` に置く。
 
 持たないもの。
 
-- E2E テスト。`apps/web/e2e/` と `packages/ui/e2e/` が持つ。
+- E2E テスト。`apps/web/e2e/`、`apps/playground/e2e/`、`packages/ui/e2e/` が持つ。
 - アプリごとの Playwright 設定と、lint 規則に渡す値。各アプリの E2E が持つ。
 
 ## Structure and Flow

@@ -97,3 +97,21 @@ export const workHeadings = (page: Page) => workItems(page).getByRole("heading",
 
 /** 作品の項目の中のリンク */
 export const workLinks = (items: Locator) => items.getByRole("link");
+
+/** 移動帯の項目のアイコン。読み上げに出さない絵なので、要素の名前で拾う */
+export const stationIcon = (page: Page, index: number) => stations(page).nth(index).locator("svg");
+
+/** 移動帯の項目の文字。縮んだ形で隠すのはこの要素なので、要素の名前で拾う */
+export const stationLabel = (page: Page, index: number) =>
+  stations(page).nth(index).locator("span");
+
+/** 巻末のリンク。最後の 1 件が下の帯に隠れないことを確かめるので、役割で拾う */
+export const colophonLinks = (page: Page) =>
+  page.getByTestId("top-garden-colophon").getByRole("link");
+
+/** プロフィールのアイコンの画像。代替テキストがアクセシビリティツリーに載るので、役割で拾う */
+export const profileAvatar = (page: Page) =>
+  page.getByTestId("top-garden-profile").getByRole("img", { name: "Fukuemon のアイコン" });
+
+/** 経歴のセクション。プロフィールの次のセクション */
+export const careerSection = (page: Page) => page.getByTestId("top-garden-career");

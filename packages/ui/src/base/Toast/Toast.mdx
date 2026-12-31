@@ -7,15 +7,15 @@ import * as Stories from "./Toast.stories";
 
 # Toast
 
-操作の結果や注意を下端の状態の行の上に暗い帯で 1 件だけ出す通知。
+操作の結果や注意を下端の要素の上に、暗いバーで 1 件だけ表示する通知。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Toast」
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「Toast」
 - 出し分け、読み上げ、同時に出す数、時間制御、排他: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
   - `STATE-NOT-COLOR-ONLY`
   - `TARGET-SIZE`
 
@@ -49,7 +49,7 @@ import * as Stories from "./Toast.stories";
 
 ### 320px の幅
 
-長い題と本文は折り返し、枠の外へはみ出さない。
+長いタイトルと本文は折り返し、枠の外へはみ出さない。
 
 <Canvas of={Stories.Narrow} />
 

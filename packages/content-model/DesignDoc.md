@@ -82,7 +82,7 @@ flowchart TD
 
 - `contentId` は発行した後に変えない。ファイルを改名すると URL は変わり、`contentId` は変わらない。不変条件は [context/domain/content.md](../../context/domain/content.md) にある。
 - 記事の関係は片方向だけを書き、逆方向はグラフが導出する。
-  - ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/astro-independence.md)
+  - ADR: [記事の関係を contentId から contentId への片方向の辺として持ち、Astro の reference() を使わない](adr/related-as-one-way-edges.md)
 - 記事の集合を読み込む関数を追加するときは、グラフを構築する関数を通す。通さないと、そのページだけを書き出すビルドでグラフのチェックが抜ける。
 - 解決できない参照は警告ではなく失敗にする。静的なサイトでは「関連が表示されない」形で、目視で気づけずに誤るため。
 - グラフから下書きを除外しない。下書きを指す `related` が、解決できない参照として扱われるため。

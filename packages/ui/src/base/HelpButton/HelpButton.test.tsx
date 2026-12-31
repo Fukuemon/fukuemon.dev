@@ -178,6 +178,28 @@ describe("HelpButton", () => {
     }
   });
 
+  it("説明は、後に描く隣の要素より手前に出し、ボタンを含む領域を送ると追従する", async () => {
+    render(
+      <div data-testid="pane" style={{ height: 120, overflow: "hidden", position: "relative" }}>
+        <div style={{ height: 40 }} />
+        <div style={{ display: "flex", justifyContent: "flex-end", zIndex: 0 }}>
+          <Closed />
+        </div>
+        <div style={{ height: 400, position: "relative", zIndex: 30 }}>隣</div>
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    const panel = screen.getByText(text);
+    const gap = () => panel.getBoundingClientRect().top - button.getBoundingClientRect().bottom;
+    const rect = panel.getBoundingClientRect();
+    expect(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 3)).toBe(panel);
+    const before = gap();
+    screen.getByTestId("pane").scrollTop = 30;
+    await expect.poll(gap).toBeCloseTo(before, 0);
+    expect(rect.top - panel.getBoundingClientRect().top).toBeCloseTo(30, 0);
+  });
+
   it("testIds を渡すと、ボタンと開いた説明に data-testid を付ける", async () => {
     render(<Closed testIds={{ button: "help", panel: "help-text" }} />);
     await userEvent.click(screen.getByTestId("help"));
