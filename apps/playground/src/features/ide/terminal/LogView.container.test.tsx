@@ -37,6 +37,7 @@ describe("LogView", () => {
       resize: () => undefined,
       kill: () => undefined,
       exit: new Promise(() => undefined),
+      hasListened: () => false,
     });
     logTerminal.attach(
       {
@@ -46,6 +47,7 @@ describe("LogView", () => {
         resize: () => undefined,
         kill: () => undefined,
         exit: new Promise(() => undefined),
+        hasListened: () => false,
       },
       "node server.js",
     );
@@ -89,6 +91,7 @@ describe("LogView", () => {
         resize: () => undefined,
         kill: () => undefined,
         exit: Promise.resolve(1),
+        hasListened: () => false,
       },
       "node server.js",
     );

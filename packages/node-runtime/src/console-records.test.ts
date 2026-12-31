@@ -277,6 +277,18 @@ describe("createConsoleRecords", () => {
     expect(records.store.getSnapshot().map((item) => item.id)).toStrictEqual(["2"]);
   });
 
+  it("error の累計は、記録を store に入れる前に増え、上限で記録を捨てても減らない", () => {
+    const frames = manualFrames();
+    const records = createConsoleRecords({ max: 2, schedule: frames.schedule });
+    records.acceptLine(JSON.stringify(record([], { level: "error" })), { name: "p" });
+    for (const value of ["a", "b", "c"]) records.acceptLine(line(value), { name: "p" });
+    expect([records.errors.getSnapshot(), records.store.getSnapshot()]).toStrictEqual([1, []]);
+    frames.run();
+    expect([records.errors.getSnapshot(), records.store.getSnapshot().length]).toStrictEqual([
+      1, 2,
+    ]);
+  });
+
   it("形に合わない行は、store に入れない", () => {
     const frames = manualFrames();
     const records = createConsoleRecords({ schedule: frames.schedule });

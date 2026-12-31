@@ -132,6 +132,9 @@ export const SQL_PANE_QUERY = "-- Node のコードと同じ DB に、SQL を実
 export const SQL_TRANSACTION_HINT =
   "COMMIT を実行するまで、変更は確定しません。それまで、Node のコードの DB の接続は待ちます。";
 
+/** 下のパネルを畳んでいる間に届いたエラーの件数の文。 */
+export const errorCountLabel = (count: number) => `エラー ${count} 件`;
+
 /** 下のパネルのネットワークのタブの文。記録があれば件数を添える。 */
 export const httpTabLabel = (count: number) =>
   count === 0 ? "ネットワーク" : `ネットワーク（${count}）`;

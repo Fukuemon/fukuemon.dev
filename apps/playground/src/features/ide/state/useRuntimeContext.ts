@@ -45,6 +45,8 @@ export type RuntimeValue = {
   startup: Store<Startup>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。確定待ちの間は、ファイルと SQL の入力欄に初期の内容を出す。 */
   pendingReset?: NodePendingReset | undefined;
+  /** プレビューに画面が出たときに呼ぶ。 */
+  onScreenShown?: (() => void) | undefined;
   /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
   installWarning: NodeSession["installWarning"];
 };
@@ -152,6 +154,13 @@ export function useRuntime({ keepsInput = false }: { keepsInput?: boolean } = {}
     reason: result.reason,
     start: value.start,
   };
+}
+
+/** プレビューに画面が出たことを知らせる関数。provider が渡さないときは undefined である。 */
+export function useScreenShown(): (() => void) | undefined {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  return value.onScreenShown;
 }
 
 /** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数と、実行の終わりを知らせる関数。 */

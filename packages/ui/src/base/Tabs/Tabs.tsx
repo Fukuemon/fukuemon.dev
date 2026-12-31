@@ -59,6 +59,8 @@ export type TabsProps = {
   mark?: ElementMark | undefined;
   /** 値が変わると、選んだタブが並びの外に隠れているときに見える位置へ送る。選んでいるタブを変えずに、同じタブを示し直すときに変える。 */
   revealKey?: number | undefined;
+  /** true のときは、どのタブも選択中と示さず、読み上げにも伝えない。パネルを畳む間に使う。`selectedId` のタブは、Tab のキーが止まる位置に残す。 */
+  hideSelection?: boolean | undefined;
 };
 
 /**
@@ -94,6 +96,7 @@ export function Tabs({
   testId,
   mark,
   revealKey,
+  hideSelection = false,
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
@@ -194,7 +197,8 @@ export function Tabs({
       role="tablist"
     >
       {items.map((item, index) => {
-        const isSelected = item.id === selected?.id;
+        const isCurrent = item.id === selected?.id;
+        const isSelected = isCurrent && !hideSelection;
         return (
           <div
             className={clsx(
@@ -236,7 +240,7 @@ export function Tabs({
                 else tabRefs.current.delete(item.id);
               }}
               role="tab"
-              tabIndex={isSelected ? 0 : -1}
+              tabIndex={isCurrent ? 0 : -1}
               type="button"
             >
               {item.icon}

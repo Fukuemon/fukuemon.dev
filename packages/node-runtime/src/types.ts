@@ -92,6 +92,8 @@ export type ProcessHandle = {
   resize: (size: TerminalSize) => void;
   kill: () => void;
   exit: Promise<number>;
+  /** このプロセスの `node:http` のサーバーが、待ち受けを始めたことがあるか。`exit` が解決した後も読める。 */
+  hasListened: () => boolean;
 };
 
 /** startScript で起動したプロセス。出力は、最初に subscribe したときから読む。 */
@@ -218,6 +220,8 @@ export type NodeRuntime = {
   httpExchanges: Store<readonly HttpRecord[]>;
   /** コンソールの記録。届いた順に並べ、古いものから捨てる。 */
   consoleEntries: Store<readonly ConsoleRecord[]>;
+  /** 受け付けた error の記録の累計。受け付けた時点で増え、consoleEntries から記録を捨てても減らない。 */
+  consoleErrors: Store<number>;
   /**
    * 実行環境が使うスクリプトを、作業ディレクトリの外に name で書き、args を付けて node で起動する。
    * 起動したプロセスは processes.list に入れず、環境変数と端末も渡さない。実行環境を破棄すると止まる。

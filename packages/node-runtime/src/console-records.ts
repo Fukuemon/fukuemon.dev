@@ -245,7 +245,7 @@ const nextFrame: Schedule = (run) => {
  * 件数と重さの合計の上限は、store に入れた記録と、まだ入れていない記録を合わせて数える。最新の 1 件は、上限を超えても残す。
  *
  * @param options - 保持件数上限（`max`）、重さ合計上限（`maxWeight`）、まとめ反映のスケジューラ（`schedule`）
- * @returns コンソール記録のストア、行・プレビューメッセージの受付関数、破棄関数
+ * @returns コンソール記録のストア、受け付けた error の累計のストア、行・プレビューメッセージの受付関数、破棄関数
  */
 export function createConsoleRecords({
   max = MAX_RECORDS,
@@ -253,6 +253,7 @@ export function createConsoleRecords({
   schedule = nextFrame,
 }: { max?: number; maxWeight?: number; schedule?: Schedule } = {}) {
   const store = createStore<readonly ConsoleRecord[]>([]);
+  const errors = createStore(0);
   // 残す記録は kept の first 番目から後である。捨てるたびに配列を詰めると、届くたびに上限の数を複製するので、first を進めて、捨てた件数が残す件数を超えたときか、捨てた重さが上限を超えたときと、store に入れるときに詰める
   let kept: { record: ConsoleRecord; weight: number }[] = [];
   let first = 0;
@@ -287,12 +288,16 @@ export function createConsoleRecords({
     }
     if (first > kept.length - first || dropped > maxWeight) compact();
     cancel ??= schedule(flush);
+    // constraint: 記録はまとめて入れる前に上限で捨てるので、error の数は受け付けた時点で数える
+    if (parsed.record.level === "error") errors.set(errors.getSnapshot() + 1);
   };
 
   const readonlyStore: Store<readonly ConsoleRecord[]> = store;
+  const readonlyErrors: Store<number> = errors;
 
   return {
     store: readonlyStore,
+    errors: readonlyErrors,
     /** Node の preload が出した記録の行を受ける。source は、行を出したプロセスである。 */
     acceptLine: (line: string, source: Pick<ProcessInfo, "name">) =>
       add(parseLineWithWeight(line), { kind: "process", name: source.name }),

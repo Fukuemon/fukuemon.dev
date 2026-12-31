@@ -89,6 +89,7 @@ function fakeRuntime(
   const handle = (exit: Promise<number>) => {
     let finish: (code: number) => void = () => undefined;
     const created: FakeHandle = {
+      hasListened: () => false,
       id: String(handles.length),
       killed: false,
       output: createOutputLog(),
@@ -3120,6 +3121,15 @@ describe("記事の埋め込み（embedded）", () => {
       ws.runtime,
       await ws.editorFiles?.read("index.js"),
     ]).toStrictEqual([[], { kind: "idle" }, { kind: "idle" }, undefined, "a"]);
+  });
+
+  it("確定待ちの間の起動し直しは、件数を 1 回だけ消す", async () => {
+    const { session } = setupEmbedded();
+    await settle(session);
+    session.pendingReset.start();
+    const before = session.errorClears.getSnapshot();
+    await session.restart();
+    expect(session.errorClears.getSnapshot() - before).toBe(1);
   });
 
   it("起動途中の書き換えが、起動後の実行環境に入る", async () => {
@@ -6636,6 +6646,22 @@ describe("確定の前の DB の書き換えの確認", () => {
     ]);
   });
 
+  it("起動し直しからの確定で、消す直前に書き込みが来たときは、件数を消さない", async () => {
+    const page = await open();
+    page.session.pendingReset.start();
+    const before = page.session.errorClears.getSnapshot();
+
+    const result = page.session.restart();
+    page.run.mockImplementation(never);
+    page.send();
+    await result;
+
+    expect([page.outcome(), page.session.errorClears.getSnapshot() - before]).toStrictEqual([
+      { cleared: 0, confirm: true, failed: false },
+      0,
+    ]);
+  });
+
   it("確認のダイアログの「戻す」は、判定が済んでいなくても消す", async () => {
     const page = await open();
     page.run.mockImplementation(never);
@@ -6644,5 +6670,161 @@ describe("確定の前の DB の書き換えの確認", () => {
     await page.session.reset();
 
     expect(page.clear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("起動のコマンドの終了の失敗", () => {
+  /** 起動のコマンドを、待ち受けたかと終了コードをテストが決めるプロセスにして、実行する。 */
+  const run = async (listens: readonly boolean[]) => {
+    const context = setup({ kind: "saved", record: savedRecord });
+    await settle(context.session);
+    const finishes: ((code: number) => void)[] = [];
+    let started = 0;
+    vi.mocked(context.latest().runtime.processes.start).mockImplementation(async () => {
+      const listened = listens[started++ % listens.length] === true;
+      let finish: (code: number) => void = () => undefined;
+      const exit = new Promise<number>((resolve) => (finish = resolve));
+      finishes.push(finish);
+      return {
+        id: `c${started}`,
+        output: createOutputLog(),
+        write: () => undefined,
+        resize: () => undefined,
+        kill: () => finish(130),
+        exit,
+        hasListened: () => listened,
+      };
+    });
+    await context.session.run();
+    const exit = async (index: number, code = 0) => {
+      finishes.at(index - listens.length)?.(code);
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const failureLines = async () =>
+      (await context.log()).getSnapshot().filter((line) => line.kind === "error").length;
+    return { ...context, exit, failureLines };
+  };
+
+  it("両方が待ち受け、片方の画面だけが出た後の終了コード 0 は、失敗にしない", async () => {
+    const { session, exit, failureLines } = await run([true, true]);
+    session.markScreenShown();
+    await exit(1);
+    expect([session.startFailures.getSnapshot(), await failureLines()]).toStrictEqual([0, 0]);
+  });
+
+  it("片方の画面が出た後でも、待ち受けないまま終了コード 0 で終わったコマンドは、失敗にする", async () => {
+    const { session, exit, failureLines } = await run([true, false]);
+    session.markScreenShown();
+    await exit(1);
+    expect([session.startFailures.getSnapshot(), await failureLines()]).toStrictEqual([1, 1]);
+  });
+
+  it("画面が出た印は、実行するたびに戻し、次の画面の前の終了を失敗にする", async () => {
+    const { session, exit } = await run([true, true]);
+    session.markScreenShown();
+    await session.run();
+    expect(session.screenShown.getSnapshot()).toBe(false);
+    await exit(0);
+    expect(session.startFailures.getSnapshot()).toBe(1);
+  });
+
+  it("起動し直しで破棄する実行環境のコマンドの終了は、数えない", async () => {
+    const { session, exit, latest } = await run([false, false]);
+    vi.mocked(latest().runtime.dispose).mockImplementation(async () => {
+      await exit(0, 1);
+    });
+    await session.restart();
+    expect(session.startFailures.getSnapshot()).toBe(0);
+  });
+
+  it("「実行」、起動し直し、初期の状態に戻すで、件数を消す操作を数える", async () => {
+    const { session } = await run([true, true]);
+    const before = session.errorClears.getSnapshot();
+    await session.run();
+    await session.restart();
+    await session.reset();
+    expect(session.errorClears.getSnapshot() - before).toBe(3);
+  });
+
+  it("保存の後の自動の実行し直しでは、件数を消す操作を数えない", async () => {
+    const { session, latest } = await run([true, true]);
+    const before = session.errorClears.getSnapshot();
+    latest().change("index.js", "c");
+    await expect(session.save()).resolves.toMatchObject({ reruns: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.errorClears.getSnapshot()).toBe(before);
+  });
+
+  it("待ち受ける前に届いた画面の知らせは、数えない", async () => {
+    const { session } = await run([false, false]);
+    session.markScreenShown();
+    expect(session.screenShown.getSnapshot()).toBe(false);
+  });
+
+  it.each(["restart", "reset"] as const)(
+    "%s は、起動を待たずに件数を消し、実行環境が替わるまで replacing にする",
+    async (operation) => {
+      const { session, latest } = await run([true, true]);
+      let release: () => void = () => undefined;
+      vi.mocked(latest().runtime.dispose).mockReturnValueOnce(
+        new Promise<void>((resolve) => (release = resolve)),
+      );
+      const before = session.errorClears.getSnapshot();
+      const done = session[operation]();
+      await vi.advanceTimersByTimeAsync(0);
+      expect([
+        session.errorClears.getSnapshot() - before,
+        session.replacing.getSnapshot(),
+      ]).toStrictEqual([1, true]);
+      release();
+      await done;
+      expect([
+        session.errorClears.getSnapshot() - before,
+        session.replacing.getSnapshot(),
+      ]).toStrictEqual([1, false]);
+    },
+  );
+
+  it("確認を出さない「初期の状態に戻す」は、押した時点で件数を消し、取り消しても数える状態にする", async () => {
+    const { session } = await run([true, true]);
+    const before = session.errorClears.getSnapshot();
+    session.pendingReset.start();
+    session.pendingReset.undo();
+    expect([
+      session.errorClears.getSnapshot() - before,
+      session.replacing.getSnapshot(),
+    ]).toStrictEqual([1, false]);
+  });
+
+  it("確認を出さない「初期の状態に戻す」の確定では、件数を消し直さない", async () => {
+    const { session } = await run([true, true]);
+    session.pendingReset.start();
+    const before = session.errorClears.getSnapshot();
+    await expect(session.pendingReset.commit()).resolves.toBe(true);
+    expect([
+      session.errorClears.getSnapshot() - before,
+      session.replacing.getSnapshot(),
+    ]).toStrictEqual([0, false]);
+  });
+
+  it("確定待ちの間の起動し直しは、件数を消す", async () => {
+    const { session } = await run([true, true]);
+    session.pendingReset.start();
+    const before = session.errorClears.getSnapshot();
+    await session.restart();
+    expect(session.errorClears.getSnapshot() - before).toBe(1);
+  });
+
+  it("起動のコマンドを始められない失敗と、npm install の失敗は、数えない", async () => {
+    const failedStart = setup({ kind: "saved", record: savedRecord });
+    await settle(failedStart.session);
+    vi.mocked(failedStart.latest().runtime.processes.start).mockRejectedValue(new Error("x"));
+    await expect(failedStart.session.run()).rejects.toThrow("x");
+    const failedInstall = setup({ kind: "empty" }, { installExit: 1 });
+    await settle(failedInstall.session);
+    expect([
+      failedStart.session.startFailures.getSnapshot(),
+      failedInstall.session.startFailures.getSnapshot(),
+    ]).toStrictEqual([0, 0]);
   });
 });

@@ -12,11 +12,10 @@ verified_commit: unverified
 
 ## Purpose
 
-`@fukuemon/go-runtime` は、訪問者の Go のコードを、ブラウザの Web Worker の中で実行し、テストする。  
-今の実装は、Yaegi のインタプリタを WASM にしたもので動かす（`go/go.mod`）。
+`@fukuemon/go-runtime` は、訪問者の Go のコードをブラウザの Web Worker 内で実行し、テストする。  
+現在の実装は、Yaegi インタプリタの WASM で動かす（`go/go.mod`）。
 
 - packages/go-runtime の ADR: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](adr/go-compiler-wasm.md)
-
 - ルートの ADR: [AI のエージェントの SQL の操作は入力欄の SQL と結果の表を変えず、Go の操作は今のファイルを実行する](../../docs/adr/ai-operations-for-sql-and-go.md)
 
 ## Scope
@@ -44,30 +43,30 @@ packages/go-runtime/
 
 型は `src/index.ts` にある。
 
-- `GoRunner` は、読み込みの段階の store（`phase`）、`load`、`run`、`test` を持つ。`run` と `test` は、出力を `onOutput` で少しずつ渡し、`done` と `stop` を持つ実行を返す。
-- `load` は、WASM を取得して、ページのメインスレッドで 1 度だけコンパイルする。実行のたびに、コンパイルした `WebAssembly.Module` を新しい Web Worker に渡す。
+- `GoRunner` は、読み込みの段階の store（`phase`）、`load`、`run`、`test` を持つ。`run` と `test` は、出力を `onOutput` で順次渡し、`done` と `stop` を持つ実行を返す。
+- `load` は、WASM を取得してページのメインスレッドで 1 度だけコンパイルする。実行のたびに、コンパイルした `WebAssembly.Module` を新しい Web Worker に渡す。
 - `stop` は Web Worker を終了させる。無限ループでも止まり、次の実行は新しい Web Worker で動く。
-- 標準出力と標準エラーは、1 つの出力として、出た順に渡す。エラーの中のファイルのパスは、ツールのルートからのパスにする。
+- 標準出力と標準エラーは、1 つの出力として出た順に渡す。エラー内のファイルパスは、ツールのルートからのパスにする。
 
-ファイルの形と、実行する範囲は次のとおり。
+ファイル構成と実行範囲は次のとおり。
 
-- ファイルは、ディレクトリに分けて持つ。訪問者が作った空のディレクトリも、一覧に出して保存する。
-- ルートのディレクトリの import のパスは、ルートの `go.mod` の `module` の行から読み、無いときは `play` にする。ディレクトリの package は `<モジュールの名前>/<ディレクトリ>` で import する。ローカルの Go と同じ書き方にして、ファイルをコピーすれば `go run` で動くようにするためである。
-- `run` は、ルートのディレクトリの直下の `main` の package を動かす。`test` は、テストのファイル（`_test.go`）を持つ全ての package を、名前の順に動かす。
-- テストは、package ごとに Web Worker と WASM のインスタンスを作り直す。`testing.Main` が `os.Exit` で終わるためである。package ごとに、`go test` と同じ `ok` か `FAIL` の行を足す。
-- 終了コードは、正常に終わると 0、コンパイルのエラーとテストの失敗は 1、panic は 2、`os.Exit` は渡した値である。
+- ファイルはディレクトリに分けて持つ。訪問者が作った空のディレクトリも一覧に表示して保存する。
+- ルートディレクトリの import パスは、ルートの `go.mod` の `module` 行から読み込み、無いときは `play` にする。ディレクトリ内の package は `<モジュールの名前>/<ディレクトリ>` で import する。ローカル環境の Go と同じ書き方にし、ファイルをコピーすれば `go run` で動くようにするため。
+- `run` はルートディレクトリ直下の `main` package を実行する。`test` はテストファイル（`_test.go`）を持つ全ての package を名前順に実行する。
+- テストは、package ごとに Web Worker と WASM インスタンスを作り直す。`testing.Main` が `os.Exit` で終了するため。package ごとに、`go test` と同じ `ok` か `FAIL` の行を追加する。
+- 終了コードは、正常終了が 0、コンパイルエラーとテスト失敗が 1、panic が 2、`os.Exit` は渡した値。
 
 ## Constraints
 
-- インタプリタに渡す symbol は、標準ライブラリだけである。ソースを読むファイルシステムには、訪問者のファイルだけを `src/<モジュールの名前>/` に置く。
-- Web Worker は、インタプリタを起動する前に、Web Worker の `fetch` を、同じ origin へのリクエストだけを通すものに差し替える。
+- インタプリタに渡す symbol は標準ライブラリだけである。ソースを読むファイルシステムには、訪問者のファイルだけを `src/<モジュールの名前>/` に置く。
+- Web Worker は、インタプリタを起動する前に自身の `fetch` を、同じ origin へのリクエストだけを通すものに差し替える。
 - `build` の script は、`go/` を `GOOS=js GOARCH=wasm` でビルドする。WASM はコミットしない。
-- WASM は 2 つのファイルに分けて配る。全体が、Cloudflare Workers の静的アセットの 1 ファイルの上限（25 MiB）を超えるためである。ブラウザは、2 つを順につないで、取得しながらコンパイルする。
-- Go の `lib/wasm/wasm_exec.js` は `src/worker/vendor/` にコミットする。ビルドの script は、mise で入れた Go のものと中身を比べ、違うときは失敗する。
+- WASM は 2 つのファイルに分けて配信する。全体が Cloudflare Workers の静的アセットの 1 ファイル上限（25 MiB）を超えるため。ブラウザは 2 つを順に連結し、取得しながらコンパイルする。
+- Go の `lib/wasm/wasm_exec.js` は `src/worker/vendor/` にコミットする。ビルドスクリプトは、mise でインストールした Go のものと中身を比較し、異なるときは失敗する。
 - React と、workspace のどの package にも dependencies で依存しない。
 
 ## Open Questions
 
-- [go-compiler-wasm](adr/go-compiler-wasm.md) はコンパイラとリンカの WASM でビルドすると決めているが、今の実装は Yaegi で動く。実装を ADR に合わせる作業は、まだ決まっていない。
-- 同じ origin への `fetch` だけを通す今の実装は、下のルートの ADR とも食い違う。
+- [go-compiler-wasm](adr/go-compiler-wasm.md) はコンパイラとリンカの WASM でビルドすると決めているが、現在の実装は Yaegi で動く。実装を ADR に合わせる作業は、まだ決まっていない。
+- 同じ origin への `fetch` だけを通す現在の実装は、下のルートの ADR とも食い違う。
   - ルートの ADR: [訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない](../../docs/adr/go-sandbox-origin.md)

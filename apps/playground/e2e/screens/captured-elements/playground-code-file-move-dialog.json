@@ -120,6 +120,12 @@
       "ancestors": []
     },
     {
+      "name": "「畳む」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-panel-fold",
+      "ancestors": ["パネルのタブ"]
+    },
+    {
       "name": "ログ",
       "testid": "playground-code-log",
       "ancestors": ["パネルのタブ"]
@@ -259,6 +265,12 @@
       "kind": "操作",
       "testid": "playground-code-panel-tabs",
       "ancestors": []
+    },
+    {
+      "name": "「畳む」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-panel-fold",
+      "ancestors": ["パネルのタブ"]
     },
     {
       "name": "ログ",

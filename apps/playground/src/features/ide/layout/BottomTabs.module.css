@@ -8,9 +8,75 @@
   background-color: var(--app-color-surface-pane);
 }
 
-/* タブの帯は、画面仕様書の .fig のとおり、ペインの面の上の薄い面にする。上の罫は仕切り、下の罫はタブの並びが引く */
-.root > div > div > [role="tablist"] {
-  padding-inline: var(--app-space-xs);
+.root[data-collapsed] {
+  block-size: auto;
+}
+
+/* 畳んだ列の下には面が無いので、列の下の罫を引かない */
+.root[data-collapsed] > div > div:has(> [role="tablist"]) {
+  border-bottom-width: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-xs);
+}
+
+.errors,
+.fold {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-xs-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: var(--app-text-label-compact-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-compact-line-height);
+  white-space: nowrap;
+}
+
+.fold {
+  height: 1.75rem;
+  padding-inline: var(--app-space-sm);
+  border-radius: var(--app-radius-control-compact);
+  color: var(--app-color-text);
+}
+
+.errors {
+  height: 1.625rem;
+  padding-inline: var(--app-space-sm);
+  border-color: var(--app-color-danger);
+  border-radius: 9999px;
+  background-color: var(--app-color-danger-surface);
+  color: var(--app-color-danger);
+}
+
+@media (hover: hover) {
+  .fold:hover {
+    background-color: var(--app-color-surface-ground);
+  }
+}
+
+/* 触る端末では、見た目を変えずに、押せる高さを 44px まで広げる */
+@media (pointer: coarse) {
+  .errors::after,
+  .fold::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    block-size: 2.75rem;
+    margin-block: auto;
+  }
+}
+
+/* ハイコントラストでは背景の色を消されるので、システムの色で境を引く */
+@media (forced-colors: active) {
+  .errors,
+  .fold {
+    border-color: CanvasText;
+  }
 }
 
 .content {

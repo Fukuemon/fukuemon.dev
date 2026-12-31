@@ -7,7 +7,7 @@ import { createLogTerminal } from "./log-terminal.adapter";
 vi.mock("./log-lines.logic", { spy: true });
 
 /** 出力を足せて、終了コードを決められる偽のプロセス。 */
-function fakeProcess() {
+function fakeProcess({ listens = false }: { listens?: boolean } = {}) {
   let finish: (code: number) => void = () => undefined;
   const output = createOutputLog();
   const handle = {
@@ -17,6 +17,7 @@ function fakeProcess() {
     resize: vi.fn(),
     kill: vi.fn(() => finish(130)),
     exit: new Promise<number>((resolve) => (finish = resolve)),
+    hasListened: () => listens,
   } satisfies ProcessHandle;
   return {
     handle,
@@ -47,6 +48,54 @@ describe("createLogTerminal", () => {
       { kind: "output", text: "boom" },
       { kind: "error", text: "node server.js が終了コード 1 で終わりました。" },
     ]);
+  });
+
+  it.each([
+    { code: 1, listens: true, shown: true, failed: true },
+    { code: 1, listens: false, shown: false, failed: true },
+    { code: 0, listens: false, shown: false, failed: true },
+    { code: 0, listens: false, shown: true, failed: true },
+    { code: 0, listens: true, shown: false, failed: true },
+    { code: 0, listens: true, shown: true, failed: false },
+  ])(
+    "起動のコマンドが終了コード $code で終わる（待ち受け $listens、画面 $shown）と、失敗は $failed",
+    async ({ code, listens, shown, failed }) => {
+      const { log, attach } = createLogTerminal();
+      const server = fakeProcess({ listens });
+      const onFailure = vi.fn();
+      attach(server.handle, "npm run dev", { hasShownScreen: () => shown, onFailure });
+      await server.finish(code);
+      expect({ lines: lines(log), failures: onFailure.mock.calls.length }).toStrictEqual({
+        lines: [
+          { kind: "command", text: "npm run dev" },
+          ...(failed
+            ? [{ kind: "error", text: `npm run dev が終了コード ${code} で終わりました。` }]
+            : []),
+        ],
+        failures: failed ? 1 : 0,
+      });
+    },
+  );
+
+  it("npm install は、終了コード 0 で終わっても、行を足さない", async () => {
+    const { log, attach } = createLogTerminal();
+    const install = fakeProcess();
+    attach(install.handle, "npm install");
+    await install.finish(0);
+    expect(lines(log)).toStrictEqual([{ kind: "command", text: "npm install" }]);
+  });
+
+  it("止めた起動のコマンドは、行も失敗の知らせも出さない", async () => {
+    const terminal = createLogTerminal();
+    const server = fakeProcess();
+    const onFailure = vi.fn();
+    terminal.attach(server.handle, "npm run dev", { hasShownScreen: () => false, onFailure });
+    terminal.stop(server.handle);
+    await server.finish(0);
+    expect({ lines: lines(terminal.log), failures: onFailure.mock.calls.length }).toStrictEqual({
+      lines: [{ kind: "command", text: "npm run dev" }],
+      failures: 0,
+    });
   });
 
   it.each([

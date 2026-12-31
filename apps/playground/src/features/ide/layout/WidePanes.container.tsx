@@ -2,6 +2,7 @@ import { SplitPane } from "@fukuemon/ui";
 import { type ReactNode, useId, useState } from "react";
 
 import { BottomTabs } from "./BottomTabs.container";
+import type { BottomCollapse } from "./useBottomCollapse";
 import { EditorPane, editorFallback } from "../editor/EditorPane.container";
 import { FilesToggle } from "../editor/FilesToggle.view";
 import { ErPane, erFallback } from "../sql/ErPane.container";
@@ -45,6 +46,8 @@ export function WidePanes({
   stacked = false,
   narrowWidth = false,
   revealKey,
+  collapse,
+  onReveal,
 }: {
   sql: boolean;
   initialBottom: BottomTab;
@@ -57,6 +60,10 @@ export function WidePanes({
   narrowWidth?: boolean;
   /** 値が変わると、下のパネルの選んだタブが段の外に隠れているときに見える位置へ送る。 */
   revealKey: number;
+  /** 下のパネルを畳める配置のときだけ渡す。 */
+  collapse?: BottomCollapse;
+  /** 下のパネルの選んだタブを、段の中で見える位置へ送り直すときに呼ぶ。 */
+  onReveal: () => void;
 }) {
   const filesId = useId();
   const [editorHeight] = useState(initialEditorHeight);
@@ -81,6 +88,8 @@ export function WidePanes({
       {...(stacked && { preview })}
       {...(narrowWidth && { orientation: "vertical" as const })}
       revealKey={revealKey}
+      onReveal={onReveal}
+      {...(collapse && { collapse })}
       terminal={
         <Pane fallback={terminalFallback}>
           <TerminalPane />
@@ -118,6 +127,7 @@ export function WidePanes({
   const overBottom = (content: ReactNode) => (
     <SplitPane
       defaultSize={editorHeight}
+      isSecondaryCollapsed={collapse?.collapsed === true}
       label="端末の高さ"
       orientation="vertical"
       primary={content}
