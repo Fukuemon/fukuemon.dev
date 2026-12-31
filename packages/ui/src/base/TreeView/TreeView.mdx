@@ -7,14 +7,14 @@ import * as Stories from "./TreeView.stories";
 
 # TreeView
 
-階層を開いて閉じる木の表示。
+階層を開閉するツリー表示。
 
 ## 規則
 
-規則の本文は、次の文書のセクションにある。
+規則の本文は次の文書のセクションにある。
 
-- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「TreeView」
-- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボード操作: `packages/ui/design/components.md` の「コンポーネント」の「TreeView」
+- 該当する原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
   - `TARGET-SIZE`
   - `TEXT-MIN-SIZE`
 
@@ -34,16 +34,17 @@ import * as Stories from "./TreeView.stories";
 
 ### 詰めた項目（compact）
 
-コードを動かす画面のコンソールの値の木に使う。  
-項目の高さは 24px、文字は 12px である（apps/playground/adr/dense-text-and-targets.md）。
+コードを動かす画面のコンソールの値のツリーに使う。  
+項目の高さは 24px、文字は 12px。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
 
 <Canvas of={Stories.Compact} />
 
 ### 選ぶ操作の無い木
 
-`onSelect` を渡さない木は、項目を選ばない。  
-Enter と Space のキーで、枝を開閉する。  
-コンソールの値の木に使う。
+`onSelect` を渡さないツリーは項目を選択しない。  
+Enter と Space キーで枝を開閉する。  
+コンソールの値のツリーに使う。
 
 <Canvas of={Stories.WithoutSelect} />
 
@@ -53,26 +54,29 @@ Enter と Space のキーで、枝を開閉する。
 
 ### 13px の詰めた項目（compact、body-compact）
 
-ファイルの木に使う。  
-文字は 13px で、項目の高さは既定の見た目で 24px、ファイルの木で `appearance="outline"` を付けたときはマウスで操作する端末（`pointer: fine`）で 26px になる（apps/playground/adr/dense-text-and-targets.md）。  
-既定の見た目では選んだ項目は太字にせず、面の色と左の 2px の主の色の罫で示す。  
-`appearance="outline"` では選んだ項目を灰色の面で示し、`currentId` で渡した開いている項目を主の色の薄い面と左の 2px の主の色の罫で示す。
+ファイルツリーに使う。  
+文字は 13px で、項目の高さはデフォルトの見た目で 24px。  
+ファイルツリーで `appearance="outline"` を付けたときは、マウスで操作する端末（`pointer: fine`）で 26px になる。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
+
+デフォルトの見た目では選択した項目を太字にせず、背景色と左の 2px のプライマリ色の罫で示す。  
+`appearance="outline"` では選択した項目を灰色の背景で示し、`currentId` で渡した開いている項目をプライマリ色の薄い背景と左の 2px のプライマリ色の罫で示す。
 
 <Canvas of={Stories.CompactBody} />
 
 ### 名前の欄を開いている
 
-`TreeView` は、`editor` に渡した欄を、項目の名前の代わり（`rename`）か、枝の子の先頭に足した行（`insert`）に描く。  
-この story では、閉じた `routes` の子の先頭に `insert` の行を足す。  
-`TreeView` は、欄を描く間、欄のある行までの閉じた枝を開く。
+`TreeView` は `editor` に渡した欄を、項目の名前の代わり（`rename`）か、枝の子の先頭に追加した行（`insert`）に描画する。  
+この story では、閉じた `routes` の子の先頭に `insert` の行を追加する。  
+`TreeView` は欄を描画する間、欄のある行までの閉じた枝を開く。
 
 <Canvas of={Stories.Editing} />
 
 ### 項目をドラッグしている
 
-`onDropItem` を渡すと、項目をドラッグして、枝の行か木の空いた所へ落とせる。  
-落とす先の枝の行を主の色の薄い面で塗る。  
-この story では、`README.md` を `index.ts` の行の上まで運び、`index.ts` の親の `src` を落とす先にしている。
+`onDropItem` を渡すと、項目をドラッグして枝の行かツリーの空いた場所へドロップできる。  
+ドロップ先の枝の行はプライマリ色の薄い背景で塗る。  
+この story では、`README.md` を `index.ts` の行の上までドラッグし、`index.ts` の親の `src` をドロップ先にしている。
 
 <Canvas of={Stories.Dropping} story={{ autoplay: true }} />
 
