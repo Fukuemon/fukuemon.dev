@@ -471,7 +471,6 @@ test.describe("高さ 600px の画面で下のパネルを最小にした場合"
       await notice.focus();
       await page.keyboard.press("End");
 
-      // 送りの途中で確かめないように、末尾で止まるのを待つ
       await expect
         .poll(() => notice.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
         .toBeLessThan(1);
