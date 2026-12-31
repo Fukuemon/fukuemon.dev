@@ -9,6 +9,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { nodeHttpSample } from "../domain/samples/samples";
 import { Breadcrumbs } from "../features/ide/editor/Breadcrumbs.view";
 import { codeEditorExtensions } from "../shared/code-editor/extensions";
 import { ResultView } from "../shared/sql/result/ResultView";
@@ -118,4 +119,15 @@ describe("プレイグラウンドの文字と行の高さ", () => {
       expect(getComputedStyle(screen.getByTestId("playground-code-run")).fontSize).toBe(runSize);
     },
   );
+
+  it.each([
+    [1280, 800, "18px"],
+    [390, 844, "17px"],
+  ])("%d×%d のサンプルのメニューは %s の字で、高さ 44px にする", async (width, height, size) => {
+    await page.viewport(width, height);
+    await renderNode({ session: nodeSession({ sample: nodeHttpSample }) });
+    const trigger = await screen.findByTestId("playground-code-sample-menu");
+    expect(getComputedStyle(trigger).fontSize).toBe(size);
+    expect(trigger.getBoundingClientRect().height).toBe(44);
+  });
 });

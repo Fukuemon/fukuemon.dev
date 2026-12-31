@@ -51,6 +51,19 @@ apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
 
 <Canvas of={Stories.TextButtonCompact} />
 
+### 大きい開くボタン
+
+`triggerSize="large"` は、開くボタンだけを 44×44px にする。  
+項目の大きさは `density` の指定のままになる。
+
+<Canvas of={Stories.TriggerLarge} />
+
+### 周りの字を引き継ぐ文字のボタン
+
+`triggerFont="inherit"` は、文字の開くボタンの字の大きさと行の高さを周りから引き継ぐ。
+
+<Canvas of={Stories.TextButtonInherit} />
+
 ### リンクと見出し
 
 項目を同じタブで遷移するリンクにし、グループを線と見出しで分ける。

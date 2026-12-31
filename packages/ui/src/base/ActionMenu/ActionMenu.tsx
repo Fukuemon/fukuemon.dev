@@ -40,6 +40,10 @@ export type ActionMenuProps = {
   items: readonly ActionMenuItem[];
   /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。触る端末（pointer: coarse）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（apps/playground/adr/dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/dense-text-and-targets.md）。 */
   density?: "default" | "compact";
+  /** large は `density` と関係なく、開くボタンを 44×44px（文字のボタンは高さ 44px）にし、触る端末で押せる領域を外へ広げない。項目の大きさは変えない。 */
+  triggerSize?: "default" | "large";
+  /** inherit は、文字の開くボタンの字の大きさと行の高さを、周りから引き継ぐ。buttonText が無いときは何も変えない。 */
+  triggerFont?: "default" | "inherit";
   /** 渡すと、メニューの高さを CSS の値のこの上限に収め、超える分はメニューの中で送る。送る領域で欠けないように、項目のフォーカスの輪は内側に引く。 */
   maxBlockSize?: string | undefined;
   /** 開くボタンの `data-testid`。 */
@@ -81,6 +85,8 @@ export function ActionMenu({
   align = "end",
   items,
   density = "default",
+  triggerSize = "default",
+  triggerFont = "default",
   maxBlockSize,
   testId,
   mark,
@@ -242,6 +248,8 @@ export function ActionMenu({
           styles["trigger"],
           hasText ? styles["triggerText"] : styles["triggerIcon"],
           isCompact && styles["triggerCompact"],
+          triggerSize === "large" && styles["triggerLarge"],
+          triggerFont === "inherit" && styles["triggerInheritFont"],
         )}
         // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
         data-focus-ring={isCompact ? "inset" : "outer"}

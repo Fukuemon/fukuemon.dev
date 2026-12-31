@@ -11,3 +11,12 @@
   justify-content: flex-start;
   padding: var(--app-space-lg);
 }
+
+.frameTitle {
+  display: flex;
+  min-height: 18rem;
+  justify-content: flex-start;
+  padding: var(--app-space-lg);
+  font-size: var(--app-text-course-title-size);
+  line-height: var(--app-text-course-title-line-height);
+}
