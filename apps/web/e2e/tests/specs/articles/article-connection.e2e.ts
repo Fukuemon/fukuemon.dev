@@ -221,7 +221,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     await page.getByTestId(OAUTH).click();
     await page.clock.fastForward(SWITCH_TIMEOUT_MS);
     await check(page, "ならば 確認が出る", async () => {
-      await expect(discardDialog(page)).toContainText("保存できたかを確認できない");
+      await expect(discardDialog(page)).toContainText("保存されたか確認できない");
       await expect.poll(frameUrls(page)).not.toContain("oauth-code-flow");
     });
   });
