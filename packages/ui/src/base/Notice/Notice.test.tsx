@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
+import { Notice } from "./Notice";
 import * as stories from "./Notice.stories";
 import { htmlElement, present, svgElement } from "../../test/present";
 import { tokenColor } from "../../test/token-color";
@@ -66,4 +67,36 @@ describe("Notice", () => {
       expect(getComputedStyle(title).color).toBe(tokenColor(tone));
     },
   );
+
+  it.each([
+    ["info", Info],
+    ["success", Success],
+    ["warning", Warning],
+    ["danger", Danger],
+  ] as const)("%s の知らせの本文は、題の下に本文の色で置く", (_, Story) => {
+    const { container } = render(<Story />);
+    const title = htmlElement(container.querySelector("p"));
+    const body = htmlElement(title.nextElementSibling);
+    expect(getComputedStyle(body).color).toBe(tokenColor("text"));
+    expect(body.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      title.getBoundingClientRect().bottom,
+    );
+  });
+
+  it("切れ目の無い長い行を持つ本文は、狭い置き場からはみ出さず、本文の中で送れる", () => {
+    const { container } = render(
+      <div style={{ width: "200px" }}>
+        <Notice title="実行できませんでした" tone="danger">
+          <pre style={{ overflow: "auto" }}>{"x".repeat(200)}</pre>
+        </Notice>
+      </div>,
+    );
+    const root = htmlElement(container.firstElementChild?.firstElementChild);
+    const line = htmlElement(root.querySelector("pre"));
+    const rootBox = root.getBoundingClientRect();
+    const lineBox = line.getBoundingClientRect();
+    expect(lineBox.left).toBeGreaterThanOrEqual(rootBox.left);
+    expect(lineBox.right).toBeLessThanOrEqual(rootBox.right);
+    expect(line.scrollWidth).toBeGreaterThan(line.clientWidth);
+  });
 });

@@ -29,7 +29,7 @@ export type ToolPaneProps = {
   /** 中身の下に置く 1 行の帯（カーソルの位置、言語）。ready のときだけ出す。 */
   footer?: ReactNode | undefined;
   state?: ToolPaneState | undefined;
-  /** 真のときは、loading と error の知らせを中身の領域の中央に置く。省くと左上に置く。 */
+  /** 真のときは、loading と error の知らせを中身の領域の中央に置く。省くと、読み込み中は左上、エラーは上端の左右中央に置く。 */
   isStatusCentered?: boolean | undefined;
   /**
    * code はペインの面と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
