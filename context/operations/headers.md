@@ -40,7 +40,8 @@ verified_commit: 2e832180
 イメージの Worker は `_headers` を持たず、Worker のコード（`apps/runtime-images/src/`）が R2 のオブジェクトごとにヘッダを返す。  
 返すパスとヘッダの一覧は [apps/runtime-images/README.md](../../apps/runtime-images/README.md) にある。
 
-- イメージは `Cache-Control: public, max-age=31536000, immutable`、`node/<material-id>.json` は `no-cache` で返す。
+- イメージとソースの控えの tar は `Cache-Control: public, max-age=31536000, immutable` で返す。
+- `node/<material-id>.json`、`NOTICE.md`、`sbom.json` は `Cache-Control: no-cache` で返す。
 - `.erofs` には `Content-Encoding` を付けない。カーネルだけ `Content-Encoding: br` を付ける。
 - `Access-Control-Allow-Origin` は、`Origin` が環境変数 `ALLOWED_ORIGIN` と完全に一致したときだけ返す。`Vary: Origin` は常に返す。
   - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev`。

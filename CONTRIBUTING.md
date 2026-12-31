@@ -46,12 +46,21 @@ node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/
 ```
 
 - プロジェクトの用語と見出しの語が指摘されたときは、言い換えずに `.textlintrc.json` の `allows` に追加するかをメンテナーと決める。
+  - 記事の語を追加するときは `.textlintrc.json` と `.textlintrc.articles.json` の両方に追加し、画面仕様書の語を追加するときは `.textlintrc.screens.json` にも追加する。
 - `check-links.mts` はリポジトリ内の相対リンクとアンカーだけをオフライン点検する。原稿はサイト内の URL でリンクするため、`--exclude apps/web/src/content/` で対象から外す。
 - 画面仕様書（`docs/screens/`）は画面の文言を「」で引用するため、「」の中を点検から外す設定で確認する。
 
   ```sh
   pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens <直した画面仕様書の Markdown>
   ```
+
+- 記事（`apps/web/src/content/articles/`、`article-elements/` を除く）は本文を `ですます` 調で検査する設定で確認する。
+
+  ```sh
+  pnpm exec textlint --config .textlintrc.articles.json --ignore-path .textlintignore.articles <直した記事の Markdown>
+  ```
+
+  - ルートの設定に渡すと、何も検査せずに成功する。
 
 - 既存の文書には textlint の指摘が残っている。修正した文書だけに実行し、CI も pull request で変更した Markdown だけを対象にする。
 

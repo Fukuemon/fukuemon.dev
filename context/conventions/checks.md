@@ -226,6 +226,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で除外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
   - 「」の中は文体のほか、`prh` と `ai-words-ja` の点検からも外れる。ルートの規則か `allows` を変更したら画面仕様書用設定もそろえる。
+- 公開する記事（`apps/web/src/content/articles/`、`article-elements/` を除く）の textlint: 本文の文体がルートの設定と異なる。`.textlintignore` で除外し、`.textlintrc.articles.json`（`.textlintignore.articles` で `article-elements/` を除外）で別実行する。
+  - ルートの設定との違いは `preferInBody` だけ。ルートの規則か `allows` を変更したら記事用設定もそろえる。
+  - 本文の文体の規約は [記事と .astro の規約](articles.md#文体とファイル配置) にある。
 - `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md) と PRD に使うため。比喩の `門` はレビューで防ぐ。
 
 ### react-doctor

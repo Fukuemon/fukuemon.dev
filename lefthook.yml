@@ -21,6 +21,10 @@ pre-commit:
     textlint-screens:
       glob: ["docs/screens/*.md", "docs/screens/**/*.md"]
       run: pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens {staged_files}
+    # constraint: 記事の本文は「です・ます」調で、ルートの設定と文体が違う。サンプル記事は .textlintignore.articles が外す
+    textlint-articles:
+      glob: ["apps/web/src/content/articles/*.md", "apps/web/src/content/articles/**/*.md"]
+      run: pnpm exec textlint --config .textlintrc.articles.json --ignore-path .textlintignore.articles {staged_files}
 
 pre-push:
   commands:
