@@ -24,7 +24,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   記事のコピーボタンは Expressive Code が描く。
 - 使わない場面と、代わりに使うもの: ほかのページへ移るときは `Link`。  
   文字を持たない小さな操作は `IconButton`。
-- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。
+- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`、丸い形の `shape`（`pill`、`narrow-pill`）。
   - `XS` は 28px で、プレイグラウンドの作業画面のコンポーネントだけに使う。  
     タッチ端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる。
     - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
@@ -33,6 +33,13 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `danger` は、ファイルの削除のようにデータを失う操作を確定するボタンに使う。  
     DADS のボタンにはこの種類がない。
   - `primary` は、1 つの画面かダイアログに 1 つまでにする（`PRIMARY-ACTION-ONE`）。
+  - 丸い形の `shape` は、省くと丸い形にしない。
+    - `pill`: どの幅でも角を `--app-radius-pill` にし、色を変えない。  
+      プレイグラウンドの「実行」が使う。
+    - `narrow-pill`: 幅 48rem 未満で祖先に `data-narrow-layout` があるときだけ丸い形にし、プレイグラウンドの「差分」と「保存」が使う。  
+      角を `--app-radius-pill`、枠を `--app-color-border` の内側 1px、文字を `--app-color-text` にする。
+    - 押された状態と無効の色と枠は、丸い形より優先する。  
+      `XS` の角より丸い形の角が優先する。
 - 状態: デフォルト、hover（`primary` と `danger`）、押している間、押された状態（`secondary`）、フォーカス、無効、読み込み中。  
   読み込み中はクリックを受け付けない。
   - 押している間は面を濃くし、離すと文字の色の墨がにじんで消える。  
