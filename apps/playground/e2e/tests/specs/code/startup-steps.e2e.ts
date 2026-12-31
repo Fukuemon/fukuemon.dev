@@ -183,7 +183,6 @@ test("画面が出た後の「実行」は、3 から段階を出し直し、サ
   await showScreen(page);
   await expect(startupSteps(page)).toBeHidden();
 
-  // 保存の後の自動の実行し直し
   await editorContent(page).click();
   await page.keyboard.type("// 保存\n");
   await saveButton(page).click();

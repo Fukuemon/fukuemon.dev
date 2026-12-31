@@ -1463,7 +1463,7 @@ describe("プレビューの案内の位置", () => {
 
     const body = found(section.lastElementChild);
     const content = found(body.firstElementChild?.firstElementChild);
-    // 起動の段階は題と段階の 2 つを並べるので、中の要素を囲む矩形の中央を見る
+    // constraint: 起動の段階は題と段階の 2 つを並べるので、中の要素を囲む矩形の中央を見る
     const booting = screen.queryByTestId("playground-code-booting");
     const parts = [...(booting?.children ?? [content])].map((element) => rect(element));
     const middle = {

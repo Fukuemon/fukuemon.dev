@@ -57,7 +57,6 @@ const createRuntime = ({ files: initial }) => {
     ]);
   };
   log.closePorts = () => ports.set([]);
-  // 中継のページは、読み込みを知らせる関数を window.__fakeRelays に足す
   window.__fakeRelays = relays;
   log.showScreen = () => {
     for (const load of relays.splice(0)) load();
