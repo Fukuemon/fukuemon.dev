@@ -43,7 +43,7 @@ export function useToolbarNotices({
   versionChanged: boolean;
   /** 実行環境を起動できなかった理由。 */
   bootFailure?: BootFailureReason | undefined;
-  /** 画面の幅が狭いとき true にする。理由がペインのタブの中に隠れるので、Toast も出す。 */
+  /** 狭い配置で、画面（記事の枠では枠）の幅が 48rem 未満のとき true にする。理由がペインのタブの中に隠れるので、Toast も出す。 */
   narrowWidth: boolean;
   /** 「実行環境を再起動」を押したときに呼ぶ。 */
   onRestart: () => void;

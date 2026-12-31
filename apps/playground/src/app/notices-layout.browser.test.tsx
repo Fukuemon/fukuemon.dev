@@ -12,13 +12,18 @@ import {
   fakeRuntimeFiles,
   fakeWorkerSqlDatabase,
 } from "../features/ide/session/fake-session.adapter";
-import { SAVE_CANNOT_DETAIL, SUPPORTED_BROWSERS } from "../features/ide/session/messages.logic";
+import {
+  bootFailureMessage,
+  SAVE_CANNOT_DETAIL,
+  SUPPORTED_BROWSERS,
+} from "../features/ide/session/messages.logic";
 import type { NodeSession } from "../features/ide/session/session.adapter";
 import type {
   ReloadNotice,
   Startup,
   WorkspaceState,
 } from "../features/ide/session/session-state.logic";
+import { articleLink } from "../infrastructure/article-link/article-connection";
 import { NOT_TYPING, typingStore } from "../shared/layout/typing";
 import { createStore } from "../shared/store/store";
 import {
@@ -191,6 +196,37 @@ describe("実行環境を動かせないブラウザで開いたとき", () => {
     await screen.findByTestId("playground-code-notice-count");
     expect(statusBar()?.textContent).toContain("このブラウザでは実行できません");
     expect(toasts()).toHaveLength(0);
+  });
+
+  const openArticleFrame = async (width: number, controlsPanes: boolean) => {
+    await page.viewport(width, 700);
+    onTestFinished(() => articleLink.connection.set(undefined));
+    await renderNode({ session: unsupportedSession(), embedded: true, projectId: "intro/node" });
+    await act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes });
+    });
+  };
+
+  it("PC の記事の枠（上下の配置）では Toast を出さず、下の「プレビュー」に理由を出す", async () => {
+    await openArticleFrame(666, false);
+    await screen.findByTestId("playground-code-notice-count");
+
+    expect(countButton().textContent).toContain("このブラウザでは実行できません");
+    expect(toasts()).toHaveLength(0);
+    const tabs = screen.getByTestId("playground-code-panel-tabs");
+    expect(
+      within(tabs).getByRole("tab", { name: "プレビュー" }).getAttribute("aria-selected"),
+    ).toBe("true");
+    await waitFor(() =>
+      expect(tabs.textContent).toContain(bootFailureMessage("unsupported-engine")),
+    );
+  });
+
+  it("スマホの記事の枠では、接続の後に Toast を 1 件出す", async () => {
+    await openArticleFrame(375, true);
+
+    await waitFor(() => expect(toasts()).toHaveLength(1));
+    expect(found(toasts()[0]).textContent).toContain(SUPPORTED_BROWSERS);
   });
 
   it("保存もできないときは、失敗を 2 件数え、面で両方を読める", async () => {

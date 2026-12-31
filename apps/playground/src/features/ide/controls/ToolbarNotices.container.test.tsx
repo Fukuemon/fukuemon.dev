@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { type NoticeItem, ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -36,7 +36,7 @@ const saveState = {
 
 function renderNotices(input: Partial<Input>) {
   const latest: { items: readonly NoticeItem[] } = { items: [] };
-  function Probe() {
+  function Probe({ input }: { input: Partial<Input> }) {
     useToolbarNotices({ ...quiet, ...input });
     const center = useNoticeCenter();
     useLayoutEffect(() => {
@@ -44,13 +44,14 @@ function renderNotices(input: Partial<Input>) {
     });
     return null;
   }
-  render(
+  const tree = (next: Partial<Input>) => (
     <ToastProvider>
-      <Probe />
+      <Probe input={next} />
       <ToastViewport testIds={{ toast: "toast" }} />
-    </ToastProvider>,
+    </ToastProvider>
   );
-  return latest;
+  const { rerender } = render(tree(input));
+  return Object.assign(latest, { rerender: (next: Partial<Input>) => rerender(tree(next)) });
 }
 
 /** 読み上げの領域で text を読んでいる要素の役割。 */
@@ -79,6 +80,29 @@ describe("実行環境を動かせない理由の通知", () => {
   ])("幅が狭いかが %s のとき、Toast は %d 件出す", (narrowWidth, count) => {
     renderNotices({ bootFailure: "unsupported-engine", narrowWidth });
     expect(screen.queryAllByTestId("toast")).toHaveLength(count);
+  });
+
+  it("Toast を閉じた後に幅が変わっても、出し直さない", async () => {
+    const bootFailure = "unsupported-engine";
+    const latest = renderNotices({ bootFailure, narrowWidth: true });
+    fireEvent.click(within(screen.getByTestId("toast")).getByRole("button"));
+    await waitFor(() => expect(screen.queryByTestId("toast")).toBeNull());
+
+    latest.rerender({ bootFailure, narrowWidth: false });
+    latest.rerender({ bootFailure, narrowWidth: true });
+
+    expect(screen.queryByTestId("toast")).toBeNull();
+    expect(latest.items).toHaveLength(1);
+  });
+
+  it("理由が無くなると、通知と、閉じる前の Toast を消す", async () => {
+    const latest = renderNotices({ bootFailure: "unsupported-engine", narrowWidth: true });
+    expect(screen.queryAllByTestId("toast")).toHaveLength(1);
+
+    latest.rerender({ narrowWidth: true });
+
+    await waitFor(() => expect(screen.queryByTestId("toast")).toBeNull());
+    expect(latest.items).toStrictEqual([]);
   });
 });
 

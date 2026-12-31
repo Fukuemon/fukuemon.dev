@@ -163,8 +163,9 @@ export function Toolbar({
     expire: () => void session.pendingReset.commit(),
   });
   useToolbarNotices({
-    bootFailure: workspace.reason,
-    narrowWidth,
+    // constraint: 記事の枠は connect を受けるまで配置が決まらず、Toast を出すかは通知を登録したときの値で決まるので、理由を渡さない
+    bootFailure: article && !connection ? undefined : workspace.reason,
+    narrowWidth: narrow && narrowWidth,
     onSave: save,
     saveAlert,
     bootNotice,
