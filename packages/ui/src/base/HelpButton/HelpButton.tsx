@@ -1,9 +1,9 @@
 import { clsx } from "clsx";
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import type { ElementMark } from "../element-mark";
 import { IconButton } from "../IconButton/IconButton";
-import { usePopoverDismiss } from "../popover/usePopoverDismiss";
+import { Popover } from "../Popover/Popover";
 import styles from "./HelpButton.module.css";
 import { watchPanelFit } from "./panel-fit";
 
@@ -45,17 +45,9 @@ export function HelpButton({
   testIds,
   marks,
 }: HelpButtonProps) {
-  const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [isOpen, setOpen] = useState(false);
-  const { onTriggerClick, onTriggerPointerDown } = usePopoverDismiss({
-    isOpen,
-    setOpen,
-    rootRef,
-    triggerRef: buttonRef,
-  });
   const [scrollable, setScrollable] = useState(false);
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -65,50 +57,53 @@ export function HelpButton({
   }, [isOpen, placement]);
 
   return (
-    <div className={styles["root"]} ref={rootRef}>
-      <IconButton
-        aria-controls={isOpen ? panelId : undefined}
-        aria-expanded={isOpen}
-        data-testid={testIds?.button}
-        {...marks?.button}
-        density={density}
-        icon={
-          <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
-            <circle cx="10" cy="10" fill="none" r="7.25" stroke="currentColor" strokeWidth="1.5" />
-            <path
-              d="M7.75 8a2.25 2.25 0 1 1 3.4 1.93c-.68.4-1.15.9-1.15 1.7V12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-            <circle cx="10" cy="14.5" fill="currentColor" r="1" />
-          </svg>
-        }
-        label={label}
-        onClick={onTriggerClick}
-        onPointerDown={onTriggerPointerDown}
-        ref={buttonRef}
-      />
-      {isOpen && (
-        <div
-          className={clsx(
-            styles["panel"],
-            density === "compact" && styles["compact"],
-            placement === "top" && styles["top"],
-          )}
-          data-focus-ring={density === "compact" ? "inset" : "outer"}
-          data-testid={testIds?.panel}
-          {...marks?.panel}
-          id={panelId}
-          ref={panelRef}
-          // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
-          // constraint: 中を送れるときは、キーボードで矢印キーを使って送れるように、Tab の順に入れる
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 縦に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
-          tabIndex={scrollable ? 0 : -1}
-        >
-          {children}
-        </div>
+    <Popover
+      isOpen={isOpen}
+      onOpenChange={setOpen}
+      panelProps={{
+        className: clsx(
+          styles["panel"],
+          density === "compact" && styles["compact"],
+          placement === "top" && styles["top"],
+        ),
+        "data-focus-ring": density === "compact" ? "inset" : "outer",
+        "data-testid": testIds?.panel,
+        ...marks?.panel,
+        // constraint: 中を送れるときは、キーボードで矢印キーを使って送れるように、Tab の順に入れる
+        tabIndex: scrollable ? 0 : -1,
+      }}
+      panelRef={panelRef}
+      rootRef={rootRef}
+      renderTrigger={(trigger) => (
+        <IconButton
+          {...trigger}
+          data-testid={testIds?.button}
+          {...marks?.button}
+          density={density}
+          icon={
+            <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
+              <circle
+                cx="10"
+                cy="10"
+                fill="none"
+                r="7.25"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M7.75 8a2.25 2.25 0 1 1 3.4 1.93c-.68.4-1.15.9-1.15 1.7V12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <circle cx="10" cy="14.5" fill="currentColor" r="1" />
+            </svg>
+          }
+          label={label}
+        />
       )}
-    </div>
+    >
+      {children}
+    </Popover>
   );
 }

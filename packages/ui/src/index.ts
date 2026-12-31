@@ -37,6 +37,12 @@ export { PageLoading } from "./base/PageLoading/PageLoading";
 export type { PageLoadingProps } from "./base/PageLoading/PageLoading";
 export { PlaceholderLines } from "./base/PlaceholderLines/PlaceholderLines";
 export type { PlaceholderLinesProps } from "./base/PlaceholderLines/PlaceholderLines";
+export { Popover } from "./base/Popover/Popover";
+export type {
+  PopoverExternalTrigger,
+  PopoverProps,
+  PopoverTriggerProps,
+} from "./base/Popover/Popover";
 export { Select } from "./base/Select/Select";
 export type { SelectProps } from "./base/Select/Select";
 export { SplitPane } from "./base/SplitPane/SplitPane";

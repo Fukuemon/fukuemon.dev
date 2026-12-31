@@ -1,0 +1,25 @@
+/* constraint: 使う側の className が、読み込みの順に関係なく勝つように、:where() で詳細度を 0 にする */
+:where(.root) {
+  position: relative;
+  display: inline-flex;
+}
+
+:where(.panel) {
+  position: absolute;
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの下端に面の上端を合わせる割合で、段のトークンに無い */
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 20;
+  margin-block-start: var(--app-space-xs);
+  animation: var(--app-motion-animation-fade-in);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  padding-inline: var(--app-space-md);
+  padding-block: var(--app-space-sm);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
