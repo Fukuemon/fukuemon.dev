@@ -54,9 +54,12 @@ const frameUrls = (page: Page) => () =>
     .map((frame) => frame.url())
     .join(" ");
 
-/** 利用者のスクロールとして、次の節のコードを読んでいる位置まで送る */
+/** 利用者のスクロールとして、次の節のコードを読んでいる位置まで送る。面の開閉と大きさの変更の後の 2 フレームは節を判定しないので、待ってから送る */
 const readOauthSection = (page: Page) =>
-  page.getByTestId(OAUTH).evaluate((button) => button.scrollIntoView({ block: "start" }));
+  page.getByTestId(OAUTH).evaluate(async (button) => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    button.scrollIntoView({ block: "start" });
+  });
 
 const THIRD = "article-detail-playground-open-third-code";
 
@@ -447,12 +450,8 @@ test.describe("接続した記事の面（幅 390）", () => {
     await expect(barPane(page, "terminal")).toBeVisible();
     await page.setViewportSize({ width: 844, height: 390 });
     await step(page, "もし 次の節まで読み進めて、面を閉じる", async () => {
-      // constraint: 大きさを変えた後の最初のスクロールでは節を判定しないので、切り替わるまで送り直す
-      await expect(async () => {
-        await page.evaluate(() => scrollBy(0, -1));
-        await readOauthSection(page);
-        expect(frameUrls(page)()).toContain("oauth-code-flow");
-      }).toPass();
+      await readOauthSection(page);
+      await expect.poll(frameUrls(page)).toContain("oauth-code-flow");
       await frameDismiss(page).press("Enter");
     });
     await check(page, "ならば 切り替わった先の本文のボタンに移る", async () => {
@@ -490,7 +489,7 @@ test.describe("接続した記事の面（幅 390）", () => {
     });
   });
 
-  test("拡大に当たる大きさの変更では、節のコードを替えず、操作が残ること", async ({ page }) => {
+  test("拡大に当たる大きさの変更では、操作が残ること", async ({ page }) => {
     await stubConnectedPlayground(page);
     await openConnected(page);
     await readOauthSection(page);

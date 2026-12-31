@@ -141,6 +141,19 @@ test.describe("下のバーを上下に引く", () => {
     expect(await settledHeight(page)).toBeCloseTo(half, 0);
   });
 
+  test("取っ手を引く途中で指を取られると、引く前の段に戻ること", async ({ page }) => {
+    await openSheet(page);
+    const half = await paneHeight(page);
+    const finger = await fingers(page);
+    const from = await center(sheetGrab(page));
+    await finger.start(from);
+    await finger.move(from, { x: from.x, y: from.y - 200 });
+    await finger.cancel();
+    await expect(articlePlaygroundRoot(page)).not.toHaveAttribute("data-dragging");
+    await expect(at(page)).toHaveAttribute("data-at", "half");
+    expect(await settledHeight(page)).toBeCloseTo(half, 0);
+  });
+
   test("「コード」のボタンを上に払っても、面は開かないこと", async ({ page }) => {
     await stubConnectedPlayground(page);
     await page.goto(ARTICLE);

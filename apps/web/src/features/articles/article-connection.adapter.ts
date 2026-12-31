@@ -62,6 +62,12 @@ const SAVE_LABELS: Record<FrameReport["save"], string> = {
   unavailable: "保存できません",
 };
 
+/** 面を閉じたままでは見えないので、知らせる保存の状態と文 */
+const SAVE_FAILURES: Partial<Record<FrameReport["save"], string>> = {
+  failed: "保存できませんでした。「コード」を押して確認してください。",
+  "over-limit": "保存していません。「コード」を押して確認してください。",
+};
+
 type Elements = {
   root: HTMLElement;
   slot: HTMLElement;
@@ -74,6 +80,8 @@ type Elements = {
   run: HTMLButtonElement;
   offer: HTMLButtonElement;
   why: HTMLElement;
+  saveFailure: HTMLElement;
+  saveAlert: HTMLElement;
   dialog: HTMLDialogElement;
   discardReason: HTMLElement;
   grab: HTMLButtonElement;
@@ -117,6 +125,8 @@ type Context = {
   link: Link;
   switches: SwitchRequests;
   listening: Promise<void> | undefined;
+  /** 枠の知らせの受け口を登録できたか */
+  listened: boolean;
 };
 
 const UNCONFIRMED = "保存されたか確認できないため、変更した内容が失われることがあります。";
@@ -139,6 +149,8 @@ const readElements = (root: HTMLElement): Elements => ({
   run: find(root, "[data-run]"),
   offer: find(root, "[data-offer]"),
   why: find(root, "[data-why]"),
+  saveFailure: find(root, "[data-save-failure]"),
+  saveAlert: find(root, "[data-save-alert]"),
   dialog: find(root, "[data-discard]"),
   discardReason: find(root, "[data-discard-reason]"),
   grab: find(root, "[data-grab]"),
@@ -198,6 +210,8 @@ function setTyping(context: Context, next: Typing): void {
 }
 
 function sendConnect(context: Context): void {
+  // constraint: 受け口が無いまま接続すると、枠はタブを隠すのに、記事は `ready` を受けられずペインのボタンを出せない
+  if (!context.listened) return;
   invalidatePlacement(context);
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
   context.link.closePlaced = false;
@@ -259,6 +273,7 @@ function renderConnection(context: Context): void {
   elements.actions.hidden = !actions;
   elements.save.hidden = !save;
   renderSaveState(context);
+  renderSaveFailure(context);
   renderDismiss(context);
   elements.root.toggleAttribute("data-grab-row", !link.ready && link.shown.sql);
   elements.root.toggleAttribute("data-actions", actions);
@@ -287,6 +302,26 @@ function renderSaveState({ link, elements }: Context): void {
   // constraint: 文を選ぶ順は枠の状態の行に合わせ、保存できないことを npm install の途中より先に出す
   const loading = link.installing && state !== "unavailable";
   elements.saveStatus.textContent = state ? (loading ? "読み込み中" : SAVE_LABELS[state]) : "";
+}
+
+/** 幅 48rem 未満で面を閉じている間の保存の失敗を、「コード」の上の文と点と読み上げで知らせる */
+function renderSaveFailure({ link, elements, host }: Context): void {
+  const save = link.report?.save;
+  const hidden = host.isOpen() || host.isWide() || !save;
+  const message = (hidden ? undefined : SAVE_FAILURES[save]) ?? "";
+  elements.root.toggleAttribute("data-save-failed", message !== "");
+  elements.saveFailure.hidden = message === "";
+  // constraint: 同じ文を入れ直すと読み上げが繰り返されることがあるので、変わったときだけ替える
+  if (elements.saveAlert.textContent !== message) {
+    elements.saveFailure.textContent = message;
+    elements.saveAlert.textContent = message;
+  }
+  placeAboveSaveFailure(elements);
+}
+
+/** 節のコードへのボタンを吹き出しの上に置けるように、吹き出しの高さを渡す */
+function placeAboveSaveFailure({ root, saveFailure }: Elements): void {
+  root.style.setProperty("--save-failure-height", `${saveFailure.offsetHeight}px`);
 }
 
 function preferredPane(ready: Ready, wanted: PaneId | undefined): PaneId {
@@ -374,6 +409,7 @@ async function listen(context: Context): Promise<void> {
     origin: PLAYGROUND_ORIGIN,
     parse: parseFrameMessage,
   });
+  context.listened = true;
 }
 
 function disconnect({ link }: Context): void {
@@ -669,6 +705,7 @@ export function createConnection(
     codes,
     switches: createSwitchRequests(),
     listening: undefined,
+    listened: false,
     link: {
       frame: undefined,
       shown: first,
@@ -691,6 +728,10 @@ export function createConnection(
     },
   };
   watchPaneButtons(context);
+  // constraint: 画面の幅で吹き出しの行の数が変わる
+  new ResizeObserver(() => placeAboveSaveFailure(context.elements)).observe(
+    context.elements.saveFailure,
+  );
   watchSaveKey(context);
   watchActions(context);
   document.documentElement.addEventListener(THEME_CHANGE, () => sendTheme(context));

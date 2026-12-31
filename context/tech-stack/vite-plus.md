@@ -41,7 +41,7 @@ Vite+（`vite-plus`）は、次の用途だけに使う。
 - タスクの `cache.input` からタスク自身が書き出すファイル（`.astro/**`、`dist/**`）を外す。外さないと 2 回目もキャッシュが当たらない。
 - タスクの `cache.output` には成果物ディレクトリ（`dist/**`）を明示する。
   - `astro build` では自動記録が `dist/_astro/` を対象に含めないため。
-- タスクへ渡す環境変数（`PUBLIC_SITE_ORIGIN`、`PUBLIC_PLAYGROUND_ORIGIN`）は `cache.env` に列挙する。
+- タスクへ渡す環境変数（`PUBLIC_SITE_ORIGIN`、`PUBLIC_PLAYGROUND_ORIGIN`、`SITE_DEPLOY_TARGET`）は `cache.env` に列挙する。
 - Astro の dev と build は Astro CLI が担う。`vp dev` と `vp build` で置き換えない。
 - `apps/playground` の dev・build・preview は `vp dev`・`vp build`・`vp preview` で実行する。
   - `pnpm-workspace.yaml` の catalog の `vite` は `@voidzero-dev/vite-plus-core` であり `vite` コマンドを持たないため、`vite build` と書くと他依存の別バージョンが動く。
