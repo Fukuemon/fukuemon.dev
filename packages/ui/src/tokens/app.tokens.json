@@ -463,16 +463,6 @@
         "$type": "fontWeight",
         "$value": "{base.font.weight.700}"
       },
-      "run-size": {
-        "$value": "{base.font.size.14}"
-      },
-      "run-size-mobile": {
-        "$value": "{base.font.size.15}"
-      },
-      "run-line-height": {
-        "$type": "number",
-        "$value": "{base.font.line-height.100}"
-      },
       "notice-size": {
         "$value": "{base.font.size.14}"
       },

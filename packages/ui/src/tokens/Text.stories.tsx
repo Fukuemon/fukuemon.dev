@@ -87,10 +87,6 @@ function TextTokens() {
         <p className={styles["courseTitle"]}>Node の HTTP サーバー</p>
       </section>
       <section className={styles["item"]}>
-        <code className={styles["name"]}>run（プレイグラウンドだけ。狭い画面は 15px）</code>
-        <p className={styles["run"]}>実行</p>
-      </section>
-      <section className={styles["item"]}>
         <code className={styles["name"]}>notice（プレイグラウンドだけ）</code>
         <p className={styles["notice"]}>保存しました。</p>
       </section>

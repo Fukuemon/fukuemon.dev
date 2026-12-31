@@ -53,6 +53,7 @@ const editedSession = () => {
 const SIZES = [
   [320, 700],
   [390, 844],
+  [844, 390],
   [1280, 800],
 ] as const;
 
@@ -71,6 +72,23 @@ describe("触る端末の上の帯とエディタのタブの帯", () => {
       ).toStrictEqual({ "header-list": true, "project-name": true, run: true, menu: true });
     },
   );
+
+  it.each(SIZES)("%d×%d で、「実行」と「…」の押せる範囲は重ならない", async (width, height) => {
+    await page.viewport(width, height);
+    await renderNode({ session: nodeSession() });
+    await screen.findByTestId("playground-code-save");
+    await document.fonts.ready;
+    const run = byId("run").getBoundingClientRect();
+    const menu = byId("menu").getBoundingClientRect();
+    const y = run.top + run.height / 2;
+    const hits = (element: Element, x: number) => element.contains(document.elementFromPoint(x, y));
+    let runRight = run.right - 1;
+    while (runRight < menu.right && hits(byId("run"), runRight + 1)) runRight += 1;
+    let menuLeft = menu.left + 1;
+    while (menuLeft > run.left && hits(byId("menu"), menuLeft - 1)) menuLeft -= 1;
+
+    expect(menuLeft - runRight).toBeGreaterThan(0);
+  });
 
   it.each(SIZES.filter(([width]) => width < 1280))(
     "%d×%d で、DB を使う教材の下のタブの 5 つのボタンは 44px 以上を押せる",
