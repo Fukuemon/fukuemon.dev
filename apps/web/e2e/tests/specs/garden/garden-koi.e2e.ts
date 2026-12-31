@@ -7,6 +7,7 @@ import {
   profileLinks,
   profileText,
 } from "../../selectors/garden";
+import { zoomButton, zoomDialog } from "../../selectors/works";
 import { canvasPng } from "../../widgets/actions/canvas-png";
 import { disableSceneTimeout, holdBuild, releaseBuild } from "../../widgets/actions/hold-build";
 import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
@@ -417,6 +418,20 @@ test("マウスの移動が続けて届いた場合、最後の位置にカー�
   await moveMouseAtOnce(page, [TEXT_EDGE, SAND]);
 
   await expect.poll(() => cursor(page)).toBe("pointer");
+});
+
+test("マウスを砂の上に置いたまま拡大の面を開いた場合、カーソルを戻すこと", async ({ page }) => {
+  await openGarden(page);
+  await page.mouse.move(SAND.x, SAND.y);
+  await expect.poll(() => cursor(page)).toBe("pointer");
+
+  // constraint: ボタンの click はボタンにフォーカスを移してそこまでスクロールし、面の下の砂を外すので、面を直接開く
+  await zoomButton(page).evaluate((button: HTMLButtonElement) =>
+    document.querySelector<HTMLDialogElement>(`#${button.dataset["workZoomOpen"]}`)?.showModal(),
+  );
+
+  await expect(zoomDialog(page)).toBeVisible();
+  await expect.poll(() => cursor(page)).toBe("");
 });
 
 test("アニメーションをオフにして開いた場合、池と砂を押しても絵が変わらないこと", async ({
