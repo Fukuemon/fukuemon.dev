@@ -200,6 +200,15 @@
   display: none;
 }
 
+/* 節のコードへのボタンは、保存の失敗の吹き出しが出ている間だけ、その上に置く */
+.root[data-save-failed] .offer {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 「コード」のボタンと吹き出しの上に置く */
+  inset-block-end: calc(
+    var(--app-space-md) + 3.625rem + var(--app-space-xs) + var(--save-failure-height) +
+      var(--app-space-sm) + env(safe-area-inset-bottom)
+  );
+}
+
 .root[data-save-failed] .open::after {
   content: "";
   position: absolute;

@@ -312,9 +312,16 @@ function renderSaveFailure({ link, elements, host }: Context): void {
   elements.root.toggleAttribute("data-save-failed", message !== "");
   elements.saveFailure.hidden = message === "";
   // constraint: 同じ文を入れ直すと読み上げが繰り返されることがあるので、変わったときだけ替える
-  if (elements.saveAlert.textContent === message) return;
-  elements.saveFailure.textContent = message;
-  elements.saveAlert.textContent = message;
+  if (elements.saveAlert.textContent !== message) {
+    elements.saveFailure.textContent = message;
+    elements.saveAlert.textContent = message;
+  }
+  placeAboveSaveFailure(elements);
+}
+
+/** 節のコードへのボタンを吹き出しの上に置けるように、吹き出しの高さを渡す */
+function placeAboveSaveFailure({ root, saveFailure }: Elements): void {
+  root.style.setProperty("--save-failure-height", `${saveFailure.offsetHeight}px`);
 }
 
 function preferredPane(ready: Ready, wanted: PaneId | undefined): PaneId {
@@ -721,6 +728,10 @@ export function createConnection(
     },
   };
   watchPaneButtons(context);
+  // constraint: 画面の幅で吹き出しの行の数が変わる
+  new ResizeObserver(() => placeAboveSaveFailure(context.elements)).observe(
+    context.elements.saveFailure,
+  );
   watchSaveKey(context);
   watchActions(context);
   document.documentElement.addEventListener(THEME_CHANGE, () => sendTheme(context));
