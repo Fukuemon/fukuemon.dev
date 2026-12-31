@@ -44,6 +44,7 @@ import { NodeKeyBar } from "../controls/NodeKeyBar.container";
 import { StatusBar } from "../controls/StatusBar.container";
 import { projectEntries } from "../state/tree.logic";
 import { Toolbar } from "../controls/Toolbar.container";
+import { useBottomCollapse } from "./useBottomCollapse";
 import { WidePanes } from "./WidePanes.container";
 
 /** 下のパネルで最初に開くタブ。`runtimes` の先頭が `sql` のときは SQL を、ほかはログを開く。 */
@@ -108,6 +109,8 @@ export function NodeLayout({
   const actionsInFrame = controlled && connection.actionsInFrame;
   const stacked = connected && !controlled && mode !== "short";
   const wide = mode === "wide" && !connected;
+  const collapsible = wide && !embedded;
+  const { collapse, watcher } = useBottomCollapse(session, collapsible);
   const narrowWidth = useNarrowWidth();
   // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」の置き場を受ける前は、状態の行を残す。記事のバーに出すときは、バーの「保存」が状態を伝える
   const actionsInBar = controlled && connection.actionsInBar;
@@ -183,6 +186,7 @@ export function NodeLayout({
     dispatch({ type: "select-bottom", tab: "log" });
     dispatch({ type: "select-log", tab: "log" });
     setNarrowPane("log");
+    collapse.expand();
     requestReveal();
   };
   return (
@@ -201,6 +205,7 @@ export function NodeLayout({
         unsavedPaths: session.unsavedPaths,
         unsavablePaths: session.unsavablePaths,
         installWarning: session.installWarning,
+        onScreenShown: session.markScreenShown,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({
@@ -210,6 +215,7 @@ export function NodeLayout({
         ...(session.database && { database: session.database }),
       }}
     >
+      {watcher}
       <ProjectSaveProvider embedded={embedded} session={session} stacked={stacked}>
         <Toolbar
           embedded={embedded}
@@ -245,6 +251,8 @@ export function NodeLayout({
                           initialBottom={initialBottomTab(runtimes, panes)}
                           sql={panes.sql}
                           revealKey={revealRequests}
+                          onReveal={requestReveal}
+                          {...(collapsible && { collapse })}
                         />
                       ) : (
                         <NarrowPanes

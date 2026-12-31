@@ -49,7 +49,7 @@ PRD の性能要求の合否は、[apps/web の top-lighthouse-measurement](../.
   - experimental フラグであり、Vitest 更新で挙動が変わりうる。前回の同フラグ実行以降に読んだファイルが変わったテスト、記録の無いテスト、前回失敗したテストだけが対象になる。
   - フラグを付けない実行は、`--since-last-run` の記録を更新しない。
   - `--coverage` を付けない。読んだファイルだけが集計されカバレッジ閾値の判定が全体実行と変わるため。
-  - `packages/ui` では使えない。`packages/ui` の Vitest は `vite-plus` 同梱版（5.1 未満）であり、Browser Mode は記録を持たない。
+  - `packages/ui` では使えない。Browser Mode は記録を持たない。
   - テストが `fs` で読むファイル（`_headers`、`sign.svg`、書体ファイルなど）の変更、新規ファイル（`.env` や `__mocks__`）の追加、古い mtime での置き換えは検出しない。疑わしいときはフラグなしで全件実行する。
   - CI と E2E では使わない。CI の checkout には前回記録が無く毎回全件実行になる。
 - E2E はビルド済みの `dist/` を静的に配信して実行し、dev server を対象にしない。

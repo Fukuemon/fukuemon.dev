@@ -36,6 +36,7 @@ const runtimeOf = (files: Readonly<Record<string, string>>) => {
     write: () => undefined,
     resize: () => undefined,
     kill: () => undefined,
+    hasListened: () => true,
   };
   const runtime = fakeRuntime({
     files: fakeRuntimeFiles({

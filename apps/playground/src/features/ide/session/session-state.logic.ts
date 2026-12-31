@@ -120,6 +120,10 @@ export type SessionState = {
   recordSaver: RecordSaver;
   startup: WritableStore<Startup>;
   commandFailed: WritableStore<boolean>;
+  /** 今の実行の起動のコマンドで、プレビューに画面が出たか。起動のコマンドを実行するたびに false に戻す。 */
+  screenShown: WritableStore<boolean>;
+  /** 今の実行環境の起動のコマンドが、失敗で終わった回数の合計。始められなかった失敗は含まない。 */
+  startFailures: WritableStore<number>;
   bootFailed: WritableStore<boolean>;
   /** 今の実行環境が起動で出した知らせ。 */
   bootNotice: WritableStore<SessionBootNotice | undefined>;

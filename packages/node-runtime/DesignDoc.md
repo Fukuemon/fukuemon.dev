@@ -58,10 +58,15 @@ packages/node-runtime/src/
 
 型は `src/types.ts` にある。
 
-- `NodeRuntime` は、ファイル（`files`）、プロセス（`processes`）、ポート、HTTP の記録、コンソールの記録の store と、操作の関数を持つ。store と関数が渡すデータは、シリアライズできる素の値だけにし、`unkernel` の型を含めない。
+- `NodeRuntime` は、ファイル（`files`）、プロセス（`processes`）、ポート、HTTP の記録、コンソールの記録の store と、操作の関数を持つ。  
+  コンソールで受け付けた `error` の累計の store（`consoleErrors`）も持つ。  
+  store と関数が渡すデータは、シリアライズできる素の値だけにし、`unkernel` の型を含めない。
 - `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend と初期ファイル、DB を使うか（`database`）を受け、起動の Promise を返す。確定の処理（`commit`）を除く起動が 30 秒以内に終わらないときは、`BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。確定の処理は起動の 30 秒に含めない。`bootUnkernelRuntime` は、30 秒の計測を止めた後に、確定の処理が終わるまで最大 5 秒待つ。失敗は、理由（`crossOriginIsolated` が `false`、ブラウザに JSPI が無い、30 秒で終わらない、そのほか）を持つ。
 - `database` が `true` のときは、訪問者のプロセスに DB の接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は持たない。
 - `startScript` は、スクリプトを作業ディレクトリの外に書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が中継のスクリプトを起動するのに使う。
+- `processes` が返す `ProcessHandle.hasListened()` は、そのプロセスの出力に `listen` の記録があったかを返す。  
+  `node:http` のサーバーだけが記録を出すため、`net` などのサーバーでは `false` のままになる。  
+  `exit` が解決した後も読める。
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
 - ツリーの store は、`node_modules` の下を、パッケージのディレクトリまでにする。中身まで出すと、項目が数千になるためである。
 - `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。
@@ -111,6 +116,8 @@ packages/node-runtime/src/
   - 実行環境の中のサーバーへの `fetch` に、送信元を示すヘッダ `x-playground-from` を足す。外のサーバーへの `fetch` と、origin が変わるリダイレクトの先には送らない。
 - 記録の行は訪問者のプログラムも出せるので、読む側は形と大きさを確認し、合わないものを捨てる。
 - store は件数に上限を置き、古い記録を消す。プロセスの出力は 1 つにつき 1 MB、コンソールの記録は 1000 件、HTTP の記録は 500 件である。
+  - コンソールの記録は 1000 件を超えると古いものを消すが、`consoleErrors` の累計は減らない。
+  - `consoleErrors` の累計は、コンソールの記録を store にまとめて入れる前の、受け付けた時点で増える。
 
 ### 実行環境が足すファイルとプロセス
 
@@ -144,7 +151,7 @@ registry の応答の Edge のキャッシュは未実装である。
 
 #### イメージの配信
 
-イメージは、`shell.fukuemon.dev` の Worker が R2 のバケットから返す。  
+イメージは、`runtime-images.fukuemon.dev` の Worker が R2 のバケットから返す。  
 バケットと Worker は、シェルのペインと共有し、イメージのファイルは共有しない。
 
 - ADR: [シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す](../../docs/adr/shell-pane-with-unkernel.md)

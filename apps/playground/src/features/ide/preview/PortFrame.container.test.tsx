@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { NodeRuntime, OpenPort } from "@fukuemon/node-runtime";
-import { act } from "react";
+import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,7 +32,7 @@ const result: RuntimeResult = {
   log: createStore([]),
   terminal: fakeShellTerminal(),
 };
-const value = {
+const value: ComponentProps<typeof RuntimeContext>["value"] & object = {
   project: nodeDefaultProject,
   runtime: Object.assign(Promise.resolve(result), { status: "fulfilled", value: result }),
   sqlQuery: createStore(""),
@@ -113,6 +113,16 @@ describe("PortFrame", () => {
     load();
     act(() => root.unmount());
     expect(detach).toHaveBeenCalledTimes(2);
+  });
+
+  it("中継のページの preview:loaded で、画面が出たことを知らせる", async () => {
+    const onScreenShown = vi.fn();
+    value.onScreenShown = onScreenShown;
+    await show(RELAYED);
+    const { contentWindow } = load();
+    expect(onScreenShown).not.toHaveBeenCalled();
+    receive(contentWindow, "https://preview.example.test", { type: "preview:loaded" });
+    expect(onScreenShown).toHaveBeenCalledOnce();
   });
 
   it("中継のページの preview:loaded で、読み込みの完了とする", async () => {

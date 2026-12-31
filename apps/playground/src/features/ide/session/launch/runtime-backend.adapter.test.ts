@@ -75,7 +75,7 @@ describe("boot を渡さないセッションの起動", () => {
 
     expect(unkernel.createUnkernelBackend).toHaveBeenCalledWith({
       materialId,
-      imagesBaseUrl: "https://dev-shell.fukuemon.dev/images",
+      imagesBaseUrl: "https://dev-runtime-images.fukuemon.dev/images",
       previewOrigin: "https://dev-preview.fukuemon.dev",
     });
   });
@@ -194,7 +194,10 @@ describe("枠のセッションとイメージの配信元への要求", () => {
       { kind: "unavailable", reason: "failed" },
       1,
       expect.arrayContaining([
-        ["https://dev-shell.fukuemon.dev/images/node/react-vite.json", { cache: "no-cache" }],
+        [
+          "https://dev-runtime-images.fukuemon.dev/images/node/react-vite.json",
+          { cache: "no-cache" },
+        ],
       ]),
     ]);
   });

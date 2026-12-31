@@ -34,7 +34,8 @@ import * as Stories from "./IconButton.stories";
 コードを動かす画面に使う。  
 apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
 
-押せる領域は 28×28 px。
+押せる領域は 28×28 px。  
+タッチ端末では、見た目を 32×32 px にし、押せる領域を外側へ 44×44 px に広げる。
 
 <Canvas of={Stories.Compact} />
 

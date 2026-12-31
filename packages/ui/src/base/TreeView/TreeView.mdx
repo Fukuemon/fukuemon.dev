@@ -36,6 +36,7 @@ import * as Stories from "./TreeView.stories";
 
 コードを動かす画面のコンソールの値のツリーに使う。  
 項目の高さは 24px、文字は 12px。  
+タッチ端末では、項目の高さを 44px にする。  
 apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
 
 <Canvas of={Stories.Compact} />
@@ -57,6 +58,7 @@ Enter と Space キーで枝を開閉する。
 ファイルツリーに使う。  
 文字は 13px で、項目の高さはデフォルトの見た目で 24px。  
 ファイルツリーで `appearance="outline"` を付けたときは、マウスで操作する端末（`pointer: fine`）で 26px になる。  
+タッチ端末では、項目の高さを 44px にする。  
 apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
 
 デフォルトの見た目では選択した項目を太字にせず、背景色と左の 2px のプライマリ色の罫で示す。  

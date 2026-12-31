@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /** 画面の下に固定するバー。 */
 export const bottomBar = (page: Page) => page.getByTestId("bottom-bar");
@@ -25,3 +25,9 @@ export const seriesTitle = (page: Page) => page.getByTestId("series-detail-title
 
 /** 404 の画面の見出し。 */
 export const notFoundHeading = (page: Page) => page.getByTestId("not-found-heading");
+
+/** 項目のアイコン。読み上げに出さない絵なので、要素の名前で拾う */
+export const bottomBarIcon = (link: Locator) => link.locator("svg");
+
+/** 項目の文字。縮んだ形で隠すのはこの要素なので、要素の名前で拾う */
+export const bottomBarLabel = (link: Locator) => link.locator("span");

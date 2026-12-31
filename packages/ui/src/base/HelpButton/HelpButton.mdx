@@ -27,15 +27,15 @@ import * as Stories from "./HelpButton.stories";
 
 ### compact
 
-コードを動かす画面の帯に置く（apps/playground/adr/dense-text-and-targets.md）。  
-ボタンは 28px、説明の文字は 13px である。
+コードを動かす画面のバーに置く（apps/playground/adr/dense-text-and-targets.md）。  
+ボタンは 28px、説明の文字は 13px。
 
 <Canvas of={Stories.Compact} />
 
 ### 上に開く
 
 `placement` に `top` を渡すと、説明をボタンの上に開く。  
-下に余りが無い場所に置くときに使う。
+下にスペースが無い場所に置くときに使う。
 
 <Canvas of={Stories.Above} story={{ autoplay: true }} />
 

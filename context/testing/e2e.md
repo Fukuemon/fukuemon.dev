@@ -35,28 +35,28 @@ E2E は Playwright（`@playwright/test`）で書く。
 カタログの E2E は `packages/ui/e2e/` に置き、E2E lint は当てないが spec 名は同じく `*.e2e.ts` にする。  
 プレイグラウンドの E2E と axe（`@axe-core/playwright`）のテストは `apps/playground/e2e/tests/` に置き、spec 名は同じく `*.e2e.ts` にする。
 
-- 要素は testid（`getByTestId`）で拾い、確認は `expect(locator)` の自動待ちに任せる。
+- 要素は testid（`getByTestId`）で取得し、確認は `expect(locator)` の自動待機に任せる。
 - 画面の文字を定数で比べるときは `apps/web/e2e/tests/fixtures/` の定数（プレイグラウンドは `playground.ts`、活動は `profile.ts`）を確認の両側に渡し、DOM から値を読んで比べない。
   - 記事一覧から記事を開く `open-article.e2e.ts` は定数を使わず、`toHaveText(/\S/)` などで見出しの存在を確認する。
 
 ## Test IDs
 
 - testid は `<画面 ID>-<領域>-<役割>` の形にそろえる。画面ごとの一覧は画面仕様書（`docs/screens/<機能>/<画面 ID>.md`）の `## 構成要素` の表が正で、付け方は [画面仕様書の規約](../../docs/screens/rules.md#要素-id-の付け方) にある。
-- 画面をまたぐ部品は画面 ID を前に付けない。薄墨の背景は `ink-background` である。
-  - ヘッダーは `site-header`・`site-header-bar`・`site-header-logo` で、リンクは `site-header-nav-<id>` である。
-  - 付与先は `apps/web/src/shared/site-header/SiteHeader.astro` である。
+- 画面をまたぐ部品は画面 ID を前に付けない。薄墨の背景は `ink-background`。
+  - ヘッダーは `site-header`・`site-header-bar`・`site-header-logo`、リンクは `site-header-nav-<id>`。
+  - 付与先は `apps/web/src/shared/site-header/SiteHeader.astro`。
   - ヘッダーの「記事」と「プレイグラウンド」は、リンクの役割と表示名も確認するため `selectors/site-header.ts` の関数で指す。
 - 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。
-  - 行には `<画面 ID>-row-<contentId>`、リンクには `<画面 ID>-open-<contentId>` を付ける。記事一覧では行の全体のリンクに、シリーズの詳細では題のリンクに付ける。
+  - 行には `<画面 ID>-row-<contentId>`、リンクには `<画面 ID>-open-<contentId>` を付ける。記事一覧では行全体のリンクに、シリーズの詳細ではタイトルのリンクに付ける。
   - 記事の詳細の終わりにあるシリーズのページへのリンクには `article-detail-series-link` を付ける。
   - `@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
 - 記事本文の実行環境の埋め込みは、`rehype-playground.adapter.ts`（`apps/web/src/features/playground-catalog/`）が付ける。
-  - 枠は `article-detail-embed-<name>`、起動のボタンは `article-detail-playground-open-<name>` である。
+  - 埋め込み枠は `article-detail-embed-<name>`、起動ボタンは `article-detail-playground-open-<name>`。
 - 表示設定の testid は `apps/web/src/features/site-settings/` の `SiteSettingsButton.container.tsx` と `SiteSettingsPopover.astro` に付ける。
-  - 開くボタンは `top-garden-settings-open`、設定面は `site-settings-dialog` である。
-  - スイッチとボタンは `site-settings-dialog-motion`・`site-settings-dialog-garden`・`site-settings-dialog-intro-again` である。
-  - 季節と時間帯の帯は `site-settings-dialog-season` と `site-settings-dialog-time` である。
-  - 帯内のボタンは `site-settings-dialog-season-<値>` と `site-settings-dialog-time-<値>`（`auto` または季節・時間帯の区分）である。
+  - 開くボタンは `top-garden-settings-open`、設定ダイアログは `site-settings-dialog`。
+  - スイッチとボタンは `site-settings-dialog-motion`・`site-settings-dialog-garden`・`site-settings-dialog-intro-again`。
+  - 季節と時間帯のバーは `site-settings-dialog-season` と `site-settings-dialog-time`。
+  - バー内のボタンは `site-settings-dialog-season-<値>` と `site-settings-dialog-time-<値>`（`auto` または季節・時間帯の区分）。
   - 開く前に設定を保存した状態にするときは `tests/widgets/actions/preset-settings.ts` の `presetSettings` を使う。
 - トップの庭の testid は [トップの庭の E2E](e2e-garden.md#庭の-test-ids) にある。
 - testid を付けられない要素（Markdown 変換が作る表・図・コードブロックや、複数要素の集合、OGP メタなど）は `apps/web/e2e/tests/selectors/` にまとめる。
@@ -65,10 +65,11 @@ E2E は Playwright（`@playwright/test`）で書く。
 
 規則本体は `packages/e2e/lint/e2e-authoring-rule.mjs` にあり、`oxlint-plugin.mjs` が Oxlint プラグインとして包む。  
 どちらもスキル `setup-e2e-lint` 由来である。  
-Oxlint の設定 `oxlint.e2e.json` は、`apps/web/e2e/`、`apps/docs-site/e2e/`、`apps/playground/e2e/`、`packages/e2e/` にある。それぞれ `tests/**/*.ts` だけに当てる。
+Oxlint の設定 `oxlint.e2e.json` は、`apps/web/e2e/`、`apps/docs-site/e2e/`、`apps/playground/e2e/`、`packages/e2e/` にある。  
+それぞれ `tests/**/*.ts` だけに当てる。
 
 - 設定ファイル名を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子設定として読み込み、E2E ファイルへルート `oxlint.config.ts` の規則が当たらなくなるため。
-- 規則へ渡すオプションは `testsDir` と `fixedWaitAllowedFiles` である。
+- 規則へ渡すオプションは `testsDir` と `fixedWaitAllowedFiles`。
   - `apps/web`: `testsDir` は `"e2e/tests"`、`fixedWaitAllowedFiles` は `["e2e/tests/fixtures/delay-response.ts"]`。
   - `apps/docs-site`: `testsDir` は `"e2e/tests"`。
   - `apps/playground`: `testsDir` は `"e2e/tests"`。
@@ -98,8 +99,8 @@ pnpm --filter @fukuemon/web e2e
 - `apps/web/e2e/playwright.config.ts` は `chromium`、`real-frame`、`garden` の project を持つ。
   - `chromium` は `tests/specs/garden/` と `*-real-frame.e2e.ts` を除く spec を実行する。
   - `real-frame` は `*-real-frame.e2e.ts` を実行し、`apps/web/e2e/tests/fixtures/real-playground.ts` の `connectRealPlayground` を使う。
-    - サイトの origin は `BASE_URL` の指定先（指定が無ければローカル環境の `astro preview`）につなぐ。
-    - 枠の origin はローカル環境の `apps/playground` の `vp dev` につなぐ。
+    - サイトの origin は `BASE_URL` の指定先（指定が無ければローカル環境の `astro preview`）に接続する。
+    - 埋め込み枠の origin はローカル環境の `apps/playground` の `vp dev` に接続する。
   - `pnpm --filter @fukuemon/web e2e` は `chromium` と `real-frame` を実行する。
   - `garden` は [トップの庭の E2E](e2e-garden.md) のコマンドで実行する。
 - E2E の型チェックは `pnpm --filter @fukuemon/web typecheck`（`astro check` の後に `tsc -p e2e/tsconfig.json`）で行う。
@@ -111,7 +112,7 @@ pnpm --filter @fukuemon/web e2e
 - CI は `.github/workflows/e2e.yml` が pull request のみでサイト、カタログ、プレイグラウンドの E2E を実行し、`develop` への push では実行しない。
   - 変更が `scripts/e2e-scope.mjs` の `UNRELATED` に当たる文書だけの pull request では E2E の実行を省く。
   - `pnpm run check` は E2E 関連の項目のうち `lint:e2e` と `test:garden` だけを実行する。
-- サイト撮影の設定は `apps/web/e2e/playwright.capture.config.ts`（`captureConfig`）にある。字幕関数は `packages/e2e/tests/fixtures/caption.ts`、出力先は `apps/web/e2e/tests/evidence/`（Git 非追跡）である。
+- サイト撮影の設定は `apps/web/e2e/playwright.capture.config.ts`（`captureConfig`）にある。字幕関数は `packages/e2e/tests/fixtures/caption.ts`、出力先は `apps/web/e2e/tests/evidence/`（Git 非追跡）。
 
   ```sh
   pnpm --filter @fukuemon/web capture
@@ -119,7 +120,7 @@ pnpm --filter @fukuemon/web e2e
   ```
 
 - カタログの E2E の config は project `chromium` と `acceptance` を持つ。`pnpm --filter @fukuemon/ui e2e` は `chromium` だけを実行し、`specs/acceptance/` の受け入れの spec を実行しない。
-- ドキュメントサイトの E2E は受け入れの spec（project `acceptance`）だけを持ち、CI では流さない。流すときは、組み立てた `apps/docs-site/dist/` を `wrangler dev --local` で配信する。撮り方は [エビデンス](evidence.md#verification-scenarios) にある。
+- ドキュメントサイトの E2E は受け入れの spec（project `acceptance`）だけを持ち、CI では実行しない。実行するときは、ビルドした `apps/docs-site/dist/` を `wrangler dev --local` で配信する。撮り方は [エビデンス](evidence.md#verification-scenarios) にある。
 
   ```sh
   pnpm --filter @fukuemon/docs-site run build
@@ -144,7 +145,8 @@ pnpm --filter @fukuemon/web e2e
 撮影に使う環境変数と設定は次のとおり。
 
 - `apps/playground/e2e/playwright.screens.config.ts` は `SCREENS_BROWSER_CHANNEL` と `SCREENS_CERT_SPKI` を受け取る。ポートは `packages/e2e/config.ts` の `previewPort` が `PREVIEW_PORT` で受け取る。どれも渡さなければ、動きは変わらない。
-- `apps/playground/src/shared/lib/runtime-origins.ts` で origin を差し替える。`VITE_DEPLOY_TARGET=dev` のビルドだけ、`VITE_SHELL_ORIGIN` と `VITE_PREVIEW_ORIGIN` が使える。
+- `apps/playground/src/shared/lib/runtime-origins.ts` で origin を差し替える。  
+  `VITE_DEPLOY_TARGET=dev` のビルドだけ、`VITE_RUNTIME_IMAGES_ORIGIN` と `VITE_PREVIEW_ORIGIN` が使える。
 - headless shell ではプレビューが表示されないため、`SCREENS_BROWSER_CHANNEL` には `chromium` を渡す。
 
 コマンドはリポジトリのルートで、bash で実行する。
@@ -162,7 +164,7 @@ pnpm --filter @fukuemon/web e2e
 
    ```sh
    for id in node-http article-elements-playground-node-db.node-pg article-elements-playground-node.node-server; do
-     base=https://dev-shell.fukuemon.dev/images
+     base=https://dev-runtime-images.fukuemon.dev/images
      mkdir -p "$DIR/images/node"
      curl -fsS "$base/node/$id.json" -o "$DIR/images/node/$id.json"
      files=$(node -p 'const m = require(process.argv[1]); [m.kernel.path, m.os.path, m.nm.path].join("\n")' "$DIR/images/node/$id.json")
@@ -183,11 +185,11 @@ pnpm --filter @fukuemon/web e2e
 
    ```sh
    pnpm --filter @fukuemon/preview run build
-   VITE_DEPLOY_TARGET=dev VITE_SHELL_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
+   VITE_DEPLOY_TARGET=dev VITE_RUNTIME_IMAGES_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
      pnpm --filter @fukuemon/playground run build
    ```
 
-4. 1 つ目の端末で、イメージの origin を起動する（`DIR` を手順 1 と同じ値にする）。
+4. 1 つ目のターミナルで、イメージの origin を起動する（`DIR` を手順 1 と同じ値にする）。
 
    ```sh
    pnpm --filter @fukuemon/runtime-images exec wrangler dev --env dev --port 8791 --local-protocol https \
@@ -195,7 +197,7 @@ pnpm --filter @fukuemon/web e2e
      --var ALLOWED_ORIGIN:http://localhost:5173
    ```
 
-5. 2 つ目の端末で、プレビューの origin を起動する（`DIR` を手順 1 と同じ値にする）。
+5. 2 つ目のターミナルで、プレビューの origin を起動する（`DIR` を手順 1 と同じ値にする）。
 
    ```sh
    pnpm --filter @fukuemon/preview exec wrangler dev --env dev --port 8792 --local-protocol https \
@@ -203,7 +205,7 @@ pnpm --filter @fukuemon/web e2e
      --var TOOL_ORIGIN:http://localhost:5173
    ```
 
-6. 3 つ目の端末で撮る。配信は `playwright.screens.config.ts` が 5173 番で立てる。
+6. 3 つ目のターミナルで撮影する。配信は `playwright.screens.config.ts` が 5173 番ポートで起動する。
 
    ```sh
    DIR="$PWD/.ai-out/screens-https"
@@ -219,12 +221,12 @@ pnpm --filter @fukuemon/web e2e
    node apps/playground/e2e/screens/check-elements.mts
    ```
 
-出力先と、画像と表をコミットするときの順は次のとおり。
+出力先と、画像および表をコミットする手順は次のとおり。
 
-- 画像をコミットしないときは、手順 6 に `SCREENS_SNAPSHOTS_DIR=<絶対パス>` を足す。相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
+- 画像をコミットしないときは、手順 6 に `SCREENS_SNAPSHOTS_DIR=<絶対パス>` を追加する。相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
 - 画像と表をコミットするときは、`SCREENS_SNAPSHOTS_DIR` を指定せずに、次の順で実行する。
   1. 手順 6 のコマンドで撮影する。
-  2. 手順 7 の `check-elements.mts` で表と照合する。この時点の表は前に生成したものなので、構成要素を足すか変えると、`check-elements.mts` は差を出して終了コード 1 で終わる。差が意図した変更だけなら、表の生成に進む。
+  2. 手順 7 の `check-elements.mts` で表と照合する。この時点の表は前に生成したものなので、構成要素を追加または変更すると、`check-elements.mts` は差を出して終了コード 1 で終わる。差が意図した変更だけなら、表の生成に進む。
   3. `pnpm run build:screens:elements` で構成要素の表を生成する。
   4. 手順 6 のコマンドでもう一度撮影する。番号付きの画像（`.marked.png`）の番号は、生成した表から読むため。
   5. 手順 7 の `check-elements.mts` で表と照合し直し、差が無いことを確認する。
@@ -236,7 +238,7 @@ pnpm --filter @fukuemon/web e2e
 - 撮る画面と状態は `apps/playground/e2e/screens/captured-states.ts` に並べる。撮影コードの状態とずれると、撮影が失敗する。
 - 撮れない構成要素と親にしない構成要素は `apps/playground/e2e/screens/unrendered-elements.ts` に書く。撮れない構成要素は、未実装のものと撮る状態に出ないものを指す。
   - コードの目印の内側にある要素の行には、`parent` を書く。
-- 出力した JSON（`captured-elements/`）はコミットする。CI は `check-elements.mts` を実行せず、`check:screens:elements` がコミットした JSON から表を組んで仕様書の表と照らす。撮る画面の一覧の確認も `check:screens:elements`（`apps/web/e2e/screens/screen-map.ts` の `main`）で動く。
+- 出力した JSON（`captured-elements/`）はコミットする。CI は `check-elements.mts` を実行せず、`check:screens:elements` がコミットした JSON から表を組んで仕様書の表と照合する。撮る画面の一覧の確認も `check:screens:elements`（`apps/web/e2e/screens/screen-map.ts` の `main`）で動く。
 - `check-elements.mts` は次の場合にも失敗する。判定は `packages/e2e/screens/captured-elements.ts` の `checkScreenList`・`buildCapturedScreen`・`compareWithTable` が行う。
   - 撮る画面の一覧（`captured-states.ts`）が空、または `docs/screens/playground/*.md` の画面と過不足や重複がある。
   - 撮れない構成要素の一覧（`unrendered-elements.ts`）に対象外の画面がある。

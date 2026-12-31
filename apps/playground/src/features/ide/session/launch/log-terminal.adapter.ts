@@ -36,6 +36,13 @@ const OSC_REPLY = `${ESC}\\][^\\u0007${ESC}]*(?:\\u0007|${ESC}\\\\)`;
 const DCS_REPLY = `${ESC}P[^${ESC}]*${ESC}\\\\`;
 const TERMINAL_REPLIES = new RegExp(`^(?:${CSI_REPLY}|${OSC_REPLY}|${DCS_REPLY})+$`, "u");
 
+/** 起動のコマンドの終了を、失敗と扱うかを決める情報と、失敗の知らせ先。 */
+export type StartCommand = {
+  /** この回の実行で、プレビューに画面が出たか。 */
+  hasShownScreen: () => boolean;
+  onFailure: () => void;
+};
+
 type LogState = {
   output: WritableOutputLog;
   running: Set<ProcessHandle>;
@@ -186,8 +193,11 @@ export function createLogTerminal(
   return {
     log,
     terminal,
-    /** 自動で実行したコマンド。前にコマンドの行を、0 でない終了コードで終わったときに失敗の行を足す。 */
-    attach: (handle: ProcessHandle, command: string) => {
+    /**
+     * 自動で実行したコマンド。前にコマンドの行を、失敗で終わったときに失敗の行を足す。
+     * 0 でない終了コードはいつも失敗である。起動のコマンドは start を渡し、終了コードが 0 でも、待ち受けていないか、画面が出ていなければ失敗にする。
+     */
+    attach: (handle: ProcessHandle, command: string, start?: StartCommand) => {
       const source = sources++;
       addLog({ kind: "command", text: command, source });
       const unsubscribe = follow(handle, (text) => addLog({ kind: "output", text, source }));
@@ -196,8 +206,11 @@ export function createLogTerminal(
         dropLog(source);
       });
       track(state, handle, (code) => {
-        if (code !== 0 && !state.stopping.has(handle)) {
+        const failed =
+          code !== 0 || (start !== undefined && (!handle.hasListened() || !start.hasShownScreen()));
+        if (failed && !state.stopping.has(handle)) {
           addLog({ kind: "error", text: commandFailedLine(command, code), source });
+          start?.onFailure();
         }
         dropLog(source);
       });

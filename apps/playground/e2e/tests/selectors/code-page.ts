@@ -302,3 +302,29 @@ export const siteListLink = (page: Page) =>
   siteNavigation(page).getByRole("link", { name: "プレイグラウンドの一覧へ" });
 
 export const openMenu = (page: Page) => page.getByRole("menu");
+
+/** 下のパネルの「畳む」「開く」のボタン。 */
+export const panelFold = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-panel-fold");
+
+/** 下のパネルを畳んでいる間の、エラーの件数のボタン。 */
+export const panelErrors = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-panel-errors");
+
+/** ログのペイン。 */
+export const logPane = (page: Page | FrameLocator) => page.getByTestId("playground-code-log");
+
+/** 「実行」のボタン。 */
+export const runButton = (page: Page | FrameLocator) => page.getByTestId("playground-code-run");
+
+/** 下のパネルの高さを変える仕切り。 */
+export const panelSeparator = (page: Page | FrameLocator) =>
+  page.getByRole("separator", { name: "端末の高さ" });
+
+/** スマホと高さの低い画面の「ログ」のタブ。 */
+export const narrowLogTab = (page: Page | FrameLocator) =>
+  page.getByRole("tab", { name: "ログ" }).first();
+
+/** コンソールのペインの記録。 */
+export const consolePane = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-console");

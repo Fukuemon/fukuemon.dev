@@ -169,7 +169,7 @@ apps/playground/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
       key-bar/         コードと SQL の入力欄のキーの列（KeyBar）、出し方の判定（useKeyBarTarget）、実行の受け渡し（key-bar-store）
       layout/          配置の判定（useLayoutMode）、入力中の状態（typing.ts、standalone-typing.adapter.ts）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
-      lib/             このビルドが使う origin（SITE_ORIGIN、SHELL_ORIGIN、PREVIEW_ORIGIN）、行の差分（line-diff.logic.ts）、手動保存、ショートカット
+      lib/             このビルドが使う origin（SITE_ORIGIN、RUNTIME_IMAGES_ORIGIN、PREVIEW_ORIGIN）、行の差分（line-diff.logic.ts）、手動保存、ショートカット
       notices/         下端の状態の行の枠（StatusBarFrame）、通知の面（NoticeSurfaces）、フォーカスの戻し先、手動保存と遅延確定 Toast のフック
       page-header/     共通のヘッダー、ページのヘッダー（PageHeader）、帯の左端の移動と「…」のサイト項目（SiteRow）、戻る矢印、帯、「実行」、「保存」、保存の状態、教材の名前、キーの一覧、「…」のメニュー（保存の状態のヘルプを含む）、サンプルのメニュー、確認のダイアログの testid
       sql/             SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
@@ -352,7 +352,11 @@ flowchart TB
   最初に開くタブは、`runtimes` の先頭が `sql` のときは SQL、それ以外はログにする。  
   上下の配置では先頭に「プレビュー」を並べ、初めは「プレビュー」を開く。  
   下のパネルのプレビューは `Activity` に入れず `hidden` 属性で隠す。  
-  選んだタブが段の外に隠れるときは動きを付けずに段の横の位置だけを送り、全体が見えていれば動かさず、利用者が段を送った後は選ぶタブが変わるか「ログを見る」か記事の要求があるまで送り直さない。  
+  単独の広い配置でパネルを畳んでいる間は、全部のパネルを `Activity` で隠す。  
+  パネルの開閉と畳んでいる間のエラーの件数は `NodeLayout` の `useBottomCollapse` が持ち、配置が替わっても残す。  
+  コンソールの `error` の件数は `consoleErrors` の累計の増分で数え、読んだ累計は store ごとに持つ。  
+  起動し直した store は 0 から数え、数えない間も読んだ累計を進める。  
+  選んだタブが段の外に隠れるときは動きを付けずに段の横の位置だけを送り、全体が見えていれば動かさず、利用者が段を送った後は選ぶタブが変わるか「ログを見る」、エラーの件数、記事の要求があるまで送り直さない。  
   例外として、段の幅かタブの文が変わって、選んだタブに合わせた位置と利用者が送った位置がどちらも送れる範囲の端に収まったとき（全てのタブが段に収まったときを含む）は、選んだタブが見える位置へ合わせ直す。  
   段がいったん隠れて、再び見えたときも合わせ直す。  
   段を押してから `click` が終わるまでは、段を送らない。  
@@ -522,12 +526,12 @@ Node の実行環境は unkernel で起動する。`src/features/ide/session/lau
 
 unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origins.ts`）。
 
-| 定数             | 使い道                                    | 本番のビルド                   | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
-| ---------------- | ----------------------------------------- | ------------------------------ | ------------------------------------------------ |
-| `SHELL_ORIGIN`   | `/images` の下からイメージを読む          | `https://shell.fukuemon.dev`   | `https://dev-shell.fukuemon.dev`                 |
-| `PREVIEW_ORIGIN` | プレビューの中継のページと Service Worker | `https://preview.fukuemon.dev` | `https://dev-preview.fukuemon.dev`               |
+| 定数                    | 使い道                                    | 本番のビルド                          | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
+| ----------------------- | ----------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| `RUNTIME_IMAGES_ORIGIN` | `/images` の下からイメージを読む          | `https://runtime-images.fukuemon.dev` | `https://dev-runtime-images.fukuemon.dev`        |
+| `PREVIEW_ORIGIN`        | プレビューの中継のページと Service Worker | `https://preview.fukuemon.dev`        | `https://dev-preview.fukuemon.dev`               |
 
-開発サーバーと dev のビルドは、環境変数 `VITE_SHELL_ORIGIN` と `VITE_PREVIEW_ORIGIN` で値を替えられる。
+開発サーバーと dev のビルドは、環境変数 `VITE_RUNTIME_IMAGES_ORIGIN` と `VITE_PREVIEW_ORIGIN` で値を替えられる。
 
 ### 手元で Node の実行環境を動かす
 
@@ -544,12 +548,13 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
      -keyout /tmp/fukuemon-https/key.pem -out /tmp/fukuemon-https/cert.pem
    ```
 
-2. 動かす教材のイメージを `dev-shell.fukuemon.dev` から取得し、手元の R2 のエミュレーターに入れる。`for` の行には、動かす教材の ID を並べる。  
+2. 動かす教材のイメージを `dev-runtime-images.fukuemon.dev` から取得し、手元の R2 のエミュレーターに入れる。  
+   `for` の行には、動かす教材の ID を並べる。  
    カーネルは Brotli で圧縮したまま入れ、ほかのファイルは圧縮せずに入れる。
 
    ```sh
    for id in react-vite; do
-     base=https://dev-shell.fukuemon.dev/images
+     base=https://dev-runtime-images.fukuemon.dev/images
      mkdir -p "/tmp/fukuemon-https/images/node"
      curl -fsS "$base/node/$id.json" -o "/tmp/fukuemon-https/images/node/$id.json"
      files=$(node -p 'const m = require(process.argv[1]); [m.kernel.path, m.os.path, m.nm.path].join("\n")' "/tmp/fukuemon-https/images/node/$id.json")
@@ -588,7 +593,7 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
 5. 3 つ目の端末で、開発サーバーを起動する。
 
    ```sh
-   VITE_SHELL_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
+   VITE_RUNTIME_IMAGES_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
      pnpm --filter @fukuemon/playground run dev
    ```
 
@@ -723,6 +728,13 @@ sequenceDiagram
   `package.json` に `overrides` か `workspaces` があるときは省かない。\
   省いたときは、成功したときと同じに扱う。
 - `npm install` が 0 でない終了コードで終わったときは、起動のコマンドを実行しない。起動のコマンドは `start` の順に起動し、前のコマンドの終了を待たない。
+- `NodeSession` は、今の実行で画面が出たか（`screenShown`）と、起動のコマンドが失敗で終わった回数（`startFailures`）を持つ。  
+  エラーの件数を消す操作の回数（`errorClears`）と、実行環境を替えている間か（`replacing`）も持つ。  
+  `screenShown` は起動のコマンドを実行するたびに `false` に戻し、`PortFrame` が中継のページの `preview:loaded` で `true` にする。  
+  この知らせは、今の実行の起動のコマンドのどれかが待ち受けた後だけ受け取り、前の実行の iframe の知らせを数えないようにする。  
+  コマンドが 2 つある教材では、どちらかの画面が 1 つ出れば画面が出たとみなし、待ち受けないまま終わったコマンドはもう片方の画面が出た後でも失敗にする。  
+  起動し直しで破棄する実行環境のコマンドの終了は `startFailures` に数えない。  
+  `replacing` は起動し直しか初期の状態に戻す操作を始めてから実行環境が替わるまで `true` にし、その間の前の実行環境のエラーを数えない。
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。2 秒で終了を待ち切れないときは、`log-terminal.adapter.ts` の `detach` で以後の出力をログに足さないようにする。自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
 - 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。

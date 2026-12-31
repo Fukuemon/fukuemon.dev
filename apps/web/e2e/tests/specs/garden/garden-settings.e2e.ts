@@ -168,11 +168,11 @@ for (const width of [320, 430]) {
       await presetSettings(page, { season: "summer", time: "day" });
       await page.goto("/");
       await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-      const first = await page.getByTestId("top-garden-station-0").boundingBox();
+      const bar = await page.getByTestId("top-garden-stations-bar").boundingBox();
       const last = await page.getByTestId("top-garden-station-2").boundingBox();
       const gear = await page.getByTestId("top-garden-settings-open").boundingBox();
-      expect(first?.y).toBe(gear?.y);
-      expect(last?.y).toBe(gear?.y);
+      expect(bar?.y).toBe(gear?.y);
+      expect(bar?.height).toBe(gear?.height);
       expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(gear?.x ?? 0);
       expect((gear?.x ?? 0) + (gear?.width ?? 0)).toBeLessThanOrEqual(width);
       await page.getByTestId("top-garden-settings-open").click();

@@ -201,10 +201,9 @@ fukuemon.dev はダークを持つ。
 - 余白の段は、DADS が値を決めず使う側に任せているので、`--app-space-…` の段を使う。
   - 出典: [DADS の余白](https://design.digital.go.jp/dads/foundations/spacing/)
 - ブレークポイントは、DADS の設定の例の 1 つ（48rem）だけを置く。
-  - 例外として、次の箇所では幅 `22.5rem`（360px）でも余白と位置を切り替える。ほかの部品と画面では使わない。
-    - サイトのヘッダーの余白。360px 未満では広げた余白が 1 段に収まらないため。
-      - apps/web の ADR: [全ページに署名ロゴとカプセル形ナビのヘッダーを置き、40px 超スクロールで透過ガラスの帯を出す](../../../apps/web/adr/site-header-with-sign-logo.md)
-    - トップの庭の、移動の帯と右下の歯車（`apps/web/src/features/garden-scene/GardenNav.module.css`、`GardenStage.module.css`）。360px 未満では帯と歯車が 1 列に収まらないため、画面の端との間と余白を詰める。
+  - 例外として、サイトのヘッダーの余白だけは幅 `22.5rem`（360px）でも切り替える。
+    360px 未満では広げた余白が 1 段に収まらないためで、ほかの部品と画面では使わない。
+    - apps/web の ADR: [全ページに署名ロゴとカプセル形ナビのヘッダーを置き、40px 超スクロールで透過ガラスの帯を出す](../../../apps/web/adr/site-header-with-sign-logo.md)
   - 例外として、一覧の行（`LinkRow`）の並びは幅 `56.25rem`（900px）から 2 列に切り替える。対象は `PlaygroundList.module.css` と `LinkRow.stories.module.css` である。
 - 通常の影は `--app-shadow-raised`、角丸は `--app-radius-control` を使う。実装済みのコードを動かす画面と未実装の図とスライドのエディタでは、`--app-radius-control-compact` を使う。
   - 例外として、浮く操作の面と引き上がる面には透過ガラスの影とぼかしを使う（[radius-shadow-and-stitch](../adr/radius-shadow-and-stitch.md)）。使う変数は `--app-shadow-glass-inset`、`--app-shadow-floating`、`--app-blur-glass` である。

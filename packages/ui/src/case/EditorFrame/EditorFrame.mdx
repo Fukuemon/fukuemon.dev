@@ -7,7 +7,7 @@ import * as Stories from "./EditorFrame.stories";
 
 # EditorFrame
 
-ファイルのタブと、エディタのエンジンと、下の状態の帯を置く枠。
+ファイルのタブ、エディタのエンジン、下部の状態バーを置く枠。
 
 ## 規則
 
@@ -31,9 +31,9 @@ import * as Stories from "./EditorFrame.stories";
 
 ### 低い枠
 
-`minBodyHeight` に `none` を渡すと、エンジンを置く領域に最小の高さ（192px）を付けず、枠を置く側が決めた高さに合わせる。  
+`minBodyHeight` に `none` を渡すと、エンジンを置く領域に最小の高さ（192px）を設定せず、枠を置く側が決めた高さに合わせる。  
 入力欄を低くして、結果の欄と縦に並べるときに使う。  
-例は、高さ 160px の枠である。
+例は高さ 160px の枠。
 
 <Canvas of={Stories.Short} />
 
@@ -45,9 +45,9 @@ import * as Stories from "./EditorFrame.stories";
 
 ### 起動を待つ空
 
-`state` に `pending` を渡すと、題だけを出し、ファイルのタブ、コード、下の状態の帯を出さない。  
+`state` に `pending` を渡すと、タイトルだけを表示し、ファイルのタブ、コード、下部の状態バーを表示しない。  
 画面の全ての領域が同じ処理を待つ間に使う。  
-待ちの印は、画面を覆う `PageLoading` が出す。
+待機中の表示は、画面を覆う `PageLoading` が行う。
 
 <Canvas of={Stories.Pending} />
 
