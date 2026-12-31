@@ -93,13 +93,13 @@ package を切り出すのは、次のどちらかに当てはまるときとす
 
 URL の一覧は [docs/design/DesignDoc.md](../../docs/design/DesignDoc.md#url-の構成) にある。
 
-- ADR: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../../docs/adr/single-content-type.md)
+- ADR: [single-content-type](../../docs/adr/single-content-type.md)
 
 - URL を `/docs/` 配下に入れず、描画の実装詳細を URL に含めない。
 - 古いサイトの URL（`/blog`、`/labs/<path>` など）はリダイレクトせず、`apps/web/public/_redirects` を置かない。
   - `play.fukuemon.dev` の `/` のリダイレクトは [operations/headers.md](../operations/headers.md) にある。
 - `/playground` はプレイグラウンドの一覧に使い、ツールは `play.fukuemon.dev` に置く。
-  - ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../../docs/adr/subdomains-and-workers.md)
+  - ADR: [subdomains-and-workers](../../docs/adr/subdomains-and-workers.md)
 - cross-origin isolation のヘッダは、Node 実行環境のパスとそれを埋め込む記事の URL にだけ返す。
-  - ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
+  - ADR: [cross-origin-isolation-scope](../../docs/adr/cross-origin-isolation-scope.md)
 - `/playground-projects/*` は記事に埋め込む実行環境プロジェクトの JSON に使う。

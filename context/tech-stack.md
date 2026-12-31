@@ -25,34 +25,34 @@ npm パッケージのバージョンは各 package の `package.json`（`vite` 
 Node.js・Go・uv・apm・similarity-ts のバージョンは `mise.toml` にある。  
 Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバージョンはルート `package.json` の `packageManager` にある。
 
-- ADR: [ツールのバージョンを mise で固定する](../docs/adr/pin-tools-with-mise.md)
+- ADR: [pin-tools-with-mise](../docs/adr/pin-tools-with-mise.md)
 
 ツールごとの役割と使い方の取り決めは次のとおり。
 
 - Astro は全画面を描画する framework として使う。Starlight は使わない。
-  - apps/web の ADR: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../apps/web/adr/astro-without-starlight.md)
+  - apps/web の ADR: [astro-without-starlight](../apps/web/adr/astro-without-starlight.md)
 - React は `packages/ui` のコンポーネントと `apps/web` の island に使い、`@astrojs/react` は `packages/ui` を `client:*` なしで描画するのにも使う。
 - `apps/playground` は Vite の React アプリで、React Compiler（`babel-plugin-react-compiler`）を `apps/playground` のビルドにだけ入れる。
-  - apps/playground の ADR: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/vite-react-app.md)
-  - apps/playground の ADR: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/react-compiler.md)
+  - apps/playground の ADR: [vite-react-app](../apps/playground/adr/vite-react-app.md)
+  - apps/playground の ADR: [react-compiler](../apps/playground/adr/react-compiler.md)
 - `unkernel` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#unkernel-の実装) に閉じる。
 - `apps/web`、`apps/playground`、`packages/ui`（Storybook を含む）は CSS Modules で書き、Tailwind CSS は使わない。トークンは DTCG の JSON から Style Dictionary で CSS を生成し、stylelint が `*.module.css` の原則を検査する（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
-  - ADR: [スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する](../docs/adr/css-modules-and-stylelint.md)
+  - ADR: [css-modules-and-stylelint](../docs/adr/css-modules-and-stylelint.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。
-  - packages/ui の ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/components-and-catalog.md)
+  - packages/ui の ADR: [components-and-catalog](../packages/ui/adr/components-and-catalog.md)
 - `@electric-sql/pglite` は `@fukuemon/sql-runtime` がページの Web Worker で動かす。
 - Go と Yaegi は `@fukuemon/go-runtime` の WASM ビルドに使い、`wasm_exec.js` は `mise.toml` の Go と一致させる。
-  - packages/go-runtime の ADR: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../packages/go-runtime/adr/go-compiler-wasm.md)
+  - packages/go-runtime の ADR: [go-compiler-wasm](../packages/go-runtime/adr/go-compiler-wasm.md)
 - `@fukuemon/runtime-bridge` のゲスト向けバンドルには rolldown を使う。
 - CodeMirror 6 はプレイグラウンドのエディタ（色は `packages/ui` のセマンティックトークン）に、xterm.js はターミナル表示に使う。
 - Zensical は `apps/docs-site` のドキュメントサイトビルドに使い、Python と依存は uv が用意する。
-  - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/zensical-with-catalog.md)
+  - apps/docs-site の ADR: [zensical-with-catalog](../apps/docs-site/adr/zensical-with-catalog.md)
 - Expressive Code（`astro-expressive-code`）はコードブロック描画に、Pele は mermaid 図のビルド時 SVG 変換（[apps/web の mermaid-with-pele](../apps/web/adr/mermaid-with-pele.md)）に使う。
   - subset-font は見出し書体のサブセット生成、satori と `@resvg/resvg-js` は画像生成、three はトップの立体の庭の場面バンドルにだけ使う。
 - pnpm は workspace の package manager として使う。Vite+ の利用範囲とキャッシュ規約は [Vite+ の取り決め](tech-stack/vite-plus.md) にある。
 - Oxlint は `--type-aware`（tsgo は `oxlint-tsgolint` 経由）で lint に使う。`jsPlugins` で `lint/oxlint-plugin.mjs` と `lint/design-system-rule.mjs` を読む。Oxfmt は format に使う。
   - 組み込みの `plugins` を書くときはデフォルト 4 種（`eslint`・`typescript`・`unicorn`・`oxc`）も並べる。
-  - `react-doctor` は差分だけを見るため、全ファイルに掛ける React の規則は Oxlint が持つ。
+  - `react-doctor` は差分だけを見るため、全ファイルに掛ける React の規則は Oxlint で扱う。
 - 型チェックは `apps/web` が `astro check`、そのほかは `tsc` を使う。未使用検出に knip、unit test に Vitest、ブラウザテストと計測に Playwright を使う。
 - textlint は文章チェック、commitlint はコミットメッセージ形式チェック、react-doctor・similarity-ts・Lefthook は品質チェックに使う（実行点は [共有設定とチェックの規約](conventions/checks.md#shared-configuration) にある）。
 - Terraform と `cloudflare/cloudflare` provider は基盤管理に使う。  
@@ -67,7 +67,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 Bun と Biome は使わない。  
 ツールを追加するときは同梱ツールとの重複を避け、バージョン管理手段を 1 つにし、beta ツールには撤退手段を残す。
 
-- ADR: [品質のチェックに react-doctor、knip、similarity-ts を採り、Bun と Biome を採らない](../docs/adr/quality-tools.md)
+- ADR: [quality-tools](../docs/adr/quality-tools.md)
 
 ## Upgrade Checks
 
