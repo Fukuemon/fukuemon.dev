@@ -140,13 +140,6 @@
   font-weight: var(--app-text-course-title-weight);
 }
 
-.run {
-  font-family: var(--app-text-font-playground);
-  font-size: var(--app-text-run-size);
-  line-height: var(--app-text-run-line-height);
-  font-weight: var(--app-text-label-weight);
-}
-
 .notice {
   font-family: var(--app-text-font-playground);
   font-size: var(--app-text-notice-size);
@@ -174,9 +167,5 @@
 @media not all and (min-width: 48rem) {
   .courseTitle {
     font-size: var(--app-text-course-title-size-mobile);
-  }
-
-  .run {
-    font-size: var(--app-text-run-size-mobile);
   }
 }

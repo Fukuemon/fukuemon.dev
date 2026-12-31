@@ -43,7 +43,7 @@ export function SqlArticleHeader({
         <span className={bandStyles["embeddedName"]}>{projectName}</span>
       </div>
       <div className={bandStyles["actions"]}>
-        {showRun && <RunButton isLoading={running} narrow onClick={onRun} ref={runButtonRef} />}
+        {showRun && <RunButton isLoading={running} onClick={onRun} ref={runButtonRef} />}
         <MenuWithHelp
           hasHelp
           helpLines={SQL_SAVE_HELP_LINES}

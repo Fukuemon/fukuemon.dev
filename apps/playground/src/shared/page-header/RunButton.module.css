@@ -1,4 +1,4 @@
-/* 帯の「実行」は、Button の XS より大きい丸い形にする（apps/playground/DesignDoc.md） */
+/* constraint: Button の XS は 32px より低くなる（マウスで 28px）ので、高さと丸い形をここで指定する（apps/playground/DesignDoc.md） */
 .root {
   display: inline-flex;
   flex-shrink: 0;
@@ -6,44 +6,41 @@
 }
 
 .root > button {
-  block-size: 2.375rem;
-  padding-inline: var(--app-space-md) var(--app-space-lg);
+  block-size: 2rem;
+  padding-inline: var(--app-space-sm) var(--app-space-md);
   border-radius: var(--app-radius-pill);
-  font-size: var(--app-text-run-size);
-  line-height: var(--app-text-run-line-height);
 }
 
-.root[data-narrow] > button {
-  block-size: 2.75rem;
-  font-size: var(--app-text-run-size-mobile);
-}
-
-/* 押せる領域は見た目と同じ大きさにするので、XS が外へ広げる領域を消す */
 .root > button::after {
-  content: none;
+  content: "";
+  position: absolute;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+  inset: calc(-1 * var(--app-space-xs-sm)) 0;
 }
 
 .content {
   display: inline-flex;
   align-items: center;
-  gap: var(--app-space-xs-sm);
+  gap: var(--app-space-xs);
 }
 
 .label {
   white-space: nowrap;
 }
 
-@media (pointer: coarse) {
-  .root > button {
-    block-size: 2.75rem;
-  }
-}
-
 @media (max-width: 374px) {
+  .root {
+    margin-inline: var(--app-space-sm);
+  }
+
   .root > button {
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
+    inline-size: 2rem;
     padding-inline: 0;
+  }
+
+  .root > button::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm));
   }
 
   .label {
@@ -55,56 +52,15 @@
   }
 }
 
-@media (width < 48rem) {
-  .root[data-narrow] > button {
-    block-size: 2rem;
-    padding-inline: var(--app-space-sm) var(--app-space-md);
-    font-size: var(--app-text-label-compact-size);
-    line-height: var(--app-text-label-compact-line-height);
-  }
-
-  .root[data-narrow] > button::after {
-    content: "";
-    position: absolute;
-    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
-    inset: calc(-1 * var(--app-space-xs-sm)) 0;
-  }
-
-  .root[data-narrow] .content {
-    gap: var(--app-space-xs);
-  }
-
-  .root[data-narrow] svg {
-    inline-size: 1rem;
-    block-size: 1rem;
-  }
-}
-
-@media (max-width: 374px) {
-  .root[data-narrow] {
-    margin-inline: var(--app-space-sm);
-  }
-
-  .root[data-narrow] > button {
-    inline-size: 2rem;
-    padding-inline: 0;
-  }
-
-  .root[data-narrow] > button::after {
-    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
-    inset: calc(-1 * var(--app-space-xs-sm));
-  }
-}
-
-@media (width < 48rem) and (forced-colors: active) {
-  .root[data-narrow] > button::after {
+@media (forced-colors: active) {
+  .root > button::after {
     /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
     inset-block: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
   }
 }
 
 @media (max-width: 374px) and (forced-colors: active) {
-  .root[data-narrow] > button::after {
+  .root > button::after {
     /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
     inset-inline: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
   }

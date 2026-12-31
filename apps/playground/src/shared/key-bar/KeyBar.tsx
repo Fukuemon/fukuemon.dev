@@ -44,7 +44,6 @@ export function KeyBar({
               data-testid={KEY_RUN_TEST_ID}
               disabled={run.disabled}
               isLoading={run.loading}
-              narrow
               onClick={run.run}
             />
           )}
