@@ -12,10 +12,11 @@ verified_commit: unverified
 
 ## Purpose
 
-`@fukuemon/e2e` は、どのアプリの E2E も使うものだけを持つ。  
-E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。  
-共有するものをここに残すのは、プレイグラウンドの E2E を足すときに、字幕の関数と lint の規則を動かさずに済むためである。  
-ルートの ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../../docs/adr/e2e-per-app.md)
+`@fukuemon/e2e` は、どのアプリの E2E でも使うものだけを持つ。  
+E2E テストは、開くアプリの `apps/<アプリ>/e2e` に置く。  
+共有するものをここに残すのは、プレイグラウンドの E2E を追加するときに、字幕関数と lint 規則を移動せずに済むため。
+
+- ルートの ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../../docs/adr/e2e-per-app.md)
 
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
@@ -23,26 +24,26 @@ E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。
 
 持つもの。
 
-- アプリを配信するポートを決める関数と、エビデンスを撮る config を作る関数（`config.ts`）
-- spec の字幕の関数（`tests/fixtures/caption.ts`）
-- E2E のテストのコードの書き方を止める lint の規則と、それを包む Oxlint の plugin（`lint/`）
-- 画面仕様のスナップショット（PNG と座標の `.bounds.json`）を Playwright の Page から撮るヘルパー（`screens/`）
+- アプリを配信するポートを決める関数と、エビデンス撮影用の設定を生成する関数（`config.ts`）
+- spec 用の字幕関数（`tests/fixtures/caption.ts`）
+- E2E テストのコードの書き方を止める lint 規則と、それをラップする Oxlint プラグイン（`lint/`）
+- 画面仕様のスナップショット（PNG と座標の `.bounds.json`）を Playwright の Page から撮影するヘルパー（`screens/`）
 - 画面仕様書の構成要素の対応表を組み立てる関数（`screens/element-map.ts`）。HTML、ファイル、Playwright に依存しない。
-  - `mergeElementLists`: 複数のページか状態の並びを 1 つにまとめる。
-  - `flattenNesting`: 入れ子を 2 段にそろえる。
-  - `insertUnbuiltElements`: ビルドした HTML に出ない要素を、表の位置に差し込む。
-  - `findInconsistencies`: 同じ名前の要素で、場所によって違う種別、要素 ID、親を集める。
-  - `readMarkedElement`、`scopeElement`、`duplicatedErrors`、`isMarked`: 目印を持つ要素を構成要素にし、書き方の誤りを集める。
-- 撮影で開いた画面の目印を読み取り、画面仕様書の表と照合する関数と、撮る画面の一覧を画面仕様書と比較する関数（`screens/captured-elements.ts`、`checkScreenList`）
+  - `mergeElementLists`: 複数のページまたは状態の並びを 1 つにまとめる。
+  - `flattenNesting`: 入れ子を 2 階層にそろえる。
+  - `insertUnbuiltElements`: ビルドした HTML に出力されない要素を、表の位置に挿入する。
+  - `findInconsistencies`: 同じ名前の要素で、場所によって異なる種別、要素 ID、親を収集する。
+  - `readMarkedElement`、`scopeElement`、`duplicatedErrors`、`isMarked`: 目印を持つ要素を構成要素に変換し、記述の誤りを収集する。
+- 撮影時に開いた画面の目印を読み取って画面仕様書の表と照合する関数と、撮影対象の画面一覧を画面仕様書と比較する関数（`screens/captured-elements.ts`、`checkScreenList`）
 
 持たないもの。
 
-- E2E のテスト。`apps/web/e2e/` と `packages/ui/e2e/` が持つ。
-- アプリごとの Playwright の config と、lint の規則に渡す値。アプリの E2E が持つ。
+- E2E テスト。`apps/web/e2e/` と `packages/ui/e2e/` が持つ。
+- アプリごとの Playwright 設定と、lint 規則に渡す値。各アプリの E2E が持つ。
 
 ## Structure and Flow
 
-次の図は、アプリの E2E がこのパッケージのどれを読むかと、`apps/web/e2e` の対応表が `apps/playground/e2e` の一覧を読む関係を示す。
+次の図は、各アプリの E2E がこのパッケージのどのモジュールを参照するかと、`apps/web/e2e` の対応表が `apps/playground/e2e` の一覧を参照する関係を示す。
 
 ```mermaid
 flowchart LR
@@ -82,24 +83,21 @@ flowchart LR
 ## Constraints
 
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
-- 字幕の関数と lint の規則は、スキル playwright-capture と setup-e2e-lint の写しである。
-  - `caption.ts` は、カタログの `packages/ui/e2e/fixtures/caption.ts` と同じ写しで、直したときは両方を直す。
-- `screens/` は、スキル write-screen-spec の `assets/adapters/playwright/` の写しを元に、ローカル独自の動作と、配布元との形の違いを持つ。
-  - ローカル独自の動作は次のとおり。
-    `captureScreenSnapshot` と `findAbsentElements` は、同じ判定を使う。
-    - 画面の種別がダイアログのとき、ダイアログの根の要素に付いた要素 ID を、`:scope` のセレクターで根の要素自身とも照らす。
-    - 要素の矩形を撮る画像の範囲に切り詰め、画像の外の要素と、幅か高さが 1px 以下の要素を見えない要素として扱う。
+- 字幕関数と lint 規則は、スキル playwright-capture と setup-e2e-lint からのコピー。
+  - `caption.ts` はカタログの `packages/ui/e2e/fixtures/caption.ts` と同じコピーであり、修正するときは両方を修正する。
+- `screens/` はスキル write-screen-spec の `assets/adapters/playwright/` のコピーを基にしており、ローカル独自の動作と配布元との違いを持つ。
+  - ローカル独自の動作は次のとおり。`captureScreenSnapshot` と `findAbsentElements` は同じ判定を使う。
+    - 画面の種別がダイアログのとき、ダイアログのルート要素に付いた要素 ID を、`:scope` セレクターでルート要素自身とも照合する。
+    - 要素の矩形を撮影画像の範囲に切り詰め、画像外の要素と、幅か高さが 1px 以下の要素を見えない要素として扱う。
     - 祖先を含めた不透明度が 0 の要素を見えない要素として扱う。
-  - 配布元との形の違いは次のとおり。
-    - `findAbsentElements` は画像の範囲に切り詰めるため、撮る画像の寸法を 4 番目の引数に取る。
-      その結果、ロールと文言で探さない指定（`matchByRole: false`）は 5 番目の引数になる。
-    - 番号付きの撮影と番号の印の削除の両方が失敗したとき、このリポジトリの `captureScreenSnapshot` は印の削除のエラーを投げ、配布元は撮影のエラーを投げる。
-    - `readScreenHarness`（`screen-harness.ts`）は、`agent-harness.json` の撮影の設定を読む、このリポジトリだけの関数である。
-    - 配布元が `export` するもののうち、このパッケージのコードもテストも使わないものは、`export` を付けない。
-      ただし、公開する関数の引数か戻り値の型からたどれる型は、使う側が無くても `export` を付ける。
-    - ファイルの拡張子は `.ts` で、整形はこのリポジトリの Oxfmt に従う。
-  - 単体テストは `pnpm --filter @fukuemon/e2e test` で流し、ルートの `pnpm run test` にも含まれる。
-- lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
+  - 配布元との違いは次のとおり。
+    - `findAbsentElements` は画像の範囲に切り詰めるため、撮影画像の寸法を第 4 引数に取る。その結果、ロールと文言で検索しない指定（`matchByRole: false`）は第 5 引数になる。
+    - 番号付きの撮影と番号マーカーの削除の両方が失敗したとき、このリポジトリの `captureScreenSnapshot` はマーカー削除のエラーを投げ、配布元は撮影のエラーを投げる。
+    - `readScreenHarness`（`screen-harness.ts`）は、`agent-harness.json` の撮影設定を読み込む、このリポジトリ固有の関数。
+    - 配布元が `export` するもののうち、このパッケージのコードもテストも使わないものには `export` を付けない。ただし、公開する関数の引数か戻り値の型からたどれる型は、使う側が無くても `export` を付ける。
+    - ファイルの拡張子は `.ts` とし、整形はこのリポジトリの Oxfmt に従う。
+  - 単体テストは `pnpm --filter @fukuemon/e2e test` で実行し、ルートの `pnpm run test` にも含まれる。
+- lint 規則に渡す値と Oxlint 設定ファイル名の制約は [E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
 
 ## Open Questions
 
