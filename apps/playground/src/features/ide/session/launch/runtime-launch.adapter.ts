@@ -128,9 +128,18 @@ const startCommands = async (state: SessionState, instance: Instance, runtime: N
   );
   for (const handle of previous) instance.log.detach(handle);
   if (state.current !== instance) return;
+  state.screenShown.set(false);
+  const startCommand = {
+    hasShownScreen: () => state.screenShown.getSnapshot(),
+    onFailure: () => {
+      // constraint: 起動し直すと、破棄で前の実行環境のコマンドが終わる。その終了は数えない
+      if (state.current !== instance || instance.disposed) return;
+      state.startFailures.set(state.startFailures.getSnapshot() + 1);
+    },
+  };
   for (const { command, args, name } of state.project.start) {
     const handle = await runtime.processes.start(command, args, { name });
-    instance.log.attach(handle, [command, ...args].join(" "));
+    instance.log.attach(handle, [command, ...args].join(" "), startCommand);
     instance.commands.push(handle);
   }
 };

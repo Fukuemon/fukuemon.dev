@@ -9,7 +9,7 @@ import { Tabs } from "./Tabs";
 import * as stories from "./Tabs.stories";
 import { htmlElement, present } from "../../test/present";
 
-const { Closable, Fixed, Flush, Compact } = composeStories(stories);
+const { Closable, Fixed, Flush, Compact, HiddenSelection } = composeStories(stories);
 
 const face = (element: HTMLElement) => getComputedStyle(element).backgroundColor;
 
@@ -38,6 +38,21 @@ describe("Tabs", () => {
     await userEvent.click(screen.getByRole("tab", { name: "ヘッダ" }));
     await userEvent.tab();
     expect(screen.getByRole("tabpanel")).toHaveFocus();
+  });
+
+  it("選択中の印を出さないときは、どのタブも選択中と伝えず、Tab のキーは選んだタブに止まる", async () => {
+    render(<HiddenSelection />);
+    const tabs = screen.getAllByRole("tab");
+    expect(screen.queryAllByRole("tab", { selected: true })).toHaveLength(0);
+    expect(tabs.map((tab) => tab.tabIndex)).toStrictEqual([0, -1, -1]);
+    const [first, second] = tabs.map((tab) => htmlElement(tab));
+    const marks = (tab: HTMLElement) => ({
+      color: getComputedStyle(tab).color,
+      face: face(present(tab.parentElement)),
+      indicator: present(tab.parentElement).querySelector("span[aria-hidden]"),
+    });
+    expect(marks(present(first))).toStrictEqual(marks(present(second)));
+    expect(marks(present(first)).indicator).toBeNull();
   });
 
   it("左右の矢印のキーで隣のタブへ移って選び、端から反対の端へ回る", async () => {

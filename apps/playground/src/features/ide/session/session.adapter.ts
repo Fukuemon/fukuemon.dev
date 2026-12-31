@@ -107,6 +107,14 @@ export type NodeSession = {
   versionChanged: Store<boolean>;
   /** 起動のコマンドを起動できなかったときは true である。次に実行を始めたときと、起動し直したときに false に戻る。自動の実行と、実行のボタンの両方で立つ。 */
   commandFailed: Store<boolean>;
+  /** 今の実行の起動のコマンドで、プレビューに画面が出たか。 */
+  screenShown: Store<boolean>;
+  /** プレビューに画面が出たことを知らせる。 */
+  markScreenShown: () => void;
+  /** 起動のコマンドが失敗で終わった回数。0 でない終了コードか、待ち受ける前か画面が出る前の終了である。 */
+  startFailures: Store<number>;
+  /** 出ているエラーの件数を消す操作の回数。「実行」を押したときと、起動し直しか初期の状態に戻す操作をしたときに増える。 */
+  errorClears: Store<number>;
   /**
    * 開く前にタブが落とされて読み込み直されたときの知らせ。restored は保存したファイルが残っていたとき、missing は残っていなかったか読めなかったときである。
    * 読み込み直していないときと、「実行」か「実行環境を起動し直す」を押した後は undefined である（apps/playground/adr/memory-reload-notice.md）。
@@ -251,6 +259,8 @@ export function createNodeSession({
       embedded ? { kind: "idle" } : { kind: "installing", autoStart: record === undefined },
     ),
     commandFailed: createStore(false),
+    screenShown: createStore(false),
+    startFailures: createStore(0),
     bootFailed: createStore(false),
     bootNotice: createStore<SessionBootNotice | undefined>(undefined),
     restartReadFailed: createStore(false),
@@ -279,6 +289,8 @@ export function createNodeSession({
   const { busy } = state;
   const recoveries = createStore(0);
   const countRecovery = () => recoveries.set(recoveries.getSnapshot() + 1);
+  const errorClears = createStore(0);
+  const clearErrors = () => errorClears.set(errorClears.getSnapshot() + 1);
 
   let runRequested = false;
   const startBoot = ({
@@ -378,7 +390,10 @@ export function createNodeSession({
     runRequested = false;
     const ignored = busy.getSnapshot();
     await resetToInitial(state, runtimeStore, database, onTerminalInput, guard);
-    if (!ignored) countRecovery();
+    if (!ignored) {
+      countRecovery();
+      clearErrors();
+    }
   };
   const reset = () => resetWith();
   const isDirty = () =>
@@ -501,6 +516,10 @@ export function createNodeSession({
     recoveries,
     startup: state.startup,
     commandFailed: state.commandFailed,
+    screenShown: state.screenShown,
+    markScreenShown: () => state.screenShown.set(true),
+    startFailures: state.startFailures,
+    errorClears,
     sqlQuery,
     sqlResets: state.sqlResets,
     setSqlQuery: (sql) => {
@@ -509,6 +528,7 @@ export function createNodeSession({
     },
     start: () => startBoot(),
     run: async () => {
+      clearErrors();
       if (pendingReset.state.getSnapshot() !== "none" && (await settlePending()) !== "proceed") {
         return;
       }
@@ -538,6 +558,7 @@ export function createNodeSession({
       installWarning.dismiss();
       const ignored = busy.getSnapshot();
       await restartWithWorkdir(state, runtimeStore);
+      if (!ignored) clearErrors();
       // constraint: 起動の失敗は reject せず unavailable で返る
       if (!ignored && (await runtimeStore.getSnapshot()).kind === "running") countRecovery();
     },

@@ -5,7 +5,7 @@ import { PREVIEW_TIMEOUT_MS } from "../session/messages.logic";
 import { openThroughRelay } from "./preview-relay.adapter";
 import { watchPreviewLoad } from "./preview-timeout.adapter";
 import { toAssignedUrl } from "./preview-url.logic";
-import { useRuntime } from "../state/useRuntimeContext";
+import { useRuntime, useScreenShown } from "../state/useRuntimeContext";
 
 type PortFrameProps = {
   port: OpenPort;
@@ -26,6 +26,7 @@ type PortFrameProps = {
  */
 export function PortFrame({ port, path, generation, isVisible, onTimeout }: PortFrameProps) {
   const { runtime } = useRuntime();
+  const onScreenShown = useScreenShown();
   // constraint: Activity で隠すと Effect が止まり、見せると動き直す。読み込んだ世代を持ち、見せ直したときに上限を数え直さない
   const loaded = useRef<number>(undefined);
   const disconnect = useRef<() => void>(undefined);
@@ -46,6 +47,7 @@ export function PortFrame({ port, path, generation, isVisible, onTimeout }: Port
     const detach = runtime.ports.attachPreview(port.port, frameWindow);
     const stop = openThroughRelay(frameWindow, { relayUrl: port.relayUrl, url }, () => {
       loaded.current = generation;
+      onScreenShown?.();
     });
     disconnect.current = () => {
       stop();

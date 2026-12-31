@@ -16,8 +16,10 @@ function TabsExample({
   panel,
   density,
   labelFont,
+  hideSelection,
 }: {
   items: TabItem[];
+  hideSelection?: boolean;
   panel?: TabsProps["panel"];
   density?: TabsProps["density"];
   labelFont?: TabsProps["labelFont"];
@@ -27,6 +29,7 @@ function TabsExample({
   return (
     <Tabs
       density={density}
+      hideSelection={hideSelection}
       items={open}
       label="開いているファイル"
       labelFont={labelFont}
@@ -73,6 +76,10 @@ export const Flush: Story = {
   },
 };
 export const Compact: Story = { name: "compact", args: { density: "compact" } };
+export const HiddenSelection: Story = {
+  name: "選択中の印を出さない",
+  args: { density: "compact", hideSelection: true },
+};
 export const CodeLabel: Story = {
   name: "等幅のタブ（code）",
   args: { density: "compact", labelFont: "code" },

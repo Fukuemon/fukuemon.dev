@@ -1,4 +1,5 @@
 import type { BackendInstance, BackendProcess } from "./backend";
+import { parseHttpLine } from "./http-records";
 import { type RecordKind, type RecordSource, withoutRecordLines } from "./record-lines";
 import { createOutputLog } from "./output";
 import { type WritableStore, createStore } from "./store";
@@ -10,7 +11,12 @@ const SHELL_NAME = "シェル";
  * 実装のプロセスを、出力を記録する ProcessHandle にする。終了したら、出力の購読を外して onExit を呼ぶ。
  * 実装が exit を失敗させたときも、終了したことにする。終了コードは、異常終了を表す 1 にする。
  */
-function toHandle(id: string, process: BackendProcess, onExit: (code: number) => void) {
+function toHandle(
+  id: string,
+  process: BackendProcess,
+  hasListened: () => boolean,
+  onExit: (code: number) => void,
+) {
   const output = createOutputLog();
   const stop = process.output.subscribe(output.append);
   const exit = process.exit.catch(() => 1);
@@ -25,6 +31,7 @@ function toHandle(id: string, process: BackendProcess, onExit: (code: number) =>
     resize: process.resize,
     kill: process.kill,
     exit,
+    hasListened,
   };
   return { handle, stop };
 }
@@ -36,9 +43,10 @@ function trackProcess(
   { list, tracked }: { list: WritableStore<readonly ProcessInfo[]>; tracked: Tracked },
   process: BackendProcess,
   info: Pick<ProcessInfo, "kind" | "name">,
+  hasListened: () => boolean,
 ): ProcessHandle {
   const id = String(tracked.size + 1);
-  const entry = toHandle(id, process, (code) =>
+  const entry = toHandle(id, process, hasListened, (code) =>
     list.set(
       list
         .getSnapshot()
@@ -66,12 +74,14 @@ export function createProcesses(
 } {
   const list = createStore<readonly ProcessInfo[]>([]);
   const tracked: Tracked = new Map();
-  const track = (process: BackendProcess, info: Pick<ProcessInfo, "kind" | "name">) =>
-    trackProcess(
-      { list, tracked },
-      withoutRecordLines(process, (line, kind) => onRecordLine(line, info, kind)),
-      info,
-    );
+  const track = (process: BackendProcess, info: Pick<ProcessInfo, "kind" | "name">) => {
+    let listened = false;
+    const filtered = withoutRecordLines(process, (line, kind) => {
+      if (kind === "http" && parseHttpLine(line)?.type === "listen") listened = true;
+      onRecordLine(line, info, kind);
+    });
+    return trackProcess({ list, tracked }, filtered, info, () => listened);
+  };
 
   return {
     api: {

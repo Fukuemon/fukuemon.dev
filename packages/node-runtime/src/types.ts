@@ -92,6 +92,8 @@ export type ProcessHandle = {
   resize: (size: TerminalSize) => void;
   kill: () => void;
   exit: Promise<number>;
+  /** このプロセスの `node:http` のサーバーが、待ち受けを始めたことがあるか。`exit` が解決した後も読める。 */
+  hasListened: () => boolean;
 };
 
 /** startScript で起動したプロセス。出力は、最初に subscribe したときから読む。 */

@@ -26,3 +26,13 @@ export const fakeInstallExitCode = (page: Page, exitCode: number) =>
 /** 偽の実行環境が起動したコマンドと、シェルに渡った入力を読む。 */
 export const readFakeRuntime = (page: Page | Frame) =>
   page.evaluate<FakeRuntimeLog>("window.__fakeRuntime");
+
+/** 偽の実行環境の、最後に起動した起動のコマンドを、終了コード code で終わらせる。 */
+export const exitFakeCommand = (page: Page | Frame, code: number) =>
+  page.evaluate(`window.__fakeRuntime.exitCommand(${code})`);
+
+/** 偽の実行環境のコンソールに、level の記録を 1 件足す。 */
+export const emitFakeConsole = (page: Page | Frame, level: "log" | "error", text: string) =>
+  page.evaluate(
+    `window.__fakeRuntime.emitConsole(${JSON.stringify(level)}, ${JSON.stringify(text)})`,
+  );

@@ -43,6 +43,15 @@ export const Pixels: Story = {
     primary: <p className={styles["text"]}>ファイル</p>,
   },
 };
+export const SecondaryCollapsed: Story = {
+  name: "下の領域を畳む",
+  args: {
+    label: "エディタと端末の境界",
+    orientation: "vertical",
+    isSecondaryCollapsed: true,
+    secondary: <p className={styles["text"]}>端末</p>,
+  },
+};
 export const Focus: Story = { name: "フォーカス", parameters: { pseudo: { focusVisible: true } } };
 
 const LINES = Array.from({ length: 60 }, (_, i) => `${i + 1} 行目`);
