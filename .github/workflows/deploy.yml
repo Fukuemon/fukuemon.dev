@@ -55,11 +55,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # dev のビルドだけ、サイトとプレイグラウンドの dev の origin を渡す。prod は未指定にして本番の値にする
+      # constraint: SITE_DEPLOY_TARGET は prod のビルドだけに渡す。dev の画面の確認はサンプル記事を使う
       - name: ビルドする
         run: pnpm --filter @fukuemon/web run build
         env:
           PUBLIC_SITE_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev.fukuemon.dev' || '' }}
           PUBLIC_PLAYGROUND_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev-play.fukuemon.dev' || '' }}
+          SITE_DEPLOY_TARGET: ${{ steps.target.outputs.name == 'prod' && 'prod' || '' }}
 
       # dev 環境は検索の結果に載せない。prod の出力には noindex を入れない
       - name: 環境ごとの noindex を確認する
@@ -96,6 +98,11 @@ jobs:
             echo "prod の出力に dev の origin があります。" >&2
             exit 1
           fi
+
+      # constraint: ビルドに SITE_DEPLOY_TARGET を渡し忘れても、サンプル記事のまま prod へ配信しない
+      - name: prod の出力にサンプル記事が無いことを確認する
+        if: steps.target.outputs.name == 'prod'
+        run: node scripts/check-sample-content.mts apps/web/dist
 
       # workflow_dispatch で起動したときは check workflow の結果を条件にしないので、配信の前にも確認する
       - name: workers.dev が閉じていることを確認する

@@ -7,6 +7,7 @@
     "dev": "astro dev",
     "build": "vp run build:site",
     "preview": "astro preview",
+    "predeploy": "SITE_DEPLOY_TARGET=prod vp run build:site",
     "deploy": "wrangler deploy",
     "deploy:dev": "wrangler deploy --env dev",
     "check:deploy:dev": "wrangler deploy --env dev --dry-run",

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { glob } from "astro/loaders";
 import type { Loader } from "astro/loaders";
 import { planSeries } from "@fukuemon/content-model";
+import { excludedContentPatterns } from "../shared/sample-content";
 
 /** 記事の原稿を置くディレクトリ。`apps/web` からの相対パス。 */
 export const ARTICLES_DIR = "src/content/articles";
@@ -21,6 +22,14 @@ function readSeriesIndexNames(articlesDir: string): Set<string> {
   return names;
 }
 
+/** シリーズの `index.md` を読み込む。 */
+export function seriesLoader(): Loader {
+  return glob({
+    base: `./${ARTICLES_DIR}`,
+    pattern: ["*/index.{md,mdx}", ...excludedContentPatterns(process.env)],
+  });
+}
+
 /**
  * 記事を読み込んだ後に、シリーズの構造と order をチェックする。
  * チェックをページの描画に任せると、そのページを使わない build で抜ける。
@@ -30,7 +39,12 @@ export function articlesLoader(): Loader {
   const inner = glob({
     base: `./${ARTICLES_DIR}`,
     // playground/ の下は、記事に埋め込む実行環境の初期ファイルで、記事ではない
-    pattern: ["**/*.{md,mdx}", "!*/index.{md,mdx}", "!**/playground/**"],
+    pattern: [
+      "**/*.{md,mdx}",
+      "!*/index.{md,mdx}",
+      "!**/playground/**",
+      ...excludedContentPatterns(process.env),
+    ],
   });
   return {
     name: "articles-with-series-check",
