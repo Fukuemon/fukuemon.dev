@@ -31,6 +31,30 @@ export type BottomCollapse = {
 /** error の累計の store ごとの、読んだ累計。 */
 type ReadTotals = WeakMap<NodeRuntime["consoleErrors"], number>;
 
+/** store の累計を読み、前に読んだ累計からの増分を返す。読んだ累計は書き換える。 */
+function takeNewErrors(store: NodeRuntime["consoleErrors"], read: ReadTotals) {
+  const total = store.getSnapshot();
+  const count = total - (read.get(store) ?? 0);
+  read.set(store, total);
+  return count;
+}
+
+/** store を購読して増分を onErrors に知らせ、購読をやめる関数を返す。 */
+function watchConsoleErrors(
+  store: NodeRuntime["consoleErrors"],
+  read: ReadTotals,
+  onErrors: (count: number) => void,
+) {
+  const report = () => {
+    const count = takeNewErrors(store, read);
+    if (count > 0) onErrors(count);
+  };
+  // constraint: 起動し直した store は、購読の前に受け付けた分を持つことがあるので、購読してすぐ 1 回読む
+  const stop = store.subscribe(report);
+  report();
+  return stop;
+}
+
 /** error の累計を見張り、読んだ累計からの増分を知らせる。何も描かない。 */
 function ConsoleErrorWatch({
   read,
@@ -42,16 +66,7 @@ function ConsoleErrorWatch({
   const store = useRuntime({ keepsInput: true }).runtime?.consoleErrors;
   useLayoutEffect(() => {
     if (!store) return;
-    const readTotal = () => {
-      const total = store.getSnapshot();
-      const count = total - (read.get(store) ?? 0);
-      read.set(store, total);
-      if (count > 0) onErrors(count);
-    };
-    // constraint: 起動し直した store は、購読の前に受け付けた分を持つことがあるので、購読してすぐ 1 回読む
-    const stop = store.subscribe(readTotal);
-    readTotal();
-    return stop;
+    return watchConsoleErrors(store, read, onErrors);
   }, [store, read, onErrors]);
   return null;
 }
