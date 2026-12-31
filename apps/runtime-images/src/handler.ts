@@ -145,7 +145,7 @@ async function serveWithHead(
  * `head` の結果から応答を作る。`get` が `head` と食い違ったら、`head` から 1 回だけやり直す。
  *
  * constraint: head と get の間にオブジェクトが入れ替わると、ETag と本文が食い違う。onlyIf が合わないと R2 は本文を返さないので、食い違った応答を返さない。
- * 入れ替わりは `no-cache` の JSON だけに起きるので 1 回の取り直しで足り、2 回続けて衝突したら 503 で取り直させる。
+ * 入れ替わりは `no-cache` のオブジェクトだけに起きるので 1 回の取り直しで足り、2 回続けて衝突したら 503 で取り直させる。
  */
 async function respondFrom(
   request: Request,

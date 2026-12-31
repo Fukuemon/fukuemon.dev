@@ -21,7 +21,18 @@ export type ComponentEvidence = Readonly<{
   files: readonly LicenseFile[];
   /** 部品に同梱された第三者の表示の文書。部品自身の著作権表示とライセンス全文には数えない。 */
   thirdParty?: readonly LicenseFile[];
+  /** 文書を上流から補ったときの、取得元。 */
+  origins?: readonly string[];
+  /** 表示が一部のファイルのものであるときの、そのファイル名と版。 */
+  representative?: Readonly<{ file: string; ref: string }>;
+  /** 全部の表示を、同梱しないファイルから補ったときの、そのファイル名と版。 */
+  copyrightSource?: Readonly<{ file: string; ref: string }>;
+  /** 配布の tarball にコンパイル前のソースが無い部品の、上流の入手先。 */
+  upstreamSource?: UpstreamSource;
 }>;
+
+/** 上流のリポジトリの、版に対応するタグとコミット。 */
+export type UpstreamSource = Readonly<{ repository: string; tag: string; commit: string }>;
 
 /** 共通の全文のうち、別の識別子の本文を使うもの。 */
 const TEXT_ALIASES: ReadonlyMap<string, string> = new Map([["GPL-2.0-or-later", "GPL-2.0-only"]]);
@@ -126,11 +137,13 @@ function fenced(text: string): string[] {
  * @param components NOTICE.md に載せる部品
  * @param evidence purl ごとの、配布ファイルから取れたもの
  * @param standardTexts SPDX の識別子ごとの標準の全文
+ * @param sourceLinks purl ごとの、ソースの控えへのリンク。一部のファイルの表示を載せる部品に無いと失敗にする
  */
 export function renderLicenseSections(
   components: readonly Component[],
   evidence: ReadonlyMap<string, ComponentEvidence>,
   standardTexts: ReadonlyMap<string, string>,
+  sourceLinks: ReadonlyMap<string, readonly string[]> = new Map(),
 ): Result<string> {
   if (components.length === 0) return { ok: true, value: "" };
   const lines = ["", "## 部品ごとの著作権表示とライセンス", ""];
@@ -141,16 +154,32 @@ export function renderLicenseSections(
       copyrights,
       files,
       thirdParty = [],
+      origins = [],
+      representative,
+      copyrightSource,
     } = evidence.get(c.purl) ?? { copyrights: [], files: [] };
     lines.push(`### ${c.name} ${c.version}`, "", `- ライセンス: ${c.license}`);
-    if (copyrights.length > 0)
+    if (representative !== undefined) {
+      const links = sourceLinks.get(c.purl);
+      if (links === undefined) problems.push(`${c.name} ${c.version}: ソースの控えがない`);
+      else
+        lines.push(
+          `- 著作権表示（一部のファイルの表示。取得元: ${representative.ref} の \`${representative.file}\`）:`,
+          ...copyrights.map((line) => `  - ${line}`),
+          `- 全ての著作権表示は、ソースの控えにある: ${links.join("、")}`,
+        );
+    } else if (copyrights.length > 0) {
       lines.push("- 著作権表示:", ...copyrights.map((line) => `  - ${line}`));
-    else {
+      if (copyrightSource !== undefined)
+        lines.push(`- 著作権表示の取得元: ${copyrightSource.ref} の \`${copyrightSource.file}\``);
+    } else {
       const note = c.license === PUBLIC_DOMAIN_LICENSE ? "（パブリックドメイン宣言）" : "";
       lines.push(`- 著作権表示: ${NO_COPYRIGHT}${note}`);
     }
     if (files.length > 0)
       lines.push(`- 同梱のファイル: ${files.map((file) => `\`${file.name}\``).join("、")}`);
+    if (origins.length > 0)
+      lines.push("- 同梱のファイルの取得元:", ...origins.map((line) => `  - ${line}`));
     if (thirdParty.length > 0) {
       const names = thirdParty.map((file) => `\`${file.name}\``).join("、");
       lines.push(`- 同梱の第三者ライセンス文書: ${names}`);
