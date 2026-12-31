@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: ドキュメントサイト（apps/docs-site）
-description: 設計の文書、カタログ、画面仕様書の 3 ペインビューアーを 1 つのサイトに並べて docs.fukuemon.dev から配信するアプリの目的、範囲、ビルドから配信までの流れ、Zensical と配信の制約
+description: 設計の文書、カタログ、画面仕様書のビューアーを並べて docs.fukuemon.dev から配信するアプリの目的、範囲、ビルドから配信までの流れ、Zensical と配信の制約
 status: stable
 governs:
   - apps/docs-site/

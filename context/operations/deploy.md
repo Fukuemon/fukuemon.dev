@@ -160,6 +160,7 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
      - `main` へ出す `develop` の先頭をチェックアウトして実行する。  
        教材の一覧をチェックアウトした原稿から作るため。
 7. `develop` から `main` への pull request をマージする。
+8. 本番の配信を確認した後、[インフラの構成](../../docs/guide/infrastructure.md) の文と図（`infra-prod.drawio.svg`、`ownership.drawio.svg`）を、本番の新しい状態に合わせて直す。
 
 ### apps/runtime-images の R2 バケットと疎通確認
 

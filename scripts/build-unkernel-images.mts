@@ -40,22 +40,21 @@ import {
   parseApkInstalled,
   parseNpmLock,
   parseUnkernelThirdParty,
-  renderNotice,
   resolveImagePaths,
   sha256Hex,
   stringifyJson,
   validateComponents,
 } from "./unkernel-images.mts";
 import type { Component, KernelEntry, NoticeSubject, Result } from "./unkernel-images.mts";
-import {
-  extractCopyrights,
-  htmlToText,
-  markdownPreamble,
-  renderLicenseSections,
-} from "./unkernel-licenses.mts";
+import { extractCopyrights, htmlToText, markdownPreamble } from "./unkernel-licenses.mts";
 import { assertListedMaterial, listUnkernelMaterials } from "./unkernel-materials.mts";
+import { readSources, renderNoticeFile } from "./unkernel-sources.mts";
+import { pinAports, readOverrides, supplementEvidence } from "./unkernel-overrides.mts";
 import type { ComponentEvidence, LicenseFile } from "./unkernel-licenses.mts";
 
+const OVERRIDES_DIR = fileURLToPath(new URL("./unkernel-license-overrides/", import.meta.url));
+const SOURCES_FILE = fileURLToPath(new URL("./unkernel-sources.json", import.meta.url));
+const SCRIPTS_URL = "https://github.com/Fukuemon/fukuemon.dev/blob/HEAD/scripts/";
 const ARGV_START = 2;
 const EXIT_ERROR = 1;
 const BROTLI_QUALITY = 11;
@@ -82,6 +81,11 @@ const NPM_THIRD_PARTY_NAME = /^(?:third-?party|notice)/i;
 const NPM_README_NAME = /^readme/i;
 /** `license.js` のような、文書でないファイル。 */
 const SOURCE_NAME = /\.(?:[cm]?[jt]s|json)$/i;
+
+/** NOTICE.md に足す、イメージの組み立てスクリプトの案内。 */
+function scriptsNote(...names: readonly string[]): string {
+  return `このイメージの組み立てスクリプト: ${names.map((name) => `<${SCRIPTS_URL}${name}>`).join("、")}`;
+}
 
 /** UTF-8 の文章を読み、改行を LF にそろえる。UTF-8 でないファイルは失敗にする。 */
 function readText(file: string): string {
@@ -188,12 +192,16 @@ function writeLicenseInfo(
   bomSubject: Readonly<{ name: string; version: string }>,
   components: readonly Component[],
   evidence: ReadonlyMap<string, ComponentEvidence>,
+  unkernelVersion: string,
 ): void {
-  const sections = unwrap(
-    renderLicenseSections(components, evidence, readStandardTexts()),
+  const notice = unwrap(
+    renderNoticeFile(subject, components, evidence, readStandardTexts(), {
+      groups: readSources(SOURCES_FILE),
+      unkernelVersion,
+    }),
     `${subject.title} のライセンス全文`,
   );
-  writeOut(root, `images/${paths.notice}`, renderNotice(subject, components) + sections);
+  writeOut(root, `images/${paths.notice}`, notice);
   writeOut(root, `images/${paths.sbom}`, stringifyJson(buildSbom(bomSubject, components)));
 }
 
@@ -267,9 +275,14 @@ function run(argv: readonly string[]): void {
     }),
     "package-lock.json",
   );
-  const kernelComponents = unwrap(
-    parseUnkernelThirdParty(thirdParty, unkernelVersion, opt("alpine-release")),
-    "THIRD-PARTY.md",
+  const overrides = readOverrides(OVERRIDES_DIR);
+  const kernelComponents = pinAports(
+    unwrap(
+      parseUnkernelThirdParty(thirdParty, unkernelVersion, opt("alpine-release")),
+      "THIRD-PARTY.md",
+    ),
+    overrides,
+    unkernelVersion,
   );
 
   const requireNm = nameList(values["require-nm"]);
@@ -300,6 +313,12 @@ function run(argv: readonly string[]): void {
       .filter((c) => c.name === "unkernel")
       .map((c) => [c.purl, unkernelEvidence(kernelDir, thirdParty)] as const),
   );
+
+  const supplement = (
+    components: readonly Component[],
+    evidence: ReadonlyMap<string, ComponentEvidence>,
+  ): ReadonlyMap<string, ComponentEvidence> =>
+    supplementEvidence(components, evidence, overrides, unkernelVersion);
 
   const out = opt("out");
   const compressed = brotliCompressSync(wasmBytes, {
@@ -334,11 +353,15 @@ function run(argv: readonly string[]): void {
     {
       title: `OS（${osId}）`,
       id: osId,
-      sourceNotes: ["BusyBox と Alpine のパッケージのソースは、表の aports の場所にある。"],
+      sourceNotes: [
+        "BusyBox と Alpine のパッケージのソースは、表の aports の場所にある。",
+        scriptsNote("build-unkernel-erofs.sh", "unkernel-erofs/build-pruned.sh"),
+      ],
     },
     { name: "pruned.erofs", version: osId },
     osComponents,
-    osEvidences,
+    supplement(osComponents, osEvidences),
+    unkernelVersion,
   );
   writeLicenseInfo(
     out,
@@ -346,11 +369,15 @@ function run(argv: readonly string[]): void {
     {
       title: `node_modules（${materialId} / ${nmId}）`,
       id: nmId,
-      sourceNotes: ["依存のソースは、表の resolved の URL（npm の tarball）にある。"],
+      sourceNotes: [
+        "依存のソースは、表の resolved の URL（npm の tarball）にある。",
+        scriptsNote("build-unkernel-erofs.sh", "unkernel-erofs/build-nm-pb.sh"),
+      ],
     },
     { name: `nm-pb.erofs (${materialId})`, version: nmId },
     npmComponents,
-    npmEvidences,
+    supplement(npmComponents, npmEvidences),
+    unkernelVersion,
   );
   writeLicenseInfo(
     out,
@@ -364,7 +391,8 @@ function run(argv: readonly string[]): void {
     },
     { name: "unkernel-smp.wasm", version: unkernelVersion },
     kernelComponents,
-    kernelEvidences,
+    supplement(kernelComponents, kernelEvidences),
+    unkernelVersion,
   );
 
   const manifest = buildManifest({
