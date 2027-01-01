@@ -84,10 +84,12 @@ export type WorkerDatabaseOptions = {
   channel?: (name: string) => ChannelLike | undefined;
 };
 
-const STOPPED = "DB の Web Worker が止まりました";
+/** Web Worker が止まったときに、待っている要求へ返すエラーの文。 */
+export const STOPPED = "DB の Web Worker が止まりました";
 const MALFORMED = `${STOPPED}: 形の違うメッセージが届きました`;
 const CLEARED = "DB を初期の状態に戻しました";
-const IN_USE = "DB は別のタブで使っています。この画面の「このタブで使う」を押してください。";
+/** DB を別のタブが使っていて断るときのエラーの文。 */
+export const IN_USE = "DB は別のタブで使っています。この画面の「このタブで使う」を押してください。";
 
 const isSqlError = (value: unknown): value is SqlError =>
   typeof value === "object" &&
