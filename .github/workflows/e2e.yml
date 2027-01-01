@@ -38,6 +38,17 @@ jobs:
     runs-on: ubuntu-latest
     # constraint: 判定が失敗したときも実行する
     if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    strategy:
+      # constraint: 1 つが失敗しても、残りの E2E の結果を出す
+      fail-fast: false
+      matrix:
+        include:
+          - target: web
+            dir: apps/web
+          - target: ui
+            dir: packages/ui
+          - target: playground
+            dir: apps/playground
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -52,6 +63,7 @@ jobs:
 
       # agent-harness は private なので、GitHub App のトークンで取得する
       - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        if: matrix.target == 'ui'
         id: app
         with:
           client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
@@ -60,31 +72,24 @@ jobs:
           repositories: agent-harness
 
       # カタログの E2E の config が実行する build-storybook が、apm の配置先の build-screen-spec.mts で仕様パネルの panel.json を書く
-      - run: apm install --frozen
+      - if: matrix.target == 'ui'
+        run: apm install --frozen
         env:
           GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
 
       - run: pnpm --filter @fukuemon/web exec playwright install --with-deps chromium
 
       # サイトの E2E は、ビルドした apps/web/dist/ を配信する。カタログの E2E は、config が Storybook をビルドして配信する
-      - run: pnpm --filter @fukuemon/web run build
+      - if: matrix.target == 'web'
+        run: pnpm --filter @fukuemon/web run build
 
-      - run: pnpm --filter @fukuemon/web e2e
-
-      - if: success() || failure()
-        run: pnpm --filter @fukuemon/ui e2e
-
-      - if: success() || failure()
-        run: pnpm --filter @fukuemon/playground e2e
+      - run: pnpm --filter @fukuemon/${{ matrix.target }} e2e
 
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-test-results
-          path: |
-            apps/web/test-results/
-            packages/ui/test-results/
-            apps/playground/test-results/
+          name: e2e-test-results-${{ matrix.target }}
+          path: ${{ matrix.dir }}/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
