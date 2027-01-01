@@ -118,24 +118,32 @@ const running = () => ({
 });
 
 /** npm install を上限で止めた単独のページを開く。relaunch は起動し直しを始め、finishRelaunch は起動し直しを終える。 */
-const openStandalone = async ({ relaunches = true } = {}) => {
+const openStandalone = async ({ relaunches = true, hides = true } = {}) => {
   const first = running();
   const runtime = createStore<Promise<RuntimeResult>>(Promise.resolve(first));
+  const busy = createStore(false);
+  const startup = createStore<Startup>({ kind: "install-failed", timedOut: true });
   let finish = () => {};
   const relaunch = () => {
-    runtime.set(
-      new Promise<RuntimeResult>((resolve) => {
-        finish = () => resolve(running());
-      }),
-    );
+    busy.set(true);
+    startup.set({ kind: "installing", autoStart: false });
+    const next = new Promise<RuntimeResult>((resolve) => {
+      finish = () => resolve(running());
+    });
+    runtime.set(next);
+    void next.then(() => busy.set(false));
   };
   const screen = await open({
     embedded: false,
     session: {
       runtime,
+      busy,
+      startup,
       workspace: createStore(first),
       restart: vi.fn(async () => {
-        if (relaunches) relaunch();
+        if (!relaunches) return;
+        if (hides) relaunch();
+        else busy.set(true);
       }),
     },
   });
@@ -149,8 +157,16 @@ const openStandalone = async ({ relaunches = true } = {}) => {
   };
   const outside = document.createElement("button");
   container?.before(outside);
-  return { ...screen, relaunch, finishRelaunch, urlShown, outside };
+  return { ...screen, busy, relaunch, finishRelaunch, urlShown, outside };
 };
+
+/** 読み込みの表示にある、見えている URL の欄。 */
+const fallbackUrl = () =>
+  htmlElement(
+    [...document.querySelectorAll('[data-testid="playground-code-url"]')].find((input) =>
+      input.checkVisibility(),
+    ),
+  );
 
 const pressByKeyboard = async (button: HTMLElement) => {
   await tabTo(button);
@@ -194,11 +210,33 @@ describe("単独のページで起動し直した後のフォーカス", () => {
 
     await pressByKeyboard(screen.button());
     await expect.poll(screen.urlShown).toBe(false);
-    const fallback = htmlElement(
-      [...document.querySelectorAll('[data-testid="playground-code-url"]')].find((input) =>
-        input.checkVisibility(),
-      ),
-    );
+    const fallback = fallbackUrl();
+    fallback.focus();
+    expect(document.activeElement).toBe(fallback);
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).toBe(screen.url());
+  });
+
+  it("押した直後、ペインが隠れる前に Tab で再起動のボタンへ移っても、起動し直した後に URL の欄にある", async () => {
+    const screen = await openStandalone({ hides: false });
+
+    await pressByKeyboard(screen.button());
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.button());
+    screen.relaunch();
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).toBe(screen.url());
+  });
+
+  it("busy が false に戻ってから、ペインを再び表示するまでに読み込みの表示の URL の欄へ移っても、URL の欄にある", async () => {
+    const screen = await openStandalone();
+
+    await pressByKeyboard(screen.button());
+    await expect.poll(screen.urlShown).toBe(false);
+    screen.busy.set(false);
+    const fallback = fallbackUrl();
     fallback.focus();
     expect(document.activeElement).toBe(fallback);
     await screen.finishRelaunch();

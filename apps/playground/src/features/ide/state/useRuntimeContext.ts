@@ -238,13 +238,20 @@ export function useScreenTimedOut(): ((port: number) => void) | undefined {
   return value.onScreenTimedOut;
 }
 
-/** 実行環境を再起動する関数と、起動し直しの途中か。関数は、provider が渡さないときは undefined である。 */
-export function useRestart(): { onRestart: (() => void) | undefined; busy: boolean } {
+/**
+ * 実行環境を再起動する関数と、起動し直しの途中か。関数は、provider が渡さないときは undefined である。
+ * busy は描いた時点の値で、isBusy は呼んだ時点の値を返す。
+ */
+export function useRestart(): {
+  onRestart: (() => void) | undefined;
+  busy: boolean;
+  isBusy: () => boolean;
+} {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const store = value.busy ?? NOT_BUSY;
   const busy = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  return { onRestart: value.onRestart, busy };
+  return { onRestart: value.onRestart, busy, isBusy: store.getSnapshot };
 }
 
 /** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数と、実行の終わりを知らせる関数。 */
