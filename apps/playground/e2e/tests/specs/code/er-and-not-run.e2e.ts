@@ -10,6 +10,7 @@ import {
   panelTab,
   resultCell,
   sqlContent,
+  sqlInputBody,
   sqlNotRunLines,
   sqlResult,
   sqlResultTab,
@@ -176,6 +177,24 @@ test("2 行が入らない低さの結果の欄では、案内の 2 つの文を
     expect(line.y + line.height).toBeLessThanOrEqual(outer.y + outer.height + 0.5);
   }
   expect((first.x + last.x + last.width) / 2 - (outer.x + outer.width / 2)).toBeCloseTo(0, 0);
+});
+
+test("高さ 600px の左右に並べた結果の欄では、実行する前の 2 つの文が全部見える", async ({
+  page,
+}) => {
+  await openNodeSql(page, 600);
+
+  await expectNotRunGuide(page, "SQL を実行");
+  for (const line of await sqlNotRunLines(page).all()) {
+    await expect(line).toBeInViewport({ ratio: 1 });
+  }
+  const { outer, first, last } = await notRunBoxes(page);
+  for (const line of [first, last]) {
+    expect(line.y).toBeGreaterThanOrEqual(outer.y - 0.5);
+    expect(line.y + line.height).toBeLessThanOrEqual(outer.y + outer.height + 0.5);
+  }
+  const editor = await sqlInputBody(page).boundingBox();
+  expect(outer.x).toBeGreaterThanOrEqual((editor?.x ?? 0) + (editor?.width ?? 0));
 });
 
 test("2 行が入る結果の欄では、案内は 2 行のままである", async ({ page }) => {

@@ -17,6 +17,7 @@ import {
   sqlLineOf,
   sqlResultTable,
   sqlRunButton,
+  sqlRunRow,
 } from "../../selectors/code-page";
 
 const ROWS_SQL = "select * from generate_series(1, 20) as n;";
@@ -69,7 +70,13 @@ for (const height of [600, 700]) {
       await run(page, ROWS_SQL);
       await expectRowsReadable(page);
       const editor = await boxOf(sqlInputBody(page));
-      expect((await boxOf(sqlResult(page))).x).toBeGreaterThanOrEqual(editor.x + editor.width);
+      const result = await boxOf(sqlResult(page));
+      expect(result.x).toBeGreaterThanOrEqual(editor.x + editor.width);
+      await expect(sqlResult(page)).toHaveCSS("border-left-width", "1px");
+      expect((await boxOf(sqlResultSummary(page))).x).toBeGreaterThanOrEqual(result.x + 8);
+      expect(result.y).toBeCloseTo(editor.y, 0);
+      const runRow = await boxOf(sqlRunRow(page));
+      expect(result.y + result.height).toBeGreaterThanOrEqual(runRow.y + runRow.height);
     });
 
     test("SQL のエラーの文が読めること", async ({ page }) => {
@@ -97,6 +104,47 @@ for (const height of [600, 700]) {
   });
 }
 
+test.describe("仕切りを動かす、高さ 600px", () => {
+  test.use({ viewport: { width: 1280, height: 600 } });
+
+  test("仕切りを一番下まで下げても、入力欄の高さが 3rem 残り、送って実行の行まで見えること", async ({
+    page,
+  }) => {
+    await openSqlPane(page);
+    await run(page, ROWS_SQL);
+    await waitForSqlRows(page);
+
+    await paneSeparator(page, "ターミナルの高さ").press("End");
+    await expect(async () => {
+      expect((await boxOf(sqlInputBody(page))).height).toBeGreaterThanOrEqual(47.5);
+    }).toPass();
+    await sqlInputBody(page).hover();
+    await page.mouse.wheel(0, 500);
+    await expect(sqlRunButton(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  test("仕切りを上げて上下の並びに替わっても、文字、カーソル、フォーカスが残ること", async ({
+    page,
+  }) => {
+    await openSqlPane(page);
+    await run(page, ROWS_SQL);
+    await waitForSqlRows(page);
+    await sqlContent(page).press("End");
+
+    const separator = paneSeparator(page, "ターミナルの高さ");
+    await separator.press("Home");
+    await expect(async () => {
+      const editor = await boxOf(sqlInputBody(page));
+      expect((await boxOf(sqlResult(page))).y).toBeGreaterThanOrEqual(editor.y + editor.height);
+    }).toPass();
+    await expect(separator).toBeFocused();
+    await expect(sqlContent(page)).toHaveText(ROWS_SQL);
+    await sqlContent(page).focus();
+    await page.keyboard.type(" -- ");
+    await expect(sqlContent(page)).toHaveText(`${ROWS_SQL} -- `);
+  });
+});
+
 test.describe("高さ 800px", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -106,6 +154,7 @@ test.describe("高さ 800px", () => {
     await expectRowsReadable(page);
     const editor = await boxOf(sqlInputBody(page));
     expect(editor.height).toBeLessThan(127);
+    await expect(sqlResult(page)).toHaveCSS("border-left-width", "0px");
     expect((await boxOf(sqlResult(page))).y).toBeGreaterThanOrEqual(editor.y + editor.height);
   });
 

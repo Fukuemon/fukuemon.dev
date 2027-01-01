@@ -148,13 +148,13 @@
   .paneBox .dense {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(3rem, 1fr) auto;
   }
 
   .paneBox .dense > .denseEditor {
     grid-area: 1 / 1;
     block-size: auto;
-    min-block-size: 0;
+    min-block-size: 3rem;
   }
 
   .paneBox .denseBody {
@@ -170,7 +170,9 @@
   .paneBox .denseBody > :last-child {
     grid-area: 1 / 2 / 3 / 3;
     block-size: auto;
-    margin-block: var(--app-space-sm);
-    margin-inline: var(--app-space-md);
+    border-inline-start: 1px solid var(--app-color-border);
+    border-inline-end: 1px solid transparent;
+    padding-inline: var(--app-space-md);
+    padding-block: var(--app-space-sm);
   }
 }
