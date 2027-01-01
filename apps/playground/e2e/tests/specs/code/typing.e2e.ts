@@ -75,6 +75,21 @@ test.describe("入力中の単独の画面（390×664）", () => {
     });
   }
 
+  test("ファイルの一覧の名前の欄でキーボードを開くと、ドロワーが見えている高さに収まること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await page.getByTestId("playground-code-file-picker").click();
+    await treeItem(page, "package.json").focus();
+    await page.getByRole("button", { name: "新しいファイル" }).click();
+    await openKeyboard(page, 300);
+    const drawer = page.getByTestId("playground-code-file-drawer");
+    await expect(async () => {
+      expect((await drawer.boundingBox())?.height).toBe(364);
+    }).toPass();
+    await expect(page.getByRole("textbox", { name: "新しいファイルの名前" })).toBeInViewport();
+  });
+
   test("入力中に保存と別のファイルのタブを押すと、1 回で動くこと", async ({ page }) => {
     await openCode(page);
     await page.getByTestId("playground-code-file-picker").click();

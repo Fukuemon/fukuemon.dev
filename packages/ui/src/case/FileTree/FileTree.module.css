@@ -46,6 +46,7 @@
 .input {
   width: 100%;
   min-width: 0;
+  max-width: var(--app-tree-field-max, none);
   height: 1.25rem;
   padding-inline: var(--app-space-xs);
   border: 1px solid var(--app-color-border-field);

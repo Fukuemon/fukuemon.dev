@@ -178,16 +178,16 @@ export function TreeRow({
       {node.icon && <span className={markClassNameOf(isCompact)}>{node.icon(isOpen)}</span>}
       {renaming !== undefined ? (
         <EditorSlot content={renaming.content} slotRef={editorSlotRef} />
-      ) : hasMark ? (
+      ) : (
         <>
           <span className={styles["name"]}>{name}</span>
-          <span className={styles["trail"]}>
-            {node.mark}
-            {closedMark}
-          </span>
+          {hasMark && (
+            <span className={styles["trail"]}>
+              {node.mark}
+              {closedMark}
+            </span>
+          )}
         </>
-      ) : (
-        name
       )}
     </li>
   );
