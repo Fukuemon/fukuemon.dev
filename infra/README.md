@@ -16,8 +16,9 @@ Cloudflare の基盤を Terraform で作成・変更する手順。
   - 通常の API Tokens 画面で作成した token では、`SignatureDoesNotMatch` の 403 になる。
   - 発行時に表示される 3 つの値のうち、`Access Key ID` と `Secret Access Key` を使い、`Token value` は使わない。
 
-変数の値は各ディレクトリの `terraform.tfvars` に置く。  
-`.gitignore` が `*.tfvars` を無視するため commit されない。
+手順 1 の変数の値は `infra/bootstrap/terraform.tfvars` に置く。  
+`.gitignore` が `*.tfvars` を無視するため commit されない。  
+手順 3 の値は GitHub に登録する。
 
 ## 初めて基盤を作る
 
@@ -81,32 +82,29 @@ pnpm --filter @fukuemon/web run deploy
 
 ### 3. zone を取り込み、custom domain を作る
 
+`infra/cloudflare/` の apply は、ローカル環境では行わず、Terraform Apply workflow（`.github/workflows/apply.yml`）で行う。  
+何も無い状態から、この workflow で作れることは未確認。  
 `zone.tf` の `import` ブロックが zone を state へ取り込むため、手動で `terraform import` を実行しない。  
-ネームサーバは既に Cloudflare を向いているため、レジストラ側の設定は要らない。  
+ネームサーバは既に Cloudflare を向いているため、レジストラ側の設定は要らない。
+
+`infra` environment に、承認が必要な protection rules を設定してあることを前提とする。  
+GitHub に登録する値は次のとおり。
+
+| 名前                      | 保存先                          | 登録するもの                                     |
+| ------------------------- | ------------------------------- | ------------------------------------------------ |
+| `CLOUDFLARE_ACCOUNT_ID`   | repository secret               | Cloudflare の account ID                         |
+| `CLOUDFLARE_ZONE_ID`      | repository secret               | zone ID。Cloudflare の Overview 画面の右側にある |
+| `TF_CLOUDFLARE_API_TOKEN` | `infra` environment の secret   | apply 用の API token                             |
+| `R2_ACCESS_KEY_ID`        | `infra` environment の secret   | R2 の S3 互換 access key の `Access Key ID`      |
+| `R2_SECRET_ACCESS_KEY`    | `infra` environment の secret   | R2 の S3 互換 access key の `Secret Access Key`  |
+| `R2_STATE_BUCKET`         | `infra` environment の secret   | 手順 1 で作った state 用のバケットの名前         |
+| `ZONE_NAME`               | `infra` environment の variable | zone のドメイン名                                |
+
+token の権限と保存先の決まりは [context/operations/deploy.md](../context/operations/deploy.md#secrets) にある。  
 backend の値の渡し方の理由は [infra/DesignDoc.md の Constraints](DesignDoc.md#constraints) にある。
 
-```sh
-export CLOUDFLARE_API_TOKEN=<apply 用の token>
-export AWS_ACCESS_KEY_ID=<R2 の access key id>
-export AWS_SECRET_ACCESS_KEY=<R2 の secret access key>
-export AWS_ENDPOINT_URL_S3=https://<Cloudflare の account ID>.r2.cloudflarestorage.com
-pnpm run infra:init -backend-config="bucket=<1 で作ったバケット名>"
-pnpm run infra:plan
-pnpm run infra:apply
-```
-
-zone ID は Cloudflare の Overview 画面の右側にある。  
-`terraform.tfvars` と、CI 用の repository secret `CLOUDFLARE_ZONE_ID` の両方に必要。
-
-apply の前に、plan が出力する zone の差分を [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件と照合する。
-
-`terraform.tfvars` に書く値は次のとおり。
-
-```hcl
-account_id = "<Cloudflare の account ID>"
-zone_id    = "<zone ID>"
-zone_name  = "fukuemon.dev"
-```
+値の登録が済んだら、[CI から apply する](#ci-から-apply-する) の手順で `mode` を `plan` にして起動する。  
+plan が出力する zone の差分を [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件と照合してから、`mode` を `apply` にして起動し直す。
 
 ドキュメントサイトを初めて公開する手順は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
 
