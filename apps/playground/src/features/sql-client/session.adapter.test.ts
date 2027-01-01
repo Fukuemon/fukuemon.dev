@@ -29,6 +29,9 @@ const fakeDatabase = (run: WorkerSqlDatabase["run"] = async () => response): Wor
   run,
   exchange: async () => ({ message: new Uint8Array() }),
   close: () => undefined,
+  claim: async () => undefined,
+  claimed: () => true,
+  onClaim: () => undefined,
   probe: async () => undefined,
   clear: async () => undefined,
 });
@@ -38,6 +41,9 @@ const never = () => new Promise<SqlResponse>(() => {});
 /** 書き換えを調べる probe にも run の結果で答える DB。値は、テキスト形式の行にする。 */
 const probingDatabase = (run: WorkerSqlDatabase["run"]): WorkerSqlDatabase => ({
   ...fakeDatabase(run),
+  claim: async () => undefined,
+  claimed: () => true,
+  onClaim: () => undefined,
   probe: async (sql) => {
     const result = await run(sql);
     const row = "results" in result ? result.results[0]?.rows[0] : undefined;
@@ -1604,6 +1610,7 @@ describe("確認を出さない初期の状態に戻す", () => {
         written: () => undefined,
         unchanged: () => undefined,
         reset: () => undefined,
+        reread: async () => undefined,
         beforeRequest: () => undefined,
       },
     });

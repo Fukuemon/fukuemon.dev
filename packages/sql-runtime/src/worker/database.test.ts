@@ -4,6 +4,7 @@ import { assert, describe, expect, it, vi } from "vitest";
 import type { SqlResponse } from "../index";
 import { type WorkerLike, type WorkerSqlDatabase, createWorkerDatabase } from "./database";
 import { type FromWorker, type ToWorker, createHandler } from "./handler";
+import { type LockManagerLike, databaseLockName } from "./lock";
 
 type Create = (
   dataDir?: string,
@@ -39,8 +40,23 @@ function createFakeWorker(create: Create) {
   return worker;
 }
 
+/** タブで共有する Web Locks の偽物。渡した名前のロックは、返すまで使用中になる。 */
+function createFakeLocks() {
+  const held = new Set<string>();
+  const locks: LockManagerLike = {
+    request: async (name, _options, callback) => {
+      if (held.has(name)) return callback(null);
+      held.add(name);
+      await callback({});
+      held.delete(name);
+    },
+  };
+  return { locks, held };
+}
+
 const setup = (
   options: {
+    locks?: () => LockManagerLike | undefined;
     initialSql?: string;
     create?: Create;
     storageName?: string;
@@ -48,7 +64,9 @@ const setup = (
   } = {},
 ) => {
   const workers: ReturnType<typeof createFakeWorker>[] = [];
+  const tabs = createFakeLocks();
   const database = createWorkerDatabase({
+    locks: options.locks ?? (() => tabs.locks),
     ...(options.initialSql !== undefined && { initialSql: options.initialSql }),
     ...(options.storageName !== undefined && { storageName: options.storageName }),
     ...(options.deleteStorage && { deleteStorage: options.deleteStorage }),
@@ -388,5 +406,117 @@ describe("createWorkerDatabase の保存", () => {
     const { database } = setup({ deleteStorage });
     await database.clear();
     expect(deleteStorage).not.toHaveBeenCalled();
+  });
+});
+
+const IN_USE = "DB は別のタブで使っています。別のタブを閉じてから、もう一度実行してください。";
+
+describe("createWorkerDatabase のロック", () => {
+  const name = databaseLockName("node/abc");
+  /** ほかのタブがロックを持つ状態の DB を作る。 */
+  const occupied = (deleteStorage?: () => Promise<void>) => {
+    const tabs = createFakeLocks();
+    tabs.held.add(name);
+    return {
+      ...setup({
+        storageName: "node/abc",
+        locks: () => tabs.locks,
+        ...(deleteStorage && { deleteStorage }),
+      }),
+      release: () => tabs.held.delete(name),
+    };
+  };
+
+  it("ロックを取れないときは、Web Worker を作らずに理由を返し、status を in-use にする", async () => {
+    const { database, workers } = occupied();
+    const response = await database.run("select 1");
+    expect({
+      response,
+      workers: workers.length,
+      status: database.status.getSnapshot(),
+      phase: database.phase.getSnapshot(),
+    }).toStrictEqual({
+      response: { error: { message: IN_USE }, ms: 0 },
+      workers: 0,
+      status: { kind: "in-use" },
+      phase: { kind: "idle" },
+    });
+  });
+
+  it("ほかのタブがロックを返した後の要求は、取り直して実行する", async () => {
+    const { database, release } = occupied();
+    await database.run("select 1");
+    release();
+    expect({
+      rows: await lastRows(database.run("select 1")),
+      status: database.status.getSnapshot(),
+    }).toStrictEqual({ rows: [[1]], status: { kind: "ready" } });
+  });
+
+  it("ロックを取れないときの clear は失敗し、Web Worker も保存した DB も変えない", async () => {
+    const deleteStorage = vi.fn(async () => undefined);
+    const { database, workers } = occupied(deleteStorage);
+    await expect(database.clear()).rejects.toThrow(IN_USE);
+    expect({ workers: workers.length, deleted: deleteStorage.mock.calls }).toStrictEqual({
+      workers: 0,
+      deleted: [],
+    });
+  });
+
+  it.each([
+    [
+      "Web Worker の停止",
+      async ({ database, workers }: ReturnType<typeof setup>) => {
+        await database.load();
+        workers[0]?.crash();
+      },
+    ],
+    [
+      "読み込みの失敗",
+      async ({ database }: ReturnType<typeof setup>) => {
+        await database.load();
+      },
+    ],
+  ])("%sの後も、ロックを持つ", async (_, fail) => {
+    const tabs = createFakeLocks();
+    const opened = setup({
+      storageName: "node/abc",
+      locks: () => tabs.locks,
+      initialSql: "select * from missing",
+    });
+    await fail(opened);
+    expect([...tabs.held]).toStrictEqual([name]);
+  });
+
+  it("ロックを取った後の処理を待ってから、Web Worker を 1 つだけ作る", async () => {
+    const { database, workers } = setup({ storageName: "node/abc" });
+    const created: number[] = [];
+    database.onClaim(async () => {
+      await Promise.resolve();
+      created.push(workers.length);
+    });
+    await Promise.all([database.load(), database.load()]);
+    expect({ created, workers: workers.length }).toStrictEqual({ created: [0], workers: 1 });
+  });
+
+  it.each([
+    ["Web Locks が無い", () => undefined],
+    [
+      "ロックの要求が失敗する",
+      (): LockManagerLike => ({ request: () => Promise.reject(new Error("SecurityError")) }),
+    ],
+  ])("%sときは、ロック無しで開き、失敗を console.error に残す", async (_, locks) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { database } = setup({ storageName: "node/abc", locks });
+    expect(await lastRows(database.run("select 1"))).toStrictEqual([[1]]);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it("保存しない DB は、ロックを要求しない", async () => {
+    const locks = vi.fn(() => undefined);
+    const { database } = setup({ locks });
+    await database.load();
+    expect(locks).not.toHaveBeenCalled();
   });
 });

@@ -33,6 +33,9 @@ const fakeDatabase = (): WorkerSqlDatabase => ({
   run: async () => response,
   exchange: async () => ({ message: new Uint8Array() }),
   close: () => undefined,
+  claim: async () => undefined,
+  claimed: () => true,
+  onClaim: () => undefined,
   probe: async () => undefined,
   clear: async () => undefined,
 });
@@ -394,6 +397,9 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     const session = createSession(() => ({
       ...fakeDatabase(),
+      claim: async () => undefined,
+      claimed: () => true,
+      onClaim: () => undefined,
       probe: async () => ["10", "f"],
       run: async (sql) => {
         if (/^begin\b/i.test(sql.trim())) {
