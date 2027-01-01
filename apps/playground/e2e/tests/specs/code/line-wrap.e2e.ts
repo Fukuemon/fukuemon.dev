@@ -1,10 +1,14 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openProjectFrame } from "../../fixtures/connected";
 import { closeKeyboard, openKeyboard } from "../../fixtures/keyboard";
 import {
+  editorActiveLine,
+  editorActiveLineNumber,
   editorContent,
+  editorCursor,
+  editorSelectedMatch,
   editorLine,
   editorScroller,
   sqlContent,
@@ -43,6 +47,35 @@ test.describe("指で操作する幅 390px の画面", () => {
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     expect(await lineHeight(page)).toBeGreaterThan(40);
     await expect(editorScroller(page)).toHaveJSProperty("scrollLeft", 0);
+  });
+
+  test("折り返した行で、上の矢印が段を移り、行番号と検索の結果が合うこと", async ({ page }) => {
+    await openCode(page);
+    await typeLongLine(page, page);
+    const box = async (target: Locator) => {
+      const found = await target.boundingBox();
+      if (!found) throw new Error("要素が出ていない");
+      return found;
+    };
+    const end = await box(editorCursor(page));
+    await page.keyboard.press("ArrowUp");
+    await expect(editorActiveLine(page)).toContainText("wrap-target");
+    await expect.poll(async () => (await box(editorCursor(page))).y).toBeLessThan(end.y);
+    const line = await box(editorActiveLine(page));
+    const number = await box(editorActiveLineNumber(page));
+    expect(Math.abs(number.y - line.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(number.height - line.height)).toBeLessThanOrEqual(1);
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.press("ControlOrMeta+f");
+    await page.keyboard.type("tail");
+    await page.keyboard.press("Enter");
+    const scroller = await box(editorScroller(page));
+    await expect(async () => {
+      const match = await box(editorSelectedMatch(page));
+      expect(match.x).toBeGreaterThanOrEqual(scroller.x);
+      expect(match.x + match.width).toBeLessThanOrEqual(scroller.x + scroller.width);
+      expect(match.y + match.height).toBeLessThanOrEqual(scroller.y + scroller.height);
+    }).toPass();
   });
 
   test("SQL の入力欄も折り返すこと", async ({ page }) => {

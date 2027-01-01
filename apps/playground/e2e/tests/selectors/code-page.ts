@@ -116,6 +116,18 @@ export const editorLine = (page: Page | FrameLocator, text: string) =>
 export const editorScroller = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-editor").locator(".cm-scroller");
 
+/** コードの入力欄の、カーソルの行の行番号の欄。 */
+export const editorActiveLineNumber = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-lineNumbers .cm-activeLineGutter");
+
+/** コードの入力欄の、主のカーソル。 */
+export const editorCursor = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-cursor-primary");
+
+/** コードの入力欄の、選んでいる検索の一致。 */
+export const editorSelectedMatch = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-searchMatch-selected");
+
 /** エディタのキーの列の、横に送るキーの全部。 */
 export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
 
