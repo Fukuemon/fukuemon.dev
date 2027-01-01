@@ -23,6 +23,11 @@
 }
 
 .moveTree {
+  /* constraint: 移す先は名前の全体で見分けるので、引き出し（FileDrawer）が渡す省略と間隔の変数をここで打ち消す */
+  --app-tree-gap: initial;
+  --app-tree-name-overflow: initial;
+  --app-tree-name-space: initial;
+
   max-height: 18rem;
   overflow-y: auto;
   padding-block: var(--app-space-xs);
@@ -46,6 +51,7 @@
 .input {
   width: 100%;
   min-width: 0;
+  max-width: var(--app-tree-field-max, none);
   height: 1.25rem;
   padding-inline: var(--app-space-xs);
   border: 1px solid var(--app-color-border-field);
@@ -76,6 +82,13 @@
   color: var(--app-color-danger);
   font-size: var(--app-text-compact-size);
   line-height: var(--app-text-compact-line-height);
+}
+
+@media (pointer: coarse) {
+  /* constraint: 欄が下へ引いた分だけ誤りの文を下げ、欄の枠に重ねない */
+  .fieldError {
+    padding-top: var(--app-space-lg);
+  }
 }
 
 .fieldErrorIcon {

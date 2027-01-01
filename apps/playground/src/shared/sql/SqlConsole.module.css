@@ -65,7 +65,8 @@
 }
 
 .denseEditor.bare + .denseBody {
-  min-block-size: calc(2rem + 2 * var(--app-space-sm));
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  min-block-size: calc(2rem + 2 * var(--app-space-sm) + var(--app-pane-tabs-bar-room, 0px));
 }
 
 /* constraint: 実行の行を隠した分の高さは、入力欄に回す */
@@ -127,5 +128,59 @@
 
 /* constraint: 失敗の知らせの印、題、本文の 1 行目が欠けないように、段に実行の行 2rem、余白と間の 3 つ分、結果の欄 5rem を残し、入力欄を縮める */
 .denseEditor.bare + .denseBody:not(.runRowHidden):has([role="alert"]) {
-  min-block-size: calc(2rem + 3 * var(--app-space-sm) + 5rem);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  min-block-size: calc(2rem + 3 * var(--app-space-sm) + 5rem + var(--app-pane-tabs-bar-room, 0px));
+}
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.denseBody {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: max(0px, calc(var(--app-space-sm) - var(--app-pane-tabs-bar-room, 0px)));
+}
+
+.paneBox {
+  block-size: 100%;
+  min-block-size: 0;
+  container: sql-pane / size;
+}
+
+/* constraint: 9.5rem は、件数と時間の行、2 行に折り返した行の数の見出し、表の見出し、2 行が入る結果の欄の高さ。16rem は、これに入力欄の下限 3rem、実行の行 2rem、余白と間の 3 つ分を足した高さ */
+@container sql-pane (height >= 16rem) {
+  .paneBox .denseEditor.bare + .denseBody:not(.runRowHidden):has(table) {
+    min-block-size: calc(2rem + 3 * var(--app-space-sm) + 9.5rem);
+  }
+}
+
+/* constraint: 36rem より狭いと、左右に分けた入力欄と結果の欄が読める幅を持てない。要素を作り直すと入力欄のフォーカスが消えるので、CSS だけで並びを替える */
+@container sql-pane (height < 16rem) and (width >= 36rem) {
+  .paneBox .dense {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(3rem, 1fr) auto;
+  }
+
+  .paneBox .dense > .denseEditor {
+    grid-area: 1 / 1;
+    block-size: auto;
+    min-block-size: 3rem;
+  }
+
+  .paneBox .denseBody {
+    display: contents;
+  }
+
+  .paneBox .denseBody > :first-child {
+    grid-area: 2 / 1;
+    margin-block: var(--app-space-sm);
+    margin-inline: var(--app-space-md);
+  }
+
+  .paneBox .denseBody > :last-child {
+    grid-area: 1 / 2 / 3 / 3;
+    block-size: auto;
+    border-inline-start: 1px solid var(--app-color-border);
+    border-inline-end: 1px solid transparent;
+    padding-inline: var(--app-space-md);
+    padding-block: var(--app-space-sm);
+  }
 }

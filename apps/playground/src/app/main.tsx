@@ -4,7 +4,11 @@ import { changeTheme } from "@fukuemon/ui/color-theme";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { articleLink, watchEditorUse } from "../infrastructure/article-link/article-connection";
+import {
+  articleLink,
+  watchBottomRoom,
+  watchEditorUse,
+} from "../infrastructure/article-link/article-connection";
 import { listenToArticle } from "../infrastructure/article-link/article-link";
 import { watchStandaloneTyping } from "../shared/layout/standalone-typing.adapter";
 import { CodePage } from "./CodePage";
@@ -18,6 +22,7 @@ if (embedded) {
     else articleLink.receive(message);
   });
   watchEditorUse(document);
+  watchBottomRoom(document);
 } else {
   watchStandaloneTyping();
 }

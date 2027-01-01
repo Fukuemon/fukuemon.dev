@@ -49,7 +49,7 @@ apps/web/src/
   content/               記事とシリーズの原稿。層に入れない
   styles/                サイト全体の CSS
   features/
-    articles/            記事の一覧、詳細、シリーズ、埋め込み
+    articles/            記事の一覧、詳細、シリーズ、埋め込み、本文の図と画像の拡大
     playground-catalog/  /playground の一覧、記事に埋め込むプロジェクトの JSON、_headers の規則
     og-image/            OG 画像
     ink-gate/            水墨の門と背景の薄墨の絵の生成
@@ -63,6 +63,7 @@ apps/web/src/
 ```
 
 - `shared/` には、2 つ以上の機能かレイアウトが使うものを置く。サイトのヘッダー、下のバー（`bottom-bar/`）、背景の薄墨の絵、表示設定の読み書きと全ページ `head` のスクリプト、ボタングループの帯のスタイル（`band/`）が当たる。署名の SVG は `@fukuemon/ui`（`packages/ui/src/sign/`）で扱う。
+  - 図と画像を大きく見る面とその開閉（`zoom-dialog/`）は、トップの作品の画像（`features/profile/WorkZooms.astro`）と記事（`features/articles/ArticleZoom.astro`）が使う。
 - rehype プラグイン、フォントのサブセット、ビルド時の origin の解決と置き換え（`origins.ts`、`build-origins.ts`）は、`astro.config.ts` が使うため、`shared/` に置く。
 - プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
 - 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能から使う。`domain/` からも使ってよい。
@@ -114,6 +115,8 @@ URL は、トップの HTML が読む CSS と埋め込みの `<style>` の `@fon
 - 記事から埋め込み枠に `postMessage` で `connect` を送り、`controlsPanes` に「幅が 48rem 未満か」を渡す。`load` のたびと 48rem をまたいだときに `connect` を送り直す。
   - 幅 48rem 未満では、`connect` の直後と、高さ 500px 未満かつ幅 48rem 未満の条件が変わったときに、要求の番号 `request` を付けた `place-actions`（`inFrame`）を埋め込み枠へ送る。
   - 幅 48rem 以上では、`ready` を受けたときに `place-close`（`inFrame: true`）を埋め込み枠へ送り、`ready` を受けた埋め込み枠に別の教材を読み込む前に `inFrame: false` を送る。
+  - 幅 48rem 未満で面を開いている間は、下のバーと「保存」「実行」の行が覆う高さを `set-bottom-room`（`height`）で埋め込み枠へ送り、低い横向き（高さ 500px 未満）では 0 を送る。  
+    埋め込み枠から `bottom-room-placed` を受けたら、高さ 500px 以上で iframe の下の余白を外す。
   - 接続した埋め込み枠へは、入力中の状態（`typing` と `hideFileTabs`）が変わったときと、入力中に `ready` を受けたときに `set-typing` を送る。キーボードを除く前の高さが 500px 未満のときは `hideFileTabs` を真にする。
   - 接続の後と、ウィンドウの高さが 500px の境界を越えたときに、記事の幅にかかわらず、ウィンドウの高さが 500px 未満かを `set-window-height`（`low`）で埋め込み枠へ送る。
   - 記事は iframe の URL に `theme` を付け、開いた後に選び直した値は `set-theme` で送る。

@@ -30,6 +30,7 @@ extra_css = [
 language = "ja"
 # 本文はシステムフォントで組む。テーマの既定は Google Fonts の欧文の書体を読み、日本語の字形を持たない
 font = false
+favicon = "images/favicon.svg"
 features = [
   "navigation.tabs",
   "navigation.path",

@@ -30,7 +30,7 @@
 .row {
   display: flex;
   align-items: flex-start;
-  gap: var(--app-space-xs);
+  gap: var(--app-tree-gap, var(--app-space-xs));
   min-height: 2.75rem;
   padding-block: var(--app-space-md);
   padding-right: var(--app-space-sm);
@@ -121,10 +121,14 @@
   pointer-events: none;
 }
 
+/* constraint: 変数は、木を狭い面に置く側（FileDrawer）が、名前を 1 行で省略するときに渡す */
 .name {
   min-width: 0;
   flex: 1;
+  overflow: var(--app-tree-name-overflow, visible);
   overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: var(--app-tree-name-space, normal);
 }
 
 .trail {

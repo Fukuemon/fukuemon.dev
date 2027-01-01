@@ -30,12 +30,13 @@ const found = <T,>(value: T | null | undefined): T => {
   return value;
 };
 
-const show = (response: SqlResponse, paneHeight = PANE_HEIGHT) =>
+const show = (response: SqlResponse, paneHeight = PANE_HEIGHT, fit?: { inlineSize: number }) =>
   render(
     <ToastProvider>
-      <div style={{ blockSize: paneHeight, inlineSize: 600 }}>
+      <div style={{ blockSize: paneHeight, inlineSize: fit?.inlineSize ?? 600 }}>
         <SqlConsole
           dense
+          fitLowPane={fit !== undefined}
           onChange={() => undefined}
           onRun={async () => response}
           running={false}
@@ -90,5 +91,68 @@ describe("高さの低い SQL のペイン", () => {
 
     await waitFor(() => expect(body.className).toContain("runRowHidden"));
     expect(getComputedStyle(body).minBlockSize).toBe("0px");
+  });
+});
+
+const ROWS: SqlResponse = {
+  results: [
+    {
+      fields: ["n"],
+      fieldTypes: [23],
+      rows: Array.from({ length: 20 }, (_, index) => [index + 1]),
+      affectedRows: 0,
+      totalRows: 20,
+      truncated: false,
+    },
+  ],
+  ms: 1,
+};
+
+// constraint: 幅 1280px で高さ 600px、700px、800px の画面の、Node の教材の SQL のペインの高さ
+const PANE_AT_600 = 175;
+const PANE_AT_700 = 217;
+const PANE_AT_800 = 259;
+
+const layoutOfRows = () => {
+  const result = screen.getByTestId("playground-code-sql-result");
+  const field = result.getBoundingClientRect();
+  const editor = screen.getByTestId("playground-code-sql-query").getBoundingClientRect();
+  const secondRow = found(result.querySelectorAll("tbody tr")[1]).getBoundingClientRect();
+  return {
+    beside: field.left >= editor.right,
+    rowsInField: secondRow.bottom <= field.bottom + 0.5,
+    editorHeight: editor.height,
+  };
+};
+
+describe("低いペインに合わせる SQL のペイン", () => {
+  it.each([PANE_AT_600, PANE_AT_700])(
+    "高さ %ipx では、結果の欄を入力欄の右に置き、2 行が見える",
+    (height) => {
+      show(ROWS, height, { inlineSize: 900 });
+
+      expect(layoutOfRows()).toMatchObject({ beside: true, rowsInField: true });
+    },
+  );
+
+  it("縦の並びで入る高さでは、入力欄を縮めて 2 行が見える", () => {
+    show(ROWS, PANE_AT_800, { inlineSize: 900 });
+
+    const layout = layoutOfRows();
+
+    expect(layout).toMatchObject({ beside: false, rowsInField: true });
+    expect(layout.editorHeight).toBeLessThan(127);
+  });
+
+  it("高いペインでは、入力欄を縮めない", () => {
+    show(ROWS, 400, { inlineSize: 900 });
+
+    expect(layoutOfRows()).toMatchObject({ beside: false, editorHeight: 127 });
+  });
+
+  it("幅が狭いペインでは、低くても縦の並びのままにする", () => {
+    show(ROWS, PANE_AT_600, { inlineSize: 500 });
+
+    expect(layoutOfRows().beside).toBe(false);
   });
 });

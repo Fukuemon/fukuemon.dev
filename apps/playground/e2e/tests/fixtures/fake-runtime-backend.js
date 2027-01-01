@@ -26,6 +26,36 @@ const createRuntime = ({ files: initial }) => {
   const handles = [];
   const consoleEntries = createStore([]);
   const consoleErrors = createStore(0);
+  const httpExchanges = createStore([]);
+  log.emitHttp = (url, headerCount = 0) => {
+    const id = String(httpExchanges.getSnapshot().length + 1);
+    const headers = Array.from({ length: headerCount }, (_, index) => ({
+      name: `x-header-${index}`,
+      value: "value",
+    }));
+    const message = { headers: [{ name: "content-type", value: "text/javascript" }, ...headers] };
+    httpExchanges.set([
+      ...httpExchanges.getSnapshot(),
+      {
+        id,
+        from: { id: "browser", name: "ブラウザ" },
+        to: { id: "port:5173", name: "開発サーバー" },
+        method: "GET",
+        url,
+        startedAt: 0,
+        durationMs: 1,
+        request: message,
+        response: {
+          ...message,
+          status: 200,
+          // constraint: ヘッダを足した記録は、最後のヘッダが詳細の末尾になるように本文を持たない
+          ...(headerCount === 0 && {
+            body: { text: "export default 1;\n".repeat(30), size: 540, truncated: false },
+          }),
+        },
+      },
+    ]);
+  };
   log.exitCommand = (code) =>
     handles.findLast((created) => created.command !== "npm")?.finish(code);
   log.emitConsole = (level, text) => {
@@ -160,7 +190,7 @@ const createRuntime = ({ files: initial }) => {
         return () => loadFailures.delete(contentWindow);
       },
     }),
-    httpExchanges: createStore([]),
+    httpExchanges,
     consoleEntries,
     consoleErrors,
     startScript: never,

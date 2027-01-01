@@ -23,6 +23,8 @@ import * as Stories from "./SplitPane.stories";
 
 ### 上下に並べる
 
+下の帯が面に重なる配置では、下の領域に帯の高さを残し、仕切りを帯より下へ動かさない。
+
 <Canvas of={Stories.Vertical} />
 
 ### 左の領域の幅を px で決める
@@ -32,6 +34,14 @@ import * as Stories from "./SplitPane.stories";
 ### 下の領域を畳む
 
 <Canvas of={Stories.SecondaryCollapsed} />
+
+### 別の面の境で左右に並べる
+
+<Canvas of={Stories.SurfaceHorizontal} />
+
+### 別の面の境で上下に並べる
+
+<Canvas of={Stories.SurfaceVertical} />
 
 ### フォーカス
 

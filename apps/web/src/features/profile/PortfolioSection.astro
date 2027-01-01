@@ -4,6 +4,7 @@ import { hasGardenGapAfter, works, type Works } from "./works.logic";
 import WorkFigure from "./WorkFigure.astro";
 import styles from "./paper.module.css";
 import figure from "./work-figure.module.css";
+import zoomDialog from "../../shared/zoom-dialog/zoom-dialog.module.css";
 
 type Props = {
   /** 表示する作品一覧。省くと本番の作品一覧（works）を使う */
@@ -75,7 +76,7 @@ const { items = works } = Astro.props;
                     {image.kind === "tone" && image.zoom !== undefined && (
                       <button
                         type="button"
-                        class={figure["zoomButton"]}
+                        class={zoomDialog["zoomButton"]}
                         data-focus-ring="outer"
                         data-work-zoom-open={`work-zoom-${work.id}`}
                         aria-haspopup="dialog"

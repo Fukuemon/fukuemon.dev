@@ -81,6 +81,8 @@
 }
 
 .detail {
+  /* constraint: 中の data-sr-only は絶対配置なので、relative を外すと、基準が外の要素になり、外へはみ出しうる */
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
@@ -94,6 +96,13 @@
 .summary {
   display: flex;
   flex-direction: column;
+}
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.detail {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: calc(var(--app-space-sm) + var(--app-pane-tabs-bar-room, 0px));
+  scroll-padding-block-end: var(--app-pane-tabs-bar-room, 0px);
 }
 
 /* constraint: 狭い画面では字下げを右の余白とそろえる。字下げを残すと、ヘッダの表と本文の左にだけ広い余白ができる */

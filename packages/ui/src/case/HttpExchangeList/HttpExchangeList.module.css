@@ -109,3 +109,9 @@
 .actor5 {
   color: var(--app-color-categorical-6);
 }
+
+/* constraint: 下の帯が面に重なる配置で、末尾の行を帯の上へ送れるようにする */
+.list {
+  padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+  scroll-padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+}

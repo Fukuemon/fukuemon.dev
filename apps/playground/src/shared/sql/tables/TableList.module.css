@@ -1,4 +1,6 @@
 .root {
+  /* constraint: 中の data-sr-only は絶対配置なので、relative を外すと、基準が外の要素になり、外へはみ出しうる */
+  position: relative;
   display: flex;
   min-block-size: 0;
   min-inline-size: 0;
@@ -151,4 +153,10 @@
 
 .keyFk {
   background-color: var(--app-color-info-surface);
+}
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.root {
+  padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+  scroll-padding-block-end: var(--app-pane-tabs-bar-room, 0px);
 }

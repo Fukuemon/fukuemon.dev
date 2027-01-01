@@ -1,0 +1,4 @@
+/* constraint: 上下に並べるときは一覧の下に詳細があり、下の帯は一覧に重ならないので、末尾の余白を足さない */
+.listAboveDetail {
+  --app-pane-tabs-bar-room: 0px;
+}

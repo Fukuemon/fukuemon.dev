@@ -122,6 +122,7 @@ Go と Alpine のシェルのペインは未実装。
   - `show-pane`: `pane`、`focus`
   - `place-actions`: `inFrame`、`request`
   - `place-close`: `inFrame`
+  - `set-bottom-room`: `height`
   - `set-typing`: `typing`、`hideFileTabs`
   - `set-window-height`: `low`
   - `save`
@@ -133,6 +134,7 @@ Go と Alpine のシェルのペインは未実装。
   - `state`: `project`、`pane`、`boot`、`running`、`canRun`、`save`
   - `install-state`: `project`、`installing`
   - `actions-placed`: `project`、`request`
+  - `bottom-room-placed`: `project`
   - `close-placed`: `project`
   - `close-pane`: `project`
   - `expand`
@@ -157,6 +159,9 @@ Go と Alpine のシェルのペインは未実装。
 - 記事ページは、接続の後とウィンドウの高さが 500px の境界を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
   埋め込み枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
   `MESSAGE_VERSION` は 1 のままとし、`set-window-height` に対応していない埋め込み枠はこのメッセージだけを破棄する。
+- `controlsPanes: true` の埋め込み枠は、`set-bottom-room`（`height`）を受けると覆う高さを `--app-pane-tabs-bar-room` に書き、`bottom-room-placed` を返す。  
+  `height` が 0 のときは `--app-pane-tabs-bar-room` を外す。  
+  `MESSAGE_VERSION` は 1 のままとし、`set-bottom-room` に対応していない埋め込み枠はこのメッセージだけを破棄する。
 
 接続した埋め込み枠の画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
@@ -373,7 +378,10 @@ flowchart TB
 - プレビューで開いたパスは `NodeLayout` が `usePreviewViews`（`features/ide/preview/usePreviewViews.ts`）で持ち、`PreviewViewsContext` で渡す。  
   読み込まれなかった印は `usePreviewPorts`（`features/ide/preview/usePreviewPorts.ts`）が持つ。
 - 狭い配置の下のバーは `features/ide/layout/NarrowPanes.container.tsx` が並べる。  
-  下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。
+  下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。  
+  下の帯は面の下端に重ね、後ろに帯の色の面を持たない。  
+  中身をスクロールする面は末尾に帯の高さの余白を持ち、プレビューとターミナルは帯の上で止まる（`features/ide/layout/NarrowPanes.module.css`）。  
+  エディタは `scrollMargins` で帯が覆う高さを引く（`shared/code-editor/bar-overlap.ts`）。
 - ターミナルの枠の下限の設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
 - ADR: [flush-panes](adr/flush-panes.md)
 - ADR: [dense-text-and-targets](adr/dense-text-and-targets.md)
@@ -383,6 +391,15 @@ flowchart TB
     入力欄の下限は `.denseEditor.bare` に、実行の行の分の下限はその直後の `.denseBody` に付ける。  
     実行の行を隠している間は、その分の高さを入力欄に回すため、`.runRowHidden` で実行の行の分の下限を外す。  
     SQL の失敗の知らせ（`role="alert"`）があり、実行の行を隠していないときは、間の余白と結果の欄 5rem の分も下限に足す。
+    - 記事の埋め込みを除く広い配置の SQL のペインは、`SqlPane.container.tsx` が `fitLowPane` を渡し、`SqlConsole.tsx` が `.paneBox` で包む。  
+      並びと下限は CSS のコンテナークエリ（`@container sql-pane`）で替え、要素を作り直さないため、読み上げと Tab キーの順は入力欄、実行の行、結果の欄のまま保つ。
+    - 記事の埋め込みを除く広い配置で、ペインの高さが 16rem 以上かつ結果の表（`table`）があり実行の行を隠していないときは、間の余白と結果の欄 9.5rem の分を下限に足す。  
+      結果の欄に 9.5rem を残すように入力欄を縮め、下限は 3rem とする。
+    - 記事の埋め込みを除く広い配置で、ペインの高さが 16rem 未満かつ幅が 36rem 以上のときは、入力欄と実行の行を左、結果の欄を右に並べる。  
+      入力欄の高さは実行の行を除いた残りの高さにし、下限は 3rem とする。  
+      仕切りを下げてペインに収まらない分は、下のパネルの領域をスクロールして読めるようにする。  
+      左右に並べるときだけ、結果の欄の左にペインの上から下まで `--app-color-border` の 1px の罫を引く。  
+      幅が 36rem 未満の低いペインは、縦の並びのままにする。
     - 単独の画面で入力中のときは、`shared/sql/useTypingFit.ts` が px のしきい値を持たず、そのときの文字の大きさで測った値で「SQL を実行」と「?」の行とタブの帯を隠すかを決める。
     - 帯を表示した状態のペインの高さが「入力欄の下限 + 実行の行の上の余白 + 行の高さ」より低いと、実行の行を隠す。  
       入力欄の下限は、行に「?」がある画面では 3rem、高さ 500px 未満の入力中では固定の高さ 8rem（通常の文字で 128px）を使う。
@@ -403,6 +420,15 @@ flowchart TB
   - 拡大中に高さだけが変わっても、直前の値を使い続ける。
   - 拡大中にキーボードが閉じたかは、画面の変化の通知が止まってから 500ms（`KEYBOARD_SETTLE_MS`）後に判定し、それまでは直前の値を保つ。
   - 入力中の Toast は、`NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）の `typingLineTarget` により、フォーカスのあるエディタの主のカーソルがある行を避ける。
+- キーの列の「実行」の開始と失敗の Toast は、`features/ide/controls/useRunNotice.ts` が出す。
+  - 失敗の Toast の「ログを見る」は、通知の「ログを見る」と同じ `onShowLog` を呼ぶ。
+  - Toast が読み上げるタイトルを省くための状態は、`features/ide/state/run-notice.adapter.ts` の Store で共有する。
+    - `runNoticedStore`: キーの列の「実行」で始めた今の実行を、Toast で知らせているか。  
+      画面が出るか、`NodeSession` の `launches` が増えると `false` になる。
+    - `readFailureStore`: Toast がタイトルを読み終えた失敗。  
+      サーバーの起動の失敗はその回数、実行環境の起動の失敗は `"boot"` とし、その失敗が消えるまで残す。
+  - `ServerFailureAnnouncer`（`features/ide/layout/ServerFailureAnnouncer.container.tsx`）は両方の Store を読む。
+  - `PreviewPane`（`features/ide/preview/PreviewPane.container.tsx`）は `readFailureStore` を読む。
 
 画面の配置と表示の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
@@ -688,7 +714,11 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
   1 つ目を始められなくても 2 つ目を起動する。  
   前のコマンドが待ち受けていたときは、そのポートが一覧から消えるのを最大 2 秒待ってから起動する（`portsClosed`）。
 - `NodeSession` は、今の実行で画面が出たか（`screenShown`）と、起動コマンドが失敗で終わった回数（`startFailures`）を持つ。  
-  エラーの件数を消す操作の回数（`errorClears`）と、実行環境を替えている間か（`replacing`）も持つ。  
+  エラーの件数を消す操作の回数（`errorClears`）、実行と実行環境の起動し直しを始めた回数（`launches`）、実行環境を替えている間か（`replacing`）も持つ。  
+  `launches` は始めたその場で増え、保存の後の自動の再実行でも増える点が `errorClears` と違う。  
+  ただし、保存を待つ間に「実行」を呼んだときは、その保存の後の自動の再実行で増えない。  
+  `run` は `busy` の間に呼んでも増える。  
+  `restart` と `reset` は `busy` の間に呼ぶと増えない。  
   `screenShown` は起動コマンドを実行するたびに `false` に戻し、`PortFrame` が中継ページの `preview:loaded` で `true` にする。
 - 前からあるサーバーの画面とは、画面が出たことがあり、今も待ち受けていて、止めたか終わった起動コマンドのものでない画面である。
 - 起動コマンドのポートは隠している間も 30 秒を数える。

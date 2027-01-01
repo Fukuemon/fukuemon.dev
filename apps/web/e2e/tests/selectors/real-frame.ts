@@ -102,3 +102,22 @@ export const frameSqlFileTab = (frame: FrameLocator) =>
 
 /** 枠の中のページの body。枠の中の document を読むときに使う。 */
 export const frameBody = (frame: FrameLocator) => frame.locator("body");
+
+/** 枠の文書の根の要素。 */
+export const frameRoot = (frame: FrameLocator) => frame.locator("html");
+
+/** 枠の中の、ネットワークの一覧の行。 */
+export const frameHttpRows = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-http-list").getByRole("button");
+
+/** 枠の中の、ログの種類の「ネットワーク」のタブ。 */
+export const frameNetworkTab = (frame: FrameLocator) =>
+  frame.getByRole("tab", { name: /^ネットワーク/ });
+
+/** 枠の中の SQL の結果の、表と表の下の操作をまとめた要素。 */
+export const frameSqlResultBody = (frame: FrameLocator) =>
+  frameSqlResult(frame).locator(":scope > div > div").last();
+
+/** 枠の中の、テーブルの一覧のテーブル名。教材が持つテーブルも含む。 */
+export const frameTableNames = (frame: FrameLocator) =>
+  frame.getByTestId(/^playground-code-table-name-/);

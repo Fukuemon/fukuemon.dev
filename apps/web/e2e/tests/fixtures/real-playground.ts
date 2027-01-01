@@ -1,6 +1,6 @@
 import { Agent, request } from "node:http";
 import { buffer } from "node:stream/consumers";
-import type { Page } from "@playwright/test";
+import type { Frame, Page } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../../../playground/e2e/tests/fixtures/code-page";
 
@@ -83,6 +83,13 @@ export async function connectRealPlayground(
   // constraint: dev server の HMR の接続は本番の origin に向くので、外へ出さずに受けたままにする
   await page.routeWebSocket(/play\.fukuemon\.dev/, () => undefined);
   await fakeRuntimeBackend(page);
+}
+
+/** 枠の中身の Frame。偽の実行環境を枠の中で操作するときに使う。 */
+export function playgroundFrame(page: Page): Frame {
+  const frame = page.frames().find((candidate) => candidate.url().startsWith(PLAYGROUND));
+  if (!frame) throw new Error("プレイグラウンドの枠が無い");
+  return frame;
 }
 
 /** `playground-node` の記事の 1 つ目の教材を、SQL だけの教材に差し替える */
