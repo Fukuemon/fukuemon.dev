@@ -117,6 +117,14 @@ export const searchInput = (page: Page) => page.getByRole("textbox", { name: "�
 /** ファイルの一覧の「新しいファイル」。 */
 export const newFileButton = (page: Page) => page.getByRole("button", { name: "新しいファイル" });
 
+/** ファイルの一覧で、作るファイルの名前の欄。 */
+export const newFileInput = (page: Page) =>
+  page.getByRole("textbox", { name: "新しいファイルの名前" });
+
+/** 作るファイルの名前が、同じ場所の名前と重なるときの誤りの文。文の要素には testid が無い。 */
+export const newFileError = (page: Page) =>
+  page.getByTestId("playground-code-files").getByText("この場所に既にあります");
+
 /** フォーカスのある入力欄。 */
 export const focusedInput = (page: Page) => page.locator("input:focus");
 
