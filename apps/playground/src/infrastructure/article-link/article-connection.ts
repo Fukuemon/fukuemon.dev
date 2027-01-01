@@ -294,6 +294,28 @@ export function watchEditorUse(target: Document, expand: () => void = articleLin
   listen("input", ".cm-content");
 }
 
+/** 枠の通知とお知らせのボタンが避ける、下端に置く見えない行を作る。 */
+function createAvoidRow(target: Document): HTMLDivElement {
+  const row = target.createElement("div");
+  row.dataset["toastAvoid"] = "bottom";
+  row.ariaHidden = "true";
+  row.style.cssText = "position: fixed; inset-inline: 0; bottom: 0; pointer-events: none;";
+  return row;
+}
+
+/** 覆う高さを文書と見えない行に書く。0 のときは消す。 */
+function applyBottomRoom(target: Document, row: HTMLElement, room: number): void {
+  const { style } = target.documentElement;
+  if (room === 0) {
+    style.removeProperty("--app-pane-tabs-bar-room");
+    row.remove();
+    return;
+  }
+  style.setProperty("--app-pane-tabs-bar-room", `${room}px`);
+  row.style.height = `${room}px`;
+  target.body.append(row);
+}
+
 /**
  * 記事の下のバーが枠に重なる高さを、ペインの中身の末尾の余白にする。
  * `--app-pane-tabs-bar-room` を文書に書き、枠の通知とお知らせのボタンが避ける、見えない行を下端に置く。
@@ -308,23 +330,13 @@ export function watchBottomRoom(
     "getSnapshot" | "subscribe"
   > = articleLink.connection,
 ): void {
-  const row = target.createElement("div");
-  row.dataset["toastAvoid"] = "bottom";
-  row.ariaHidden = "true";
-  row.style.cssText = "position: fixed; inset-inline: 0; bottom: 0; pointer-events: none;";
+  const row = createAvoidRow(target);
   let applied = 0;
   connection.subscribe(() => {
     const current = connection.getSnapshot();
     const room = current?.controlsPanes ? (current.bottomRoom ?? 0) : 0;
     if (room === applied) return;
     applied = room;
-    if (room === 0) {
-      target.documentElement.style.removeProperty("--app-pane-tabs-bar-room");
-      row.remove();
-      return;
-    }
-    target.documentElement.style.setProperty("--app-pane-tabs-bar-room", `${room}px`);
-    row.style.height = `${room}px`;
-    target.body.append(row);
+    applyBottomRoom(target, row, room);
   });
 }
