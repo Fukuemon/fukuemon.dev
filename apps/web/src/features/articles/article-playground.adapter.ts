@@ -579,7 +579,9 @@ function watchButtons(context: Context): void {
   parts.articleButton.addEventListener("click", () => close(context));
   parts.dismiss.addEventListener("click", () => close(context));
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || parts.dialog.open || state.stop === "closed") return;
+    // constraint: 開いているモーダルの dialog（破棄の確認、図の拡大）の Escape は、その dialog だけを閉じる
+    if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+    if (state.stop === "closed") return;
     const halves = stopOf(context) === "full" && !context.wide.matches && !context.low.matches;
     setStop(context, halves ? "half" : "closed");
   });

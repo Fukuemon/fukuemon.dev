@@ -6,9 +6,15 @@
   cursor: pointer;
 }
 
+@media print {
+  .figure > button {
+    display: none;
+  }
+}
+
 /* 面の中の図と画像の大きさは、ここだけで決める。本来の大きさで出し、面より広ければ横に送る */
+/* constraint: 幅を指定しない。viewBox だけの SVG のファイルは固有の幅を持たず、Astro が img に書く width が本来の幅になる */
 .zoomBody img {
-  inline-size: auto;
   max-inline-size: none;
   block-size: auto;
 }
@@ -16,4 +22,7 @@
 .zoomBody svg {
   display: block;
   max-inline-size: none;
+  /* constraint: Pele は線の縁とラベルの地を図の背景の色で塗るので、面の色に合わせる */
+  --pele-bg: var(--app-color-surface-raised);
+  --pele-surface-alt: var(--app-color-surface-raised);
 }

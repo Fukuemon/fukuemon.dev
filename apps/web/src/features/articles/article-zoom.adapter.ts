@@ -23,6 +23,12 @@ function blockOf(figure: Element): Element {
   return alone && parent.textContent?.trim() === "" ? parent : figure;
 }
 
+/** 図の中の文字を選んでいるか */
+function hasSelectionIn(figure: Element): boolean {
+  const selection = getSelection();
+  return selection !== null && !selection.isCollapsed && selection.containsNode(figure, true);
+}
+
 /** 本文の図と画像に「大きく見る」のボタンを足し、図そのものを押しても同じ面を開くようにする。 */
 export function enableArticleZoom(prose: Element, parts: ArticleZoomParts): void {
   const { dialog, opener, figureClass, targetClass } = parts;
@@ -32,17 +38,22 @@ export function enableArticleZoom(prose: Element, parts: ArticleZoomParts): void
   closeOnOutsideClick(dialog);
   dialog.addEventListener("close", () => body.replaceChildren());
 
+  let count = 0;
   for (const figure of prose.querySelectorAll<HTMLElement | SVGElement>(FIGURES)) {
     if (figure.closest(EXCLUDED)) continue;
     const button = opener.content.firstElementChild?.cloneNode(true);
     if (!(button instanceof HTMLButtonElement)) return;
     const kind = figure.matches("svg") ? "図" : "画像";
-    const alt = figure.getAttribute("alt")?.trim();
-    button.setAttribute("aria-label", alt ? `${alt} を大きく見る` : `${kind}を大きく見る`);
+    // constraint: Pele は図の accTitle を、svg の直下の title 要素に出す
+    const name =
+      figure.getAttribute("alt")?.trim() ||
+      figure.querySelector(":scope > title")?.textContent?.trim();
+    button.setAttribute("aria-label", name ? `${name} を大きく見る` : `${kind}を大きく見る`);
+    button.dataset["testid"] = `article-detail-zoom-open-${count++}`;
 
     const open = () => {
       title.textContent = kind;
-      body.setAttribute("aria-label", alt || kind);
+      body.setAttribute("aria-label", name || kind);
       body.replaceChildren(figure.cloneNode(true));
       const copy = body.firstElementChild;
       copy?.classList.remove(targetClass);
@@ -62,6 +73,8 @@ export function enableArticleZoom(prose: Element, parts: ArticleZoomParts): void
     figure.addEventListener("click", (event) => {
       // constraint: Pele の図の中のリンクは、リンクの動きを変えない
       if (event.target instanceof Element && event.target.closest("a")) return;
+      // constraint: 図の中の文字をドラッグで選んで離したときも、click が届く
+      if (hasSelectionIn(figure)) return;
       open();
     });
   }

@@ -5,7 +5,18 @@ import zoomDialog from "../../shared/zoom-dialog/zoom-dialog.module.css";
 import styles from "./article-zoom.module.css";
 ---
 
-<ZoomDialog id="article-zoom" title="図" bodyLabel="図" bodyClass={styles["zoomBody"]}>
+<ZoomDialog
+  id="article-zoom"
+  title="図"
+  bodyLabel="図"
+  bodyClass={styles["zoomBody"]}
+  dialogAttributes={{ "data-element": "拡大の面", "data-testid": "article-detail-zoom-dialog" }}
+  closeAttributes={{
+    "data-element": "拡大の面の閉じるボタン",
+    "data-kind": "操作",
+    "data-testid": "article-detail-zoom-close",
+  }}
+>
 </ZoomDialog>
 <template
   data-article-zoom-opener
@@ -17,6 +28,9 @@ import styles from "./article-zoom.module.css";
     class={zoomDialog["zoomButton"]}
     data-focus-ring="outer"
     data-article-zoom-open
+    data-element="「大きく見る」ボタン"
+    data-kind="操作"
+    data-repeat="article-detail-zoom-open-{index}"
     aria-haspopup="dialog">大きく見る</button
   >
 </template>
