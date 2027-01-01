@@ -177,7 +177,7 @@ export function Toolbar({
     onSave: save,
     saveAlert,
     commandFailed,
-    commandFailedToast: runNotice.noticed,
+    runNoticed: runNotice.noticed,
     installFailed,
     installFetchFailure,
     installTimedOut,

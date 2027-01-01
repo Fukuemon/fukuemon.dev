@@ -129,6 +129,11 @@ export type NodeSession = {
   startFailures: Store<number>;
   /** 出ているエラーの件数を消す操作の回数。「実行」、起動し直し、初期の状態に戻すを押した時点で増える。確認のダイアログを出すときは、確認で進めると決めた時点で増える。 */
   errorClears: Store<number>;
+  /**
+   * 実行か、実行環境の起動し直しを始めた回数。「実行」、保存の後の自動の実行し直し、起動し直し、初期の状態に戻す操作で、始めたその場で増える。
+   * 押したその実行だけに関わる知らせを、次の実行が始まったときに終えるために使う。busy の間に呼んで何もしなかった分は数えない。
+   */
+  launches: Store<number>;
   /** 起動し直しか初期の状態に戻す操作を始めてから、実行環境が替わるまで true である。この間の前の実行環境のエラーは数えない。 */
   replacing: Store<boolean>;
   /**
@@ -314,6 +319,8 @@ export function createNodeSession({
   const countRecovery = () => recoveries.set(recoveries.getSnapshot() + 1);
   const errorClears = createStore(0);
   const clearErrors = () => errorClears.set(errorClears.getSnapshot() + 1);
+  const launches = createStore(0);
+  const countLaunch = () => launches.set(launches.getSnapshot() + 1);
 
   let runRequested = false;
   const startBoot = ({
@@ -430,7 +437,10 @@ export function createNodeSession({
     if (!ignored) countRecovery();
   };
   const reset = () => {
-    if (!busy.getSnapshot()) clearErrors();
+    if (!busy.getSnapshot()) {
+      countLaunch();
+      clearErrors();
+    }
     return resetWith();
   };
   const isDirty = () =>
@@ -487,6 +497,7 @@ export function createNodeSession({
   // constraint: 確定待ちは「初期の状態に戻す」を押して始まる。取り消しても件数と取得の失敗の数は戻さない
   pendingReset.state.subscribe(() => {
     if (pendingReset.state.getSnapshot() !== "pending") return;
+    countLaunch();
     clearErrors();
     state.terminalFetchFailures.set(0);
   });
@@ -522,7 +533,10 @@ export function createNodeSession({
         !busy.getSnapshot() &&
         state.startup.getSnapshot().kind === "started";
       // constraint: 起動のコマンドの失敗は commandFailed で画面に出る
-      if (reruns) void queueCommands(state, instance, runtime).catch(() => undefined);
+      if (reruns) {
+        countLaunch();
+        void queueCommands(state, instance, runtime).catch(() => undefined);
+      }
       return { result, reruns };
     },
     // constraint: 重なった保存のどれかが再実行を求めたら、後の保存が求めなくても再実行する
@@ -581,6 +595,7 @@ export function createNodeSession({
     serverFailure: state.serverFailure,
     startFailures: state.startFailures,
     errorClears,
+    launches,
     replacing,
     sqlQuery,
     sqlResets: state.sqlResets,
@@ -590,6 +605,7 @@ export function createNodeSession({
     },
     start: () => startBoot(),
     run: async () => {
+      countLaunch();
       clearErrors();
       if (pendingReset.state.getSnapshot() !== "none" && (await settlePending()) !== "proceed") {
         return;
@@ -612,6 +628,7 @@ export function createNodeSession({
       await queueCommands(state, instance, runtime);
     },
     restart: async () => {
+      if (!busy.getSnapshot()) countLaunch();
       if (pendingReset.state.getSnapshot() !== "none") {
         restartWaiting += 1;
         const settled = await settlePending().finally(() => (restartWaiting -= 1));

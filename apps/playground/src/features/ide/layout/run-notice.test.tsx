@@ -1,20 +1,33 @@
 // @vitest-environment jsdom
 import { ToastProvider, ToastViewport } from "@fukuemon/ui";
+import type { BootFailureReason } from "@fukuemon/node-runtime";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStore } from "../../../shared/store/store";
 import { ServerFailureAnnouncer } from "./ServerFailureAnnouncer.container";
-import { fakeNodeSession } from "../session/fake-session.adapter";
-import { BOOTING_TITLE, RUN_STARTED_TITLE, SERVER_FAILED_TITLE } from "../session/messages.logic";
-import type { ServerFailure, Startup } from "../session/session-state.logic";
-import { runNoticeStore } from "../state/run-notice.adapter";
+import { fakeNodeSession, fakeShellTerminal } from "../session/fake-session.adapter";
+import {
+  BOOTING_TITLE,
+  RUN_STARTED_TITLE,
+  SERVER_FAILED_TITLE,
+  bootFailureToast,
+} from "../session/messages.logic";
+import type { ServerFailure, Startup, WorkspaceState } from "../session/session-state.logic";
+import { readFailureStore, runNoticedStore } from "../state/run-notice.adapter";
 import { useRunNotice } from "../controls/useRunNotice";
 
 const STARTED = "playground-code-run-started";
 const FAILED = "playground-code-run-failed";
 
 function renderRunNotice({ previewShown = false } = {}) {
+  const launches = createStore(0);
+  const launch = () => launches.set(launches.getSnapshot() + 1);
+  const startup = createStore<Startup>({ kind: "started" });
+  const workspace = createStore<WorkspaceState>({
+    log: createStore([]),
+    terminal: fakeShellTerminal(),
+  });
   const serverFailure = createStore<ServerFailure | undefined>(undefined);
   const startFailures = createStore(0);
   const screenShown = createStore(false);
@@ -22,9 +35,11 @@ function renderRunNotice({ previewShown = false } = {}) {
     serverFailure,
     startFailures,
     screenShown,
-    startup: createStore<Startup>({ kind: "started" }),
+    startup,
+    launches,
+    workspace,
   });
-  const run = vi.fn();
+  const run = vi.fn(launch);
   const showLog = vi.fn();
   function Probe() {
     const { runWithNotice } = useRunNotice(session, run, showLog);
@@ -34,13 +49,27 @@ function renderRunNotice({ previewShown = false } = {}) {
     <ToastProvider>
       <Probe />
       <ServerFailureAnnouncer session={session} />
-      {previewShown && <input data-testid="playground-code-url" />}
+      <input data-testid="playground-code-url" />
       <ToastViewport />
     </ToastProvider>,
   );
-  const url = document.querySelector('[data-testid="playground-code-url"]');
-  if (url) url.checkVisibility = () => true;
+  let shown = previewShown;
+  screen.getByTestId("playground-code-url").checkVisibility = () => shown;
+  const spoken = recordSpoken();
   return {
+    spoken,
+    showPreview: () => {
+      shown = true;
+    },
+    launch: () => act(launch),
+    setStartup: (next: Startup) => act(() => startup.set(next)),
+    failBoot: (reason: BootFailureReason) =>
+      act(() => workspace.set({ ...workspace.getSnapshot(), reason })),
+    clearBootFailure: () =>
+      act(() => {
+        const { log, terminal } = workspace.getSnapshot();
+        workspace.set({ log, terminal });
+      }),
     run,
     showLog,
     press: () => {
@@ -57,6 +86,23 @@ function renderRunNotice({ previewShown = false } = {}) {
   };
 }
 
+/** 読み上げの領域に文が入るたびに記録し、text を含む文が入った回数を返す関数を作る。 */
+const recordSpoken = () => {
+  const texts: string[] = [];
+  const record = (records: MutationRecord[]) => {
+    for (const { target, addedNodes } of records) {
+      if (!(target instanceof Element) || !target.matches('[role="alert"], output')) continue;
+      for (const node of addedNodes) texts.push(node.textContent ?? "");
+    }
+  };
+  const observer = new MutationObserver(record);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return (text: string) => {
+    record(observer.takeRecords());
+    return texts.filter((spoken) => spoken.includes(text)).length;
+  };
+};
+
 /** 読み上げの領域に入っている文のうち、text を含むものの数。 */
 const announced = (text: string) =>
   [...document.querySelectorAll('[role="alert"], output')].filter((region) =>
@@ -66,7 +112,8 @@ const announced = (text: string) =>
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  runNoticeStore.set(undefined);
+  runNoticedStore.set(false);
+  readFailureStore.set(undefined);
 });
 
 describe("useRunNotice", () => {
@@ -138,5 +185,96 @@ describe("useRunNotice", () => {
     view.fail();
     view.clearFailure();
     expect(screen.queryByTestId(FAILED)).toBeNull();
+  });
+
+  it("失敗の後に、ほかの経路で実行するか起動し直した後の失敗は、Toast にせず、題を読むこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.fail();
+    view.launch();
+    view.clearFailure();
+    view.fail();
+    expect(screen.queryByTestId(FAILED)).toBeNull();
+    expect(view.spoken(SERVER_FAILED_TITLE)).toBe(2);
+  });
+
+  it("失敗が出たまま、プレビューが見える配置で押した後の失敗は、Toast にしないこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.fail();
+    view.showPreview();
+    view.press();
+    expect(view.spoken(SERVER_FAILED_TITLE)).toBe(1);
+    view.clearFailure();
+    view.fail();
+    expect(screen.queryByTestId(FAILED)).toBeNull();
+    expect(view.spoken(SERVER_FAILED_TITLE)).toBe(2);
+  });
+
+  it("npm install の失敗の後に起動し直すと、起動中の題を読むこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.setStartup({ kind: "install-failed" });
+    view.launch();
+    view.setStartup({ kind: "installing", autoStart: false });
+    expect(view.spoken(BOOTING_TITLE)).toBe(1);
+  });
+
+  it("失敗の後に画面が出ると、失敗の Toast を消し、題を読み直さないこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.fail();
+    view.showScreen();
+    expect(screen.queryByTestId(FAILED)).toBeNull();
+    expect(view.spoken(SERVER_FAILED_TITLE)).toBe(1);
+  });
+
+  it.each(["failed", "timeout"] as const)(
+    "実行環境を起動できない理由が %s のときは、失敗の Toast を出して 1 回だけ読み、起動し直すと消すこと",
+    (reason) => {
+      const view = renderRunNotice();
+      const title = bootFailureToast(reason)?.title ?? "";
+      view.press();
+      view.failBoot(reason);
+      expect(screen.getByTestId(FAILED).textContent).toContain(title);
+      expect(view.spoken(title)).toBe(1);
+      view.launch();
+      view.clearBootFailure();
+      expect(screen.queryByTestId(FAILED)).toBeNull();
+      view.failBoot(reason);
+      expect(screen.queryByTestId(FAILED)).toBeNull();
+    },
+  );
+
+  it("1 回の実行で、開始と失敗の題を 1 回ずつ読み、起動中の題は読まないこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.fail();
+    expect([RUN_STARTED_TITLE, SERVER_FAILED_TITLE, BOOTING_TITLE].map(view.spoken)).toStrictEqual([
+      1, 1, 0,
+    ]);
+  });
+
+  it("失敗する前に続けて押しても、失敗の題は 1 回だけ読むこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.press();
+    view.fail();
+    expect([RUN_STARTED_TITLE, SERVER_FAILED_TITLE, BOOTING_TITLE].map(view.spoken)).toStrictEqual([
+      2, 1, 0,
+    ]);
+  });
+
+  it("失敗の直後に押し直すと、実行ごとに開始と失敗の題を 1 回ずつ読むこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.fail();
+    view.press();
+    expect([RUN_STARTED_TITLE, SERVER_FAILED_TITLE].map(view.spoken)).toStrictEqual([2, 1]);
+    view.clearFailure();
+    view.fail();
+    expect([RUN_STARTED_TITLE, SERVER_FAILED_TITLE, BOOTING_TITLE].map(view.spoken)).toStrictEqual([
+      2, 2, 0,
+    ]);
   });
 });

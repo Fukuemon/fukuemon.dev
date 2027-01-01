@@ -110,13 +110,20 @@ describe("実行環境を動かせない理由の通知", () => {
   });
 });
 
-describe("起動のコマンドを始められなかった通知", () => {
+describe("キーの列の「実行」で始めた実行の失敗の通知", () => {
   it.each([
-    [true, 1],
-    [false, 0],
-  ])("Toast にする指定が %s のとき、Toast は %d 件出すこと", (commandFailedToast, count) => {
-    renderNotices({ commandFailed: true, commandFailedToast });
+    ["起動のコマンドを始められない", { commandFailed: true }, 1],
+    ["npm install の失敗", { installFailed: true }, 1],
+    ["npm install の取得の失敗", { installFailed: true, installFetchFailure: "registry" }, 1],
+    ["npm install の時間切れ", { installFailed: true, installTimedOut: true }, 0],
+    ["動かせないブラウザ", { bootFailure: "not-isolated" }, 1],
+  ] as const)("%s ときは、知らせている間だけ Toast を出すこと", (_name, failure, count) => {
+    renderNotices({ ...failure, runNoticed: true });
     expect(screen.queryAllByTestId("toast")).toHaveLength(count);
+    cleanup();
+    const latest = renderNotices({ ...failure, runNoticed: false });
+    expect(screen.queryAllByTestId("toast")).toHaveLength(0);
+    expect(latest.items).toHaveLength(1);
   });
 });
 

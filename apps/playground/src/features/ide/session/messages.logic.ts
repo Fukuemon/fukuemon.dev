@@ -33,6 +33,12 @@ export const unsupportedNotice = (reason: BootFailureReason | undefined) =>
       }
     : undefined;
 
+/** キーの列の「実行」で始めた実行環境の起動が、時間切れか失敗で終わったときの Toast の文。動かせないブラウザは通知が知らせるので、undefined を返す。 */
+export const bootFailureToast = (reason: BootFailureReason | undefined) =>
+  reason === "timeout" || reason === "failed"
+    ? { title: REASONS[reason], message: SUPPORTED_BROWSERS }
+    : undefined;
+
 /** ファイルの一覧の、移す先を選ぶダイアログの testid。 */
 export const MOVE_DIALOG_TEST_IDS = {
   moveDialog: "playground-code-file-move-dialog",

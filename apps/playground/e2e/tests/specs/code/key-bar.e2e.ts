@@ -1,11 +1,26 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Frame,
+  type FrameLocator,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test";
 
-import { driveFakeRuntime, fakeRuntimeBackend } from "../../fixtures/code-page";
+import {
+  driveFakeRuntime,
+  fakeInstallExitCode,
+  fakeRelayPage,
+  fakeRuntimeBackend,
+  fakeRuntimeFlags,
+  readFakeRuntime,
+} from "../../fixtures/code-page";
 import { openProjectFrame, serveProject } from "../../fixtures/connected";
 import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
 import { breakStorage } from "../../fixtures/storage";
 import {
+  bootingNotice,
   editorActiveLine,
   editorContent,
   editorRegion,
@@ -21,13 +36,17 @@ import {
   levelOneHeadings,
   logTab,
   newFileButton,
+  panelTab,
   panePreviewTab,
   paneTabs,
   paneTab,
   paneSeparator,
   paneTerminalTab,
+  previewUrl,
+  restartMenuItem,
   resultCell,
   resultScroller,
+  runButton,
   sampleOption,
   showLogButton,
   shownPane,
@@ -39,6 +58,7 @@ import {
   sqlCompletionList,
   sqlContent,
   terminalTextarea,
+  toolbarMenu,
   treeItem,
   articleField,
 } from "../../selectors/code-page";
@@ -61,6 +81,48 @@ const boxOf = async (target: Locator) => {
 };
 
 const SQL = "SELECT 766 AS answer;";
+const SERVER_FAILED = "サーバーが起動せずに終わりました";
+const BOOTING = "Node の実行環境を起動しています";
+
+const runStarted = (page: Page | FrameLocator) => page.getByTestId("playground-code-run-started");
+const runFailed = (page: Page | FrameLocator) => page.getByTestId("playground-code-run-failed");
+const keyRun = (page: Page | FrameLocator) => keyBar(page).getByTestId("playground-code-key-run");
+
+const startCount = async (page: Page | Frame) => (await readFakeRuntime(page)).starts.length;
+
+/** press で始めた実行の起動のコマンドが始まるのを待ち、失敗で終わらせる */
+async function failAfter(page: Page | Frame, press: () => Promise<void>) {
+  const before = await startCount(page);
+  await press();
+  await expect.poll(() => startCount(page)).toBeGreaterThan(before);
+  await driveFakeRuntime(page, "exitCommand(1)");
+}
+
+/** 記事と接続した Node の教材の枠で、コードの入力欄を入力中にする */
+async function typeCodeInArticle(page: Page, baseURL: string, controlsPanes: boolean) {
+  await fakeRuntimeBackend(page);
+  const article = await openProjectFrame(page, baseURL, "node");
+  const { frame, send } = article;
+  await send({ type: "connect", version: 1, controlsPanes });
+  const startTypingInFrame = async () => {
+    // constraint: 入力欄を押すと実行環境の起動が始まる。起動の前に「実行」を押せるよう、押さずにフォーカスを移す
+    await editorContent(frame).focus();
+    await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+    await expect(keyBar(frame)).toBeVisible();
+  };
+  /** 入力中を終えて下のパネルの name のタブに替え、入力中に戻す */
+  const switchPanel = async (name: string) => {
+    await send({ type: "set-typing", version: 1, typing: false, hideFileTabs: false });
+    await expect(keyBar(frame)).toBeHidden();
+    await panelTab(frame, name).click();
+    await expect(panelTab(frame, name)).toHaveAttribute("aria-selected", "true");
+    await startTypingInFrame();
+  };
+  await startTypingInFrame();
+  const inner = page.frames().find((candidate) => candidate.parentFrame() !== null);
+  if (!inner) throw new Error("記事の枠が無い");
+  return { ...article, inner, switchPanel };
+}
 
 /** 記事と接続した DB を使う教材の枠で、SQL の欄に書いて入力中にする */
 async function typeSqlInArticle(page: Page, baseURL: string) {
@@ -368,6 +430,71 @@ test.describe("エディタのキーの列（390×664）", () => {
     await showLogButton(failed).click();
     await expect(shownPane(page)).toHaveAttribute("data-pane", "log");
     await expect(failed).toBeHidden();
+    await expect(shownPane(page)).toBeFocused();
+  });
+
+  test("キーの列の「実行」が失敗した後に、ヘッダーの「実行」が失敗しても、失敗の Toast を出さないこと", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await failAfter(page, () => keyRun(page).click());
+    await expect(runFailed(page)).toBeVisible();
+    await key(page, "キーボードを閉じる").click();
+    await closeKeyboard(page);
+    await panePreviewTab(page).click();
+    await failAfter(page, () => runButton(page).click());
+    await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
+    await expect(statusWith(page, SERVER_FAILED)).toHaveCount(1);
+    await expect(runFailed(page)).toBeHidden();
+  });
+
+  test("キーの列の「実行」が失敗した後に別のサーバーの画面が出ると、失敗の Toast を消し、題を読み直さないこと", async ({
+    page,
+  }) => {
+    await fakeRelayPage(page);
+    await openCode(page);
+    await startTyping(page);
+    await failAfter(page, () => keyRun(page).click());
+    await expect(runFailed(page)).toBeVisible();
+    await driveFakeRuntime(page, "openPort(3000)");
+    await expect.poll(() => page.evaluate<number>("window.__fakeRelays.length")).toBeGreaterThan(0);
+    await driveFakeRuntime(page, "showScreen()");
+    await expect(previewUrl(page)).toHaveValue(/^localhost:3000/u);
+    await expect(runFailed(page)).toBeHidden();
+    await expect(statusWith(page, SERVER_FAILED)).toHaveCount(0);
+  });
+
+  test("npm install に失敗したときは、失敗の Toast を出すこと", async ({ page, baseURL }) => {
+    await fakeInstallExitCode(page, 1);
+    const { frame } = await typeCodeInArticle(page, baseURL ?? "", true);
+    await keyRun(frame).click();
+    await expect(frame.getByTestId("playground-code-toast")).toContainText(
+      "npm install が失敗しました",
+    );
+  });
+
+  test("npm install の失敗の後に起動し直すと、起動中の題を読み上げること", async ({
+    page,
+    baseURL,
+  }) => {
+    await fakeInstallExitCode(page, 1);
+    const { frame, send, inner } = await typeCodeInArticle(page, baseURL ?? "", true);
+    await keyRun(frame).click();
+    await expect.poll(() => startCount(inner)).toBeGreaterThan(0);
+    await expect(keyRun(frame)).toBeDisabled();
+    await send({ type: "set-typing", version: 1, typing: false, hideFileTabs: false });
+    await inner.evaluate("window.__fakeInstallHangs = true");
+    await toolbarMenu(frame).click();
+    await restartMenuItem(frame).click();
+    await expect(statusWith(frame, BOOTING)).toHaveCount(1);
+  });
+
+  test("実行環境を起動できないときは、失敗の Toast を出すこと", async ({ page, baseURL }) => {
+    await fakeRuntimeFlags(page, { __fakeBootFails: true });
+    const { frame } = await typeCodeInArticle(page, baseURL ?? "", true);
+    await keyRun(frame).click();
+    await expect(runFailed(frame)).toContainText("実行環境を起動できませんでした");
   });
 
   test("単独の SQL の画面にも同じキーの列が出て、「実行」で結果に切り替わると消えること", async ({
@@ -858,6 +985,42 @@ test.describe("DB を使う教材の単独の画面を 390×664 から 1024×768
       await expect(editorRegion(page)).toHaveCSS("outline-style", "none");
     });
   }
+});
+
+test.describe("記事の枠の上下の配置のキーの列", () => {
+  test.use({ viewport: { width: 900, height: 900 } });
+
+  test("プレビューが見えているときに「実行」を押すと、開始と失敗の Toast を出さないこと", async ({
+    page,
+    baseURL,
+  }) => {
+    const { frame, inner } = await typeCodeInArticle(page, baseURL ?? "", false);
+    await expect(previewUrl(frame)).toBeVisible();
+    await keyRun(frame).click();
+    await expect.poll(() => startCount(inner)).toBeGreaterThan(1);
+    await expect(runStarted(frame)).toBeHidden();
+    await driveFakeRuntime(inner, "exitCommand(1)");
+    await expect(bootingNotice(frame)).toContainText(SERVER_FAILED);
+    await expect(statusWith(frame, SERVER_FAILED)).toHaveCount(1);
+    await expect(runFailed(frame)).toBeHidden();
+  });
+
+  test("失敗の Toast が出た後に、プレビューを出して押し直した実行の失敗は、Toast にしないこと", async ({
+    page,
+    baseURL,
+  }) => {
+    const { frame, inner, switchPanel } = await typeCodeInArticle(page, baseURL ?? "", false);
+    await switchPanel("ログ");
+    await keyRun(frame).click();
+    await expect(runStarted(frame)).toBeVisible();
+    await expect.poll(() => startCount(inner)).toBeGreaterThan(1);
+    await driveFakeRuntime(inner, "exitCommand(1)");
+    await expect(runFailed(frame)).toBeVisible();
+    await switchPanel("プレビュー");
+    await failAfter(inner, () => keyRun(frame).click());
+    await expect(bootingNotice(frame)).toContainText(SERVER_FAILED);
+    await expect(runFailed(frame)).toBeHidden();
+  });
 });
 
 test.describe("触る端末のキーの列（390×664）", () => {

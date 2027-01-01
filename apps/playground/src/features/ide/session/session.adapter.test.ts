@@ -7335,6 +7335,38 @@ describe("起動のコマンドの終了の失敗", () => {
     expect(session.errorClears.getSnapshot()).toBe(before);
   });
 
+  it("「実行」、保存の後の自動の実行し直し、起動し直し、初期の状態に戻すで、始めたその場で launches を増やす", async () => {
+    const { session, latest } = await run([true, true]);
+    const counts = [session.launches.getSnapshot()];
+    const record = () => counts.push(session.launches.getSnapshot());
+    const running = session.run();
+    record();
+    await running;
+    latest().change("index.js", "c");
+    await expect(session.save()).resolves.toMatchObject({ reruns: true });
+    record();
+    await vi.advanceTimersByTimeAsync(0);
+    const restarting = session.restart();
+    record();
+    await restarting;
+    const resetting = session.reset();
+    record();
+    await resetting;
+    session.pendingReset.start();
+    record();
+    const [first = 0] = counts;
+    expect(counts.map((count) => count - first)).toStrictEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it("実行し直さない保存では、launches を増やさない", async () => {
+    const { session, latest } = await run([true, true]);
+    await session.restart();
+    const before = session.launches.getSnapshot();
+    latest().change("index.js", "c");
+    await expect(session.save()).resolves.toMatchObject({ reruns: false });
+    expect(session.launches.getSnapshot()).toBe(before);
+  });
+
   it("止めた後も待ち受けに残る、前の実行のポートの画面の知らせは、数えない", async () => {
     const { session, latest } = await run([true, true]);
     latest().openPort(3000);

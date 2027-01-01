@@ -18,7 +18,7 @@ import type { ManualSaveResult } from "../../../shared/lib/manual-save";
 import type { ReloadNotice, Startup } from "../session/session-state.logic";
 import { createStore } from "../../../shared/store/store";
 import { keyBarRunStore } from "../../../shared/key-bar/key-bar-store";
-import { runNoticeStore } from "../state/run-notice.adapter";
+import { readFailureStore, runNoticedStore } from "../state/run-notice.adapter";
 import { Toolbar } from "./Toolbar.container";
 import { fakeNodeSession } from "../session/fake-session.adapter";
 import { ProjectSaveProvider, useProjectSave } from "../state/useProjectSave";
@@ -387,7 +387,8 @@ describe("Toolbar のキーの列の「実行」の知らせ", () => {
   beforeEach(stubWideScreen);
   afterEach(() => {
     cleanup();
-    runNoticeStore.set(undefined);
+    runNoticedStore.set(false);
+    readFailureStore.set(undefined);
   });
 
   it("起動のコマンドを始められなかったときは、Toast にも出すこと", async () => {
