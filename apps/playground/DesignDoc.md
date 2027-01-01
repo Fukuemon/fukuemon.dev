@@ -403,6 +403,10 @@ flowchart TB
   - 拡大中に高さだけが変わっても、直前の値を使い続ける。
   - 拡大中にキーボードが閉じたかは、画面の変化の通知が止まってから 500ms（`KEYBOARD_SETTLE_MS`）後に判定し、それまでは直前の値を保つ。
   - 入力中の Toast は、`NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）の `typingLineTarget` により、フォーカスのあるエディタの主のカーソルがある行を避ける。
+- キーの列の「実行」の開始と失敗の Toast は、`features/ide/controls/useRunNotice.ts` が出す。
+  - 失敗の Toast の「ログを見る」は、通知の「ログを見る」と同じ `onShowLog` を呼ぶ。
+  - `ServerFailureAnnouncer`（`features/ide/layout/ServerFailureAnnouncer.container.tsx`）は `runNoticeStore` を読む。  
+    `runNoticeStore`（`features/ide/state/run-notice.adapter.ts`）で状態を共有し、Toast が読み上げるタイトルを省く。
 
 画面の配置と表示の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
