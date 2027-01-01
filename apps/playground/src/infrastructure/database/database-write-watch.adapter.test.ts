@@ -1,10 +1,11 @@
 import { createInProcessDatabase, wireMessage as wire } from "@fukuemon/sql-runtime/testing";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   type DatabaseWrittenMark,
   createDatabaseWrittenMark,
 } from "../persistence/database-written-mark";
+import { fakeStorage } from "../../shared/lib/fake-storage.logic";
 import { createStore } from "../../shared/store/store";
 import { failingClear } from "./fake-reset-scenarios.adapter";
 import { watchDatabaseWrites } from "./database-write-watch.adapter";
@@ -41,6 +42,7 @@ const savedMark = (): DatabaseWrittenMark => ({
   written: () => undefined,
   unchanged: () => undefined,
   reset: () => undefined,
+  reread: async () => undefined,
 });
 
 const watch = (initialSql = SCHEMA, mark: DatabaseWrittenMark | null = savedMark()) => {
@@ -558,4 +560,55 @@ describe("読み込み直した後の書き換えた扱い", () => {
       expect(database.databaseWritten.getSnapshot()).toBe(true);
     },
   );
+});
+
+describe("ほかのタブが DB を使っているとき", { timeout: DB_BOOT_TIMEOUT_MS }, () => {
+  const occupied = () => {
+    const mark = { ...savedMark(), beforeRequest: vi.fn(), written: vi.fn() };
+    const watched = watch(SCHEMA, mark);
+    return { ...watched, mark, release: watched.useElsewhere() };
+  };
+
+  it.each(["SQL のペイン", "Node のコード"] as const)(
+    "%sの断った要求の後も、書き換えと数えず、印を書き換えない",
+    async (path) => {
+      const { database, paths, state, mark } = occupied();
+      const response = await paths[path](INSERT);
+      expect({
+        error: "error" in response,
+        ...(await state()),
+        unjudged: database.unjudged(),
+        marked: mark.beforeRequest.mock.calls.length + mark.written.mock.calls.length,
+      }).toStrictEqual({ error: true, written: false, open: false, unjudged: false, marked: 0 });
+    },
+  );
+
+  it("ロックを待つ間に閉じた接続の要求は、DB に送らない", async () => {
+    const { database, written } = watch();
+    const response = database.exchange("1", query(INSERT));
+    database.close("1");
+    expect({ response: await response, written: await written() }).toStrictEqual({
+      response: { error: { message: "接続が閉じました" } },
+      written: false,
+    });
+  });
+
+  it("ほかのタブが後から付けた印を、ロックを取った後に読み直す", async () => {
+    const storage = fakeStorage();
+    const deps = {
+      storage: () => storage,
+      databases: async () => [{ name: "/pglite/node/test" }],
+    };
+    storage.setItem("fukuemon-playground:database-clean:node/test", "clean");
+    const { database, useElsewhere } = watch(SCHEMA, createDatabaseWrittenMark("node/test", deps));
+    const release = useElsewhere();
+    const before = database.databaseWritten.getSnapshot();
+    createDatabaseWrittenMark("node/test", deps).written();
+    release();
+    await database.claim();
+    expect({ before, after: database.databaseWritten.getSnapshot() }).toStrictEqual({
+      before: false,
+      after: true,
+    });
+  });
 });

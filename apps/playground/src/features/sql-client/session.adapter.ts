@@ -86,7 +86,7 @@ export type SqlSession = {
   pendingReset: PendingReset & { sqlQuery: Store<string | undefined> };
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
   shown: Store<{ id: number; response: SqlResponse } | undefined>;
-  /** SQL を実行し終えるか、初期の状態に戻し終えるたびに増える数。DB の読み込みに失敗した実行では増やさない。テーブルの一覧は、増えたときに DB から読み直す。 */
+  /** SQL を実行し終えるか、初期の状態に戻し終えるたびに増える数。DB の読み込みに失敗した実行と、別のタブが使っていて断った実行では増やさない。テーブルの一覧は、増えたときに DB から読み直す。 */
   databaseVersion: Store<number>;
   /** DB のスキーマを読む。実行中かどうかと、DB を変えたかもしれないかの印を変えない。実行が DB の読み込みの失敗で終わった後は、次の実行か初期の状態に戻すまで、DB を読まずに error を返す。 */
   readSchema: () => Promise<SchemaResponse>;
@@ -277,7 +277,8 @@ export function createSqlSession(
         databaseChanged.set(true);
         // constraint: 読み込みに失敗したときに一覧を読み直すと、次の読み込みを始める
         if (database.phase.getSnapshot().kind === "failed") loadFailedOnRun = true;
-        else bumpVersion();
+        // constraint: 別のタブが使っていて断った後に一覧を読み直すと、ロックを要求し直す
+        else if (database.status.getSnapshot().kind !== "in-use") bumpVersion();
       }
     },
     canSave,

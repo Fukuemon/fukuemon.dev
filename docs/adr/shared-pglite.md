@@ -32,3 +32,4 @@
 - [実行環境のつなぎ](../../packages/runtime-bridge/DesignDoc.md)
 - [プレイグラウンドの仕組み](../guide/playground.md)
 - [runtime-packages-and-bridge](runtime-packages-and-bridge.md)
+- [one-tab-per-database](one-tab-per-database.md)

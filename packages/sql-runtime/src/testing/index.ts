@@ -4,6 +4,7 @@ import { withLosslessJson } from "../lossless-json";
 import { DELETE_BLOCKED } from "../worker";
 import { type WorkerLike, type WorkerSqlDatabase, createWorkerDatabase } from "../worker/database";
 import { type FromWorker, SYNC, type ToWorker, createHandler } from "../worker/handler";
+import type { LockManagerLike } from "../worker/lock";
 
 export { wireMessage } from "../worker/handler";
 
@@ -18,7 +19,31 @@ export type InProcessDatabase = {
   failNextDelete: () => void;
   /** 呼んだ後の Worker からのメッセージを、返した関数を呼ぶまで届けない。stop か clear で捨てた Worker の分は届かない。 */
   hold: () => () => void;
+  /**
+   * 別のタブが DB を使っている状態にする。返した関数を呼ぶと、そのタブを閉じた状態にする。
+   * この DB がロックを取る前に呼ぶ。保存しない DB には働かない。
+   */
+  useElsewhere: () => () => void;
 };
+
+/** この DB だけが使う Web Locks。ifAvailable の要求だけを扱う。 */
+function createInProcessLocks() {
+  let elsewhere = false;
+  const locks: LockManagerLike = {
+    request: async (_name, _options, callback) => {
+      await callback(elsewhere ? null : {});
+    },
+  };
+  return {
+    locks,
+    useElsewhere: () => {
+      elsewhere = true;
+      return () => {
+        elsewhere = false;
+      };
+    },
+  };
+}
 
 /** terminate の後は、DB への要求を実行せず、メッセージも届けない Web Worker。 */
 function createInProcessWorker(
@@ -110,6 +135,7 @@ export function createInProcessDatabase({
   storageName,
 }: { initialSql?: string; storageName?: string } = {}): InProcessDatabase {
   const storage = createInProcessStorage(storageName);
+  const tabs = createInProcessLocks();
   let crash: () => void = () => undefined;
   let held: (() => void)[] | undefined;
 
@@ -121,6 +147,7 @@ export function createInProcessDatabase({
 
   const database = createWorkerDatabase({
     createWorker,
+    locks: () => tabs.locks,
     ...(initialSql !== undefined && { initialSql }),
     ...(storageName !== undefined && {
       storageName,
@@ -133,6 +160,7 @@ export function createInProcessDatabase({
     stop: () => crash(),
     failNextLoad: storage.failNextLoad,
     failNextDelete: storage.failNextDelete,
+    useElsewhere: tabs.useElsewhere,
     hold: () => {
       const queued: (() => void)[] = [];
       held = queued;

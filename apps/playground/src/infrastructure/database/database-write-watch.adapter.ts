@@ -52,6 +52,8 @@ export function watchDatabaseWrites(
   const databaseWritten = createStore(mark?.prior.getSnapshot() ?? false);
   const refresh = () => databaseWritten.set(written || (mark?.prior.getSnapshot() ?? false));
   mark?.prior.subscribe(refresh);
+  // constraint: ロックを取る前は、ほかのタブが DB を書き換えうる。取った直後、この DB を作る前に印を読み直す
+  if (mark) database.onClaim(mark.reread);
   const markWritten = () => {
     written = true;
     mark?.written();
@@ -164,6 +166,11 @@ export function watchDatabaseWrites(
     judge,
     checked: () => checks,
     run: async (sql) => {
+      // constraint: ロックを取れない要求は DB に届かないので、判定と印に含めない
+      if (!database.claimed()) {
+        const refused = await database.claim();
+        if (refused) return { error: refused, ms: 0 };
+      }
       prepare();
       const at = clears;
       mark?.beforeRequest();
@@ -189,10 +196,17 @@ export function watchDatabaseWrites(
       }
     },
     exchange: async (connection, message) => {
-      prepare();
-      const at = clears;
       const token = connections.get(connection) ?? Symbol(connection);
       connections.set(connection, token);
+      if (!database.claimed()) {
+        const refused = await database.claim();
+        if (refused) return { error: refused };
+        // constraint: ロックを待つ間に閉じた接続の要求は送らない。送ると、閉じる処理の後に DB に届く
+        if (connections.get(connection) !== token)
+          return { error: { message: "接続が閉じました" } };
+      }
+      prepare();
+      const at = clears;
       mark?.beforeRequest();
       sent += 1;
       const response = await database.exchange(connection, message);
