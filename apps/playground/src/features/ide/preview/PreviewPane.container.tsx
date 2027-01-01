@@ -40,7 +40,10 @@ export function PreviewPane() {
   /** キーボードで再起動を押した後、URL の欄へ戻すのを待っている間は true である。 */
   const returnFocus = useRef(false);
   useEffect(() => {
-    const forget = () => {
+    const forget = ({ target }: FocusEvent) => {
+      // constraint: 隠れている間に出る読み込みの表示の URL の欄は、再び表示するときに消えてフォーカスが body に落ちるので、ほかへ移したと数えない
+      if (target instanceof HTMLElement && target.dataset["testid"] === PREVIEW_BAR_TEST_IDS.url)
+        return;
       returnFocus.current = false;
     };
     document.addEventListener("focusin", forget);

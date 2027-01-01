@@ -189,6 +189,23 @@ describe("単独のページで起動し直した後のフォーカス", () => {
     expect(document.activeElement).toBe(screen.outside);
   });
 
+  it("待つ間に読み込みの表示の URL の欄へ移っても、起動し直した後に URL の欄にある", async () => {
+    const screen = await openStandalone();
+
+    await pressByKeyboard(screen.button());
+    await expect.poll(screen.urlShown).toBe(false);
+    const fallback = htmlElement(
+      [...document.querySelectorAll('[data-testid="playground-code-url"]')].find((input) =>
+        input.checkVisibility(),
+      ),
+    );
+    fallback.focus();
+    expect(document.activeElement).toBe(fallback);
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).toBe(screen.url());
+  });
+
   it("戻した後の別の起動し直しでは、URL の欄に移さない", async () => {
     const screen = await openStandalone();
     await pressByKeyboard(screen.button());
