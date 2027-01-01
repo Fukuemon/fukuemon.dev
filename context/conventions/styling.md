@@ -78,11 +78,16 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
   - 読み込み中の罫の動き（`--app-motion-animation-loading`）と、横スクロールする枠の右端を薄くする `@keyframes` も `effects.css` に置く。
   - 薄い色の背景は `--app-scroll-fade-bg` で渡し、未設定なら `surface` になる。  
     緩急は `--app-scroll-fade-ease` で、動きを減らす設定では `step-end` になる。
-  - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有せず、使う `*.module.css` に書く。
-    - 対象の部品は `LiveRegion`、`TextField`、`Link`、`LinkRow`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar`。  
-      `Toast`、`EditorKeyBar`、`FileTree`、`NoticeCountButton` も対象。
-    - `apps/playground` では、`titles`、`EditorPane`、`StartupSteps`、`RowsTable`、`SqlRunRow`、`TableList`、`SaveButton`、`band`、`RunButton` で扱う。
-    - `apps/web` では、`ArticlePlayground`、`GardenStage` で扱う。
+  - 条件なしで画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は、`packages/ui/src/base.css` の `@layer base` の `[data-sr-only]` に置く。  
+    使う側は要素に `data-sr-only` 属性を付ける。  
+    `.astro` でもそのまま使うため、React のコンポーネントにはしない。
+    - `*.module.css` は層の外にあり `base.css` に勝つ。  
+      `data-sr-only` を付けた要素に `position`、`width`、`height`、`clip-path` を指定すると、文字が画面に出る。
+    - 条件が合うときだけ隠す規則は、各 `*.module.css` に書く。  
+      `apps/playground` の対象は次のとおり。
+      - `RunButton.module.css` の `.label`（幅 374px 以下）
+      - `SaveButton.module.css` の `.label`（幅 374px 以下）
+      - `titles.module.css` の `.title`（高さ 500px 未満）
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。  
     タッチ端末でタップした後に hover の面が残るのを防ぐため。  
     例外として、下線と筆の線を引く hover の装飾は囲まない。  
