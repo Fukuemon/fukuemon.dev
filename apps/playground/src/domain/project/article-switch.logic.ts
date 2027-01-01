@@ -1,4 +1,5 @@
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
+import { OTHER_TAB_SWITCH_MESSAGE } from "../../shared/lib/other-tab";
 
 /**
  * 記事が別の教材に切り替える前の判定。ready は切り替えてよい、confirm は記事が破棄の確認を出す、
@@ -13,6 +14,7 @@ const SAVE_FAILURE_REASONS: Record<Exclude<ManualSaveResult, "saved">, string> =
   unavailable: "このブラウザではコードを保存できません。切り替えると、変えた内容は消えます。",
   "over-limit":
     "保存の上限を超えたため、保存していません。切り替えると、保存していない変更は消えます。",
+  conflict: OTHER_TAB_SWITCH_MESSAGE,
   failed: "保存できませんでした。切り替えると、保存していない変更は消えます。",
 };
 

@@ -1,10 +1,16 @@
-import { createContext, createElement, type ReactNode, use } from "react";
+import { createContext, createElement, type ReactNode, use, useState } from "react";
 
 import { saveStatusLabel } from "../../../domain/project/labels";
 import { answerPrepareSwitch } from "../../../infrastructure/article-link/article-connection";
 import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { useManualSave } from "../../../shared/notices/useManualSave";
+import { OtherTabDialog } from "../../../shared/notices/OtherTabDialog";
+import {
+  OTHER_TAB_CHOOSE_LABEL,
+  OTHER_TAB_NOTICE_MESSAGE,
+  OTHER_TAB_NOTICE_TITLE,
+} from "../../../shared/lib/other-tab";
 import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { useStore } from "../../../shared/store/useStore";
 import {
@@ -22,6 +28,7 @@ export function saveAlertNotice({
   installing,
   overLimit,
   saveFailed,
+  conflicted = false,
 }: {
   /** 保存の状態を画面に出さないときは true にする。 */
   hidden: boolean;
@@ -29,10 +36,18 @@ export function saveAlertNotice({
   installing: boolean;
   overLimit: boolean;
   saveFailed: boolean;
-}): { title: string; message: string } | undefined {
+  conflicted?: boolean;
+}): { title: string; message: string; label?: string } | undefined {
   if (hidden) return undefined;
   if (!canSave) return { title: "保存できません", message: SAVE_CANNOT_DETAIL };
   if (installing) return undefined;
+  if (conflicted) {
+    return {
+      label: "保存していません",
+      title: OTHER_TAB_NOTICE_TITLE,
+      message: OTHER_TAB_NOTICE_MESSAGE,
+    };
+  }
   if (overLimit) return { title: "保存していません", message: SAVE_OVER_LIMIT_DETAIL };
   if (saveFailed) return { title: "保存できませんでした", message: SAVE_FAILED_DETAIL };
   return undefined;
@@ -50,8 +65,10 @@ export type ProjectSave = {
   failed: boolean;
   /** `npm install` の途中は true である。起動に失敗した後は false である。 */
   installing: boolean;
-  /** 保存の通知の題と本文。ある間は、保存の状態を画面に並べない。 */
-  alert: { title: string; message: string } | undefined;
+  /** 保存の通知の題と本文。ある間は、保存の状態を画面に並べない。label は、件数のボタンと状態の行に出す短い名前で、題と違うときだけ持つ。 */
+  alert: { title: string; message: string; label?: string } | undefined;
+  /** 残すほうを選ぶダイアログを開く。 */
+  choose: () => void;
   statusLabel: string;
 };
 
@@ -79,6 +96,9 @@ export function ProjectSaveProvider({
   const startup = useStore(session.startup);
   const bootFailed = useStore(session.bootFailed);
   const saveFailed = useStore(session.saveFailed);
+  const conflicted = useStore(session.conflicted);
+  const [choosing, setChoosing] = useState(false);
+  const choose = () => setChoosing(true);
   const overLimit = useStore(session.overLimit);
   const pending = useStore(session.savePending);
   const savedAt = useStore(session.savedAt);
@@ -93,6 +113,7 @@ export function ProjectSaveProvider({
     installing,
     overLimit,
     saveFailed,
+    conflicted,
   });
   const notifyResetting = useResettingNotice(session.pendingReset.state);
   const { save, done } = useManualSave(async () => {
@@ -106,6 +127,7 @@ export function ProjectSaveProvider({
         installing: isInstalling(),
         overLimit: session.overLimit.getSnapshot(),
         saveFailed: session.saveFailed.getSnapshot(),
+        conflicted: session.conflicted.getSnapshot(),
       })?.title;
     const pressedTitle = noticeTitle();
     let kept = pressedTitle !== undefined;
@@ -115,6 +137,7 @@ export function ProjectSaveProvider({
       session.bootFailed,
       session.saveFailed,
       session.overLimit,
+      session.conflicted,
     ].map((store) =>
       store.subscribe(() => {
         if (noticeTitle() !== pressedTitle) kept = false;
@@ -133,6 +156,7 @@ export function ProjectSaveProvider({
       installing: false,
       overLimit: result === "over-limit",
       saveFailed: result === "failed",
+      conflicted: result === "conflict",
     });
     // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、押した時から出たままの失敗と、通知を出さない起動の間と起動の失敗の後の失敗は、ここで知らせる。途中で一度消えた通知は、登録し直したときに読み上げる
     const silent =
@@ -142,7 +166,9 @@ export function ProjectSaveProvider({
       (kept && resultNotice?.title === pressedTitle);
     const spoken = silent ? resultNotice : undefined;
     // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
-    return { ...outcome, failure: spoken && { id: "save", ...spoken } };
+    const action =
+      result === "conflict" ? { label: OTHER_TAB_CHOOSE_LABEL, onAction: choose } : undefined;
+    return { ...outcome, failure: spoken && { id: "save", ...spoken, ...(action && { action }) } };
   }, [session.saveFailed, session.overLimit]);
   useArticleCommand("save", () => {
     if (!hidden) save();
@@ -156,6 +182,7 @@ export function ProjectSaveProvider({
     installing,
     overLimit,
     saveFailed,
+    conflicted,
     pending,
     savedAt,
     compact,
@@ -163,8 +190,27 @@ export function ProjectSaveProvider({
   return createElement(
     ProjectSaveContext,
     {
-      value: { save, done, hidden, pending, failed: saveFailed, installing, alert, statusLabel },
+      value: {
+        save,
+        done,
+        hidden,
+        pending,
+        failed: saveFailed || conflicted,
+        installing,
+        alert,
+        choose,
+        statusLabel,
+      },
     },
     children,
+    createElement(OtherTabDialog, {
+      isOpen: choosing && conflicted,
+      onKeepMine: () => {
+        setChoosing(false);
+        void session.keepMine();
+      },
+      onLoadOther: () => session.loadOther(),
+      onClose: () => setChoosing(false),
+    }),
   );
 }

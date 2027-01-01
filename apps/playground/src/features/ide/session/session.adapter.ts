@@ -81,6 +81,16 @@ export type NodeSession = {
   canSave: boolean;
   /** 保存か手動の保存が失敗したときは true である。訪問者の変更の保存が通るか、訪問者の変更が全て保存済みだと分かるか、初期の状態に戻すと false に戻る。書き直しの失敗だけで立ったときは、書き直しが通っても false に戻る。 */
   saveFailed: Store<boolean>;
+  /** 別のタブがレコードを替えたか消したために、保存を止めている間は true である。 */
+  conflicted: Store<boolean>;
+  /** 最後に確かめたときに、別のタブが保存したレコードがあったか。「初期の状態に戻す」の確認に文を足すために使う。 */
+  otherTabSaved: Store<boolean>;
+  /** 別のタブが保存したレコードがあるかを確かめ、otherTabSaved に入れて返す。 */
+  checkOtherTab: () => Promise<boolean>;
+  /** 知らせたときに見たレコードを、このタブの中身で置き換える。その後に別のタブが保存していれば、置き換えずにもう一度 conflicted にする。 */
+  keepMine: () => Promise<void>;
+  /** 保存を止めてページを読み込み直し、このタブの変更を捨てる。記事の枠では、枠だけが読み込み直される。 */
+  loadOther: () => void;
   /** 最後に読んだ作業ディレクトリが、保存の上限を超えたときは true である。上限を下回って読めたときと、初期の状態に戻したときに false に戻る。 */
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページでは、変更の後は戻らない。 */
@@ -168,8 +178,8 @@ export type NodeSession = {
   run: (onSettled?: (started: boolean) => void) => Promise<void>;
   /** 作業ディレクトリのファイルを読んでから、実行環境を起動し直す。起動のコマンドは実行しない。 */
   restart: () => Promise<void>;
-  /** 保存したファイルを消し、初期ファイルに戻す。トップレベルでは初めて開いたときと同じく起動し直して起動のコマンドも実行する。記事の枠では、起動の前と起動に失敗した後は起動せずに表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。消せないときは失敗し、起動し直さない。 */
-  reset: () => Promise<void>;
+  /** 保存したファイルを消し、初期ファイルに戻す。別のタブが保存したレコードがあるときは、discardOtherTabs でなければ何も消さず resetNeedsConfirm で失敗する。トップレベルでは初めて開いたときと同じく起動し直して起動のコマンドも実行する。記事の枠では、起動の前と起動に失敗した後は起動せずに表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。消せないときは失敗し、起動し直さない。 */
+  reset: (options?: { discardOtherTabs?: boolean }) => Promise<void>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。save、run、restart、setSqlQuery は、確定待ちの間は確定してから働く。 */
   pendingReset: NodePendingReset;
   /** シェルでパッケージを取得できずに失敗した回数。0 より大きい間は知らせを出し、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻す。 */
@@ -204,6 +214,8 @@ export type NodeSessionOptions = {
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
   now?: () => number;
+  /** ページを読み込み直す関数。テストから差し替える。 */
+  reload?: () => void;
 };
 
 /**
@@ -228,6 +240,7 @@ export function createNodeSession({
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
   now = Date.now,
+  reload = () => globalThis.location.reload(),
 }: NodeSessionOptions): NodeSession {
   const database = createSessionDatabase({ project, embedId, createDatabase, bridge });
   const { record, needsRewrite } = readSavedRecord(saved);
@@ -423,26 +436,40 @@ export function createNodeSession({
       replacing.set(false);
     }
   };
-  const resetWith = async (guard?: () => void) => {
+  const otherTabSaved = createStore(false);
+  const checkOtherTab = async () => {
+    const changed = await recordSaver.changedElsewhere();
+    otherTabSaved.set(changed);
+    return changed;
+  };
+  const resetWith = async (guard?: () => void, discardOtherTabs?: boolean) => {
     runRequested = false;
     state.terminalFetchFailures.set(0);
     const ignored = busy.getSnapshot();
     const old = state.current;
     if (!ignored) old.restarting = true;
     await replaceRuntime(() =>
-      resetToInitial(state, runtimeStore, database, onTerminalInput, guard),
-    ).finally(() => {
-      // constraint: 戻せずに前の実行環境が残ると、そのシェルを使い続ける。無視した呼び出しでは、進行中の操作の印を外さない
-      if (!ignored) old.restarting = false;
-    });
-    if (!ignored) countRecovery();
+      resetToInitial(state, runtimeStore, database, onTerminalInput, guard, discardOtherTabs),
+    )
+      .catch(async (error: unknown) => {
+        if (error === resetNeedsConfirm) await checkOtherTab();
+        throw error;
+      })
+      .finally(() => {
+        // constraint: 戻せずに前の実行環境が残ると、そのシェルを使い続ける。無視した呼び出しでは、進行中の操作の印を外さない
+        if (!ignored) old.restarting = false;
+      });
+    if (!ignored) {
+      otherTabSaved.set(false);
+      countRecovery();
+    }
   };
-  const reset = () => {
+  const reset = ({ discardOtherTabs }: { discardOtherTabs?: boolean } = {}) => {
     if (!busy.getSnapshot()) {
       countLaunch();
       clearErrors();
     }
-    return resetWith();
+    return resetWith(undefined, discardOtherTabs);
   };
   const isDirty = () =>
     database !== undefined &&
@@ -558,6 +585,18 @@ export function createNodeSession({
     inTransaction: database?.inTransaction ?? createStore(false),
     canSave,
     saveFailed: recordSaver.saveFailed,
+    conflicted: recordSaver.conflicted,
+    otherTabSaved,
+    checkOtherTab,
+    keepMine: async () => {
+      recordSaver.keep();
+      // constraint: 起動し直しと重なると書かれないので、手動の保存と同じ列で書く
+      await save({ instance: current, ran: false, runs: runCalls });
+    },
+    loadOther: () => {
+      current.stopSaving();
+      reload();
+    },
     overLimit: recordSaver.overLimit,
     savePending: recordSaver.savePending,
     unsavedPaths: recordSaver.unsavedPaths,

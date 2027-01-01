@@ -22,6 +22,8 @@ import type { Instance, RuntimeResult, SessionState } from "../session-state.log
 import { forVisitor, visitorWritesSettled } from "../save/visitor-files.adapter";
 import { withTimeout } from "./with-timeout.adapter";
 import type { WritableStore } from "../../../../shared/store/store";
+import { resetNeedsConfirm } from "../../../../shared/store/pending-reset";
+import { isSaveConflict } from "../../../../infrastructure/persistence/workspace";
 
 type Prepared = { files: Readonly<Record<string, string>>; touched: boolean };
 
@@ -266,24 +268,28 @@ const claimDatabase = async (database: WorkerSqlDatabase) => {
  * DB と保存したファイルを消す。消せなかったときは、待っていた保存を捨てたので、前の実行環境（起動前は表）で今の中身の保存を始めてから失敗する。
  * 保存のための読み込みは待たない。待つと、読み込みが終わるまで busy が戻らない。
  * guard は DB を消す直前に呼ぶ。投げると消さない。
+ * 別のタブが保存したレコードがあるときは、discardOtherTabs でなければ何も消さず、resetNeedsConfirm で失敗する。
  */
 const clearSaved = async (
   state: SessionState,
   database: WorkerSqlDatabase | undefined,
   old: Instance,
   guard: () => void = () => undefined,
+  discardOtherTabs = false,
 ) => {
   try {
     // constraint: ロックを取る待ちは guard の前に置く。取った直後に読み直した印を、guard が確かめる
     if (database && !database.claimed()) await claimDatabase(database);
+    if (!discardOtherTabs && (await state.recordSaver.changedElsewhere())) throw resetNeedsConfirm;
     // constraint: guard と clear の間に await を挟まない。挟むと、その間の書き込みを確かめずに消す
     guard();
     await database?.clear();
-    await state.recordSaver.clear();
+    await state.recordSaver.clear({ force: discardOtherTabs });
   } catch (error) {
     const target = old.runtime?.files ?? state.draft?.files;
     if (target) attachSaveWatch(state, old, target, { saveNow: old.touched });
-    throw error;
+    // constraint: 確かめた後に別のタブが保存したときも、確認を出す
+    throw isSaveConflict(error) ? resetNeedsConfirm : error;
   }
 };
 
@@ -328,6 +334,7 @@ const resetEmbedded = async (
   database: WorkerSqlDatabase | undefined,
   onTerminalInput: () => void,
   guard?: () => void,
+  discardOtherTabs?: boolean,
 ) => {
   const { busy, commandFailed, recordSaver, draft, workspaceFiles } = state;
   if (!draft || !workspaceFiles || busy.getSnapshot()) return;
@@ -341,7 +348,7 @@ const resetEmbedded = async (
     old.stopSaving();
     old.unregisterBridge();
     try {
-      await clearSaved(state, database, old, guard);
+      await clearSaved(state, database, old, guard, discardOtherTabs);
     } catch (error) {
       if (old.runtime) {
         old.unregisterBridge = state.bridge.register("node", old.runtime);
@@ -404,13 +411,14 @@ export const resetToInitial = (
   database: WorkerSqlDatabase | undefined,
   onTerminalInput: () => void = () => undefined,
   guard?: () => void,
+  discardOtherTabs?: boolean,
 ) =>
   state.embedded
-    ? resetEmbedded(state, runtimeStore, database, onTerminalInput, guard)
+    ? resetEmbedded(state, runtimeStore, database, onTerminalInput, guard, discardOtherTabs)
     : relaunch(
         state,
         runtimeStore,
         () => toInitialState(state),
         true,
-        (old) => clearSaved(state, database, old, guard),
+        (old) => clearSaved(state, database, old, guard, discardOtherTabs),
       );

@@ -12,7 +12,8 @@ import bandStyles from "../../shared/page-header/band.module.css";
 import { usePendingResetToast } from "../../shared/notices/usePendingResetToast";
 import { resetFailureOf } from "../../shared/sql/reset-failure.logic";
 import { useForgetUnavailableFailure } from "../../shared/sql/useForgetUnavailableFailure";
-import type { ResetFailure } from "../../shared/store/pending-reset";
+import { type ResetFailure, resetNeedsConfirm } from "../../shared/store/pending-reset";
+import { OTHER_TAB_RESET_MESSAGE } from "../../shared/lib/other-tab";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages.logic";
 import type { SqlSession } from "./session.adapter";
@@ -80,23 +81,33 @@ export function useSqlReset({
     focusPage();
   }, [dialogOpen]);
 
+  const otherTabSaved = useSyncExternalStore(
+    session.otherTabSaved.subscribe,
+    session.otherTabSaved.getSnapshot,
+  );
   // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
   const reset = () => {
     setResetting(true);
+    let askAgain = false;
     setFailure(undefined);
     pending.failed.set(undefined);
     session
-      .reset()
+      .reset(otherTabSaved ? { discardOtherTabs: true } : {})
       .then(() => {
         moveFocus.current = true;
       })
       .catch((error: unknown) => {
+        // constraint: 確認を開いた後に別のタブが保存したときは、閉じずに文を足して、もう一度確認する
+        if (error === resetNeedsConfirm) {
+          askAgain = true;
+          return;
+        }
         console.error("初期の状態に戻せない", error);
         setFailure(resetFailureOf(session.status));
       })
       .finally(() => {
         setResetting(false);
-        closeDialog();
+        if (!askAgain) closeDialog();
       });
   };
   // constraint: React は要素を DOM から外す前に ref の後始末を呼ぶので、外す直前にフォーカスがあったかをここで読める
@@ -115,10 +126,17 @@ export function useSqlReset({
     // constraint: DB を書き換えていなければ、消すのを遅らせて取り消せるようにする
     if (session.databaseWritten.getSnapshot() || session.inTransaction.getSnapshot()) {
       setConfirming(true);
+      void session.checkOtherTab();
       return;
     }
     pending.start();
     onPendingStart?.();
+    // constraint: 別のタブの保存があるときは、5 秒の「取り消す」を待たずに確認に替える
+    void session.checkOtherTab().then((changed) => {
+      if (!changed || pending.state.getSnapshot() !== "pending") return;
+      pending.undo();
+      setConfirming(true);
+    });
   };
 
   return {
@@ -160,6 +178,7 @@ export function useSqlReset({
       >
         <span className={bandStyles["dialogBody"]}>
           <span>{SQL_ONLY_RESET_MESSAGE}</span>
+          {otherTabSaved && <span>{OTHER_TAB_RESET_MESSAGE}</span>}
           <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
         </span>
       </ConfirmDialog>

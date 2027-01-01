@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { noticeReturnFocusRef } from "../../../shared/notices/return-focus";
 import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
-import type { ResetFailure } from "../../../shared/store/pending-reset";
+import { type ResetFailure, resetNeedsConfirm } from "../../../shared/store/pending-reset";
 import { useStore } from "../../../shared/store/useStore";
 import { resetFailureOf } from "../../../shared/sql/reset-failure.logic";
 import { useForgetUnavailableFailure } from "../../../shared/sql/useForgetUnavailableFailure";
@@ -76,22 +76,30 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   const restart = useSessionRestart(session);
 
   // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
+  const otherTabSaved = useStore(session.otherTabSaved);
   const reset = () => {
     setResetting(true);
+    let askAgain = false;
     setResetFailure(undefined);
     session.pendingReset.failed.set(undefined);
     session.pendingReset.failedPaths.set([]);
     session
-      .reset()
+      .reset(otherTabSaved ? { discardOtherTabs: true } : {})
       .then(() => {
         focusAfterReset.current = true;
       })
       .catch((error: unknown) => {
+        // constraint: 確認を開いた後に別のタブが保存したときは、閉じずに文を足して、もう一度確認する
+        if (error === resetNeedsConfirm) {
+          askAgain = true;
+          return;
+        }
         console.error("初期の状態に戻せない", error);
         setResetFailure(resetFailureOf(session.database?.status));
       })
       .finally(() => {
         setResetting(false);
+        if (askAgain) return;
         setConfirming(false);
         session.pendingReset.confirmRequested.set(false);
       });
@@ -123,8 +131,15 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
       // constraint: DB を書き換えていなければ、消すのを遅らせて取り消せるようにする
       if (session.databaseWritten.getSnapshot() || session.inTransaction.getSnapshot()) {
         setConfirming(true);
+        void session.checkOtherTab();
       } else if (!session.busy.getSnapshot()) {
         session.pendingReset.start();
+        // constraint: 別のタブの保存があるときは、5 秒の「取り消す」を待たずに確認に替える
+        void session.checkOtherTab().then((changed) => {
+          if (!changed || session.pendingReset.state.getSnapshot() !== "pending") return;
+          session.pendingReset.undo();
+          setConfirming(true);
+        });
       }
     },
     cancelConfirm: () => {
@@ -133,6 +148,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     },
     pendingState,
     resetting,
+    otherTabSaved,
     resetFailure: resetFailure ?? pendingFailed,
     failedPaths: useStore(session.pendingReset.failedPaths),
     reset,

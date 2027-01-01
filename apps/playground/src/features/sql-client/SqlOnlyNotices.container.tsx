@@ -1,4 +1,9 @@
 import { useNoticeWhile, useToastWhile } from "../../shared/notices/useNotices";
+import {
+  OTHER_TAB_CHOOSE_LABEL,
+  OTHER_TAB_NOTICE_MESSAGE,
+  OTHER_TAB_NOTICE_TITLE,
+} from "../../shared/lib/other-tab";
 import { SQL_SAVE_CANNOT_DETAIL, SQL_SAVE_FAILED_DETAIL } from "./messages.logic";
 import type { SqlOnlyNoticeKind } from "./notice-kinds.logic";
 
@@ -9,7 +14,7 @@ import type { SqlOnlyNoticeKind } from "./notice-kinds.logic";
 export function useSqlOnlyNotices(
   kinds: readonly SqlOnlyNoticeKind[],
   onSave: () => void,
-  { toastAction }: { toastAction: boolean },
+  { toastAction, onChoose }: { toastAction: boolean; onChoose: () => void },
 ): void {
   const resetMessage = kinds.includes("reset-in-use")
     ? "この教材の DB を別のタブで使っているため、消せません。DB と保存した SQL は前のままです。別のタブを閉じてから、もう一度「初期の状態に戻す」を押してください。"
@@ -31,6 +36,19 @@ export function useSqlOnlyNotices(
     : kinds.includes("save-failed")
       ? { title: "保存できませんでした", message: SQL_SAVE_FAILED_DETAIL }
       : undefined;
+  useNoticeWhile(
+    "other-tab",
+    kinds.includes("other-tab")
+      ? {
+          kind: "danger",
+          label: "保存していません",
+          title: OTHER_TAB_NOTICE_TITLE,
+          message: OTHER_TAB_NOTICE_MESSAGE,
+          action: { label: OTHER_TAB_CHOOSE_LABEL, onAction: onChoose },
+        }
+      : undefined,
+    { toast: true, toastAction: true },
+  );
   useNoticeWhile(
     "save",
     save && {

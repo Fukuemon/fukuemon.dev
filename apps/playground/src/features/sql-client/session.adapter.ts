@@ -16,6 +16,8 @@ import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridg
 
 import type { LoadFailed, ProjectLoad } from "../../infrastructure/project/project";
 import {
+  type SaveConflict,
+  isSaveConflict,
   type Workspace,
   type WorkspaceLoad,
   createSaver,
@@ -24,7 +26,11 @@ import {
 import { coalesce } from "../../shared/lib/coalesce.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
 import { isDatabaseUnavailable } from "../../shared/sql/database-access.logic";
-import { type PendingReset, createPendingReset } from "../../shared/store/pending-reset";
+import {
+  type PendingReset,
+  createPendingReset,
+  resetNeedsConfirm,
+} from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
 
@@ -48,6 +54,16 @@ export type SqlSession = {
   load: () => Promise<void>;
   /** SQL を実行し、結果を返す。実行中に呼んだときは、実行せずに error を返す。確定待ちの確定をやめて実行しなかったときは undefined を返す。 */
   execute: (sql: string) => Promise<SqlResponse | undefined>;
+  /** 別のタブがレコードを替えたか消したために、保存を止めている間は true である。 */
+  conflicted: Store<boolean>;
+  /** 最後に確かめたときに、別のタブが保存した SQL があったか。「初期の状態に戻す」の確認に文を足すために使う。 */
+  otherTabSaved: Store<boolean>;
+  /** 別のタブが保存した SQL があるかを確かめ、otherTabSaved に入れて返す。 */
+  checkOtherTab: () => Promise<boolean>;
+  /** 知らせたときに見たレコードを、このタブの SQL で置き換える。その後に別のタブが保存していれば、置き換えずにもう一度 conflicted にする。 */
+  keepMine: () => Promise<void>;
+  /** 保存を止めてページを読み込み直し、このタブの変更を捨てる。記事の枠では、枠だけが読み込み直される。 */
+  loadOther: () => void;
   /** IndexedDB を読めず、入力欄の SQL を保存できないときは false である。 */
   canSave: boolean;
   /** 最後の保存が失敗したときは true である。 */
@@ -81,8 +97,8 @@ export type SqlSession = {
    * トランザクションを開いたままにしているか。開いている間は true に、COMMIT、ROLLBACK、エラー時の自動ロールバック、初期の状態に戻す操作で DB を消せたときに false になる。
    */
   inTransaction: Store<boolean>;
-  /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。DB を消せた後に保存した SQL を消せないときも失敗し、トランザクションと DB の書き換えの扱いは戻して、入力欄と保存の状態は変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
-  reset: () => Promise<void>;
+  /** 別のタブが保存した SQL があるときは、discardOtherTabs でなければ何も消さず resetNeedsConfirm で失敗する。そうでなければ、DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。DB を消せた後に保存した SQL を消せないときも失敗し、トランザクションと DB の書き換えの扱いは戻して、入力欄と保存の状態は変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
+  reset: (options?: { discardOtherTabs?: boolean }) => Promise<void>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。sqlQuery は、確定待ちの間だけ入力欄に出す SQL である。確定は DB を消さず、保存した SQL を消して入力欄を確定する。execute、setQuery、save は、確定待ちの間は確定してから働く。 */
   pendingReset: PendingReset & { sqlQuery: Store<string | undefined> };
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
@@ -102,6 +118,8 @@ export type SqlPersistence = {
   keepsDatabase?: boolean;
   /** Node の実行環境と同じ DB を使うときの、DB を書き換えた印。 */
   writtenMark?: DatabaseWrittenMark;
+  /** ページを読み込み直す関数。テストから差し替える。 */
+  reload?: () => void;
 };
 
 const noStorage: Workspace<SqlRecord> = {
@@ -120,7 +138,14 @@ export function createSqlSession(
   project: SqlProject,
   createDatabase: (initialSql?: string) => WorkerSqlDatabase = (initialSql) =>
     createBrowserDatabase(initialSql === undefined ? {} : { initialSql }),
-  { saved, storage, now = Date.now, keepsDatabase = false, writtenMark }: SqlPersistence = {
+  {
+    saved,
+    storage,
+    now = Date.now,
+    keepsDatabase = false,
+    writtenMark,
+    reload = () => globalThis.location.reload(),
+  }: SqlPersistence = {
     saved: { kind: "empty" },
     storage: noStorage,
   },
@@ -140,22 +165,48 @@ export function createSqlSession(
   const savedAt = createStore<number | undefined>(undefined);
   // constraint: 列に最後に並べたレコードだけを持つ。それより前の待ちのレコードは、列が捨てる
   let unfinished: SqlRecord | undefined;
+  const conflicted = createStore(false);
+  const otherTabSaved = createStore(false);
+  let conflict: SaveConflict | undefined;
+  let overwrite: { over: unknown } | undefined;
+  let stopped = false;
+  const stopFor = (error: unknown) => {
+    if (!isSaveConflict(error)) throw error;
+    conflict = error;
+    overwrite = undefined;
+    conflicted.set(true);
+  };
+  const resume = () => {
+    conflict = undefined;
+    conflicted.set(false);
+  };
+  const checkOtherTab = async () => {
+    const changed = await (storage.changedElsewhere?.() ?? Promise.resolve(false)).catch(
+      (error: unknown) => {
+        console.error("保存してある SQL を確かめられない", error);
+        return false;
+      },
+    );
+    otherTabSaved.set(changed);
+    return changed;
+  };
   const saver = createSaver({
     ...storage,
     save: (next: SqlRecord) =>
-      storage
-        .save(next)
+      (overwrite ? storage.save(next, overwrite) : storage.save(next))
         .then(() => {
+          overwrite = undefined;
           hasSaved.set(canSave);
           if (canSave) savedAt.set(next.savedAt);
           // constraint: 後の変更が保存を待っているときは、保存していない扱いのままにする
           if (canSave && next.sql === query.getSnapshot()) queryUnsaved.set(false);
-        })
+        }, stopFor)
         .finally(() => {
           if (unfinished === next) unfinished = undefined;
         }),
   });
   const enqueue = (sql: string) => {
+    if (conflict || stopped) return;
     unfinished = { sql, version, savedAt: now() };
     saver.save(unfinished);
   };
@@ -174,6 +225,7 @@ export function createSqlSession(
   let loadFailedOnRun = false;
   const saveQuery = async (): Promise<ManualSaveResult> => {
     if (!canSave) return "unavailable";
+    if (conflict) return "conflict";
     if (resetting) {
       const reset = await resetting.then(
         () => true,
@@ -192,6 +244,7 @@ export function createSqlSession(
       await saver.settled();
       if (resetting) return saveQuery();
     }
+    if (conflict) return "conflict";
     return saver.failed.getSnapshot() ? "failed" : "saved";
   };
   const save = coalesce<undefined, ManualSaveResult, ManualSaveResult>(
@@ -203,9 +256,15 @@ export function createSqlSession(
   const pending = createPendingReset({
     isDirty,
     apply: async ({ leaving }) => {
+      if (await checkOtherTab()) throw resetNeedsConfirm;
       // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
       unfinished = undefined;
-      await saver.clear();
+      await saver.clear().catch(async (error: unknown) => {
+        if (!isSaveConflict(error)) throw error;
+        await checkOtherTab();
+        throw resetNeedsConfirm;
+      });
+      resume();
       if (leaving) return;
       if (loadFailedOnRun) {
         loadFailedOnRun = false;
@@ -234,6 +293,20 @@ export function createSqlSession(
   databaseWritten.subscribe(askWhenDirty);
   inTransaction.subscribe(askWhenDirty);
   return {
+    conflicted,
+    otherTabSaved,
+    checkOtherTab,
+    keepMine: async () => {
+      if (!conflict) return;
+      overwrite = { over: conflict.stored };
+      resume();
+      enqueue(query.getSnapshot());
+      await saver.settled();
+    },
+    loadOther: () => {
+      stopped = true;
+      reload();
+    },
     status: database.status,
     phase: database.phase,
     fileName: project.open,
@@ -301,16 +374,25 @@ export function createSqlSession(
     databaseVersion,
     readSchema: async () =>
       loadFailedOnRun ? { error: { message: "DB を読み込めませんでした" } } : readSchema(database),
-    reset: () => {
+    reset: ({ discardOtherTabs = false } = {}) => {
+      const confirmed = async () => {
+        if (!discardOtherTabs && (await checkOtherTab())) throw resetNeedsConfirm;
+      };
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
-      resetting ??= watched
-        .clear()
+      resetting ??= confirmed()
+        .then(() => watched.clear())
         .then(() => {
           // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
           unfinished = undefined;
-          return saver.clear();
+          return saver.clear({ force: discardOtherTabs }).catch(async (error: unknown) => {
+            if (!isSaveConflict(error)) throw error;
+            await checkOtherTab();
+            throw resetNeedsConfirm;
+          });
         })
         .then(() => {
+          resume();
+          otherTabSaved.set(false);
           version = project.version;
           hasSaved.set(false);
           savedAt.set(undefined);
