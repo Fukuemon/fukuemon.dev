@@ -6,6 +6,11 @@
   gap: var(--app-space-md);
 }
 
+/* constraint: 幅 320px の文字 200% では、「?」が折り返すと下の帯の後ろに入って押せない。「?」は自動の余白で右端に寄るので、最小の間だけを詰めて 1 段に収める */
+.root:has(> .help) {
+  column-gap: var(--app-space-xs);
+}
+
 /* constraint: 高さの判定が行の高さを測るので、折り返す幅を変えずに、場所だけを空ける */
 .hidden {
   position: absolute;

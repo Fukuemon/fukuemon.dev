@@ -118,6 +118,7 @@ function SqlPaneConsole({
   const sqlConsole = (
     <SqlConsole
       dense
+      fitLowPane={tables === "toggle"}
       tabBand={tables === "switch" ? tabBand : undefined}
       editorStates={editorStates}
       resets={resets}

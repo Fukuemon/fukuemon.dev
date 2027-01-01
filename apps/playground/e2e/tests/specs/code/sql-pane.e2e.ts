@@ -331,6 +331,35 @@ for (const [width, height, keyboard, font, tabsHidden] of [
   });
 }
 
+for (const [width, height] of [
+  [320, 520],
+  [375, 568],
+] as const) {
+  for (const font of [24, 32]) {
+    test.describe(`「SQL を実行」の文字の幅が広い端末の ${width}×${height}px、文字 ${font}px`, () => {
+      test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+      test("実行の前と後のどちらでも、「SQL を実行」と「?」を押せること", async ({ page }) => {
+        await openWithFont(page, font);
+        // constraint: ボタンの文字の幅は OS のフォントで変わるので、Linux の幅（文字 32px で 193.4px）に固定する
+        await sqlRunButton(page).evaluate((button) => {
+          button.style.minInlineSize = "6.05rem";
+        });
+        await sqlContent(page).fill("select 889 as n;");
+        await sqlContent(page).blur();
+        await expectCenterHit(sqlRunButton(page));
+        await expectCenterHit(sqlHelpButton(page));
+
+        await sqlRunButton(page).click();
+        await waitForSql(sqlResultTable(page));
+        await expectCenterHit(sqlRunButton(page));
+        await expectCenterHit(sqlHelpButton(page));
+        await openHelp(page, sqlHelpButton(page));
+      });
+    });
+  }
+}
+
 /**
  * キーボード keyboard px の表示を測り、行と帯が切り替わる高さの前後 12px の範囲を返す。重なる範囲は 1 つにする。
  */

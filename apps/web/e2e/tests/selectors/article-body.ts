@@ -197,3 +197,6 @@ export const barSaveStatus = (page: Page): Locator => page.locator("[data-save-s
 
 /** 記事のページの body。末尾に取る余白の確認に使う。 */
 export const articlePageBody = (page: Page): Locator => page.locator("body");
+
+/** バーの「保存」と「実行」の行。 */
+export const barActions = (page: Page): Locator => barSave(page).locator("xpath=..");

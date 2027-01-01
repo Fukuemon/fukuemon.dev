@@ -27,9 +27,13 @@ const createRuntime = ({ files: initial }) => {
   const consoleEntries = createStore([]);
   const consoleErrors = createStore(0);
   const httpExchanges = createStore([]);
-  log.emitHttp = (url) => {
+  log.emitHttp = (url, headerCount = 0) => {
     const id = String(httpExchanges.getSnapshot().length + 1);
-    const message = { headers: [{ name: "content-type", value: "text/javascript" }] };
+    const headers = Array.from({ length: headerCount }, (_, index) => ({
+      name: `x-header-${index}`,
+      value: "value",
+    }));
+    const message = { headers: [{ name: "content-type", value: "text/javascript" }, ...headers] };
     httpExchanges.set([
       ...httpExchanges.getSnapshot(),
       {
@@ -44,7 +48,10 @@ const createRuntime = ({ files: initial }) => {
         response: {
           ...message,
           status: 200,
-          body: { text: "export default 1;\n".repeat(30), size: 540, truncated: false },
+          // constraint: ヘッダを足した記録は、最後のヘッダが詳細の末尾になるように本文を持たない
+          ...(headerCount === 0 && {
+            body: { text: "export default 1;\n".repeat(30), size: 540, truncated: false },
+          }),
         },
       },
     ]);

@@ -206,6 +206,25 @@ export const erTableName = (page: Page | FrameLocator, name: string) =>
 /** 結果の欄の表。 */
 export const sqlResultTable = (page: Page | FrameLocator) => sqlResult(page).getByRole("table");
 
+/** 結果の表の行。先頭は見出しの行である。 */
+export const sqlResultRows = (page: Page | FrameLocator) => sqlResultTable(page).getByRole("row");
+
+/** 結果の表の、行の数の見出し。 */
+export const sqlResultCaption = (page: Page | FrameLocator) =>
+  sqlResultTable(page).locator("caption");
+
+/** 結果の欄の、件数と時間の行。 */
+export const sqlResultSummary = (page: Page | FrameLocator) =>
+  sqlResult(page).getByText(/で実行しました/);
+
+/** 結果の欄の、text を含む文。 */
+export const sqlResultText = (page: Page | FrameLocator, text: string) =>
+  sqlResult(page).getByText(text);
+
+/** SQL の入力欄の、中身が text の行。 */
+export const sqlLineOf = (page: Page | FrameLocator, text: string) =>
+  sqlContent(page).getByText(text, { exact: true });
+
 /** 広い配置の、name のペインの境。 */
 export const paneSeparator = (page: Page, name: string) => page.getByRole("separator", { name });
 
@@ -383,6 +402,82 @@ export const panelNoticeBrowsers = (page: Page, name: string) =>
 
 /** Toast の「ログを見る」。 */
 export const showLogButton = (toast: Locator) => toast.getByRole("button", { name: "ログを見る" });
+
+/** 狭い配置の、面に重ねた下の帯。帯には testid が無い。 */
+export const bottomBar = (page: Page, tabsTestId: string) =>
+  page.locator('[data-toast-avoid="bottom"]').filter({ has: page.getByTestId(tabsTestId) });
+
+/** 本文の行。CodeMirror が作る要素には testid を付けられない。 */
+export const editorLines = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-line");
+
+/** 見えている面の中の、補助のキーの行。 */
+export const terminalKeys = (page: Page) => page.getByTestId("playground-code-terminal-keys");
+
+/** ログの行。 */
+export const logRows = (page: Page) => logLines(page).locator(":scope > div");
+
+/** 文が text の要素の、最後のもの。 */
+export const lastText = (page: Page, text: string | RegExp) => page.getByText(text).last();
+
+/** HTTP の一覧の行。 */
+export const httpRow = (page: Page, url: string) =>
+  page.getByTestId("playground-code-http-list").getByRole("button", { name: url });
+
+/** HTTP の詳細の中の、name のヘッダの名前。 */
+export const httpHeader = (page: Page, name: string) =>
+  page.getByTestId("playground-code-http-detail").getByText(name, { exact: true }).last();
+
+/** テーブルの一覧の、name のテーブルの名前。 */
+export const tableName = (page: Page | FrameLocator, name: string) =>
+  page.getByTestId(`playground-code-table-name-${name}`);
+
+/** 開いたメニューの項目。 */
+export const menuItems = (page: Page) => page.getByRole("menu").locator('[role^="menuitem"]');
+
+/** 保存の失敗の通知。通知には testid が無い。 */
+export const failureToast = (page: Page) =>
+  page.locator("[data-toast-viewport]").getByRole("region", { name: /保存できませんでした/ });
+
+/** SQL だけの画面の、下のタブ。 */
+export const sqlTab = (page: Page, name: string) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name });
+
+/** 中身を描く面。見えている data-pane の直下の要素。 */
+export const shownPaneContent = (page: Page) =>
+  page.locator("[data-pane]:not([hidden]) > *").first();
+
+/** name のペインの、中身の代わりに出るエラーの知らせの領域。 */
+export const paneFailure = (page: Page | FrameLocator, name: string) =>
+  page.getByRole("region", { name: `${name}の知らせ`, exact: true });
+
+/** paneFailure の領域の中の、題と文を囲む知らせ。 */
+export const paneFailureNotice = (page: Page | FrameLocator, name: string) =>
+  paneFailure(page, name).getByRole("alert");
+
+/** SQL の結果の「1 ページの行数」。 */
+export const sqlPageSize = (scope: Page | FrameLocator) =>
+  scope.getByTestId("playground-code-sql-page-size");
+
+/** ログの面の中の、コンソールやネットワークのタブ。 */
+export const logViewTab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
+
+/** ER 図の絵。 */
+export const erDiagram = (page: Page) => erPane(page).locator("svg");
+
+/** 下のタブの「エディタ」の面。帯の後ろまで伸びる。 */
+export const editorPane = (page: Page) => page.locator('[data-pane="editor"]');
+
+/** 開いているダイアログ。 */
+export const openDialog = (scope: Page | FrameLocator) => scope.locator("dialog[open]");
+
+/** HTTP の一覧の中身の領域。 */
+export const httpList = (page: Page) =>
+  page.getByTestId("playground-code-http-list").locator("ul, ol").first();
+
+/** HTTP の一覧と詳細の間の仕切り。 */
+export const httpSeparator = (page: Page) =>
+  page.getByRole("separator", { name: /^HTTP の一覧の/ });
 
 /** HTTP の詳細を置く、仕切りの下の領域。SplitPane の領域には testid が無い。 */
 export const httpDetailArea = (page: Page | FrameLocator) =>

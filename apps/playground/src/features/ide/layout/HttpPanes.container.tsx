@@ -1,6 +1,7 @@
 import { HttpExchangeDetail, HttpExchangeList, SplitPane } from "@fukuemon/ui";
 
 import { HttpDetailPane, HttpListPane } from "../devtools/HttpPane.container";
+import styles from "./HttpPanes.module.css";
 import { Pane } from "./Pane.container";
 
 /**
@@ -19,6 +20,7 @@ export function HttpPanes({
       orientation={orientation}
       primary={
         <Pane
+          className={orientation === "vertical" ? styles["listAboveDetail"] : undefined}
           mark={{ "data-element": "HTTP のやり取りの一覧", "data-kind": "操作" }}
           testId="playground-code-http-list"
           fallback={

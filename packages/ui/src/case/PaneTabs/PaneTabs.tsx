@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "rea
 import type { ElementMark } from "../../base/element-mark";
 import type { TabItem } from "../../base/Tabs/Tabs";
 import styles from "./PaneTabs.module.css";
+import { useBarRoom } from "./useBarRoom";
 
 /** 切り替えるペインの 1 つ。ペインは閉じないので、`Tabs` のタブと違い閉じるボタンを持たず、印を必ず持つ。 */
 export type PaneTabItem = Omit<TabItem, "closable" | "icon"> & {
@@ -43,6 +44,7 @@ export type PaneTabsProps = {
  * 端末とエディタの状態を保つため、選んでいないペインも描いたまま `hidden` で隠す。
  * 押せる領域は、どの置き場でも 44px 以上にする（TARGET-SIZE）。
  * タブの帯はペインと間を空けずに続け、境に罫を 1 本引く（apps/playground/adr/flush-panes.md）。
+ * `bottom` の帯は面の下端に重ね、覆う高さを `--app-pane-tabs-bar-room` でペインに渡す。中身を送るペインは、この値を末尾の余白にする。
  *
  * @param props - タブの項目、選んでいるペインと、置き場
  * @returns タブの帯と、全てのペインのパネルを持つ `<div>` 要素
@@ -68,6 +70,7 @@ export function PaneTabs({
   const [focusedPane, setFocusedPane] = useState<string>();
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
   const isVertical = placement === "start";
+  const barRef = useBarRoom(placement === "bottom");
   // constraint: フォーカスのある面が隠れるか外れるときは、面の blur が届かないことがある。持ったままにすると、同じ面に戻ったときに帯があってもフォーカスを受ける
   if (focusedPane !== undefined && focusedPane !== selected?.id) setFocusedPane(undefined);
 
@@ -161,6 +164,7 @@ export function PaneTabs({
         placement === "top" && styles["barTop"],
       )}
       data-toast-avoid={placement === "bottom" ? "bottom" : placement === "top" ? "top" : undefined}
+      ref={barRef}
     >
       {leading !== undefined && (
         <div className={clsx(styles["leading"], placement === "start" && styles["leadingStart"])}>

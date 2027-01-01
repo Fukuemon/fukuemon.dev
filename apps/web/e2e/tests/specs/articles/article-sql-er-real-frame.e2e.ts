@@ -5,7 +5,7 @@ import {
   expectNotRunGuide,
 } from "../../../../../playground/e2e/tests/fixtures/sql-result";
 import { connectRealPlayground } from "../../fixtures/real-playground";
-import { barPane } from "../../selectors/article-body";
+import { barPane, paneBar } from "../../selectors/article-body";
 import { frameSqlTopTab, realFrame, realFrameElement } from "../../selectors/real-frame";
 
 const ARTICLE = "/articles/article-elements/playground-sql/";
@@ -56,5 +56,5 @@ test("スマホの記事とつながった SQL の枠の案内は、「実行」
   await expect(barPane(page, "preview")).toBeVisible();
   await barPane(page, "preview").click();
 
-  await expectNotRunGuide(frame, "実行");
+  await expectNotRunGuide(frame, "実行", paneBar(page));
 });

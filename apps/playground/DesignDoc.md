@@ -122,6 +122,7 @@ Go と Alpine のシェルのペインは未実装。
   - `show-pane`: `pane`、`focus`
   - `place-actions`: `inFrame`、`request`
   - `place-close`: `inFrame`
+  - `set-bottom-room`: `height`
   - `set-typing`: `typing`、`hideFileTabs`
   - `set-window-height`: `low`
   - `save`
@@ -133,6 +134,7 @@ Go と Alpine のシェルのペインは未実装。
   - `state`: `project`、`pane`、`boot`、`running`、`canRun`、`save`
   - `install-state`: `project`、`installing`
   - `actions-placed`: `project`、`request`
+  - `bottom-room-placed`: `project`
   - `close-placed`: `project`
   - `close-pane`: `project`
   - `expand`
@@ -157,6 +159,9 @@ Go と Alpine のシェルのペインは未実装。
 - 記事ページは、接続の後とウィンドウの高さが 500px の境界を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
   埋め込み枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
   `MESSAGE_VERSION` は 1 のままとし、`set-window-height` に対応していない埋め込み枠はこのメッセージだけを破棄する。
+- `controlsPanes: true` の埋め込み枠は、`set-bottom-room`（`height`）を受けると覆う高さを `--app-pane-tabs-bar-room` に書き、`bottom-room-placed` を返す。  
+  `height` が 0 のときは `--app-pane-tabs-bar-room` を外す。  
+  `MESSAGE_VERSION` は 1 のままとし、`set-bottom-room` に対応していない埋め込み枠はこのメッセージだけを破棄する。
 
 接続した埋め込み枠の画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
@@ -373,7 +378,10 @@ flowchart TB
 - プレビューで開いたパスは `NodeLayout` が `usePreviewViews`（`features/ide/preview/usePreviewViews.ts`）で持ち、`PreviewViewsContext` で渡す。  
   読み込まれなかった印は `usePreviewPorts`（`features/ide/preview/usePreviewPorts.ts`）が持つ。
 - 狭い配置の下のバーは `features/ide/layout/NarrowPanes.container.tsx` が並べる。  
-  下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。
+  下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。  
+  下の帯は面の下端に重ね、後ろに帯の色の面を持たない。  
+  中身をスクロールする面は末尾に帯の高さの余白を持ち、プレビューとターミナルは帯の上で止まる（`features/ide/layout/NarrowPanes.module.css`）。  
+  エディタは `scrollMargins` で帯が覆う高さを引く（`shared/code-editor/bar-overlap.ts`）。
 - ターミナルの枠の下限の設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
 - ADR: [flush-panes](adr/flush-panes.md)
 - ADR: [dense-text-and-targets](adr/dense-text-and-targets.md)
@@ -383,6 +391,15 @@ flowchart TB
     入力欄の下限は `.denseEditor.bare` に、実行の行の分の下限はその直後の `.denseBody` に付ける。  
     実行の行を隠している間は、その分の高さを入力欄に回すため、`.runRowHidden` で実行の行の分の下限を外す。  
     SQL の失敗の知らせ（`role="alert"`）があり、実行の行を隠していないときは、間の余白と結果の欄 5rem の分も下限に足す。
+    - 記事の埋め込みを除く広い配置の SQL のペインは、`SqlPane.container.tsx` が `fitLowPane` を渡し、`SqlConsole.tsx` が `.paneBox` で包む。  
+      並びと下限は CSS のコンテナークエリ（`@container sql-pane`）で替え、要素を作り直さないため、読み上げと Tab キーの順は入力欄、実行の行、結果の欄のまま保つ。
+    - 記事の埋め込みを除く広い配置で、ペインの高さが 16rem 以上かつ結果の表（`table`）があり実行の行を隠していないときは、間の余白と結果の欄 9.5rem の分を下限に足す。  
+      結果の欄に 9.5rem を残すように入力欄を縮め、下限は 3rem とする。
+    - 記事の埋め込みを除く広い配置で、ペインの高さが 16rem 未満かつ幅が 36rem 以上のときは、入力欄と実行の行を左、結果の欄を右に並べる。  
+      入力欄の高さは実行の行を除いた残りの高さにし、下限は 3rem とする。  
+      仕切りを下げてペインに収まらない分は、下のパネルの領域をスクロールして読めるようにする。  
+      左右に並べるときだけ、結果の欄の左にペインの上から下まで `--app-color-border` の 1px の罫を引く。  
+      幅が 36rem 未満の低いペインは、縦の並びのままにする。
     - 単独の画面で入力中のときは、`shared/sql/useTypingFit.ts` が px のしきい値を持たず、そのときの文字の大きさで測った値で「SQL を実行」と「?」の行とタブの帯を隠すかを決める。
     - 帯を表示した状態のペインの高さが「入力欄の下限 + 実行の行の上の余白 + 行の高さ」より低いと、実行の行を隠す。  
       入力欄の下限は、行に「?」がある画面では 3rem、高さ 500px 未満の入力中では固定の高さ 8rem（通常の文字で 128px）を使う。
