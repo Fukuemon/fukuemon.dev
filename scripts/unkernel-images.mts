@@ -2,7 +2,7 @@
  * unkernel のイメージの ID、配信パス、起点 JSON、NOTICE.md、sbom.json を、入力から決定的に作る関数の集まり。
  *
  * 入出力はこのファイルに持たない。ファイルの読み書きは build-unkernel-images.mts が担う。
- * 設計は packages/node-runtime/DesignDoc.md の「イメージの配信」に従う。
+ * 設計は apps/runtime-images/DesignDoc.md の Structure and Flow と Constraints に従う。
  */
 
 import { createHash } from "node:crypto";
