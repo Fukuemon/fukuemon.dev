@@ -72,6 +72,7 @@ export type TabsProps = {
  * 並びを押してから `click` が終わるまでは、並びを送らない。押し終わった後に、その時に選んでいるタブへ合わせる。
  * エディタのファイルのタブのために、閉じるボタンを足している。DADS のタブに無い要素である（packages/ui/design/components.md の「Tabs」）。
  * 閉じるボタンはマウスで押すためのもので、タブの隣に置き、読み上げと Tab のキーの順から外す。タブの並びの中にタブ以外の操作を置けないためである。
+ * 選んでいないタブの閉じるボタンをマウスで押しても、フォーカスは動かない。
  * 閉じられるタブは、マウスの中ボタンでも閉じる。
  * キーボードと読み上げでは、選んだタブで Delete のキーを押して閉じる。閉じられるタブは `aria-keyshortcuts` でこのキーを示す。
  *
@@ -257,6 +258,10 @@ export function Tabs({
                 className={clsx(styles["close"], isCompact && styles["closeCompact"])}
                 data-focus-ring={isCompact ? "inset" : "outer"}
                 onClick={() => onClose?.(item.id)}
+                // constraint: 閉じるボタンは閉じると消えるので、選んでいないタブを閉じるときは、押下でフォーカスを受けると入力先（エディタ）が失われる
+                onMouseDown={(event) => {
+                  if (event.button === 0 && !isCurrent) event.preventDefault();
+                }}
                 tabIndex={-1}
                 type="button"
               >
