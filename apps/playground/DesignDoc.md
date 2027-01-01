@@ -356,7 +356,10 @@ flowchart TB
 - SQL だけの画面の狭い配置の「結果」の見出しの帯は `shared/sql/SqlConsoleTabs.tsx` で扱う。
 - ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の埋め込み枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。
 - テーブルの一覧と ER 図は、ページの PGlite の `information_schema` を `SqlDatabase` で読む。  
-  読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後である。
+  読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後、このタブで DB を使えるようになったときである。  
+  別のタブが DB を使い始めただけでは読み直さない。  
+  SQL だけの画面では、別のタブが DB を使っていて断った SQL の後は読み直さない。  
+  Node の画面では、起動し直し、または初期の状態に戻す処理や戻しの確定の途中に DB を使えるようになったとき、終わってから読み直す。
 - 単独の PC の配置の帯は `shared/page-header/PageHeader.tsx` が描画し、`main` の外に置いてページのヘッダー（`banner`）にする。
 - 埋め込まないページの帯の戻る矢印は `ListBackLink.tsx` で扱う。
 - 記事の教材の名前の表示は `shared/page-header/ProjectName.tsx` で扱う。
@@ -501,6 +504,14 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
 - DB を使うプロジェクトの DB は、埋め込みの ID ごとに `idb://node/<埋め込みの ID>` に保存する。  
   デフォルトのプロジェクトと `sql` のプロジェクトは保存しない。  
   保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
+- 保存する DB は、保存名ごとの Web Locks により 1 つのタブだけが開く。  
+  ほかのタブからの SQL の実行、テーブルの一覧と ER 図の読み込み、Node のコードの接続は、ほかのタブが使っている理由のエラーになる。  
+  先のタブを閉じた後は、次の要求から使える。
+  - ルートの ADR: [one-tab-per-database](../../docs/adr/one-tab-per-database.md)
+- Node の画面で「初期の状態に戻す」の削除を行うときは、ロックの取得、書き換えた印の読み直し、確認、削除の順に進む。  
+  ロックを取れないときは、DB もファイルも変えずに失敗する。  
+  SQL だけの画面で DB を消す戻し操作も、ロックを取れないときは DB も保存した SQL も変えずに失敗する。
+- SQL だけの画面で確認を出さずに戻す操作は、保存した SQL だけを消し、DB を消さないので、ロックを取らない。
 - 保存する DB を書き換えたかは、`localStorage` に埋め込みの ID ごとの 2 つのキーで残す。保存しない DB には書かない。
   - `written` 用は `fukuemon-playground:database-written:node/<埋め込みの ID>` に値 `written` を書く。  
     `clean` 用は `fukuemon-playground:database-clean:node/<埋め込みの ID>` に値 `clean` を書く。
@@ -517,10 +528,10 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
     次に開いたときは印が無く DB がある扱いになるため、書き換えた扱いにし、「初期の状態に戻す」で確認ダイアログを出す。
   - `runtimes=sql` で開いた Node の教材も同じ 2 つのキーを読み書きし、`written` のキーがあるときとすでに書き換えた扱いのときは `clean` を書かない。  
     前に開いたときの印も画面の `databaseWritten` に反映する。
-  - 同じ教材を 2 つのタブで同時に使うとき、タブ A が要求を送って判定する前に終了することがある。  
-    その間か後にタブ B が自分の要求を書き換え無しと判定すると、タブ B が `clean` を書くため、タブ A の書き換えがあっても次に開いたときに書き換えた扱いにならない。
-  - DB の削除が終わってから、初期の状態に戻しているタブが完了を受け取って印を消すまでの間に、ほかのタブが新しい DB に書き込むと、その `written` のキーも消える。  
-    この場合、次に開いたときに書き換えた扱いにならないことがある。
+  - 別のタブが DB を使っていて断った要求は、書き換えの判定にも書き換えた印にも含めない。
+  - タブは、ロックを取った直後、DB を作る前に、書き換えた印を読み直す（`database-written-mark.ts` の `reread`）。
+  - 2 つのタブが同時に要求を送って片方の判定前に終了する場面と、DB の削除が終わってから印を消すまでの間にほかのタブが新しい DB に書き込む場面は、Web Locks を使えるブラウザでは起きない。  
+    Web Locks を使えないブラウザでは、片方が `clean` を書くことや `written` のキーを消すことで、次に開いたときに書き換えた扱いにならない制約が残る。
 - PGlite は、SQL のパネルだけの画面では開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む。
   - ADR: [pglite-load-timing](adr/pglite-load-timing.md)
 

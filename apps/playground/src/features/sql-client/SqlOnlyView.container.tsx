@@ -20,6 +20,7 @@ import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql/tables/ErDiagram";
 import { FloatingNoticeButton } from "../../shared/notices/FloatingNoticeButton";
 import { StatusBarFrame } from "../../shared/notices/StatusBarFrame";
+import { isDatabaseUnavailable } from "../../shared/sql/database-access.logic";
 import { SqlConsole, type SqlConsoleHandle } from "../../shared/sql/SqlConsole";
 import { TableList } from "../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql/tables/tables";
@@ -181,7 +182,7 @@ export function SqlOnlyView({
   const noticeKinds = sqlOnlyNoticeKinds({
     canSave: session.canSave,
     saveFailed,
-    resetFailed: reset.failed,
+    resetFailure: reset.failure,
   });
   const { save, done } = useManualSave(
     async (retry) => {
@@ -264,6 +265,7 @@ export function SqlOnlyView({
 
   const tableList = (
     <TableList
+      inUse={isDatabaseUnavailable(database)}
       heading={!narrow && !stacked}
       onPick={(table) => {
         session.setQuery(
@@ -288,7 +290,12 @@ export function SqlOnlyView({
   );
 
   const erDiagram = (
-    <ErDiagram owner={session} read={session.readSchema} version={databaseVersion} />
+    <ErDiagram
+      inUse={isDatabaseUnavailable(database)}
+      owner={session}
+      read={session.readSchema}
+      version={databaseVersion}
+    />
   );
 
   // constraint: PaneTabs は選んでいないタブも描いたまま隠すので、テーブルの一覧と ER 図は選んだときだけ渡し、出している間だけ DB から読む

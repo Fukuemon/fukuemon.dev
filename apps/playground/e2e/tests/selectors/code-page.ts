@@ -220,6 +220,10 @@ export const panelTabList = (page: Page | FrameLocator) => panelTabs(page).getBy
 export const noticeCount = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-notice-count");
 
+/** 開いた通知の欄。 */
+export const noticePanel = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-notice-panel");
+
 /** 開いた通知の欄の、name のボタン。 */
 export const noticeAction = (page: Page | FrameLocator, name: string) =>
   page.getByTestId("playground-code-notice-panel").getByRole("button", { name });
@@ -430,3 +434,15 @@ export const httpList = (page: Page) =>
 /** HTTP の一覧と詳細の間の仕切り。 */
 export const httpSeparator = (page: Page) =>
   page.getByRole("separator", { name: /^HTTP の一覧の/ });
+
+/** HTTP の詳細を置く、仕切りの下の領域。SplitPane の領域には testid が無い。 */
+export const httpDetailArea = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-http-detail").locator("..");
+
+/** HTTP の一覧の、見えている面を塗る ToolPane。 */
+export const httpListSurface = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-http-list").locator("section").first();
+
+/** HTTP の詳細の、見えている面を塗る ToolPane。 */
+export const httpDetailSurface = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-http-detail").locator("section").first();

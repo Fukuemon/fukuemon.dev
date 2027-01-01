@@ -158,7 +158,7 @@ test("ログとコンソールとネットワークの長い中身を末尾ま�
   await expectAboveBar(lastText(page, "row 60"), bar(page));
 
   await logViewTab(page, /^ネットワーク/).tap();
-  await driveFakeRuntime(page, 'emitHttp("1", 60)');
+  await driveFakeRuntime(page, 'emitHttp("/items/1", 60)');
   await httpRow(page, "/items/1").tap();
   await scrollToEnd(httpHeader(page, "x-header-59"));
   await expectAboveBar(httpHeader(page, "x-header-59"), bar(page));
@@ -228,7 +228,7 @@ test("ネットワークの仕切りを最も下へ動かしても、仕切り�
   await page.setViewportSize({ width: PHONE.width, height: 520 });
   await paneLogTab(page).tap();
   await logViewTab(page, /^ネットワーク/).tap();
-  await driveFakeRuntime(page, 'emitHttp("1", 1)');
+  await driveFakeRuntime(page, 'emitHttp("/items/1", 1)');
 
   await httpSeparator(page).press("End");
 
@@ -240,7 +240,7 @@ test("縦に並ぶネットワークの一覧は、末尾の余白を足さな�
   await paneLogTab(page).tap();
   await logViewTab(page, /^ネットワーク/).tap();
 
-  await driveFakeRuntime(page, 'emitHttp("1", 1)');
+  await driveFakeRuntime(page, 'emitHttp("/items/1", 1)');
   await expect(httpList(page)).toHaveCSS("padding-bottom", "0px");
 });
 

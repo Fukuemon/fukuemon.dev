@@ -7027,6 +7027,70 @@ describe("確認を出さない初期の状態に戻す", () => {
 
 describe("確定の前の DB の書き換えの確認", () => {
   const saved: WorkspaceLoad<unknown> = { kind: "saved", record: savedRecord };
+
+  /** ほかのタブが使っている DB を持つ画面。DB の印は、書き換えていないことを示す。 */
+  const openOccupied = async () => {
+    stubCleanMark();
+    vi.stubGlobal("indexedDB", {
+      databases: async () => [{ name: "/pglite/node/oauth/demo" }],
+    });
+    const deleted = vi.fn();
+    const { workspace } = fakeWorkspace();
+    let release: () => void = () => undefined;
+    const session = createNodeSession({
+      project: { ...project, database: true },
+      saved,
+      storage: workspace,
+      embedId: "oauth/demo",
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+      createDatabase: (options) => {
+        const fake = createInProcessDatabase(options);
+        release = fake.useElsewhere();
+        const clear = async () => {
+          await fake.database.clear();
+          deleted();
+        };
+        return { ...fake.database, clear };
+      },
+      bridge: fakeBridge().bridge,
+    });
+    await session.runtime.getSnapshot();
+    return { session, workspace, deleted, release: () => release() };
+  };
+
+  it("ロックを取った後に読み直した印に書き換えがあるときは、消さずに確認を求める", async () => {
+    vi.useRealTimers();
+    const { session, workspace, deleted, release } = await openOccupied();
+    session.pendingReset.start();
+    localStorage.setItem("fukuemon-playground:database-written:node/oauth/demo", "written");
+    release();
+
+    await session.pendingReset.commit();
+
+    expect([
+      session.pendingReset.confirmRequested.getSnapshot(),
+      session.pendingReset.failed.getSnapshot(),
+      deleted.mock.calls.length,
+      workspace.clear.mock.calls.length,
+    ]).toStrictEqual([true, undefined, 0, 0]);
+  }, 20_000);
+
+  it("ほかのタブが DB を使っているときの確定は失敗し、DB と保存したファイルを消さない", async () => {
+    vi.useRealTimers();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { session, workspace, deleted } = await openOccupied();
+    session.pendingReset.start();
+
+    await session.pendingReset.commit();
+
+    expect([
+      session.pendingReset.confirmRequested.getSnapshot(),
+      session.pendingReset.failed.getSnapshot(),
+      deleted.mock.calls.length,
+      workspace.clear.mock.calls.length,
+    ]).toStrictEqual([false, "in-use", 0, 0]);
+    logged.mockRestore();
+  }, 20_000);
   const UNCHANGED = ["10", "f"];
   const WRITTEN = ["10", "t"];
   const never = () => new Promise<never>(() => undefined);
@@ -7080,7 +7144,7 @@ describe("確定の前の DB の書き換えの確認", () => {
       "pending",
       false,
       false,
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
     ]);
   });
 
@@ -7103,7 +7167,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([await result, page.outcome()]).toStrictEqual([
       false,
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
     ]);
   });
 
@@ -7120,7 +7184,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([await results, page.outcome()]).toStrictEqual([
       [true, true],
-      { cleared: 1, confirm: false, failed: false },
+      { cleared: 1, confirm: false, failed: undefined },
     ]);
   });
 
@@ -7136,7 +7200,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([await result, page.outcome()]).toStrictEqual([
       false,
-      { cleared: 0, confirm: false, failed: false },
+      { cleared: 0, confirm: false, failed: undefined },
     ]);
   });
 
@@ -7155,7 +7219,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([committed, page.outcome(), page.saves.at(-1)?.files["index.js"]]).toStrictEqual([
       false,
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
       "after",
     ]);
   });
@@ -7171,7 +7235,7 @@ describe("確定の前の DB の書き換えの確認", () => {
     await result;
 
     expect([page.outcome(), page.session.errorClears.getSnapshot() - before]).toStrictEqual([
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
       0,
     ]);
   });

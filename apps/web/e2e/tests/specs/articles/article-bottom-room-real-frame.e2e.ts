@@ -109,7 +109,8 @@ test.describe("半分の段の低い記事の枠", () => {
     await frameNetworkTab(frame).click();
     const runtime = playgroundFrame(page);
     await runtime.waitForFunction("Boolean(window.__fakeRuntime?.emitHttp)");
-    for (let id = 1; id <= 14; id += 1) await driveFakeRuntime(runtime, `emitHttp("${id}", 1)`);
+    for (let id = 1; id <= 14; id += 1)
+      await driveFakeRuntime(runtime, `emitHttp("/items/${id}", 1)`);
     await expect(frameHttpRows(frame)).toHaveCount(14);
 
     await expectJustAboveBar(page, frameHttpRows(frame).last());

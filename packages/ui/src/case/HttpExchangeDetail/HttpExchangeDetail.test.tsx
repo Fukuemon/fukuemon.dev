@@ -71,6 +71,14 @@ describe("HttpExchangeDetail", () => {
     );
   });
 
+  it("幅 48rem 未満では、本文の左の余白を右の余白とそろえる", async () => {
+    await page.viewport(360, 800);
+    render(<Default />);
+    const pane = screen.getByRole("region", { name: "通信の詳細" }).getBoundingClientRect();
+    const body = screen.getByRole("region", { name: "レスポンスの本文" }).getBoundingClientRect();
+    expect(body.left - pane.left).toBeCloseTo(pane.right - body.right, 0);
+  });
+
   describe("本文の右端のぼかし", () => {
     const renderLongBody = async () => {
       await page.viewport(360, 800);
@@ -117,5 +125,13 @@ describe("HttpExchangeDetail", () => {
     const cell = present(document.querySelector("td"));
     expect(getComputedStyle(cell).paddingTop).toBe("2px");
     expect(getComputedStyle(cell).fontSize).toBe("13px");
+  });
+});
+
+describe("HttpExchangeDetail の data-sr-only の基準", () => {
+  it("要約の data-sr-only は、詳細の送る領域を基準にする", () => {
+    render(<Default />);
+    const hidden = screen.getByText("から");
+    expect(hidden.offsetParent).toBe(present(hidden.closest("p")).parentElement);
   });
 });

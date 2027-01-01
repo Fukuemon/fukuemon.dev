@@ -419,8 +419,7 @@ describe("SQL の広い配置の状態の行", () => {
       expect({
         gap: Math.round(window.innerHeight - rect(byId("status-bar")).bottom),
         pageBottom: Math.round(rect(screen.getByRole("main")).bottom),
-        // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
-        notScrollable: root.scrollHeight - window.innerHeight <= 1,
+        notScrollable: root.scrollHeight <= window.innerHeight,
       }).toStrictEqual({ gap, pageBottom: window.innerHeight - gap, notScrollable: true });
     },
   );

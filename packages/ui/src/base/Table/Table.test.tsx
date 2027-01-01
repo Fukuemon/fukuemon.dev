@@ -167,3 +167,26 @@ describe("Table", () => {
     expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
   });
 });
+
+describe("Table の外へのはみ出し", () => {
+  it("見出しの data-sr-only が送る領域の下にあっても、外の領域は送れるようにならない", () => {
+    render(
+      <div data-testid="outer" style={{ position: "relative", overflow: "auto", height: 60 }}>
+        <div style={{ overflow: "auto", height: 40 }}>
+          <div style={{ height: 100 }} />
+          <Table caption="結果">
+            <Table.Header>
+              <Table.Row>
+                <Table.HeaderCell>
+                  <span data-sr-only>行の番号</span>
+                </Table.HeaderCell>
+              </Table.Row>
+            </Table.Header>
+          </Table>
+        </div>
+      </div>,
+    );
+    const outer = screen.getByTestId("outer");
+    expect(outer.scrollHeight).toBeLessThanOrEqual(outer.clientHeight);
+  });
+});

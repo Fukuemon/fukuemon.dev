@@ -2,3 +2,9 @@
 .root span {
   display: block;
 }
+
+/* constraint: 位置を指定しないと、画面の高さいっぱいの中身の後に置いたときに 1px はみ出し、ページ全体が送れるようになる */
+.root {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}

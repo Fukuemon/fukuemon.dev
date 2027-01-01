@@ -18,6 +18,8 @@ export type DatabaseWrittenMark = {
   unchanged: () => void;
   /** DB を消せたときに呼ぶ。 */
   reset: () => void;
+  /** 印を読み直して prior を決め直す。ほかのタブが後から付けた印を受け取る。prior が決まると解決する。 */
+  reread: () => Promise<void>;
 };
 
 /** createDatabaseWrittenMark が使うブラウザの機能。テストで差し替える。 */
@@ -55,24 +57,32 @@ export function createDatabaseWrittenMark(
   };
   const written = () => attempt(() => storage().setItem(writtenKey, "written"));
 
-  attempt(() => {
-    if (has(writtenKey)) return;
-    if (has(cleanKey)) {
-      prior.set(false);
+  const read = async () => {
+    try {
+      if (has(writtenKey) || has(cleanKey)) {
+        prior.set(has(writtenKey));
+        return;
+      }
+    } catch (error) {
+      console.error("DB を書き換えた印を読み書きできない", error);
+      prior.set(true);
       return;
     }
-    void Promise.resolve()
+    await Promise.resolve()
       .then(databases)
       .then((found) => {
         prior.set(found.some(({ name }) => name === indexedDbName(storageName)));
       })
       .catch((error: unknown) => {
         console.error("保存した DB の有無を調べられない", error);
+        prior.set(true);
       });
-  });
+  };
+  void read();
 
   return {
     prior,
+    reread: read,
     beforeRequest: () =>
       attempt(() => {
         try {

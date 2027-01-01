@@ -106,7 +106,9 @@
   flex-direction: column;
 }
 
+/* constraint: 行の data-sr-only は絶対配置なので、送る領域を基準の親にしないと、ページが送れるようになる */
 .rows {
+  position: relative;
   min-height: 0;
   flex: 1;
   overflow-y: auto;

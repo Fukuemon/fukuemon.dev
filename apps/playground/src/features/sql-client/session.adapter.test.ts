@@ -29,6 +29,9 @@ const fakeDatabase = (run: WorkerSqlDatabase["run"] = async () => response): Wor
   run,
   exchange: async () => ({ message: new Uint8Array() }),
   close: () => undefined,
+  claim: async () => undefined,
+  claimed: () => true,
+  onClaim: () => undefined,
   probe: async () => undefined,
   clear: async () => undefined,
 });
@@ -38,6 +41,9 @@ const never = () => new Promise<SqlResponse>(() => {});
 /** 書き換えを調べる probe にも run の結果で答える DB。値は、テキスト形式の行にする。 */
 const probingDatabase = (run: WorkerSqlDatabase["run"]): WorkerSqlDatabase => ({
   ...fakeDatabase(run),
+  claim: async () => undefined,
+  claimed: () => true,
+  onClaim: () => undefined,
   probe: async (sql) => {
     const result = await run(sql);
     const row = "results" in result ? result.results[0]?.rows[0] : undefined;
@@ -94,6 +100,18 @@ describe("createSqlSession", () => {
     await session.execute("select 1");
     await session.reset();
     expect(session.databaseVersion.getSnapshot()).toBe(2);
+  });
+
+  it("別のタブが DB を使っていて断った SQL では、databaseVersion を増やさない", async () => {
+    const { database, useElsewhere } = createInProcessDatabase({ storageName: "node/test" });
+    useElsewhere();
+    const session = createSqlSession(project, () => database);
+    const result = await session.execute("select 1");
+    expect({
+      refused: result !== undefined && "error" in result,
+      status: session.status.getSnapshot().kind,
+      version: session.databaseVersion.getSnapshot(),
+    }).toStrictEqual({ refused: true, status: "in-use", version: 0 });
   });
 
   it("最後の実行の結果を持ち、実行ごとに id を増やす", async () => {
@@ -219,6 +237,38 @@ describe("createSqlSession", () => {
     const database = fakeDatabase();
     await createSqlSession(project, () => database).load();
     expect(database.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("別のタブが DB を使っていて断った結果は、表に出す結果にしない", async () => {
+    const { database, useElsewhere } = createInProcessDatabase({ storageName: "node/test" });
+    useElsewhere();
+    const session = createSqlSession(project, () => database);
+    await session.execute("select 1");
+    expect(session.shown.getSnapshot()).toBeUndefined();
+  });
+
+  it("別のタブが DB を使っていても、確認を出さない戻しの失敗は、ほかの失敗にする", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const session = createSqlSession(
+      project,
+      () => ({
+        ...fakeDatabase(),
+        status: createStore<DatabaseStatus>({ kind: "in-use" }),
+      }),
+      {
+        saved: { kind: "empty" },
+        storage: {
+          load: async () => ({ kind: "empty" }),
+          save: async () => undefined,
+          clear: async () => {
+            throw new Error("削除できない");
+          },
+        },
+      },
+    );
+    session.pendingReset.start();
+    await session.pendingReset.commit();
+    expect(session.pendingReset.failed.getSnapshot()).toBe("other");
   });
 });
 
@@ -1604,6 +1654,7 @@ describe("確認を出さない初期の状態に戻す", () => {
         written: () => undefined,
         unchanged: () => undefined,
         reset: () => undefined,
+        reread: async () => undefined,
         beforeRequest: () => undefined,
       },
     });

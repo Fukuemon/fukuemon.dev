@@ -30,6 +30,9 @@ const real = (save: () => Promise<void> = async () => undefined) => {
       clear,
       exchange: async () => ({ message: new Uint8Array() }),
       close: () => undefined,
+      claim: async () => undefined,
+      claimed: () => true,
+      onClaim: () => undefined,
       probe: async () => undefined,
     }),
     {

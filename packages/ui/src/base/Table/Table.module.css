@@ -1,5 +1,7 @@
 /* 横に送る枠で、右に続きがある間だけ、右端を背景の色で薄くする。中身と ::after を grid の同じセルに重ねる。枠に mask を当てると、外へ広がるフォーカスの輪も切れるためである */
 .frame {
+  /* constraint: 中の data-sr-only は絶対配置なので、relative を外すと、基準が外の要素になり、外へはみ出しうる */
+  position: relative;
   display: grid;
   overflow-x: auto;
 }
