@@ -140,7 +140,7 @@ GitHub Actions で次の主なワークフローを実行する。
   - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
 - `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
   - 画面仕様書の点検、構成要素の表の確認、`check:unit-adr-links`、ドキュメントサイトのビルド確認も行う。
-- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイト、カタログ、プレイグラウンドの E2E テストを実行する。
+- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイト、カタログ、プレイグラウンドの E2E テストを別のジョブに分けて並列に実行する。
   - 変更が `scripts/e2e-scope.mjs` の `UNRELATED` に当たる文書だけの pull request では E2E テストを実行せず、結果をまとめるジョブは成功になる。
 - `article-gate`（`.github/workflows/article-gate.yml`）: `main` と `develop` への pull request で、記事だけの変更か、および `main` の変更の取り込みを確認する。
   - 詳しい条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
