@@ -18,7 +18,7 @@ Cloudflare の基盤を Terraform で作成・変更する手順。
 
 手順 1 の変数の値は `infra/bootstrap/terraform.tfvars` に置く。  
 `.gitignore` が `*.tfvars` を無視するため commit されない。  
-手順 3 の値は GitHub に登録する。
+手順 2 と手順 3 の値は GitHub に登録する。
 
 ## 初めて基盤を作る
 
@@ -40,6 +40,9 @@ plan の差分が、`infra/bootstrap/` にあって未作成のバケットの�
 対象は state 用の `cloudflare_r2_bucket.state` とイメージの 2 つのバケット。  
 イメージのバケットは `cloudflare_r2_bucket.runtime_images` と `cloudflare_r2_bucket.dev_runtime_images`。  
 取り込みには `terraform -chdir=infra/bootstrap import` を使う。  
+ID は `<account_id>/<bucket_name>/<jurisdiction>` の形で渡す。  
+`infra/bootstrap/` のバケットは `jurisdiction` を指定していないため、`<jurisdiction>` は `default` にする。  
+この形で取り込めることは未確認。  
 作成済みのバケットが plan の追加に出たときは、適用せずにそのバケットも取り込む。
 
 リポジトリのルートから root script で実行する。
@@ -65,6 +68,31 @@ state_bucket_name = "<バケット名>"
 
 `wrangler deploy` が Worker script と静的アセットを作る。  
 事前に Worker を手動で作成する必要はない。
+
+deploy workflow を起動する前に、Cloudflare への配信に使う次の値を GitHub の repository secret に登録する。
+
+| 名前                    | 登録するもの                              |
+| ----------------------- | ----------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | deploy 用の API token                     |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare の account ID。手順 3 でも使う |
+
+deploy 用の API token の権限は [context/operations/deploy.md](../context/operations/deploy.md#secrets) の token の権限の表に従う。
+
+手順 3 の前に、`infra/cloudflare/workers_domain.tf` の custom domain が指す全ての Worker を作る。  
+Worker がまだ無いときは、Actions から次の workflow を `workflow_dispatch` で起動する。  
+`develop` から起動すると `dev` の Worker を、`main` から起動すると `prod` の Worker を作る。
+
+| アプリ             | workflow                  | 起動するブランチ    |
+| ------------------ | ------------------------- | ------------------- |
+| サイト             | **Deploy**                | `develop` と `main` |
+| プレイグラウンド   | **Deploy Playground**     | `develop` と `main` |
+| ドキュメントサイト | **Deploy Docs**           | `develop` と `main` |
+| 実行環境のイメージ | **Deploy Runtime Images** | `develop`           |
+| プレビュー         | **Deploy Preview**        | `develop`           |
+
+実行環境のイメージとプレビューの `prod` の custom domain は `workers_domain.tf` に定義が無いため、この 2 つの `prod` の Worker は手順 3 には要らない。  
+作り方は [context/operations/deploy.md](../context/operations/deploy.md#本番の-runtime-images-と-preview-の初回作成) にある。  
+何も無い状態から、この手順で全ての Worker を作れることは未確認。
 
 deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check が成功したときと、各ブランチからの手動起動のときに実行する。  
 `dev` 環境の `X-Robots-Tag: noindex` は deploy workflow が `dist/_headers` に付与する。  
