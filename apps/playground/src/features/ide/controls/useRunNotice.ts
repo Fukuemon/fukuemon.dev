@@ -136,8 +136,14 @@ export function useRunNotice(
       run((started) => {
         // constraint: 確定を待つ間にほかの実行か起動し直しが始まったら、この実行の知らせは終えている
         if (session.launches.getSnapshot() !== launch) return;
-        if (started) showStarted();
-        else runNoticedStore.set(false);
+        if (!started) {
+          runNoticedStore.set(false);
+          return;
+        }
+        // constraint: 単独のページは確定の起動し直しの後にここへ来るので、画面か失敗の後に開始を知らせない
+        if (runNoticedStore.getSnapshot() && readFailureStore.getSnapshot() === undefined) {
+          showStarted();
+        }
       });
       launch = session.launches.getSnapshot();
     }

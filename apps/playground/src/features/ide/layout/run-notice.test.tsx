@@ -174,6 +174,31 @@ describe("useRunNotice", () => {
     expect(screen.queryByTestId(STARTED)).toBeNull();
   });
 
+  it("確定を待つ間に画面が出ると、確定の後に開始の Toast を出さないこと", () => {
+    const view = renderRunNotice();
+    view.startPendingReset();
+    view.press();
+    view.showScreen();
+    view.settle(true);
+    expect(screen.queryByTestId(STARTED)).toBeNull();
+  });
+
+  it.each([
+    ["サーバー", (view: ReturnType<typeof renderRunNotice>) => view.fail()],
+    ["実行環境", (view: ReturnType<typeof renderRunNotice>) => view.failBoot("failed")],
+  ])(
+    "確定を待つ間に%sの起動に失敗すると、失敗の Toast を残し、確定の後に開始の Toast を出さないこと",
+    (_, fail) => {
+      const view = renderRunNotice();
+      view.startPendingReset();
+      view.press();
+      fail(view);
+      view.settle(true);
+      expect(screen.queryByTestId(STARTED)).toBeNull();
+      expect(screen.getByTestId(FAILED)).toBeTruthy();
+    },
+  );
+
   it("checkVisibility が無いブラウザでは、見えているとみなして実行すること", () => {
     const view = renderRunNotice();
     view.removeCheckVisibility();
