@@ -17,6 +17,7 @@ import {
 
 import { type DiffRow, type LineDiff, diffLines, diffRows } from "../lib/line-diff.logic";
 import { RemovedLines, Sign } from "./line-diff-parts";
+import { WRAP_MEDIA } from "./wrap-query";
 
 /** エディタの外へ知らせる差分。 */
 export type DiffReport = {
@@ -164,6 +165,7 @@ const theme = EditorView.theme({
     backgroundColor: "var(--app-color-diff-remove-surface)",
     textDecoration: "line-through",
   },
+  [WRAP_MEDIA]: { ".cm-removedLine": { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
 });
 
 const reportOf = (state: EditorState): DiffReport | undefined => {

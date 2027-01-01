@@ -4,14 +4,28 @@ import { barOverlap } from "./bar-overlap";
 /** カーソルの行と、エディタの上下の端の間に残す余白 */
 const MARGIN = 5;
 
+/** 行の高さがこの段数を超えたら、折り返した行とみなす */
+const WRAPPED_ROWS = 1.5;
+const HALF = 0.5;
+
 /** 主のカーソルの行を、エディタの見える範囲の上端からの位置で測り、縦だけを送る。 */
 export function scrollCursorLine(view: EditorView): void {
   view.requestMeasure({
     read: () => {
       const { state, scrollDOM, documentTop } = view;
-      const block = view.lineBlockAt(state.selection.main.head);
-      const top = documentTop + block.top - scrollDOM.getBoundingClientRect().top;
-      return { top, bottom: top + block.height, height: scrollDOM.clientHeight - barOverlap(view) };
+      const { head } = state.selection.main;
+      const block = view.lineBlockAt(head);
+      let top = documentTop + block.top;
+      let { height } = block;
+      // constraint: 折り返した行は見える高さより高くなりうるので、行の全体でなくカーソルのある段に合わせる
+      const cursor = height > view.defaultLineHeight * WRAPPED_ROWS ? view.coordsAtPos(head) : null;
+      if (cursor) {
+        height = view.defaultLineHeight;
+        // constraint: cursor の矩形は字の高さで、行の高さより低いので、中心をそろえる
+        top = cursor.top - (height - (cursor.bottom - cursor.top)) * HALF;
+      }
+      top -= scrollDOM.getBoundingClientRect().top;
+      return { top, bottom: top + height, height: scrollDOM.clientHeight - barOverlap(view) };
     },
     write: ({ top, bottom, height }) => {
       if (top < MARGIN) view.scrollDOM.scrollTop += top - MARGIN;

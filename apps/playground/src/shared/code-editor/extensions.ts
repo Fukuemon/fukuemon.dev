@@ -35,6 +35,7 @@ import { barOverlap } from "./bar-overlap";
 import { keepCursorVisible } from "./keep-cursor-visible";
 import { createSearchPanel } from "./search-panel";
 import { overlapsArea } from "./visible-area.logic";
+import { WRAP_MEDIA } from "./wrap-query";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 
 /**
@@ -53,6 +54,15 @@ const theme = EditorView.theme({
   ".cm-scroller": {
     fontFamily: "var(--app-text-font-mono)",
     lineHeight: "var(--app-text-code-compact-line-height)",
+  },
+  // constraint: CodeMirror は本文の white-space を読んで行の高さの測り方を替える。値は CodeMirror の lineWrapping と同じにする
+  [WRAP_MEDIA]: {
+    ".cm-content": {
+      whiteSpace: "break-spaces",
+      wordBreak: "break-word",
+      overflowWrap: "anywhere",
+      flexShrink: 1,
+    },
   },
   ".cm-gutters": {
     backgroundColor: "var(--app-color-surface-pane)",

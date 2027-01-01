@@ -1,4 +1,4 @@
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -20,7 +20,7 @@ const nextFrames = async () => {
 };
 
 /** 高さ 400px の面に 100 行のエディタを置き、10 行目にカーソルを置く */
-const show = async () => {
+const show = async (extra: Extension = []) => {
   const parent = document.createElement("div");
   parent.style.cssText = "block-size: 400px";
   document.body.append(parent);
@@ -29,7 +29,7 @@ const show = async () => {
     parent,
     state: EditorState.create({
       doc,
-      extensions: [EditorView.theme({ "&": { height: "100%" } }), keepCursorVisible],
+      extensions: [EditorView.theme({ "&": { height: "100%" } }), keepCursorVisible, extra],
     }),
   });
   views.push(view);
@@ -66,6 +66,16 @@ describe("keepCursorVisible", () => {
     await lower(parent);
     await expect.poll(() => view.scrollDOM.scrollTop).toBeGreaterThan(0);
     expect(view.scrollDOM.scrollLeft).toBe(300);
+  });
+
+  it("画面より高く折り返した行では、行の全体でなくカーソルのある段まで送る", async () => {
+    const { view, parent } = await show(EditorView.lineWrapping);
+    view.dispatch({ changes: { from: 0, insert: "word ".repeat(2000) } });
+    view.dispatch({ selection: { anchor: 0 }, scrollIntoView: true });
+    await nextFrames();
+    view.focus();
+    await lower(parent);
+    expect(view.scrollDOM.scrollTop).toBe(0);
   });
 
   it("フォーカスがあるまま高さが 0 になり、違う高さに戻ると、カーソルの行まで送る", async () => {

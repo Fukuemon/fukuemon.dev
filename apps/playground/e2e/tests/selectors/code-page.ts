@@ -108,6 +108,14 @@ export const keyBarButton = (bar: Locator, name: string) =>
 export const keyBarLabel = (button: Locator, name: string) =>
   button.getByText(name, { exact: true });
 
+/** コードの入力欄の、text を含む行。 */
+export const editorLine = (page: Page | FrameLocator, text: string) =>
+  editorContent(page).locator(".cm-line", { hasText: text });
+
+/** コードの入力欄を横に送る面。 */
+export const editorScroller = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-editor").locator(".cm-scroller");
+
 /** エディタのキーの列の、横に送るキーの全部。 */
 export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
 
