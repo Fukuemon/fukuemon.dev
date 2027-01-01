@@ -43,7 +43,7 @@ function gatedDatabase() {
 /** 同じ Web Locks と合図を使うタブを 1 つ開く。 */
 function openTab(
   tabs: ReturnType<typeof createInProcessTabs>,
-  database: Database,
+  database: Database | Promise<Database>,
   deleteStorage?: () => Promise<void>,
 ) {
   const workers: { terminated: boolean; crash: () => void }[] = [];
@@ -289,6 +289,133 @@ describe("createWorkerDatabase の takeOver", () => {
     first.workers[0]?.crash();
     await taking;
     expect(first.database.status.getSnapshot()).toStrictEqual({ kind: "switched" });
+  });
+
+  it("切り替えている間に来た要求は、取れた後に実行する", async () => {
+    const pg = await PGlite.create();
+    await pg.exec("create table t (id int)");
+    const tabs = createInProcessTabs();
+    const first = openTab(tabs, sharedDatabase(pg));
+    const second = openTab(tabs, sharedDatabase(pg));
+    await first.database.load();
+    const taking = second.database.takeOver();
+    const inserted = second.database.run("insert into t values (1) returning id");
+    expect({ taken: await taking, rows: await lastRows(inserted) }).toStrictEqual({
+      taken: true,
+      rows: [[1]],
+    });
+  });
+
+  it("切り替えている間に来た要求は、取れないと断る", async () => {
+    vi.useFakeTimers();
+    const tabs = createInProcessTabs();
+    tabs.held.add(NAME);
+    const tab = openTab(tabs, gatedDatabase().database);
+    void tab.database.takeOver();
+    const claimed = tab.database.claim();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect({ refused: await claimed, workers: tab.workers.length }).toStrictEqual({
+      refused: { message: IN_USE },
+      workers: 0,
+    });
+  });
+
+  it("DB を渡す途中の claim と run は断り、Web Worker を作らない", async () => {
+    const tabs = createInProcessTabs();
+    const slow = gatedDatabase();
+    const first = openTab(tabs, slow.database);
+    const second = openTab(tabs, gatedDatabase().database);
+    void first.database.run("slow");
+    await vi.waitFor(() => expect(slow.started).toHaveBeenCalled());
+    const taking = second.database.takeOver();
+    await settle();
+    const run = await first.database.run("select 1");
+    const claim = await first.database.claim();
+    slow.release();
+    await taking;
+    expect({ run, claim, workers: first.workers.length }).toStrictEqual({
+      run: { error: { message: IN_USE }, ms: 0 },
+      claim: { message: IN_USE },
+      workers: 1,
+    });
+  });
+
+  it("渡している途中のタブの takeOver は、渡し終えた後に取り返す", async () => {
+    const tabs = createInProcessTabs();
+    const slow = gatedDatabase();
+    const first = openTab(tabs, slow.database);
+    const second = openTab(tabs, gatedDatabase().database);
+    void first.database.run("slow");
+    await vi.waitFor(() => expect(slow.started).toHaveBeenCalled());
+    const taking = second.database.takeOver();
+    await settle();
+    const back = first.database.takeOver();
+    slow.release();
+    expect({
+      taking: await taking,
+      back: await back,
+      first: first.database.status.getSnapshot(),
+      second: second.database.status.getSnapshot(),
+    }).toStrictEqual({
+      taking: true,
+      back: true,
+      first: { kind: "ready" },
+      second: { kind: "switched" },
+    });
+  });
+
+  it("DB の読み込みの途中で渡したタブは、読み込みが終わっても switched のままにする", async () => {
+    const tabs = createInProcessTabs();
+    let loaded: (database: Database) => void = () => undefined;
+    const first = openTab(tabs, new Promise<Database>((resolve) => (loaded = resolve)));
+    const second = openTab(tabs, gatedDatabase().database);
+    await first.database.claim();
+    const loading = first.database.load();
+    const taking = second.database.takeOver();
+    await settle();
+    const seen: string[] = [];
+    first.database.status.subscribe(() => seen.push(first.database.status.getSnapshot().kind));
+    loaded(gatedDatabase().database);
+    await Promise.all([loading, taking]);
+    expect({ seen, status: first.database.status.getSnapshot() }).toStrictEqual({
+      seen: [],
+      status: { kind: "switched" },
+    });
+  });
+
+  it("Web Locks が無いときの takeOver は、合図を送らずに取る", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const channel = vi.fn(createInProcessTabs().channel);
+    const database = createWorkerDatabase({
+      storageName: "node/abc",
+      locks: () => undefined,
+      channel,
+      createWorker: () => {
+        throw new Error("使わない");
+      },
+    });
+    expect({
+      taken: await database.takeOver(),
+      claimed: database.claimed(),
+      channels: channel.mock.calls,
+    }).toStrictEqual({ taken: true, claimed: true, channels: [] });
+    error.mockRestore();
+  });
+
+  it("合図の送り口が無いタブは、空いているロックを takeOver で取る", async () => {
+    const tabs = createInProcessTabs();
+    const database = createWorkerDatabase({
+      storageName: "node/abc",
+      locks: () => tabs.locks,
+      channel: () => undefined,
+      createWorker: () => {
+        throw new Error("使わない");
+      },
+    });
+    expect({ taken: await database.takeOver(), held: tabs.held.has(NAME) }).toStrictEqual({
+      taken: true,
+      held: true,
+    });
   });
 
   it("保存しない DB は、ロックを要求せずに true を返す", async () => {

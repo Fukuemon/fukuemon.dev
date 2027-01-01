@@ -501,6 +501,28 @@ describe("createHandler の shutdown", () => {
       posted: posted.map((message) => ("id" in message ? message.id : message.type)),
     }).toStrictEqual({ calls: ["first", "close"], posted: ["ready", 1, "shut"] });
   });
+
+  it("PGlite を閉じられなくても、失敗を残して shut を返す", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failure = new Error("close failed");
+    const posted: FromWorker[] = [];
+    const handle = createHandler(
+      async () => ({
+        exec: async () => [],
+        execProtocolRaw: async () => new Uint8Array(),
+        isInTransaction: () => false,
+        close: async () => {
+          throw failure;
+        },
+      }),
+      (message) => posted.push(message),
+    );
+    await handle({ type: "init" });
+    await handle({ type: "shutdown" });
+    await vi.waitFor(() => expect(posted.at(-1)).toStrictEqual({ type: "shut" }));
+    expect(error.mock.calls).toStrictEqual([["DB を閉じられない", failure]]);
+    error.mockRestore();
+  });
 });
 
 describe("createHandler の init", () => {
