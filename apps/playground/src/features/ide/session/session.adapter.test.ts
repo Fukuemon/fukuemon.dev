@@ -2242,7 +2242,7 @@ describe("createNodeSessionOpener", () => {
     const defaultSaved = { kind: "saved", record: savedRecord } as const;
     const reactSaved = {
       kind: "saved",
-      record: { ...savedRecord, files: { "src/App.jsx": "r" } },
+      record: { ...savedRecord, files: { "src/App.tsx": "r" } },
     } as const;
     const savedByScope = new Map<string | undefined, WorkspaceLoad<unknown>>([
       [undefined, defaultSaved],
