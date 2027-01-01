@@ -492,7 +492,7 @@ describe("createWorkerDatabase のロック", () => {
     const { database, workers } = setup({ storageName: "node/abc" });
     const created: number[] = [];
     database.onClaim(async () => {
-      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 10));
       created.push(workers.length);
     });
     await Promise.all([database.load(), database.load()]);
