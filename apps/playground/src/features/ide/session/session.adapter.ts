@@ -17,6 +17,7 @@ import {
 } from "../../../infrastructure/persistence/workspace";
 import { projectName } from "../../../domain/project/labels";
 import { materialIdOf } from "../../../domain/project/material-id";
+import type { FetchFailure } from "./launch/fetch-failure.logic";
 import { createDraftFiles } from "./save/draft-files.adapter";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import {
@@ -167,6 +168,8 @@ export type NodeSession = {
   pendingReset: NodePendingReset;
   /** シェルでパッケージを取得できずに失敗した回数。0 より大きい間は知らせを出し、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻す。 */
   terminalFetchFailures: Store<number>;
+  /** 最後に数えた失敗の種類。知らせの文を選ぶ。 */
+  terminalFetchFailureKind: Store<FetchFailure | undefined>;
 };
 
 /** createNodeSession に渡す、開いたプロジェクト、保存先、読んだレコードと、テストで差し替える依存。 */
@@ -281,6 +284,7 @@ export function createNodeSession({
     startFailures: createStore(0),
     bootFailed: createStore(false),
     terminalFetchFailures: createStore(0),
+    terminalFetchFailureKind: createStore<FetchFailure | undefined>(undefined),
     restartWarning: createStore<RestartWarning | undefined>(undefined),
     versionChanged: createStore(
       record !== undefined && embedId !== undefined && record.version !== project.version,
@@ -630,6 +634,7 @@ export function createNodeSession({
     reset,
     pendingReset,
     terminalFetchFailures: state.terminalFetchFailures,
+    terminalFetchFailureKind: state.terminalFetchFailureKind,
   };
 }
 

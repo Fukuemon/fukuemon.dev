@@ -5,8 +5,7 @@ import {
   BOOTING_TITLE,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
-  INSTALL_OFFLINE_MESSAGE,
-  INSTALL_OFFLINE_TITLE,
+  INSTALL_FETCH_NOTICES,
   INSTALL_TIMEOUT_MESSAGE,
   INSTALL_TIMEOUT_TITLE,
   NOT_STARTED_MESSAGE,
@@ -81,11 +80,11 @@ export function StartupMessage({
         </div>
       );
     case "install-failed": {
-      const [title, message] = startup.timedOut
-        ? [INSTALL_TIMEOUT_TITLE, INSTALL_TIMEOUT_MESSAGE]
-        : startup.offline
-          ? [INSTALL_OFFLINE_TITLE, INSTALL_OFFLINE_MESSAGE]
-          : [INSTALL_FAILED_TITLE, INSTALL_FAILED_MESSAGE];
+      const { title, message } = startup.timedOut
+        ? { title: INSTALL_TIMEOUT_TITLE, message: INSTALL_TIMEOUT_MESSAGE }
+        : startup.fetchFailure
+          ? INSTALL_FETCH_NOTICES[startup.fetchFailure]
+          : { title: INSTALL_FAILED_TITLE, message: INSTALL_FAILED_MESSAGE };
       return (
         <div
           className={styles["notice"]}

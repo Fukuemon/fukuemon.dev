@@ -105,6 +105,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     bootFailed,
     reloadNotice: useStore(session.reloadNotice),
     terminalFetchFailures: useStore(session.terminalFetchFailures),
+    terminalFetchFailureKind: useStore(session.terminalFetchFailureKind),
     running,
     run,
     restart,

@@ -359,10 +359,10 @@ describe("パッケージの取得の失敗", () => {
   it("区切れて届いた色付きの出力も、1 回の失敗にする", () => {
     const { onShellFetchFailure, output } = attach();
     output.append("\u001B[1mnpm\u001B[22m \u001B[31merr");
-    output.append("or\u001B[39m \u001B[94mcode\u001B[39m EAI_");
-    output.append("AGAIN\r\n");
+    output.append("or\u001B[39m \u001B[94mcode\u001B[39m ECONN");
+    output.append("REFUSED\r\n");
     output.append("$ ");
-    expect(onShellFetchFailure).toHaveBeenCalledTimes(1);
+    expect(onShellFetchFailure.mock.calls).toStrictEqual([["source"]]);
   });
 
   it("ほかの失敗は知らせない", () => {
