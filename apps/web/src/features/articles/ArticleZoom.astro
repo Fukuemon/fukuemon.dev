@@ -1,0 +1,34 @@
+---
+// constraint: ボタンはスクリプトがひな形から足すので、JavaScript が動かないときは出ない
+import ZoomDialog from "../../shared/zoom-dialog/ZoomDialog.astro";
+import zoomDialog from "../../shared/zoom-dialog/zoom-dialog.module.css";
+import styles from "./article-zoom.module.css";
+---
+
+<ZoomDialog id="article-zoom" title="図" bodyLabel="図" bodyClass={styles["zoomBody"]}>
+</ZoomDialog>
+<template
+  data-article-zoom-opener
+  data-figure-class={styles["figure"]}
+  data-target-class={styles["target"]}
+>
+  <button
+    type="button"
+    class={zoomDialog["zoomButton"]}
+    data-focus-ring="outer"
+    data-article-zoom-open
+    aria-haspopup="dialog">大きく見る</button
+  >
+</template>
+
+<script>
+  import { enableArticleZoom } from "./article-zoom.adapter";
+
+  const prose = document.querySelector("[data-prose]");
+  const dialog = document.getElementById("article-zoom");
+  const opener = document.querySelector<HTMLTemplateElement>("[data-article-zoom-opener]");
+  const { figureClass, targetClass } = opener?.dataset ?? {};
+  if (prose && dialog instanceof HTMLDialogElement && opener && figureClass && targetClass) {
+    enableArticleZoom(prose, { dialog, opener, figureClass, targetClass });
+  }
+</script>

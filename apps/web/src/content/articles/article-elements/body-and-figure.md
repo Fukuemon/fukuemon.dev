@@ -103,3 +103,16 @@ flowchart LR
     pele --> html["記事の HTML"]
     ec --> html
 ```
+
+## 画像
+
+画像のファイルは、本文の幅に縮めて出る。
+図と画像は、押すか「大きく見る」のボタンで、面の中に本来の大きさで出る。
+
+![横に長い図の例](./sample-diagram.svg)
+
+![画面の例](./sample-screen.png)
+
+リンクを付けた画像は、押すとリンクの先へ移る。
+
+[![シリーズの前後のリンクの記事へ](./sample-screen.png)](/articles/article-elements/series-links)

@@ -1,5 +1,6 @@
 ---
 import { SeriesPager } from "@fukuemon/ui";
+import ArticleZoom from "../../features/articles/ArticleZoom.astro";
 import ArticlePlayground from "../../features/articles/ArticlePlayground.astro";
 import { listEmbedNames } from "../../features/playground-catalog/embeds.logic";
 import { articleOgImage } from "../../features/og-image/og-image.logic";
@@ -75,6 +76,7 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, ISO_DATE_LENGTH);
         )
       }
     </article>
+    <ArticleZoom />
   </div>
   {hasPlayground && <ArticlePlayground slot="footer" />}
 </SiteLayout>
