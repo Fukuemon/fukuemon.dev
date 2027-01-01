@@ -52,6 +52,14 @@ export const SecondaryCollapsed: Story = {
     secondary: <p className={styles["text"]}>端末</p>,
   },
 };
+export const SurfaceHorizontal: Story = {
+  name: "別の面の境で左右に並べる",
+  args: { boundary: "surface" },
+};
+export const SurfaceVertical: Story = {
+  name: "別の面の境で上下に並べる",
+  args: { ...Vertical.args, boundary: "surface" },
+};
 export const Focus: Story = { name: "フォーカス", parameters: { pseudo: { focusVisible: true } } };
 
 const LINES = Array.from({ length: 60 }, (_, i) => `${i + 1} 行目`);

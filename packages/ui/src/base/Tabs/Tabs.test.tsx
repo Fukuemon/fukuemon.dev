@@ -87,6 +87,26 @@ describe("Tabs", () => {
     await userEvent.keyboard("{Delete}");
     expect(screen.queryByRole("tab", { name: "index.ts" })).toBeNull();
     expect(screen.getByRole("tab", { name: "server.ts" })).toHaveAttribute("aria-selected", "true");
+    expect(document.body).toHaveFocus();
+  });
+
+  it("選んでいないタブの閉じるボタンをマウスで押すと、フォーカスを動かさずにタブを閉じる", async () => {
+    const { container } = render(<Closable />);
+    const first = screen.getByRole("tab", { name: "index.ts" });
+    await userEvent.click(first);
+    await userEvent.click(
+      htmlElement(container.querySelector('[aria-label="server.ts を閉じる"]')),
+    );
+    expect(screen.queryByRole("tab", { name: "server.ts" })).toBeNull();
+    expect(first).toHaveFocus();
+  });
+
+  it("選んでいるタブの閉じるボタンをマウスで押すと、隣のタブを選び、フォーカスは残さない", async () => {
+    const { container } = render(<Closable />);
+    await userEvent.click(screen.getByRole("tab", { name: "index.ts" }));
+    await userEvent.click(htmlElement(container.querySelector('[aria-label="index.ts を閉じる"]')));
+    expect(screen.getByRole("tab", { name: "server.ts" })).toHaveAttribute("aria-selected", "true");
+    expect(document.body).toHaveFocus();
   });
 
   it("閉じられるタブは、中ボタンのクリックで閉じ、閉じられないタブは閉じない", async () => {

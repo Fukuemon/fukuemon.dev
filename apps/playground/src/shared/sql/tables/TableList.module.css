@@ -1,4 +1,6 @@
 .root {
+  /* constraint: 中の data-sr-only は絶対配置なので、relative を外すと、基準が外の要素になり、外へはみ出しうる */
+  position: relative;
   display: flex;
   min-block-size: 0;
   min-inline-size: 0;

@@ -94,6 +94,8 @@ const cases: [string, ComponentType][] = [
   ["PreviewFrame", composeStories(previewFrame).Default],
   ["SplitPane の左右の仕切り", composeStories(splitPane).Horizontal],
   ["SplitPane の上下の仕切り", composeStories(splitPane).Vertical],
+  ["SplitPane の左右の surface の仕切り", composeStories(splitPane).SurfaceHorizontal],
+  ["SplitPane の上下の surface の仕切り", composeStories(splitPane).SurfaceVertical],
 ];
 
 describe("触る端末の押せる領域", () => {
