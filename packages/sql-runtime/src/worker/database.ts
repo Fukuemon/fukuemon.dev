@@ -242,7 +242,7 @@ export function createWorkerDatabase({
       return;
     }
     worker = created;
-    // 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
+    // constraint: 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
     const isCurrent = () => worker === created;
     const halt = (reason: string) => {
       status.set({ kind: "stopped", reason });
