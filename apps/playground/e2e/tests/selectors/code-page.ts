@@ -393,7 +393,7 @@ export const httpHeader = (page: Page, name: string) =>
   page.getByTestId("playground-code-http-detail").getByText(name, { exact: true }).last();
 
 /** テーブルの一覧の、name のテーブルの名前。 */
-export const tableName = (page: Page, name: string) =>
+export const tableName = (page: Page | FrameLocator, name: string) =>
   page.getByTestId(`playground-code-table-name-${name}`);
 
 /** 開いたメニューの項目。 */
@@ -416,3 +416,13 @@ export const logViewTab = (page: Page, name: RegExp) => page.getByRole("tab", { 
 
 /** ER 図の絵。 */
 export const erDiagram = (page: Page) => erPane(page).locator("svg");
+
+/** 下のタブの「エディタ」の面。帯の後ろまで伸びる。 */
+export const editorPane = (page: Page) => page.locator('[data-pane="editor"]');
+
+/** 開いているダイアログ。 */
+export const openDialog = (scope: Page | FrameLocator) => scope.locator("dialog[open]");
+
+/** HTTP の一覧の中身の領域。 */
+export const httpList = (page: Page) =>
+  page.getByTestId("playground-code-http-list").locator("ul, ol").first();

@@ -2,14 +2,37 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
   editorContent,
+  erDrawing,
+  erTableName,
+  openDialog,
   resultCell,
   sqlContent,
+  tableName,
 } from "../../../../../playground/e2e/tests/selectors/code-page";
-import { connectRealPlayground, firstEmbedAsSql } from "../../fixtures/real-playground";
-import { codeOpen, paneBar } from "../../selectors/article-body";
-import { frameCodeLines, frameRoot, realFrame } from "../../selectors/real-frame";
+import {
+  connectRealPlayground,
+  firstEmbedAsSql,
+  playgroundFrame,
+} from "../../fixtures/real-playground";
+import { driveFakeRuntime } from "../../../../../playground/e2e/tests/fixtures/code-page";
+import { barPane, codeOpen, paneBar } from "../../selectors/article-body";
+import {
+  frameCodeLines,
+  frameHttpRows,
+  frameMenu,
+  frameMenuItem,
+  frameNetworkTab,
+  frameRoot,
+  frameRun,
+  frameSqlResultBody,
+  frameSqlTopTab,
+  frameTableNames,
+  realFrame,
+} from "../../selectors/real-frame";
 
 const ARTICLE = "https://fukuemon.dev/articles/article-elements/playground-node/";
+/** 末尾の中身とバーの間の空きの上限（px）。余白を二重に足すと、バーの高さ（約 70px）の分だけ超える */
+const MAX_GAP_PX = 40;
 const LINES = Array.from({ length: 120 }, (_, index) => `// ${index + 1}`).join("\n");
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -18,6 +41,12 @@ const openPane = async (page: Page, baseURL: string, rewrite?: (html: string) =>
   await connectRealPlayground(page, baseURL, rewrite);
   await page.goto(ARTICLE);
   await codeOpen(page).click();
+};
+
+/** 末尾まで送った target が、記事のバーの上にあり、離れすぎない */
+const expectJustAboveBar = async (page: Page, target: Locator) => {
+  await expect.poll(() => underBarAtEnd(page, target)).toBeLessThanOrEqual(0);
+  await expect.poll(() => underBarAtEnd(page, target)).toBeGreaterThan(-MAX_GAP_PX);
 };
 
 /** 送れる祖先を末尾まで送ってから、target の下端が記事のバーの上端より下にはみ出す高さ（px）を返す */
@@ -44,7 +73,7 @@ test("記事の枠のエディタは、末尾まで送ると最後の行が記�
   const last = frameCodeLines(realFrame(page)).last();
   await expect(last).toHaveText("// 120");
 
-  await expect.poll(() => underBarAtEnd(page, last)).toBeLessThanOrEqual(0);
+  await expectJustAboveBar(page, last);
   await expect(frameRoot(realFrame(page))).toHaveAttribute("style", /--app-pane-tabs-bar-room/);
 });
 
@@ -61,4 +90,75 @@ test("記事の枠の SQL の結果は、末尾まで送ると最後の行が記
   await expect(last).toBeAttached();
 
   await expect.poll(() => underBarAtEnd(page, last)).toBeLessThanOrEqual(0);
+  await expectJustAboveBar(page, frameSqlResultBody(realFrame(page)));
+});
+
+test.describe("半分の段の低い記事の枠", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("ネットワークの一覧は、末尾まで送ると最後の行が記事のバーの上に出る", async ({
+    page,
+    baseURL,
+  }) => {
+    await openPane(page, baseURL ?? "");
+    const frame = realFrame(page);
+    await frameRun(frame).click();
+    await barPane(page, "log").click();
+    await frameNetworkTab(frame).click();
+    const runtime = playgroundFrame(page);
+    await runtime.waitForFunction("Boolean(window.__fakeRuntime?.emitHttp)");
+    for (let id = 1; id <= 14; id += 1) await driveFakeRuntime(runtime, `emitHttp("${id}", 1)`);
+    await expect(frameHttpRows(frame)).toHaveCount(14);
+
+    await expectJustAboveBar(page, frameHttpRows(frame).last());
+  });
+
+  test("SQL の切り替えのテーブルと ER 図は、末尾まで送ると記事のバーのすぐ上に出る", async ({
+    page,
+    baseURL,
+  }) => {
+    await openPane(page, baseURL ?? "", firstEmbedAsSql);
+    const frame = realFrame(page);
+    // constraint: 外部キーでつないで ER 図を縦に長くし、末尾まで送れるようにする
+    await sqlContent(frame).fill(
+      Array.from({ length: 12 }, (_, i) => {
+        const parent = i === 0 ? "" : `, parent int references t${i - 1} (id)`;
+        return `create table t${i} (id int primary key, name text${parent});`;
+      }).join("\n"),
+    );
+    await sqlContent(frame).press("ControlOrMeta+Enter");
+
+    await frameSqlTopTab(frame, "テーブル").click();
+    await expect(tableName(frame, "t11")).toBeAttached();
+    await expectJustAboveBar(page, frameTableNames(frame).last());
+
+    await frameSqlTopTab(frame, "ER 図").click();
+    await expect(erTableName(frame, "t11")).toBeAttached();
+    await expectJustAboveBar(page, erDrawing(frame));
+  });
+
+  for (const font of ["100%", "200%"]) {
+    test(`文字 ${font} の「キーの一覧」のダイアログは、記事のバーより上に収まる`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openPane(page, baseURL ?? "");
+      const frame = realFrame(page);
+      await expect(editorContent(frame)).toBeVisible();
+      await playgroundFrame(page).addStyleTag({ content: `html { font-size: ${font} }` });
+      await frameMenu(frame).click();
+      await frameMenuItem(frame, "shortcuts").click();
+
+      await expect(openDialog(frame)).toBeVisible();
+      await expect
+        .poll(async () => {
+          const [box, bar] = await Promise.all([
+            openDialog(frame).boundingBox(),
+            paneBar(page).boundingBox(),
+          ]);
+          return box && bar ? box.y + box.height - bar.y : Number.POSITIVE_INFINITY;
+        })
+        .toBeLessThanOrEqual(0);
+    });
+  }
 });

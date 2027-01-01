@@ -1,6 +1,11 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { driveFakeRuntime, emitFakeConsole, fakeCommandOutput } from "../../fixtures/code-page";
+import {
+  driveFakeRuntime,
+  emitFakeConsole,
+  fakeCommandOutput,
+  fakeRuntimeFlags,
+} from "../../fixtures/code-page";
 import { closeKeyboard, openKeyboard } from "../../fixtures/keyboard";
 import { openCode, waitForResult } from "./steps";
 import { breakStorage } from "../../fixtures/storage";
@@ -10,6 +15,8 @@ import {
   editorActiveLine,
   editorContent,
   editorHelpButton,
+  editorPane,
+  httpList,
   editorLines,
   erDiagram,
   erTableName,
@@ -34,10 +41,13 @@ import {
   sqlResultTab,
   tableName,
   terminalKeys,
+  textOnPage,
   toolbarMenu,
 } from "../../selectors/code-page";
 
 const PHONE = { width: 390, height: 844 };
+/** 末尾の中身と帯の間の空きの上限（px）。余白を二重に足すと、帯の高さ（約 70px）の分だけ超える */
+const MAX_GAP_PX = 40;
 const LINES = Array.from({ length: 120 }, (_, index) => `// ${index + 1}`).join("\n");
 
 const bar = (page: Page) => bottomBar(page, "playground-code-mobile-tabs");
@@ -70,8 +80,8 @@ test("エディタの面は帯の後ろまで続き、帯の丸い角の外側�
   await fillEditor(page);
 
   const barBox = await bar(page).boundingBox();
-  const editorBox = await editorContent(page).boundingBox();
-  expect((editorBox?.y ?? 0) + (editorBox?.height ?? 0)).toBeGreaterThan(
+  const paneBox = await editorPane(page).boundingBox();
+  expect((paneBox?.y ?? 0) + (paneBox?.height ?? 0)).toBeGreaterThan(
     (barBox?.y ?? 0) + (barBox?.height ?? 0),
   );
   const pane = await page.evaluate(
@@ -185,14 +195,39 @@ test("「…」のメニューと「?」のヘルプは、帯に隠れず押せ�
   await openEditor(page);
 
   await toolbarMenu(page).tap();
-  const items = await menuItems(page).all();
-  expect(items.length).toBeGreaterThan(0);
-  for (const item of items) expect(await hitsItself(item)).toBe(true);
+  await expect(menuItems(page).first()).toBeVisible();
+  await expect
+    .poll(async () =>
+      (await Promise.all((await menuItems(page).all()).map(hitsItself))).every(Boolean),
+    )
+    .toBe(true);
   await page.keyboard.press("Escape");
 
   await editorHelpButton(page).tap();
   const panel = await helpPanel(page, editorHelpButton(page));
-  expect(await hitsItself(panel)).toBe(true);
+  await expect(panel).toBeVisible();
+  await expect.poll(() => hitsItself(panel)).toBe(true);
+  await expectAboveBar(panel, bar(page));
+});
+
+test("起動に失敗した「読み取り専用」の表示は、帯のすぐ上に出る", async ({ page }) => {
+  await fakeRuntimeFlags(page, { __fakeBootFails: true });
+  await openEditor(page);
+  const status = textOnPage(page, "読み取り専用").last();
+
+  await expect(status).toBeVisible();
+  await expectAboveBar(status, bar(page));
+  await expect.poll(() => coveredBy(status, bar(page))).toBeGreaterThan(-MAX_GAP_PX);
+  await expect(editorContent(page)).not.toHaveCSS("padding-bottom", /^[4-9][0-9]/);
+});
+
+test("縦に並ぶネットワークの一覧は、末尾の余白を足さない", async ({ page }) => {
+  await openEditor(page);
+  await paneLogTab(page).tap();
+  await logViewTab(page, /^ネットワーク/).tap();
+
+  await driveFakeRuntime(page, 'emitHttp("1", 1)');
+  await expect(httpList(page)).toHaveCSS("padding-bottom", "0px");
 });
 
 test("保存の失敗の知らせと「お知らせ」のボタンは、帯と重ならない", async ({ page }) => {
