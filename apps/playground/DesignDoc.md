@@ -420,6 +420,15 @@ flowchart TB
   - 拡大中に高さだけが変わっても、直前の値を使い続ける。
   - 拡大中にキーボードが閉じたかは、画面の変化の通知が止まってから 500ms（`KEYBOARD_SETTLE_MS`）後に判定し、それまでは直前の値を保つ。
   - 入力中の Toast は、`NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）の `typingLineTarget` により、フォーカスのあるエディタの主のカーソルがある行を避ける。
+- キーの列の「実行」の開始と失敗の Toast は、`features/ide/controls/useRunNotice.ts` が出す。
+  - 失敗の Toast の「ログを見る」は、通知の「ログを見る」と同じ `onShowLog` を呼ぶ。
+  - Toast が読み上げるタイトルを省くための状態は、`features/ide/state/run-notice.adapter.ts` の Store で共有する。
+    - `runNoticedStore`: キーの列の「実行」で始めた今の実行を、Toast で知らせているか。  
+      画面が出るか、`NodeSession` の `launches` が増えると `false` になる。
+    - `readFailureStore`: Toast がタイトルを読み終えた失敗。  
+      サーバーの起動の失敗はその回数、実行環境の起動の失敗は `"boot"` とし、その失敗が消えるまで残す。
+  - `ServerFailureAnnouncer`（`features/ide/layout/ServerFailureAnnouncer.container.tsx`）は両方の Store を読む。
+  - `PreviewPane`（`features/ide/preview/PreviewPane.container.tsx`）は `readFailureStore` を読む。
 
 画面の配置と表示の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
@@ -705,7 +714,11 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
   1 つ目を始められなくても 2 つ目を起動する。  
   前のコマンドが待ち受けていたときは、そのポートが一覧から消えるのを最大 2 秒待ってから起動する（`portsClosed`）。
 - `NodeSession` は、今の実行で画面が出たか（`screenShown`）と、起動コマンドが失敗で終わった回数（`startFailures`）を持つ。  
-  エラーの件数を消す操作の回数（`errorClears`）と、実行環境を替えている間か（`replacing`）も持つ。  
+  エラーの件数を消す操作の回数（`errorClears`）、実行と実行環境の起動し直しを始めた回数（`launches`）、実行環境を替えている間か（`replacing`）も持つ。  
+  `launches` は始めたその場で増え、保存の後の自動の再実行でも増える点が `errorClears` と違う。  
+  ただし、保存を待つ間に「実行」を呼んだときは、その保存の後の自動の再実行で増えない。  
+  `run` は `busy` の間に呼んでも増える。  
+  `restart` と `reset` は `busy` の間に呼ぶと増えない。  
   `screenShown` は起動コマンドを実行するたびに `false` に戻し、`PortFrame` が中継ページの `preview:loaded` で `true` にする。
 - 前からあるサーバーの画面とは、画面が出たことがあり、今も待ち受けていて、止めたか終わった起動コマンドのものでない画面である。
 - 起動コマンドのポートは隠している間も 30 秒を数える。

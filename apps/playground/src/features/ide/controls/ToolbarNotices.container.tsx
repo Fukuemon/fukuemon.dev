@@ -36,6 +36,7 @@ export function useToolbarNotices({
   installTimedOut,
   restartWarning,
   commandFailed,
+  runNoticed = false,
   resetFailure,
   failedPaths,
   versionChanged,
@@ -55,6 +56,8 @@ export function useToolbarNotices({
   installTimedOut: boolean;
   restartWarning: RestartWarning | undefined;
   commandFailed: boolean;
+  /** キーの列の「実行」で始めた今の実行を Toast で知らせている間 true にする。その実行の失敗の通知を Toast にも出す。npm install の時間切れは除く。 */
+  runNoticed?: boolean;
   /** 初期の状態に戻せなかった理由。戻せたときと、戻していないときは undefined。 */
   resetFailure: ResetFailure | undefined;
   /** 確定待ちの間の書き換えのうち、当てられなかったもののパス。 */
@@ -139,7 +142,7 @@ export function useToolbarNotices({
     { toast: true },
   );
   useNoticeWhile("unsupported-browser", unsupported && { kind: "danger", ...unsupported }, {
-    toast: narrowWidth,
+    toast: narrowWidth || runNoticed,
   });
   useNoticeWhile(
     "install-failed",
@@ -152,6 +155,7 @@ export function useToolbarNotices({
           action: { label: "ログを見る", onAction: onShowLog },
         }
       : undefined,
+    { toast: runNoticed && !installTimedOut },
   );
   useNoticeWhile(
     "command-failed",
@@ -165,6 +169,7 @@ export function useToolbarNotices({
           action: { label: "実行環境を再起動", onAction: onRestart },
         }
       : undefined,
+    { toast: runNoticed },
   );
   useNoticeWhile(
     "restart-read-failed",

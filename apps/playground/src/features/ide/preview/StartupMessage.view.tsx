@@ -25,6 +25,7 @@ import styles from "./StartupMessage.module.css";
 export function StartupMessage({
   startup,
   bootFailure,
+  isBootFailureRead = false,
   serverFailure,
   listening = false,
   onRestart,
@@ -33,6 +34,8 @@ export function StartupMessage({
   startup: Startup;
   /** 実行環境を起動できなかった理由。対応していないブラウザのときは渡さない。 */
   bootFailure?: BootFailureReason | undefined;
+  /** 実行環境を起動できなかった理由を、Toast が読み終えたか。真のときは、ここでは読み上げない。 */
+  isBootFailureRead?: boolean;
   serverFailure?: ServerFailure | undefined;
   /** サーバーが待ち受けているか。 */
   listening?: boolean;
@@ -48,7 +51,12 @@ export function StartupMessage({
         data-element="起動の進み"
         data-testid="playground-code-booting"
       >
-        <Notice density="compact" isAlert title="プレビューを開けません" tone="danger">
+        <Notice
+          density="compact"
+          isAlert={!isBootFailureRead}
+          title="プレビューを開けません"
+          tone="danger"
+        >
           {bootFailureMessage(bootFailure)}
         </Notice>
         <StartupSteps steps={startupSteps(startup, { failedAt: STEP.boot })} />
