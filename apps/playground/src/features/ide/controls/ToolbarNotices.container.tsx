@@ -2,27 +2,28 @@ import type { BootFailureReason } from "@fukuemon/node-runtime";
 
 import { useNoticeWhile, useToastWhile } from "../../../shared/notices/useNotices";
 import {
-  BOOT_NOTICES,
   FAILED_EDITS_TITLE,
   failedEditsMessage,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
-  INSTALL_WARNING_MESSAGE,
-  INSTALL_WARNING_TITLE,
+  INSTALL_OFFLINE_MESSAGE,
+  INSTALL_OFFLINE_TITLE,
   RELOAD_NOTICE_TITLE,
+  TERMINAL_OFFLINE_MESSAGE,
+  TERMINAL_OFFLINE_TITLE,
   reloadNoticeMessage,
   unsupportedNotice,
 } from "../session/messages.logic";
-import type { ReloadNotice, SessionBootNotice } from "../session/session-state.logic";
+import type { ReloadNotice } from "../session/session-state.logic";
 import type { RestartWarning } from "../session/session-state.logic";
 
 /** ページのヘッダの状態を、Toast と「今の状態」の通知にする。配置が替わっても作り直されない場所で呼ぶ。 */
 export function useToolbarNotices({
   saveAlert,
   reloadNotice,
-  installWarning,
-  bootNotice,
+  terminalFetchFailures,
   installFailed,
+  installOffline,
   restartWarning,
   commandFailed,
   resetFailed,
@@ -37,9 +38,9 @@ export function useToolbarNotices({
 }: {
   saveAlert: { title: string; message: string } | undefined;
   reloadNotice: ReloadNotice | undefined;
-  installWarning: boolean;
-  bootNotice?: SessionBootNotice | undefined;
+  terminalFetchFailures: number;
   installFailed: boolean;
+  installOffline: boolean;
   restartWarning: RestartWarning | undefined;
   commandFailed: boolean;
   resetFailed: boolean;
@@ -59,13 +60,7 @@ export function useToolbarNotices({
   /** 保存の失敗の通知の「保存」を押したときに呼ぶ。 */
   onSave: () => void;
 }): void {
-  const isReset = bootNotice === "packages-reset" || bootNotice === "packages-reset-after-failure";
-  const notPersisted =
-    bootNotice === "not-persisted" ||
-    bootNotice === "not-persisted-previous" ||
-    bootNotice === "not-persisted-browser"
-      ? BOOT_NOTICES[bootNotice]
-      : undefined;
+  const installTitle = installOffline ? INSTALL_OFFLINE_TITLE : INSTALL_FAILED_TITLE;
   const unsupported = unsupportedNotice(bootFailure);
 
   useToastWhile(
@@ -79,27 +74,17 @@ export function useToolbarNotices({
     },
   );
   useToastWhile(
-    installWarning
+    terminalFetchFailures > 0
       ? {
-          title: INSTALL_WARNING_TITLE,
-          message: INSTALL_WARNING_MESSAGE,
+          title: TERMINAL_OFFLINE_TITLE,
+          message: TERMINAL_OFFLINE_MESSAGE,
           tone: "warning",
           urgency: "status",
-          testId: "playground-code-install-warning",
-          mark: { "data-element": "install の前の注意" },
+          testId: "playground-code-terminal-install-offline",
+          mark: { "data-element": "パッケージの追加の失敗の知らせ" },
         }
       : undefined,
-  );
-  useToastWhile(
-    isReset
-      ? {
-          title: BOOT_NOTICES[bootNotice].title,
-          message: BOOT_NOTICES[bootNotice].message,
-          tone: BOOT_NOTICES[bootNotice].tone,
-          urgency: "status",
-          testId: "playground-code-packages-reset",
-        }
-      : undefined,
+    terminalFetchFailures,
   );
   useToastWhile(
     resetFailed
@@ -145,9 +130,9 @@ export function useToolbarNotices({
     installFailed
       ? {
           kind: "danger",
-          label: INSTALL_FAILED_TITLE,
-          title: INSTALL_FAILED_TITLE,
-          message: INSTALL_FAILED_MESSAGE,
+          label: installTitle,
+          title: installTitle,
+          message: installOffline ? INSTALL_OFFLINE_MESSAGE : INSTALL_FAILED_MESSAGE,
           action: { label: "ログを見る", onAction: onShowLog },
         }
       : undefined,
@@ -178,15 +163,6 @@ export function useToolbarNotices({
           message: "再起動する直前の変更が残っていないことがあります。ファイルを確認してください。",
         }
       : undefined,
-  );
-  useNoticeWhile(
-    "not-persisted",
-    notPersisted && {
-      kind: notPersisted.tone,
-      label: "パッケージは残りません",
-      title: notPersisted.title,
-      message: notPersisted.message,
-    },
   );
   useNoticeWhile(
     "version-changed",

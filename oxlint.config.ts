@@ -156,7 +156,6 @@ const PLAYGROUND_LAYERS = [
 ];
 
 const IDE_SESSION_TEST_FILES = [
-  "apps/playground/src/features/ide/session/launch/install-warning.adapter.test.ts",
   "apps/playground/src/features/ide/session/launch/runtime-launch.adapter.test.tsx",
   "apps/playground/src/features/ide/session/session.adapter.test.ts",
 ];

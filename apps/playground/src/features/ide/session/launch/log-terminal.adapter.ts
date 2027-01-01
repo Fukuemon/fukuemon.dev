@@ -10,6 +10,7 @@ import { createStore } from "../../../../shared/store/store";
 import type { Store } from "@fukuemon/node-runtime";
 
 import { commandFailedLine } from "../messages.logic";
+import { createFetchFailureReader } from "./fetch-failure.logic";
 import { type LogEntry, type LogLine, appendLog, dropStream, emptyLog } from "./log-lines.logic";
 
 /** 起動のコマンドと npm install の出力の行。入力を受けない。 */
@@ -50,6 +51,7 @@ type LogState = {
   /** 起動のコマンドの出力の購読を解除する関数。 */
   unfollow: WeakMap<ProcessHandle, () => void>;
   size?: TerminalSize;
+  onShellFetchFailure: () => void;
 };
 
 // constraint: シェルのプロンプトの後のように行の途中なら、改行してから足す。足さないと、プロンプトと同じ行に付く
@@ -125,7 +127,11 @@ function attachShell(
   const queued = shell.pending;
   shell.pending = undefined;
   startLine(state.output);
-  follow(handle, state.output.append);
+  const fetchFailed = createFetchFailureReader();
+  follow(handle, (chunk) => {
+    state.output.append(chunk);
+    if (fetchFailed(chunk)) state.onShellFetchFailure();
+  });
   if (queued !== undefined && queued !== "") {
     shell.received = true;
     handle.write(queued);
@@ -166,14 +172,21 @@ export function createLogTerminal(
   {
     queueBeforeShell = false,
     dropInput,
+    onShellFetchFailure = () => undefined,
     now = Date.now,
-  }: { queueBeforeShell?: boolean; dropInput?: () => boolean; now?: () => number } = {},
+  }: {
+    queueBeforeShell?: boolean;
+    dropInput?: () => boolean;
+    onShellFetchFailure?: () => void;
+    now?: () => number;
+  } = {},
 ) {
   const state: LogState = {
     output: createOutputLog(),
     running: new Set(),
     stopping: new WeakSet(),
     unfollow: new WeakMap(),
+    onShellFetchFailure,
   };
   /** ログに足すコマンドに、順に振る番号。 */
   let sources = 0;

@@ -37,7 +37,6 @@ import type { LogLine } from "./launch/log-lines.logic";
 import { forVisitor } from "./save/visitor-files.adapter";
 import { createWorkspaceFiles } from "./save/workspace-files.adapter";
 import { createStore } from "../../../shared/store/store";
-import { type InstallWarning, createInstallWarning } from "./launch/install-warning.adapter";
 import type { EditorDocument } from "../editor/CodeEditor.container";
 import { syncFile } from "../editor/file-sync.adapter";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
@@ -251,13 +250,11 @@ function setup(
     installExit = 0,
     database = false,
     reloaded = false,
-    installWarning,
     workdir = () => ({}),
   }: {
     installExit?: InstallExit;
     database?: boolean;
     reloaded?: boolean;
-    installWarning?: InstallWarning;
     /** 起動のたびに、作業ディレクトリに足すファイル。 */
     workdir?: () => Readonly<Record<string, string>>;
   } = {},
@@ -286,7 +283,6 @@ function setup(
     createDatabase: databases.createDatabase,
     bridge,
     now: () => 9,
-    ...(installWarning && { installWarning }),
   });
   const visitor = async () => {
     const result = await session.runtime.getSnapshot();
@@ -1959,6 +1955,19 @@ describe("startup", () => {
       restarted: { kind: "installing", autoStart: false, booted: true },
     });
   });
+
+  it("npm install がパッケージを取得できずに失敗すると、offline の install-failed になる", async () => {
+    let finish: (code: number) => void = () => undefined;
+    const { session, latest } = setup(
+      { kind: "saved", record: savedRecord },
+      { installExit: new Promise<number>((resolve) => (finish = resolve)) },
+    );
+    await settle(session);
+    latest().handles.at(-1)?.output.append("npm error code EAI_AGAIN\n");
+    finish(1);
+    await settle(session);
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", offline: true });
+  });
 });
 
 /** package.json が {} の作業ディレクトリと、そのとおりに入った依存。 */
@@ -3347,37 +3356,144 @@ describe("単独の画面の開き直しと失敗の印", () => {
   });
 });
 
-describe("install の前の注意", () => {
-  const shownWarning = async () => {
-    const sessionStorage = fakeStorage();
-    const installWarning = createInstallWarning({
-      device: { userAgent: "iPhone", maxTouchPoints: 5, vendor: "Apple Computer, Inc." },
-      storage: () => sessionStorage,
-    });
-    const fixture = setup({ kind: "empty" }, { installWarning });
+describe("パッケージを取得できない失敗", () => {
+  const OUTPUT =
+    "\u001B[1mnpm\u001B[22m \u001B[31merror\u001B[39m \u001B[94mcode\u001B[39m EAI_AGAIN\r\n";
+  const failedInShell = async (options?: Parameters<typeof setup>[1]) => {
+    const fixture = setup({ kind: "empty" }, options);
     await settle(fixture.session);
-    expect(fixture.session.installWarning.shown.getSnapshot()).toBe(false);
-    fixture.session.installWarning.read(await fixture.terminal(), "npm i\r");
-    expect(fixture.session.installWarning.shown.getSnapshot()).toBe(true);
-    return fixture.session;
+    const shell = fixture.latest().handles[0];
+    if (!shell) throw new Error("シェルが無い");
+    shell.output.append(OUTPUT);
+    return { ...fixture, shell };
   };
 
-  it("「実行」を押すと消す", async () => {
-    const session = await shownWarning();
+  it("シェルの出力に現れるたびに数える", async () => {
+    const { session, shell } = await failedInShell();
+    shell.output.append("$ ");
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(2);
+  });
+
+  it("「実行」を押すと 0 に戻す", async () => {
+    const { session } = await failedInShell();
     await session.run();
-    expect(session.installWarning.shown.getSnapshot()).toBe(false);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
   });
 
-  it("「実行環境を再起動」を押すと消す", async () => {
-    const session = await shownWarning();
+  it("「実行環境を再起動」を押すと 0 に戻し、前のシェルの出力は数えない", async () => {
+    const { session, shell } = await failedInShell();
     await session.restart();
-    expect(session.installWarning.shown.getSnapshot()).toBe(false);
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
   });
 
-  it("「初期の状態に戻す」では消さない", async () => {
-    const session = await shownWarning();
+  it("「初期の状態に戻す」を押すと 0 に戻し、戻している間と後の前のシェルの失敗は数えない", async () => {
+    const { session, shell, workspace } = await failedInShell();
+    workspace.clear.mockImplementationOnce(async () => {
+      shell.output.append(OUTPUT);
+      return undefined;
+    });
     await session.reset();
-    expect(session.installWarning.shown.getSnapshot()).toBe(true);
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
+
+  it("「初期の状態に戻す」の確定では、前のシェルの失敗を数えず、当てられなかった書き換えを知らせる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { session, shell, workspace, boot } = await failedInShell();
+    const start = boot.getMockImplementation();
+    if (!start) throw new Error("起動が無い");
+    boot.mockImplementationOnce(async (options) => {
+      const runtime = await start(options);
+      runtime.files.write = vi.fn().mockRejectedValue(new Error("書けない"));
+      return runtime;
+    });
+    workspace.clear.mockImplementationOnce(async () => {
+      shell.output.append(OUTPUT);
+      return undefined;
+    });
+    session.pendingReset.start();
+    await session.pendingReset.files.getSnapshot()?.write("index.js", "typed");
+    await vi.waitFor(() => expect(session.pendingReset.state.getSnapshot()).toBe("none"));
+    expect([
+      session.terminalFetchFailures.getSnapshot(),
+      session.pendingReset.failedPaths.getSnapshot(),
+    ]).toStrictEqual([0, ["index.js"]]);
+  });
+
+  it("「初期の状態に戻す」の確定待ちで 0 に戻し、取り消しても出し直さない", async () => {
+    const { session } = await failedInShell();
+    session.pendingReset.start();
+    const pending = session.terminalFetchFailures.getSnapshot();
+    session.pendingReset.undo();
+    expect([pending, session.terminalFetchFailures.getSnapshot()]).toStrictEqual([0, 0]);
+  });
+
+  it("「初期の状態に戻す」の確定待ちの間に届いた失敗は、確定で消す", async () => {
+    const { session, shell } = await failedInShell();
+    session.pendingReset.start();
+    shell.output.append(OUTPUT);
+    await session.pendingReset.commit();
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
+
+  it("「初期の状態に戻す」に失敗して残ったシェルの失敗は、また数える", async () => {
+    const { session, shell, workspace } = await failedInShell();
+    workspace.clear.mockRejectedValueOnce(new Error("消せない"));
+    await session.reset().catch(() => undefined);
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(1);
+  });
+
+  it("「初期の状態に戻す」が確定の直前の確認に移って残ったシェルの失敗は、また数える", async () => {
+    // constraint: 保存する DB の印が無いと、前に書き換えた扱いになり、確定を始める前に確認に移る
+    stubCleanMark();
+    const { session, shell } = await failedInShell({ database: true });
+    session.pendingReset.start();
+    // constraint: 確定を始めた後に書き換わった扱いにして、消す直前の確認だけを投げさせる
+    session.pendingReset.state.subscribe(() => {
+      if (session.pendingReset.state.getSnapshot() !== "committing") return;
+      vi.spyOn(session.databaseWritten, "getSnapshot").mockReturnValue(true);
+    });
+    await expect(session.pendingReset.commit()).resolves.toBe(false);
+    expect(session.pendingReset.confirmRequested.getSnapshot()).toBe(true);
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(1);
+  });
+
+  it.each(["restart", "reset"] as const)(
+    "%s の途中に「初期の状態に戻す」をもう 1 回呼んでも、前のシェルの失敗は数えない",
+    async (operation) => {
+      const { session, shell, workspace, latest } = await failedInShell();
+      let finish: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => (finish = resolve));
+      const { readAll } = latest();
+      const first = operation === "restart" ? readAll : workspace.clear;
+      if (operation === "restart") readAll.mockImplementationOnce(() => held.then(() => []));
+      else workspace.clear.mockImplementationOnce(() => held.then(() => undefined));
+      const running = session[operation]();
+      await vi.waitFor(() => expect(first).toHaveBeenCalled());
+      await session.reset();
+      shell.output.append(OUTPUT);
+      expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+      finish();
+      await running;
+    },
+  );
+
+  it("再起動の読み込みの途中に届く前のシェルの失敗は、数えない", async () => {
+    const { session, shell, latest } = await failedInShell();
+    let finishRead: () => void = () => undefined;
+    latest().readAll.mockImplementationOnce(
+      () => new Promise((resolve) => (finishRead = () => resolve([]))),
+    );
+    const restarting = session.restart();
+    await vi.waitFor(() => expect(latest().readAll).toHaveBeenCalled());
+    shell.output.append(OUTPUT);
+    finishRead();
+    await restarting;
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
   });
 });
 
@@ -3479,6 +3595,52 @@ describe("記事の埋め込み（embedded）", () => {
       releaseBoot: (index = 0) => bootGates[index]?.(),
     };
   }
+
+  const OUTPUT = "npm error code EAI_AGAIN\r\n";
+  const failedInShell = async () => {
+    const fixture = setupEmbedded();
+    await settle(fixture.session);
+    await fixture.session.start();
+    const fake = fixture.runtimes.at(-1);
+    const shell = fake?.handles[0];
+    if (!fake || !shell) throw new Error("シェルが無い");
+    shell.output.append(OUTPUT);
+    expect(fixture.session.terminalFetchFailures.getSnapshot()).toBe(1);
+    return { ...fixture, fake, shell };
+  };
+
+  it.each(["run", "restart", "reset"] as const)(
+    "パッケージを取得できない失敗の数は、%s で 0 に戻る",
+    async (operation) => {
+      const { session } = await failedInShell();
+      await session[operation]();
+      expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+    },
+  );
+
+  it("再起動の読み込みの途中に届く前のシェルの失敗は、数えない", async () => {
+    const { session, fake, shell } = await failedInShell();
+    let finishRead: () => void = () => undefined;
+    fake.readAll.mockImplementationOnce(
+      () => new Promise((resolve) => (finishRead = () => resolve([]))),
+    );
+    const restarting = session.restart();
+    await vi.waitFor(() => expect(fake.readAll).toHaveBeenCalled());
+    shell.output.append(OUTPUT);
+    finishRead();
+    await restarting;
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
+
+  it("「初期の状態に戻す」の間に届く前のシェルの失敗は、数えない", async () => {
+    const { session, shell, workspace } = await failedInShell();
+    workspace.clear.mockImplementationOnce(async () => {
+      shell.output.append(OUTPUT);
+      return undefined;
+    });
+    await session.reset();
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
 
   it("枠で作った時点では boot を呼ばず、idle の状態とファイルの表を持つ", async () => {
     const { session, boot } = setupEmbedded();
@@ -5816,85 +5978,6 @@ describe("記事の埋め込み（embedded）", () => {
       "fresh-after-restart",
       "fresh-after-restart",
       expect.arrayContaining([[true]]),
-    ]);
-  });
-
-  it("ask-1: 前の実行環境の破棄が 5 秒で終わらずディスクを使い続けている場合と別のタブが使っている場合を見分ける", async () => {
-    let resolveFirstDispose: () => void = () => undefined;
-    const { session } = setupEmbedded(
-      { kind: "empty" },
-      {
-        reportsBoot: true,
-        customizeFake: (fake, attempt) => {
-          if (attempt === 1) {
-            fake.runtime.dispose = vi.fn(
-              () =>
-                new Promise<void>((resolve) => {
-                  resolveFirstDispose = resolve;
-                }),
-            );
-          }
-        },
-        onBootOptions: (options, attempt) => {
-          if (attempt >= 2) options.onNotice?.("not-persisted");
-        },
-      },
-    );
-    await session.start();
-    const restarting = session.restart();
-    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
-    await restarting;
-    const observed1 = session.bootNotice?.getSnapshot();
-
-    resolveFirstDispose();
-    await vi.advanceTimersByTimeAsync(0);
-    await session.restart();
-    const observed2 = session.bootNotice?.getSnapshot();
-
-    const { session: otherTabAfterNormalDispose } = setupEmbedded(
-      { kind: "empty" },
-      {
-        reportsBoot: true,
-        onBootOptions: (options, attempt) => {
-          if (attempt === 2) options.onNotice?.("not-persisted");
-        },
-      },
-    );
-    await otherTabAfterNormalDispose.start();
-    await otherTabAfterNormalDispose.restart();
-    const observed3 = otherTabAfterNormalDispose.bootNotice?.getSnapshot();
-
-    const { session: otherTabHeldFromFirstBoot } = setupEmbedded(
-      { kind: "empty" },
-      {
-        reportsBoot: true,
-        customizeFake: (fake, attempt) => {
-          if (attempt === 1) {
-            fake.runtime.dispose = vi.fn(() => new Promise<void>(() => undefined));
-          }
-        },
-        onBootOptions: (options) => {
-          options.onNotice?.("not-persisted");
-        },
-      },
-    );
-    await otherTabHeldFromFirstBoot.start();
-    const observed4 = otherTabHeldFromFirstBoot.bootNotice?.getSnapshot();
-    const restartingOther = otherTabHeldFromFirstBoot.restart();
-    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
-    await restartingOther;
-    expect([
-      observed1,
-      observed2,
-      observed3,
-      observed4,
-      otherTabHeldFromFirstBoot.bootNotice?.getSnapshot(),
-    ]).toStrictEqual([
-      "not-persisted-previous",
-      "not-persisted",
-      "not-persisted",
-      "not-persisted",
-      "not-persisted",
     ]);
   });
 

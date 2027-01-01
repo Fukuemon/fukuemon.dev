@@ -346,3 +346,28 @@ describe("createLogTerminal", () => {
     expect(onInput.mock.calls.length === 0).toBe(reply);
   });
 });
+
+describe("パッケージの取得の失敗", () => {
+  const attach = () => {
+    const onShellFetchFailure = vi.fn();
+    const terminal = createLogTerminal(undefined, { onShellFetchFailure });
+    const shell = fakeProcess();
+    terminal.attachShell(shell.handle);
+    return { onShellFetchFailure, output: shell.output };
+  };
+
+  it("区切れて届いた色付きの出力も、1 回の失敗にする", () => {
+    const { onShellFetchFailure, output } = attach();
+    output.append("\u001B[1mnpm\u001B[22m \u001B[31merr");
+    output.append("or\u001B[39m \u001B[94mcode\u001B[39m EAI_");
+    output.append("AGAIN\r\n");
+    output.append("$ ");
+    expect(onShellFetchFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it("ほかの失敗は知らせない", () => {
+    const { onShellFetchFailure, output } = attach();
+    output.append("npm error code ERR_INVALID_PACKAGE_CONFIG\r\n");
+    expect(onShellFetchFailure).not.toHaveBeenCalled();
+  });
+});

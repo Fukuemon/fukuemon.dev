@@ -5,11 +5,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createInstallWarning } from "../session/launch/install-warning.adapter";
 import type { ShellTerminal } from "../session/launch/log-terminal.adapter";
 import { TerminalView } from "./TerminalView.container";
 import { fakeShellTerminal } from "../session/fake-session.adapter";
-import { fakeStorage } from "../../../shared/lib/fake-storage.logic";
 import { htmlElement } from "../../../shared/lib/present.logic";
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}));
@@ -243,35 +241,6 @@ describe("TerminalView の入力の読み取り", () => {
     expect(() => input("ls")).toThrow();
     expect(shell.write.mock.calls).toEqual([["ls"]]);
   });
-
-  it.each([["取得"], ["書き込み"]])(
-    "sessionStorage の%sが失敗しても、入力したコマンドを送り、注意はそのページで 1 回だけ出す",
-    (kind) => {
-      const storage = fakeStorage({
-        getItem: () => null,
-        setItem: () => {
-          throw new DOMException("full", "QuotaExceededError");
-        },
-      });
-      const warning = createInstallWarning({
-        device: { userAgent: "iPhone", maxTouchPoints: 5, vendor: "Apple Computer, Inc." },
-        storage:
-          kind === "取得"
-            ? () => {
-                throw new DOMException("denied", "SecurityError");
-              }
-            : () => storage,
-      });
-      const shell = fakeShell();
-      show(shell, (data) => warning.read(shell, data));
-      input("npm i\r");
-      expect(warning.shown.getSnapshot()).toBe(true);
-      warning.dismiss();
-      input("pnpm add react\r");
-      expect(warning.shown.getSnapshot()).toBe(false);
-      expect(shell.write.mock.calls).toEqual([["npm i\r"], ["pnpm add react\r"]]);
-    },
-  );
 });
 
 describe("TerminalView の起動前の案内", () => {

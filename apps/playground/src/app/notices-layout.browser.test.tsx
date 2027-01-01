@@ -246,7 +246,7 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
     [320, 700],
     [844, 360],
   ])(
-    "%d×%d で、上の帯に通知を出さず、状態の行の件数のボタンから 5 件を全て読める",
+    "%d×%d で、上の帯に通知を出さず、状態の行の件数のボタンから 4 件を全て読める",
     async (w, h) => {
       await page.viewport(w, h);
       await renderNode({
@@ -258,7 +258,7 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
       const header = found(document.querySelector("header"));
       expect(header.contains(countButton())).toBe(false);
       expect(statusBar()?.contains(countButton()) ?? false).toBe(!isNarrow(w));
-      expect(countButton().textContent).toBe("失敗 2 注意 2 お知らせ 1");
+      expect(countButton().textContent).toBe("失敗 2 注意 1 お知らせ 1");
       expect(noHorizontalOverflow()).toBe(true);
       expect(rect(countButton()).bottom).toBeLessThanOrEqual(window.innerHeight);
       const text = openPanel().textContent ?? "";
@@ -266,7 +266,6 @@ describe("観点 1: 続く通知は状態の行の件数にする", () => {
         "npm install が失敗しました",
         "起動コマンドを実行できませんでした",
         "作業ディレクトリを読み込めませんでした",
-        "インストールしたパッケージはタブを閉じると消えます",
         "記事のコードが新しくなりました",
       ]) {
         expect(text).toContain(title);
@@ -545,7 +544,6 @@ describe("記事の枠で起動に失敗したとき", () => {
       versionChanged: createStore(true),
       restartWarning: createStore("read-failed" as const),
       commandFailed: createStore(true),
-      bootNotice: createStore("not-persisted" as const),
       ...state,
     });
 
@@ -642,23 +640,23 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     [390, 844],
     [320, 700],
   ])("%d×%d で、入力の行と下のタブに重ならず、閉じるボタンで消える", async (w, h) => {
-    const shown = createStore(false);
+    const shown = createStore(0);
     await openNode(
       w,
       h,
       nodeSession({
-        installWarning: { shown, read: () => {} },
+        terminalFetchFailures: shown,
         reloadNotice: createStore<ReloadNotice | undefined>("restored"),
       }),
     );
     fireEvent.click(screen.getByRole("tab", { name: "ターミナル" }));
-    act(() => shown.set(true));
+    act(() => shown.set(1));
     const cursor = await waitFor(() => {
       const input = found(document.querySelector(".xterm-helper-textarea"));
       expect(rect(input).top).toBeGreaterThan(0);
       return input;
     });
-    await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+    await waitFor(() => expect(byId("terminal-install-offline")).toBeTruthy());
     const toast = byId("toast");
     const tabs = tabBar();
     expect({
@@ -684,11 +682,11 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
   it.each([0, 8])(
     "出力 %d 行で、表示直後に resize が届いても入力の行と重ならず画面に収まる",
     async (lines) => {
-      const shown = createStore(false);
+      const shown = createStore(0);
       await page.viewport(844, 499);
       await renderNode({
         session: nodeSession({
-          installWarning: { shown, read: () => {} },
+          terminalFetchFailures: shown,
           runtime: createStore(
             Promise.resolve({
               kind: "running" as const,
@@ -710,13 +708,13 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       await nextFrames();
       let dispatched = false;
       const observer = new MutationObserver(() => {
-        if (dispatched || !screen.queryByTestId("playground-code-install-warning")) return;
+        if (dispatched || !screen.queryByTestId("playground-code-terminal-install-offline")) return;
         dispatched = true;
         window.dispatchEvent(new Event("resize"));
       });
       observer.observe(document.body, { childList: true, subtree: true });
       onTestFinished(() => observer.disconnect());
-      act(() => shown.set(true));
+      act(() => shown.set(1));
       await nextFrames();
       await nextFrames();
       const toast = byId("toast");
@@ -741,11 +739,11 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     "%d×%d（埋め込み %s）で、出力 0・8・10 行のいずれでも入力の行と下のタブに重ならず画面に収まる",
     async (w, h, embedded) => {
       for (const lines of [0, 8, 10]) {
-        const shown = createStore(false);
+        const shown = createStore(0);
         await page.viewport(w, h);
         await renderNode({
           session: nodeSession({
-            installWarning: { shown, read: () => {} },
+            terminalFetchFailures: shown,
             runtime: createStore(
               Promise.resolve({
                 kind: "running" as const,
@@ -760,13 +758,13 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           embedded,
         });
         fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
-        act(() => shown.set(true));
+        act(() => shown.set(1));
         const cursor = await waitFor(() => {
           const input = found(document.querySelector(".xterm-helper-textarea"));
           expect(rect(input).height).toBeGreaterThan(0);
           return input;
         });
-        await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+        await waitFor(() => expect(byId("terminal-install-offline")).toBeTruthy());
         const toast = byId("toast");
         const tabs = tabBar();
         expect({
@@ -789,11 +787,11 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
 
   /** 844×499 で Toast を出してから画面を w×h に変えて測り直しを待つ。 */
   const resizeToast = async (w: number, h: number) => {
-    const shown = createStore(false);
+    const shown = createStore(0);
     await page.viewport(844, 499);
     await renderNode({
       session: nodeSession({
-        installWarning: { shown, read: () => {} },
+        terminalFetchFailures: shown,
         runtime: createStore(
           Promise.resolve({
             kind: "running" as const,
@@ -807,12 +805,12 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       }),
     });
     fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
-    act(() => shown.set(true));
+    act(() => shown.set(1));
     await waitFor(() => {
       const input = found(document.querySelector(".xterm-helper-textarea"));
       expect(rect(input).height).toBeGreaterThan(0);
     });
-    await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+    await waitFor(() => expect(byId("terminal-install-offline")).toBeTruthy());
     await page.viewport(w, h);
     await nextFrames();
     return byId("toast");
@@ -841,12 +839,12 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
   });
 
   it("844×499 で出力が端末の下端まで届きカーソルが左端にあっても、中央の Toast が入力の行全体の幅と重ならない", async () => {
-    const shown = createStore(false);
+    const shown = createStore(0);
     let pushChunk: ((chunk: string) => void) | undefined;
     await page.viewport(844, 499);
     await renderNode({
       session: nodeSession({
-        installWarning: { shown, read: () => {} },
+        terminalFetchFailures: shown,
         runtime: createStore(
           Promise.resolve({
             kind: "running" as const,
@@ -876,8 +874,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     await waitFor(() => {
       expect(rect(cursor).bottom).toBeGreaterThan(420);
     });
-    act(() => shown.set(true));
-    await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+    act(() => shown.set(1));
+    await waitFor(() => expect(byId("terminal-install-offline")).toBeTruthy());
     await nextFrames();
     const toast = byId("toast");
     expect({
@@ -949,11 +947,11 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
   });
 
   it("640×560 の埋め込み配置で下のバーが無く入力の行の下が空いているときは、入力の行の上ではなく下の空きに Toast を置く", async () => {
-    const shown = createStore(false);
+    const shown = createStore(0);
     await page.viewport(640, 560);
     await renderNode({
       session: nodeSession({
-        installWarning: { shown, read: () => {} },
+        terminalFetchFailures: shown,
         runtime: createStore(
           Promise.resolve({
             kind: "running" as const,
@@ -974,8 +972,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       return input;
     });
     await nextFrames();
-    act(() => shown.set(true));
-    await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+    act(() => shown.set(1));
+    await waitFor(() => expect(byId("terminal-install-offline")).toBeTruthy());
     await nextFrames();
     const toast = byId("toast");
     const row = terminalInputRowRect(cursor);
@@ -1219,15 +1217,15 @@ describe("ペインの位置", () => {
     [1280, 800],
     [390, 844],
   ])("%d×%d で、Toast が出てもペインは下がらない", async (w, h) => {
-    const shown = createStore(false);
+    const shown = createStore(0);
     await page.viewport(w, h);
     await renderNode({
-      session: nodeSession({ installWarning: { shown, read: () => {} } }),
+      session: nodeSession({ terminalFetchFailures: shown }),
     });
     const [tab] = await screen.findAllByRole("tab", { name: w < 768 ? "エディタ" : "ログ" });
     if (!tab) throw new Error("タブが無い");
     const before = rect(tab).top;
-    act(() => shown.set(true));
+    act(() => shown.set(1));
     await screen.findByTestId("playground-code-toast");
     expect(rect(tab).top).toBe(before);
   });

@@ -1,12 +1,7 @@
 import { TerminalFrame } from "@fukuemon/ui";
 import { useSyncExternalStore } from "react";
 
-import {
-  useCommitPendingInput,
-  useInstallWarning,
-  useRuntime,
-  useStartup,
-} from "../state/useRuntimeContext";
+import { useCommitPendingInput, useRuntime, useStartup } from "../state/useRuntimeContext";
 import { TERMINAL_IDLE_HINT, bootFailureMessage } from "../session/messages.logic";
 import { colorScheme } from "./color-scheme.adapter";
 import styles from "./Pane.module.css";
@@ -27,7 +22,6 @@ export const terminalFallback = (
 export function TerminalPane() {
   const { embedded, terminal, reason } = useRuntime();
   const startup = useStartup();
-  const installWarning = useInstallWarning();
   const commitPending = useCommitPendingInput();
   const themeName = useSyncExternalStore(colorScheme.subscribe, colorScheme.getSnapshot);
   const idleHint = embedded && startup.kind === "idle" ? TERMINAL_IDLE_HINT : undefined;
@@ -61,7 +55,6 @@ export function TerminalPane() {
                   const typed = !isTerminalReply(data) && !FOCUS_REPORTS.has(data);
                   // constraint: 確定のきっかけになった入力は、起動し直す前の端末に送らない
                   if (typed && commitPending()) return false;
-                  installWarning.read(terminal, data);
                   return true;
                 }}
                 shell={terminal}

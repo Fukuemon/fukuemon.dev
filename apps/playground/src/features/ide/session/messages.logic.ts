@@ -2,7 +2,7 @@ import type { BootFailureReason, BootStage } from "@fukuemon/node-runtime";
 import type { ElementMark } from "@fukuemon/ui";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "../../../domain/project/save-rules.logic";
-import type { SessionBootNotice, Startup } from "./session-state.logic";
+import type { Startup } from "./session-state.logic";
 
 /** ファイル操作の失敗の通知の ID。 */
 export const FILE_FAILURE_NOTICE_ID = "file-failed";
@@ -96,37 +96,6 @@ export const BOOT_STAGE_MESSAGES: Record<BootStage, string> = {
   kernel: "カーネルを起動しています。",
 };
 
-/** 実行環境が起動で出す知らせの、題と本文。 */
-export const BOOT_NOTICES = {
-  "packages-reset": {
-    title: "実行環境が新しくなりました",
-    message:
-      "追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
-    tone: "info",
-  },
-  "packages-reset-after-failure": {
-    title: "実行環境を作り直しました",
-    message:
-      "実行環境を再起動したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
-    tone: "info",
-  },
-  "not-persisted": {
-    title: "インストールしたパッケージはタブを閉じると消えます",
-    message: "別のタブがこの実行環境のディスクを使っています。",
-    tone: "warning",
-  },
-  "not-persisted-previous": {
-    title: "インストールしたパッケージはタブを閉じると消えます",
-    message: "前の実行環境が、まだディスクを使っています。",
-    tone: "warning",
-  },
-  "not-persisted-browser": {
-    title: "インストールしたパッケージはタブを閉じると消えます",
-    message: "シークレットウィンドウなどでは、ブラウザが保存を制限しています。",
-    tone: "warning",
-  },
-} as const satisfies Record<SessionBootNotice, { title: string; message: string; tone: string }>;
-
 /** 起動のコマンドを実行した後、ポートを待ち受けるまでにプレビューに出す文。 */
 export const waitingServerLabel = (startup: Startup) =>
   startup.kind === "started" && startup.staged
@@ -139,6 +108,20 @@ export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 /** 自動の npm install が失敗したときの、直し方の本文。プレビューのペインと通知で使う。 */
 export const INSTALL_FAILED_MESSAGE =
   "ログで原因を確認し、ファイルを直してから、実行環境を再起動してください。";
+
+/** 自動の npm install がパッケージを取得できずに失敗したときの題。プレビューのペインと通知で使う。 */
+export const INSTALL_OFFLINE_TITLE = "新しいパッケージは追加できません";
+
+/** INSTALL_OFFLINE_TITLE と同じ場所に出す本文。 */
+export const INSTALL_OFFLINE_MESSAGE =
+  "このプレイグラウンドは、インターネットからパッケージを取りに行けません。package.json に足した行を消してから、実行環境を再起動してください。";
+
+/** ターミナルの npm がパッケージを取得できずに失敗したときに、Toast で出す題。 */
+export const TERMINAL_OFFLINE_TITLE = "パッケージは追加できませんでした";
+
+/** TERMINAL_OFFLINE_TITLE と同じ Toast に出す本文。 */
+export const TERMINAL_OFFLINE_MESSAGE =
+  "このプレイグラウンドは、インターネットからパッケージを取りに行けません。サンプルに入っているパッケージは、そのまま使えます。";
 
 /** 実行環境を起動していない間に、プレビューの代わりに出す題。 */
 export const NOT_STARTED_TITLE = "まだ実行していません";
@@ -186,12 +169,6 @@ export const terminalLeaveHint = (mac: boolean) =>
 /** 文字の面の使い方の文。 */
 export const terminalTextHint = "長押しで文字を選び、コピーできます";
 
-/** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときに、Toast で出すメモリ不足の注意の題。 */
-export const INSTALL_WARNING_TITLE = "iPhone と iPad ではメモリ不足になることがあります";
-/** INSTALL_WARNING_TITLE と同じ Toast に出す本文。 */
-export const INSTALL_WARNING_MESSAGE =
-  "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。";
-
 /** プレビューのペインの、上の帯の testid。起動を待つ間のペインと同じにする。 */
 export const PREVIEW_BAR_TEST_IDS = {
   reload: "playground-code-reload",
@@ -233,11 +210,9 @@ export const RELOAD_NOTICE_TITLE = "メモリ不足で再読み込みしまし�
 
 /** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export const reloadNoticeMessage = (notice: "restored" | "missing") =>
-  `${
-    notice === "restored"
-      ? "保存したファイルは残っています。node_modules、ログ、動いていたサーバーは消えました。"
-      : "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。"
-  }ターミナルで作成したプロジェクトでは、npm install を実行し直してください。`;
+  notice === "restored"
+    ? "保存したファイルは残っています。node_modules、ログ、動いていたサーバーは消えました。"
+    : "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。";
 
 export const FAILED_EDITS_TITLE = "一部の変更を反映できませんでした";
 
