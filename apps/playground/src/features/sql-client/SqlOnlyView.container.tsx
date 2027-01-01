@@ -127,9 +127,10 @@ export function SqlOnlyView({
   const [panel, setPanel] = useState<"result" | "er">("result");
   const [openTables, toggleTable] = useOpenTables();
   const takeover = takeoverOf(session);
-  const { count: takes } = useTakeoverState(takeover);
+  const takeoverState = useTakeoverState(takeover);
+  const takes = takeoverState.count;
   const [seenTakes, setSeenTakes] = useState(takes);
-  useFocusInputAfterTakeover(takes, rootRef);
+  useFocusInputAfterTakeover(takeoverState, rootRef);
   const [editorStates] = useState<EditorStates>(() => new Map());
   // constraint: 配置が替わると SQL の入力欄が作り直されるので、フォーカスの引き継ぎはここで持つ
   const [carriedFocus] = useState(createCarriedFocus);

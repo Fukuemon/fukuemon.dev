@@ -93,9 +93,9 @@ function SqlPaneConsole({
   );
   const inUse = isDatabaseUnavailable(useStore(database.status));
   const takeover = takeoverOf(database);
-  const { count: takes } = useTakeoverState(takeover);
+  const takeoverState = useTakeoverState(takeover);
   const toggleRootRef = useRef<HTMLDivElement>(null);
-  useFocusInputAfterTakeover(takes, tables === "switch" ? switchRef : toggleRootRef);
+  useFocusInputAfterTakeover(takeoverState, tables === "switch" ? switchRef : toggleRootRef);
   const read = useCallback(() => readSchema(database), [database]);
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();
