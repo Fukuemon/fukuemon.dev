@@ -7,6 +7,24 @@
   flex: 1;
 }
 
+/* constraint: 下の帯は面に重なるので、中身の末尾に帯の分の余白を足して、最後の行を帯の上へ送れるようにする */
+.root [data-pane="editor"] :global(.cm-content) {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: calc(var(--app-space-xs) + var(--app-pane-tabs-bar-room, 0px));
+}
+
+/* constraint: プレビューは別の origin の枠、ターミナルは下端に補助のキーがあるので、中に余白を足せず、面を帯の上で止める */
+.root [data-pane="preview"],
+.root [data-pane="terminal"] {
+  padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+}
+
+/* constraint: 面が帯の上で終わるので、中の部品は末尾の余白を足さない。面自身で 0 にすると、面の余白も消える */
+.root [data-pane="preview"] > *,
+.root [data-pane="terminal"] > * {
+  --app-pane-tabs-bar-room: 0px;
+}
+
 /* constraint: 記事の低い枠と入力中の低い画面では 12rem の下限がペインの高さを超え、補助のキーが下で切れる */
 .compact {
   --terminal-frame-min-block-size: 3rem;

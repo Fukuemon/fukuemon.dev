@@ -27,9 +27,20 @@
   flex: 1;
 }
 
+/* constraint: 結果は高さを固定するので、はみ出した中身の末尾には外側の余白が付かない。中身の側に下の帯の分を足す */
+.content > [data-sql-result] > :last-child {
+  padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+}
+
 .tables {
   display: flex;
   flex-direction: column;
   background-color: var(--app-color-surface-pane);
   padding: var(--app-space-md);
+}
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.tables {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: max(0px, calc(var(--app-space-md) - var(--app-pane-tabs-bar-room, 0px)));
 }

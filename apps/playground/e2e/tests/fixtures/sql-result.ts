@@ -1,4 +1,4 @@
-import { expect, type FrameLocator, type Page } from "@playwright/test";
+import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 
 import {
   erDrawing,
@@ -31,8 +31,15 @@ export const expectErDirection = (page: Page | FrameLocator, direction: "横" | 
 export const expectErTable = (page: Page | FrameLocator, name: string) =>
   expect(erTableName(page, name)).toBeVisible({ timeout: DATABASE_TIMEOUT_MS });
 
-/** 実行する前の 2 行が、結果の欄の中央に、同じ大きさと色で出ることを確かめる。 */
-export const expectNotRunGuide = async (page: Page | FrameLocator, button: string) => {
+/**
+ * 実行する前の 2 行が、結果の欄の中央に、同じ大きさと色で出ることを確かめる。
+ * 欄の下端に帯が重なるときは bar を渡し、帯より上の範囲の中央を基準にする。
+ */
+export const expectNotRunGuide = async (
+  page: Page | FrameLocator,
+  button: string,
+  bar?: Locator,
+) => {
   const lines = sqlNotRunLines(page);
   // constraint: PGlite の読み込みの間は案内が出ないので、読み込みを待つ
   await expect(lines).toHaveText(
@@ -50,9 +57,11 @@ export const expectNotRunGuide = async (page: Page | FrameLocator, button: strin
     const outer = await sqlResult(page).boundingBox();
     const first = await lines.first().boundingBox();
     const last = await lines.last().boundingBox();
-    if (!outer || !first || !last) throw new Error("案内が出ていない");
+    const barBox = await bar?.boundingBox();
+    if (!outer || !first || !last || barBox === null) throw new Error("案内が出ていない");
+    const bottom = Math.min(outer.y + outer.height, barBox?.y ?? Number.POSITIVE_INFINITY);
     expect(first.x + first.width / 2 - (outer.x + outer.width / 2)).toBeCloseTo(0, 0);
     const middle = (first.y + last.y + last.height) / 2;
-    expect(Math.abs(middle - (outer.y + outer.height / 2))).toBeLessThanOrEqual(1);
+    expect(Math.abs(middle - (outer.y + bottom) / 2)).toBeLessThanOrEqual(1);
   }).toPass();
 };

@@ -44,6 +44,13 @@ export const articleMessageSchema = z.discriminatedUnion("type", [
     /** 面を閉じる「✕」を枠の帯に出すか。false の枠は出さない */
     inFrame: z.boolean(),
   }),
+  // constraint: 前の版の枠はこの type を知らずに捨てる。記事は bottom-room-placed を受けるまで自分の余白を残す
+  z.strictObject({
+    type: z.literal("set-bottom-room"),
+    version,
+    /** 記事の下のバーが枠の下端を覆う高さ（px）。0 のときは覆わない。 */
+    height: z.number().min(0),
+  }),
   z.strictObject({
     type: z.literal("set-typing"),
     version,
@@ -115,6 +122,12 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     version,
     project: embedIdSchema,
     request: actionsRequest,
+  }),
+  // constraint: 記事はこれを受けるまで iframe を自分のバーの上で止めるので、set-bottom-room を知らない枠でも面が隠れない
+  z.strictObject({
+    type: z.literal("bottom-room-placed"),
+    version,
+    project: embedIdSchema,
   }),
   // constraint: 記事はこれを受けるまで自分の「✕」を残すので、place-close を知らない枠でも閉じられる
   z.strictObject({ type: z.literal("close-placed"), version, project: embedIdSchema }),

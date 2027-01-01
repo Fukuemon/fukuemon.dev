@@ -10,10 +10,13 @@ function fitPanel(
   const anchor = root.getBoundingClientRect();
   const style = getComputedStyle(panel);
   const gap = Number.parseFloat(placement === "top" ? style.marginBottom : style.marginTop);
+  // constraint: 下の帯か記事のバーが下端を覆う分には、説明を伸ばさない
+  const covered =
+    Number.parseFloat(getComputedStyle(root).getPropertyValue("--app-pane-tabs-bar-room")) || 0;
   const room =
     placement === "top"
       ? anchor.top - viewport.offsetTop
-      : viewport.offsetTop + viewport.height - anchor.bottom;
+      : viewport.offsetTop + viewport.height - covered - anchor.bottom;
   // constraint: 拡大中は余りが 1 行より小さくなることがあり、表示領域を動かせば全文が読めるので、高さは制限しない
   if (!isPinchZoomed(viewport.scale)) panel.style.maxHeight = `${Math.max(0, room - gap - gap)}px`;
   panel.style.maxWidth = `${Math.max(0, anchor.right - viewport.offsetLeft - gap)}px`;

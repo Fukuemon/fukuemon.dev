@@ -122,6 +122,7 @@ Go と Alpine のシェルのペインは未実装。
   - `show-pane`: `pane`、`focus`
   - `place-actions`: `inFrame`、`request`
   - `place-close`: `inFrame`
+  - `set-bottom-room`: `height`
   - `set-typing`: `typing`、`hideFileTabs`
   - `set-window-height`: `low`
   - `save`
@@ -133,6 +134,7 @@ Go と Alpine のシェルのペインは未実装。
   - `state`: `project`、`pane`、`boot`、`running`、`canRun`、`save`
   - `install-state`: `project`、`installing`
   - `actions-placed`: `project`、`request`
+  - `bottom-room-placed`: `project`
   - `close-placed`: `project`
   - `close-pane`: `project`
   - `expand`
@@ -157,6 +159,9 @@ Go と Alpine のシェルのペインは未実装。
 - 記事ページは、接続の後とウィンドウの高さが 500px の境界を越えたときに、記事の幅にかかわらず `set-window-height`（`low`）を送る。  
   埋め込み枠は `infrastructure/article-link/article-connection.ts` で受け、`shared/layout/article-window.ts` の `lowArticleWindowStore` に保存する。  
   `MESSAGE_VERSION` は 1 のままとし、`set-window-height` に対応していない埋め込み枠はこのメッセージだけを破棄する。
+- `controlsPanes: true` の埋め込み枠は、`set-bottom-room`（`height`）を受けると覆う高さを `--app-pane-tabs-bar-room` に書き、`bottom-room-placed` を返す。  
+  `height` が 0 のときは `--app-pane-tabs-bar-room` を外す。  
+  `MESSAGE_VERSION` は 1 のままとし、`set-bottom-room` に対応していない埋め込み枠はこのメッセージだけを破棄する。
 
 接続した埋め込み枠の画面の挙動は [playground-code](../../docs/screens/playground/playground-code.md) にある。
 
@@ -373,7 +378,10 @@ flowchart TB
 - プレビューで開いたパスは `NodeLayout` が `usePreviewViews`（`features/ide/preview/usePreviewViews.ts`）で持ち、`PreviewViewsContext` で渡す。  
   読み込まれなかった印は `usePreviewPorts`（`features/ide/preview/usePreviewPorts.ts`）が持つ。
 - 狭い配置の下のバーは `features/ide/layout/NarrowPanes.container.tsx` が並べる。  
-  下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。
+  下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。  
+  下の帯は面の下端に重ね、後ろに帯の色の面を持たない。  
+  中身をスクロールする面は末尾に帯の高さの余白を持ち、プレビューとターミナルは帯の上で止まる（`features/ide/layout/NarrowPanes.module.css`）。  
+  エディタは `scrollMargins` で帯が覆う高さを引く（`shared/code-editor/bar-overlap.ts`）。
 - ターミナルの枠の下限の設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
 - ADR: [flush-panes](adr/flush-panes.md)
 - ADR: [dense-text-and-targets](adr/dense-text-and-targets.md)

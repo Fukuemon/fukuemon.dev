@@ -60,6 +60,13 @@
   padding-block-end: 0;
 }
 
+/* constraint: 枠が高さを受け取ったと知らせた後だけ、iframe を下のバーの後ろまで伸ばす。低い横向きは余白を残す */
+@media (min-height: 500px) {
+  .root[data-room-in-frame] .window {
+    padding-block-end: 0;
+  }
+}
+
 /* constraint: 帯の字は面の上端から 12px 下より始まるので、帯には 12px だけ重ねる。幅は 88px にして、右の「…」と「実行」に重ねない */
 .grab {
   --grab-overhang: 2rem;

@@ -42,15 +42,20 @@ export function RowStart() {
 const MENU_MAX_BLOCK_SIZE =
   "calc(100dvh - 2 * var(--app-space-md) - 3.375rem - var(--app-space-xs))";
 
+// constraint: 記事の枠は下端に記事のバーが重なるので、帯の高さ、メニューの上の余白、バーの分を引く
+const EMBEDDED_MENU_MAX_BLOCK_SIZE =
+  "calc(100dvh - 3.375rem - var(--app-space-xs) - var(--app-pane-tabs-bar-room, 0px))";
+
 /**
- * PC の配置の単独の画面の「…」の高さの上限を返す。ペインの枠は画面を超える分を切るので、超える項目は「…」の中で送る。
+ * 「…」の高さの上限を返す。PC の配置の単独の画面と、記事の埋め込みの枠で使う。枠は画面を超える分と記事のバーの後ろを見せられないので、超える項目は「…」の中で送る。
  *
  * @param embedded - 記事の埋め込みの枠か
- * @returns 埋め込みとほかの配置では undefined
+ * @returns 単独の画面のほかの配置では undefined
  */
 export function useSiteMenuMaxBlockSize(embedded: boolean): string | undefined {
   const isPc = useLayoutMode() === "wide";
-  return !embedded && isPc ? MENU_MAX_BLOCK_SIZE : undefined;
+  if (embedded) return EMBEDDED_MENU_MAX_BLOCK_SIZE;
+  return isPc ? MENU_MAX_BLOCK_SIZE : undefined;
 }
 
 /**

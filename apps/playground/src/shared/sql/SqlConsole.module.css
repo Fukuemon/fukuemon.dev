@@ -65,7 +65,8 @@
 }
 
 .denseEditor.bare + .denseBody {
-  min-block-size: calc(2rem + 2 * var(--app-space-sm));
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  min-block-size: calc(2rem + 2 * var(--app-space-sm) + var(--app-pane-tabs-bar-room, 0px));
 }
 
 /* constraint: 実行の行を隠した分の高さは、入力欄に回す */
@@ -127,7 +128,14 @@
 
 /* constraint: 失敗の知らせの印、題、本文の 1 行目が欠けないように、段に実行の行 2rem、余白と間の 3 つ分、結果の欄 5rem を残し、入力欄を縮める */
 .denseEditor.bare + .denseBody:not(.runRowHidden):has([role="alert"]) {
-  min-block-size: calc(2rem + 3 * var(--app-space-sm) + 5rem);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  min-block-size: calc(2rem + 3 * var(--app-space-sm) + 5rem + var(--app-pane-tabs-bar-room, 0px));
+}
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.denseBody {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: max(0px, calc(var(--app-space-sm) - var(--app-pane-tabs-bar-room, 0px)));
 }
 
 .paneBox {

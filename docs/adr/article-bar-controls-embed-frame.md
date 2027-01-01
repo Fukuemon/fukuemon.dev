@@ -25,6 +25,7 @@
   - `set-window-height`: 記事のウィンドウの高さが 500px 未満か
   - `place-actions`: 操作の配置先（幅 48rem 未満で送る）
   - `place-close`: コードの画面を閉じる「✕」の配置先（幅 48rem 以上で `ready` を受けた後に送る）
+  - `set-bottom-room`: 記事の下のバーが埋め込み枠の下端を覆う高さ（幅 48rem 未満で面を開いている間に送る）
 - 埋め込み枠から記事ページへ送るメッセージは次のとおり。
   - `ready`: 各ペインの可否と理由
   - `state`: 保存・実行・起動の状態
@@ -34,7 +35,10 @@
   - `install-state`: `npm install` の途中かどうか（Node の実行環境の埋め込み枠が送る）
   - `close-placed`: 埋め込み枠内のバーに「✕」を置いた通知
   - `close-pane`: コードの画面を閉じる要求
+  - `bottom-room-placed`: 記事の下のバーが覆う高さを受け取った通知
 - `install-state` のメッセージバージョンは 1 のままとし、この種類に対応していない前のバージョンの記事ページはこのメッセージだけを破棄する。
+- `set-bottom-room` と `bottom-room-placed` のメッセージバージョンは 1 のままとし、対応していない前のバージョンの埋め込み枠は `set-bottom-room` を破棄する。
+- 記事ページは `bottom-room-placed` を受けるまで、iframe を自分のバーの上で止める。
 
 ### タブと操作ボタンの配置
 

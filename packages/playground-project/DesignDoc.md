@@ -63,7 +63,7 @@ verified_commit: unverified
 ### 記事と埋め込み枠のメッセージ
 
 記事のバーと埋め込み枠の `postMessage` メッセージの型、バージョン（`MESSAGE_VERSION = 1`）、検証 schema は `src/messages.ts` に置く。  
-両アプリは送信元の origin と window を確認した後に、`parseArticleMessage` と `parseFrameMessage` で検証する。
+両アプリは送信元の origin と window を確認した後に、`parseArticleMessage` と `parseFrameMessage` で検証し、対応していない種類のメッセージは破棄する。
 
 - ペイン ID（`paneIdSchema`）は `editor`、`preview`、`log`、`terminal`、`sql`。
 - 記事ページから埋め込み枠へ送るメッセージ（`articleMessageSchema`）は次のとおり。
@@ -71,6 +71,7 @@ verified_commit: unverified
   - `show-pane`: `pane` と `focus` を持つ。
   - `place-actions`: `inFrame` と `request` を持つ。
   - `place-close`: `inFrame` を持つ。
+  - `set-bottom-room`: `height`（0 以上の px。記事の下のバーが枠の下端を覆う高さで、0 は覆わない）を持つ。
   - `set-typing`: `typing` と `hideFileTabs` を持つ。
   - `set-window-height`: `low` を持つ。
   - `save`
@@ -82,6 +83,7 @@ verified_commit: unverified
   - `state`: `project`、`pane`、`boot`、`running`、`canRun`、`save` を持つ。
   - `install-state`: `project` と `installing` を持つ。対応していないキーを持つメッセージを前のバージョンの記事ページが全て破棄するため、`state` とは別の種類にする。
   - `actions-placed`: `project` と `request` を持つ。
+  - `bottom-room-placed`: `project` を持つ。
   - `close-placed`: `project` を持つ。
   - `close-pane`: `project` を持つ。
   - `expand`
