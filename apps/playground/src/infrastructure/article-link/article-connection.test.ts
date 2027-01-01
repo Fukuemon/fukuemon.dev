@@ -173,6 +173,46 @@ describe("createArticleLink の「✕」の知らせ", () => {
   });
 });
 
+describe("記事のバーが覆う高さの知らせ", () => {
+  const value = {
+    project: "intro/hello",
+    panes: [{ id: "editor", available: true } as const],
+    state,
+  };
+  const room = { type: "set-bottom-room", version: 1, height: 70 } as const;
+  const placedCount = (sent: FrameMessage[]) =>
+    sent.filter((message) => message.type === "bottom-room-placed").length;
+
+  it("set-bottom-room を受けた後の描画で bottom-room-placed を 1 回だけ送り、接続し直すと送り直す", () => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive(connect);
+    report(value);
+    const before = placedCount(sent);
+    link.receive(room);
+    report(value);
+    report(value);
+    const first = placedCount(sent);
+    link.receive(connect);
+    report(value);
+    const reconnected = placedCount(sent);
+    link.receive(room);
+    report(value);
+
+    expect([before, first, reconnected, placedCount(sent)]).toStrictEqual([0, 1, 1, 2]);
+  });
+
+  it("ペインを切り替えない記事には、bottom-room-placed を送らない", () => {
+    const { link, sent } = create();
+    const report = link.createReporter();
+    link.receive({ ...connect, controlsPanes: false });
+    link.receive(room);
+    report(value);
+
+    expect(placedCount(sent)).toBe(0);
+  });
+});
+
 describe("入力中の知らせ", () => {
   const setTyping = { type: "set-typing", version: 1, typing: true, hideFileTabs: true } as const;
   const connectArticle = { type: "connect", version: 1, controlsPanes: true } as const;
