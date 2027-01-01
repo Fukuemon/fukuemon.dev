@@ -7,6 +7,7 @@
 }
 
 .placeBottom {
+  position: relative;
   flex-direction: column-reverse;
 }
 
@@ -26,6 +27,10 @@
 
 /* 下の帯は、画面の縁から離した丸い帯にする */
 .barBottom {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  inset-block-end: 0;
   margin: 0 var(--app-space-md) var(--app-space-md);
   border-radius: var(--app-radius-pill);
   background-color: var(--app-color-surface-glass-solid);
@@ -37,6 +42,17 @@
 
 .barBottom .scroller {
   --app-scroll-fade-bg: var(--app-color-surface-glass-solid);
+}
+
+/* constraint: 中の枠が四角いと、丸い角の外側を押しても後ろの面に届かない */
+.barBottom .scroller,
+.barBottom .leading {
+  border-radius: inherit;
+}
+
+/* constraint: エディタの行番号の列（z-index 200）などを、帯の下に置く */
+.placeBottom .panels {
+  isolation: isolate;
 }
 
 .barStart {
@@ -250,6 +266,11 @@
   .indicator {
     background-color: CanvasText !important;
     mask: none !important;
+  }
+
+  /* constraint: 影が消えるので、面に重ねた帯の境を枠で引く */
+  .barBottom {
+    border: 1px solid CanvasText;
   }
 
   /* 面の形は文字を塗りつぶすので、下の線にする */

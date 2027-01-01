@@ -43,3 +43,9 @@
     column-gap: var(--app-space-sm);
   }
 }
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.dense {
+  padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+  scroll-padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+}

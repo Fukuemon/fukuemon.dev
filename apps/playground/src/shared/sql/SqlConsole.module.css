@@ -129,3 +129,9 @@
 .denseEditor.bare + .denseBody:not(.runRowHidden):has([role="alert"]) {
   min-block-size: calc(2rem + 3 * var(--app-space-sm) + 5rem);
 }
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.denseBody {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: max(0px, calc(var(--app-space-sm) - var(--app-pane-tabs-bar-room, 0px)));
+}

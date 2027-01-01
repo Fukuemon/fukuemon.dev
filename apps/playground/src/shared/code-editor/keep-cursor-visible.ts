@@ -1,4 +1,5 @@
 import { type EditorView, ViewPlugin } from "@codemirror/view";
+import { barOverlap } from "./bar-overlap";
 
 /** カーソルの行と、エディタの上下の端の間に残す余白 */
 const MARGIN = 5;
@@ -10,7 +11,7 @@ export function scrollCursorLine(view: EditorView): void {
       const { state, scrollDOM, documentTop } = view;
       const block = view.lineBlockAt(state.selection.main.head);
       const top = documentTop + block.top - scrollDOM.getBoundingClientRect().top;
-      return { top, bottom: top + block.height, height: scrollDOM.clientHeight };
+      return { top, bottom: top + block.height, height: scrollDOM.clientHeight - barOverlap(view) };
     },
     write: ({ top, bottom, height }) => {
       if (top < MARGIN) view.scrollDOM.scrollTop += top - MARGIN;

@@ -27,9 +27,11 @@ import {
   keymap,
   lineNumbers,
   rectangularSelection,
+  tooltips,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { isAcceptedKey, shortcutKey } from "../lib/shortcuts.logic";
+import { barOverlap } from "./bar-overlap";
 import { keepCursorVisible } from "./keep-cursor-visible";
 import { createSearchPanel } from "./search-panel";
 import { overlapsArea } from "./visible-area.logic";
@@ -257,6 +259,17 @@ export function codeEditorExtensions({
     bracketMatching(),
     closeBrackets(),
     keepCursorVisible,
+    EditorView.scrollMargins.of((view) => ({ bottom: barOverlap(view) })),
+    // constraint: 一覧はペインの中に重なるので、下の帯より下へは出さない。出すと帯の後ろに隠れる
+    tooltips({
+      tooltipSpace: (view) => {
+        const { clientHeight, clientWidth } = view.dom.ownerDocument.documentElement;
+        const covered = barOverlap(view);
+        const bottom =
+          covered > 0 ? view.scrollDOM.getBoundingClientRect().bottom - covered : clientHeight;
+        return { top: 0, left: 0, right: clientWidth, bottom };
+      },
+    }),
     // constraint: autocompletion の Escape より先に受けるため、autocompletion より前に置く
     Prec.highest(keymap.of([{ key: "Escape", run: leaveWhileHidden }])),
     autocompletion({ icons: false }),

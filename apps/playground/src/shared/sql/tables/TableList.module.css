@@ -152,3 +152,9 @@
 .keyFk {
   background-color: var(--app-color-info-surface);
 }
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.root {
+  padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+  scroll-padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+}

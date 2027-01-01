@@ -72,3 +72,15 @@
     margin-inline: var(--app-space-sm);
   }
 }
+
+/* constraint: 下の帯が面に重なる配置で、末尾の中身を帯の上へ送れるようにする */
+.input :global(.cm-content) {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: calc(var(--app-space-xs) + var(--app-pane-tabs-bar-room, 0px));
+}
+
+.result {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
+  padding-block-end: calc(var(--app-space-sm) + var(--app-pane-tabs-bar-room, 0px));
+  scroll-padding-block-end: var(--app-pane-tabs-bar-room, 0px);
+}
