@@ -356,8 +356,10 @@ flowchart TB
 - SQL だけの画面の狭い配置の「結果」の見出しの帯は `shared/sql/SqlConsoleTabs.tsx` で扱う。
 - ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の埋め込み枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。
 - テーブルの一覧と ER 図は、ページの PGlite の `information_schema` を `SqlDatabase` で読む。  
-  読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後である。  
-  SQL だけの画面では、別のタブが DB を使っていて断った SQL の後は読み直さない。
+  読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後、このタブで DB を使えるようになったときである。  
+  別のタブが DB を使い始めただけでは読み直さない。  
+  SQL だけの画面では、別のタブが DB を使っていて断った SQL の後は読み直さない。  
+  Node の画面では、起動し直し、または初期の状態に戻す処理や戻しの確定の途中に DB を使えるようになったとき、終わってから読み直す。
 - 単独の PC の配置の帯は `shared/page-header/PageHeader.tsx` が描画し、`main` の外に置いてページのヘッダー（`banner`）にする。
 - 埋め込まないページの帯の戻る矢印は `ListBackLink.tsx` で扱う。
 - 記事の教材の名前の表示は `shared/page-header/ProjectName.tsx` で扱う。
