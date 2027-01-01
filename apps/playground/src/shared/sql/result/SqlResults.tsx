@@ -1,7 +1,11 @@
 import { Loading, Notice } from "@fukuemon/ui";
 
 import { ResultView } from "./ResultView";
-import { DATABASE_STOPPED_TITLE } from "../useDatabaseNotices";
+import {
+  DATABASE_IN_USE_MESSAGE,
+  DATABASE_IN_USE_TITLE,
+  DATABASE_STOPPED_TITLE,
+} from "../useDatabaseNotices";
 import type { ShownResult } from "../useSqlRun";
 import styles from "./SqlResults.module.css";
 
@@ -15,6 +19,8 @@ type SqlResultsProps = {
   showSummary?: boolean | undefined;
   /** DB が止まっている間に渡す復帰の案内。渡すと、結果の代わりに停止の知らせを出す。 */
   stopped?: string | undefined;
+  /** 別のタブが DB を使っている間は true にする。結果の代わりにその理由を出す。 */
+  inUse?: boolean | undefined;
   shown: ShownResult | undefined;
 };
 
@@ -25,9 +31,10 @@ export function SqlResults({
   runLabel,
   showSummary = true,
   stopped,
+  inUse = false,
   shown,
 }: SqlResultsProps) {
-  const notRun = stopped === undefined && progress === undefined && shown === undefined;
+  const notRun = !inUse && stopped === undefined && progress === undefined && shown === undefined;
   const classNames = [styles["root"], dense && styles["dense"], notRun && styles["fill"]];
   return (
     <section
@@ -36,7 +43,11 @@ export function SqlResults({
       data-testid="playground-code-sql-result"
       className={classNames.filter(Boolean).join(" ")}
     >
-      {stopped !== undefined ? (
+      {inUse ? (
+        <Notice density="compact" title={DATABASE_IN_USE_TITLE} tone="warning">
+          {DATABASE_IN_USE_MESSAGE}
+        </Notice>
+      ) : stopped !== undefined ? (
         <Notice density="compact" title={DATABASE_STOPPED_TITLE} tone="danger">
           {stopped}
         </Notice>

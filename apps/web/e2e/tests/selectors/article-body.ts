@@ -14,8 +14,9 @@ export const wideTable = (page: Page): Locator =>
     .getByRole("region", { name: "表" })
     .filter({ has: page.getByRole("columnheader", { name: "列 6" }) });
 
-/** 記事の本文の図の領域。 */
-export const figure = (page: Page): Locator => page.getByRole("region", { name: "図" });
+/** 記事の本文の、横に長い図の領域。`Expressive Code` の語で見分ける。 */
+export const wideFigure = (page: Page): Locator =>
+  page.getByRole("region", { name: "図" }).filter({ hasText: "Expressive Code" });
 
 /** 記事の本文の、行が短いコードの `pre`。`web build` の語で見分ける。 */
 export const shortCode = (page: Page): Locator =>

@@ -106,7 +106,7 @@ export function Toolbar({
     openConfirm,
     cancelConfirm,
     resetting,
-    resetFailed,
+    resetFailure,
     failedPaths,
     reset,
   } = useToolbar(session, narrow);
@@ -181,7 +181,7 @@ export function Toolbar({
     terminalFetchFailures,
     terminalFetchFailureKind,
     reloadNotice,
-    resetFailed,
+    resetFailure,
     failedPaths,
     restartWarning,
     versionChanged: versionChanged && !pending,
