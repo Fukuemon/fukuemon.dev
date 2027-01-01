@@ -6,6 +6,9 @@ export type PendingResetState = "none" | "pending" | "committing";
 /** 確定のしかた。leaving は、このページを離れる直前の確定で、起動し直さない。 */
 export type CommitOptions = { leaving?: boolean };
 
+/** 戻せなかった理由。in-use は別のタブが DB を使っていること、other はそのほかである。 */
+export type ResetFailure = "in-use" | "other";
+
 /** apply がこの例外を投げると、何も消さずに確定待ちを終え、確認のダイアログを求める。 */
 export const resetNeedsConfirm = new Error("初期の状態に戻す前に、確認が要る");
 
@@ -14,8 +17,8 @@ export type PendingReset = {
   state: WritableStore<PendingResetState>;
   /** DB を書き換えた後に確定しようとして、確認のダイアログを出すときは true である。 */
   confirmRequested: WritableStore<boolean>;
-  /** 最後の確定で消せなかったときは true である。 */
-  failed: WritableStore<boolean>;
+  /** 最後の確定で消せなかったときの理由。消せたときと、確定していないときは undefined である。 */
+  failed: WritableStore<ResetFailure | undefined>;
   /** 確定に成功した回数。 */
   commits: WritableStore<number>;
   /** 確定待ちを始める。確定待ちと確定の間は何もしない。 */
@@ -40,7 +43,9 @@ async function applyReset(
     isDirty,
     apply,
     end,
+    failureOf,
   }: Pick<PendingReset, "state" | "confirmRequested" | "failed" | "commits"> & {
+    failureOf: () => ResetFailure;
     isDirty: () => boolean;
     apply: (options: CommitOptions) => Promise<void>;
     end: () => void;
@@ -60,7 +65,7 @@ async function applyReset(
     if (error === resetNeedsConfirm) return askConfirm();
     console.error("初期の状態に戻せない", error);
     end();
-    failed.set(true);
+    failed.set(failureOf());
     return false;
   }
   end();
@@ -71,6 +76,7 @@ async function applyReset(
 /**
  * PendingReset を作る。isDirty が true のときは確定せず、確定待ちをやめて確認を求める。
  * judge は、isDirty を読む前に待つものがあるときに Promise を返す。待つ間の state は pending のままである。
+ * failureOf は、apply が失敗した直後に呼び、その理由を返す。
  * onStart は確定待ちを始めるとき、onEnd は確定待ちが終わって none にする直前に呼ぶ。
  */
 export function createPendingReset({
@@ -79,16 +85,18 @@ export function createPendingReset({
   judge = () => undefined,
   onStart = () => undefined,
   onEnd = () => undefined,
+  failureOf = () => "other",
 }: {
   isDirty: () => boolean;
   apply: (options: CommitOptions) => Promise<void>;
   judge?: () => Promise<void> | undefined;
   onStart?: () => void;
   onEnd?: () => void;
+  failureOf?: () => ResetFailure;
 }): PendingReset {
   const state = createStore<PendingResetState>("none");
   const confirmRequested = createStore(false);
-  const failed = createStore(false);
+  const failed = createStore<ResetFailure | undefined>(undefined);
   const commits = createStore(0);
   /** 判定を待っている確定。 */
   let judging: Promise<boolean> | undefined;
@@ -98,7 +106,10 @@ export function createPendingReset({
     state.set("none");
   };
   const finish = (options: CommitOptions) =>
-    applyReset({ state, confirmRequested, failed, commits, isDirty, apply, end }, options);
+    applyReset(
+      { state, confirmRequested, failed, commits, isDirty, apply, end, failureOf },
+      options,
+    );
   return {
     state,
     confirmRequested,
@@ -106,7 +117,7 @@ export function createPendingReset({
     commits,
     start: () => {
       if (state.getSnapshot() !== "none") return;
-      failed.set(false);
+      failed.set(undefined);
       onStart();
       state.set("pending");
     },

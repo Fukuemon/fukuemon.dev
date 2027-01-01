@@ -55,6 +55,7 @@ import type {
 import { forVisitor } from "./save/visitor-files.adapter";
 import { createWorkspaceFiles } from "./save/workspace-files.adapter";
 import { createStore, untilFalse } from "../../../shared/store/store";
+import { resetFailureOf } from "../../../shared/sql/reset-failure.logic";
 import { resetNeedsConfirm } from "../../../shared/store/pending-reset";
 import { SAVE_READ, filesForRestart } from "../../../domain/project/save-rules.logic";
 import { coalesce } from "../../../shared/lib/coalesce.logic";
@@ -473,6 +474,7 @@ export function createNodeSession({
         if (!embedded && restartWaiting > 0) clearErrors();
       }),
     discard: () => discardSaved(state, database, assertClean),
+    failureOf: () => resetFailureOf(database?.status),
     keepDraft,
     currentRuntime: () => runtimeStore.getSnapshot(),
     currentFiles: async () => {

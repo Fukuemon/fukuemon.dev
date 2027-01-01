@@ -12,6 +12,16 @@ export const UNBUILT_ELEMENTS: readonly UnbuiltElement[] = [
     note: "記事が 1 件でもあると出ない",
   },
   {
+    screenId: "article-detail",
+    name: "「大きく見る」ボタン",
+    kind: "操作",
+    testid: "article-detail-zoom-open-{index}",
+    parent: "記事本文",
+    after: "実行環境を開く操作",
+    reason: "not-captured",
+    note: "スクリプトがひな形から本文に足すので、ビルドした HTML の本文に出ない",
+  },
+  {
     screenId: "top-garden",
     name: "「ほかの N 件」",
     kind: "操作",

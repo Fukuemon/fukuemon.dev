@@ -93,6 +93,10 @@ const OPEN_CODE = "「コード」ボタン";
 const SHEET = ["面の高さを変えるボタン"];
 /** 面を閉じる操作。面を開き、幅が 48rem 以上のときだけ出る */
 const CLOSE = "コードの画面を閉じるボタン";
+/** 本文の図と画像の下に、スクリプトが足すボタン */
+const ZOOM_OPEN = "「大きく見る」ボタン";
+/** 拡大の面と、その中の操作。面を閉じている間は見えない */
+const ZOOM = ["拡大の面", "拡大の面の閉じるボタン"];
 /** 記事と枠が接続した後か、起動の後に別の節へ読み進めたときだけ出る */
 const CONNECTED = ["節のコードを切り替えるボタン", "バーの「保存」ボタン", "バーの「実行」ボタン"];
 
@@ -154,7 +158,8 @@ const TARGETS: Target[] = [
       await page.goto(SERIES_ARTICLE);
     },
     absent: () => [
-      ...unbuiltNames("article-detail"),
+      ...unbuiltNames("article-detail").filter((name) => name !== ZOOM_OPEN),
+      ...ZOOM,
       "実行環境の埋め込み枠",
       "実行環境を開く操作",
       OPEN_CODE,
@@ -175,6 +180,7 @@ const TARGETS: Target[] = [
     },
     absent: (viewport) => [
       ...unbuiltNames("article-detail"),
+      ...ZOOM,
       ...(viewport === "desktop" ? [OPEN_CODE] : []),
       ...BAR,
       ...SHEET,
@@ -199,6 +205,7 @@ const TARGETS: Target[] = [
     settle: resizeSettled,
     absent: (viewport) => [
       ...unbuiltNames("article-detail"),
+      ...ZOOM,
       ...(viewport === "desktop" ? [...BAR, ...SHEET] : [CLOSE]),
       OPEN_CODE,
       ...CONNECTED,
