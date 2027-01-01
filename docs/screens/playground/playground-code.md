@@ -263,7 +263,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
   初期ファイルに `package-lock.json` が無いとき、`package-lock.json/` で始まるパスがあるとき、または `package.json` を読めないときは足さない。  
   `package.json` に `overrides` か `workspaces` があるときも足さない。  
   インストール済みの依存がロックファイルと一致するときは、npm install を省き、成功したときと同じに進む。  
-  `package.json` に `overrides` か `workspaces` があるときは省かない。
+  `package.json` に `overrides` か `workspaces` があるときは省かない。  
+  `node_modules` か `node_modules/@<scope>` の直下に npm の退避先のディレクトリ（`.<名前>-<英数字 8 文字>`）が残っているときも省かない。
   - 単独で開き、保存したファイルが無い初回の訪問では npm install の後に起動コマンドを自動実行し、最初のプレビューが出たら状態 `ready` を表示する。
   - 記事では「実行」を指示済みならインストール後に実行し、未指示なら状態 `waiting-run` を表示する。
   - 単独で開き、保存したファイルがある再訪では npm install の完了後に状態 `waiting-run` を表示する。

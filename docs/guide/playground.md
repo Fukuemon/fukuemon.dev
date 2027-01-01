@@ -106,7 +106,8 @@ DB を新しく作ったときは、[初期データの SQL](../../packages/sql-
   - packages/node-runtime の ADR: [node-runtime-with-unkernel](../../packages/node-runtime/adr/node-runtime-with-unkernel.md)
 - ④ Web Worker の中で unkernel が小さな Linux を起動する（`kernel.ts`）。
 - ⑤ `node_modules` のディスクを overlay で重ね、コードを `/work` に書く（`backend.ts`）。
-- ⑥ 依存がそろわないときと、`package.json` に `overrides` か `workspaces` があるときだけ `npm install --ignore-scripts` を実行する。
+- ⑥ 依存がそろわないとき、`package.json` に `overrides` か `workspaces` があるとき、または退避先のディレクトリが残っているときだけ `npm install --ignore-scripts` を実行する。  
+  退避先は、npm がパッケージを入れ替える間に `node_modules` か `node_modules/@<scope>` の直下へ移す `.<名前>-<英数字 8 文字>` のディレクトリを指す。
   - npm の registry にあるパッケージは実行時に取得できる。
   - サンプルに入っているパッケージはイメージに入れて配るため、依存を変えていないサンプルは `npm install` を省いて起動できる。
 - ⑦ 起動コマンドを実行する。
