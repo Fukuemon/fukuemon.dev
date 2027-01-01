@@ -366,3 +366,53 @@ export const panelNotice = (page: Page, name: string) =>
 /** name のタブの知らせの中の、起動に失敗したときに使えるブラウザを案内する文。 */
 export const panelNoticeBrowsers = (page: Page, name: string) =>
   panelNotice(page, name).getByText("PC の Chrome か Edge");
+
+/** 狭い配置の、面に重ねた下の帯。帯には testid が無い。 */
+export const bottomBar = (page: Page, tabsTestId: string) =>
+  page.locator('[data-toast-avoid="bottom"]').filter({ has: page.getByTestId(tabsTestId) });
+
+/** 本文の行。CodeMirror が作る要素には testid を付けられない。 */
+export const editorLines = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-line");
+
+/** 見えている面の中の、補助のキーの行。 */
+export const terminalKeys = (page: Page) => page.getByTestId("playground-code-terminal-keys");
+
+/** ログの行。 */
+export const logRows = (page: Page) => logLines(page).locator(":scope > div");
+
+/** 文が text の要素の、最後のもの。 */
+export const lastText = (page: Page, text: string | RegExp) => page.getByText(text).last();
+
+/** HTTP の一覧の行。 */
+export const httpRow = (page: Page, url: string) =>
+  page.getByTestId("playground-code-http-list").getByRole("button", { name: url });
+
+/** HTTP の詳細の中の、name のヘッダの名前。 */
+export const httpHeader = (page: Page, name: string) =>
+  page.getByTestId("playground-code-http-detail").getByText(name, { exact: true }).last();
+
+/** テーブルの一覧の、name のテーブルの名前。 */
+export const tableName = (page: Page, name: string) =>
+  page.getByTestId(`playground-code-table-name-${name}`);
+
+/** 開いたメニューの項目。 */
+export const menuItems = (page: Page) => page.getByRole("menu").locator('[role^="menuitem"]');
+
+/** 保存の失敗の通知。通知には testid が無い。 */
+export const failureToast = (page: Page) =>
+  page.locator("[data-toast-viewport]").getByRole("region", { name: /保存できませんでした/ });
+
+/** SQL だけの画面の、下のタブ。 */
+export const sqlTab = (page: Page, name: string) =>
+  page.getByTestId("playground-code-sql-tabs").getByRole("tab", { name });
+
+/** 中身を描く面。見えている data-pane の直下の要素。 */
+export const shownPaneContent = (page: Page) =>
+  page.locator("[data-pane]:not([hidden]) > *").first();
+
+/** ログの面の中の、コンソールやネットワークのタブ。 */
+export const logViewTab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
+
+/** ER 図の絵。 */
+export const erDiagram = (page: Page) => erPane(page).locator("svg");

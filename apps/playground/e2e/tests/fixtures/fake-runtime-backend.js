@@ -41,6 +41,27 @@ const createRuntime = ({ files: initial }) => {
       },
     ]);
   };
+  const httpExchanges = createStore([]);
+  log.emitHttp = (id, headerCount) => {
+    const headers = Array.from({ length: headerCount }, (_, index) => ({
+      name: `x-header-${index}`,
+      value: "value",
+    }));
+    httpExchanges.set([
+      ...httpExchanges.getSnapshot(),
+      {
+        id,
+        from: { id: "browser", name: "ブラウザ" },
+        to: { id: "port:3000", name: "server" },
+        method: "GET",
+        url: `/items/${id}`,
+        startedAt: 0,
+        durationMs: 1,
+        request: { headers },
+        response: { status: 200, headers },
+      },
+    ]);
+  };
   const ports = createStore([]);
   const relays = [];
   log.listen = (port) => {
@@ -160,7 +181,7 @@ const createRuntime = ({ files: initial }) => {
         return () => loadFailures.delete(contentWindow);
       },
     }),
-    httpExchanges: createStore([]),
+    httpExchanges,
     consoleEntries,
     consoleErrors,
     startScript: never,
