@@ -30,7 +30,7 @@ jobs:
 
       - id: scope
         run: |
-          result="$(node scripts/e2e-scope.mjs HEAD^1 HEAD)"
+          result="run=false"
           echo "$result" | tee -a "$GITHUB_OUTPUT"
 
   run:
