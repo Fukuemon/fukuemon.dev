@@ -2,7 +2,7 @@
 import type { DatabaseSchema, SchemaResponse } from "@fukuemon/sql-runtime";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TableList } from "./TableList";
 
@@ -26,7 +26,12 @@ afterEach(() => {
   container.remove();
 });
 
-const mount = async (owner: object, read: () => Promise<SchemaResponse>) => {
+const mount = async (
+  owner: object,
+  read: () => Promise<SchemaResponse>,
+  inUse = false,
+  version = 0,
+) => {
   await act(async () => {
     root.render(
       <TableList
@@ -35,13 +40,31 @@ const mount = async (owner: object, read: () => Promise<SchemaResponse>) => {
         open={new Set()}
         owner={owner}
         read={read}
-        version={0}
+        version={version}
+        inUse={inUse}
       />,
     );
   });
 };
 
 describe("TableList", () => {
+  const IN_USE = "DB を別のタブで使っているため、テーブルを読めません。";
+  const refused = async (): Promise<SchemaResponse> => ({ error: { message: "使えない" } });
+
+  it("別のタブが DB を使っていて読めないときは、理由だけを出す", async () => {
+    await mount({}, refused, true);
+    expect(container.textContent).toContain(IN_USE);
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
+  });
+
+  it("別のタブが DB を使っていても、前に読めた一覧は残す", async () => {
+    const owner = {};
+    await mount(owner, async () => ({ schema }));
+    await mount(owner, refused, true);
+    expect(container.textContent).toContain(IN_USE);
+    expect(container.textContent).toContain("todos");
+  });
+
   it("一覧を閉じて同じ DB で出し直し、読むのに失敗したときは、前に読めた一覧を出す", async () => {
     const owner = {};
     await mount(owner, async () => ({ schema }));
@@ -95,5 +118,62 @@ describe("TableList", () => {
   it("前に読めた一覧が無い DB で読むのに失敗したときは、読めなかったことを出す", async () => {
     await mount({}, async () => ({ error: { message: "DB が止まりました" } }));
     expect(container.textContent).toContain("テーブルを読めませんでした");
+  });
+
+  const refusedThenWaiting = () => {
+    const answer: { send: (response: SchemaResponse) => void } = { send: () => undefined };
+    const read = vi
+      .fn<() => Promise<SchemaResponse>>()
+      .mockImplementationOnce(refused)
+      .mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer.send = resolve;
+          }),
+      );
+    return { answer, read };
+  };
+
+  it("別のタブが DB を手放すと読み直し、読む間は失敗の文でなく読み込みを出す", async () => {
+    const { answer, read } = refusedThenWaiting();
+    const owner = {};
+    await mount(owner, read, true);
+    await mount(owner, read, false);
+    expect(container.textContent).toContain("テーブルを読み込んでいます");
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
+    await act(async () => answer.send({ schema }));
+    expect(container.textContent).toContain("todos");
+  });
+
+  it("戻しの途中の読み直しが失敗しても、戻した後の読み直しの間は読み込みを出す", async () => {
+    const read = vi
+      .fn<() => Promise<SchemaResponse>>()
+      .mockImplementationOnce(refused)
+      .mockImplementationOnce(refused)
+      .mockImplementation(() => new Promise(() => undefined));
+    const owner = {};
+    await mount(owner, read, true);
+    await mount(owner, read, false);
+    await mount(owner, read, false, 1);
+    expect(container.textContent).toContain("テーブルを読み込んでいます");
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
+  });
+
+  it("使えない間に覚えた失敗は、使えるようになってから出し直した一覧に出さない", async () => {
+    const { read } = refusedThenWaiting();
+    const owner = {};
+    await mount(owner, read, true);
+    act(() => root.render(null));
+    await mount(owner, read, false);
+    expect(container.textContent).toContain("テーブルを読み込んでいます");
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
+  });
+
+  it("別のタブが DB を使い始めただけでは、読み直さない", async () => {
+    const read = vi.fn(async (): Promise<SchemaResponse> => ({ schema }));
+    const owner = {};
+    await mount(owner, read, false);
+    await mount(owner, read, true);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

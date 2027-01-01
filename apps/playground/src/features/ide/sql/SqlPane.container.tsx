@@ -4,6 +4,7 @@ import { Button, EditorFrame } from "@fukuemon/ui";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
+import { isDatabaseUnavailable } from "../../../shared/sql/database-access.logic";
 import { SqlConsole } from "../../../shared/sql/SqlConsole";
 import { progressLabel } from "../../../shared/sql/progress.logic";
 import { SqlSwitch } from "../../../shared/sql/SqlSwitch.view";
@@ -14,6 +15,7 @@ import {
   useDatabase,
   usePendingResetState,
   usePendingResetStore,
+  useReplacingRuntime,
   useRuntime,
   useSelection,
   useSettlePendingReset,
@@ -21,6 +23,7 @@ import {
   useSqlQuery,
 } from "../state/useRuntimeContext";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
+import { useStore } from "../../../shared/store/useStore";
 import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { bootFailureMessage } from "../session/messages.logic";
 import styles from "./SqlPane.module.css";
@@ -87,7 +90,9 @@ function SqlPaneConsole({
     database.phase.getSnapshot,
     database.phase.getSnapshot,
   );
+  const inUse = isDatabaseUnavailable(useStore(database.status));
   const read = useCallback(() => readSchema(database), [database]);
+  const replacing = useReplacingRuntime();
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();
   const notifyResetting = useResettingNotice(usePendingResetStore());
@@ -130,6 +135,7 @@ function SqlPaneConsole({
   );
   const tableList = (
     <TableList
+      inUse={inUse}
       onPick={(table) => {
         setQuery(appendSelect(query, table.identifier));
         if (tables !== "switch") return;
@@ -142,6 +148,7 @@ function SqlPaneConsole({
       onToggle={toggleTable}
       open={openTables}
       owner={database}
+      paused={replacing}
       read={read}
       version={runs + resets}
     />
@@ -152,7 +159,15 @@ function SqlPaneConsole({
       <div className={styles["contents"]} ref={switchRef}>
         <SqlSwitch
           onSelect={(item) => dispatch({ type: "select-switch", item })}
-          er={<ErDiagram owner={database} read={read} version={runs + resets} />}
+          er={
+            <ErDiagram
+              inUse={inUse}
+              paused={replacing}
+              owner={database}
+              read={read}
+              version={runs + resets}
+            />
+          }
           results={sqlConsole}
           selected={switched}
           tabsHidden={tabsHidden}

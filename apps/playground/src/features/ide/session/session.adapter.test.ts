@@ -7072,7 +7072,7 @@ describe("確定の前の DB の書き換えの確認", () => {
       session.pendingReset.failed.getSnapshot(),
       deleted.mock.calls.length,
       workspace.clear.mock.calls.length,
-    ]).toStrictEqual([true, false, 0, 0]);
+    ]).toStrictEqual([true, undefined, 0, 0]);
   }, 20_000);
 
   it("ほかのタブが DB を使っているときの確定は失敗し、DB と保存したファイルを消さない", async () => {
@@ -7088,7 +7088,7 @@ describe("確定の前の DB の書き換えの確認", () => {
       session.pendingReset.failed.getSnapshot(),
       deleted.mock.calls.length,
       workspace.clear.mock.calls.length,
-    ]).toStrictEqual([false, true, 0, 0]);
+    ]).toStrictEqual([false, "in-use", 0, 0]);
     logged.mockRestore();
   }, 20_000);
   const UNCHANGED = ["10", "f"];
@@ -7144,7 +7144,7 @@ describe("確定の前の DB の書き換えの確認", () => {
       "pending",
       false,
       false,
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
     ]);
   });
 
@@ -7167,7 +7167,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([await result, page.outcome()]).toStrictEqual([
       false,
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
     ]);
   });
 
@@ -7184,7 +7184,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([await results, page.outcome()]).toStrictEqual([
       [true, true],
-      { cleared: 1, confirm: false, failed: false },
+      { cleared: 1, confirm: false, failed: undefined },
     ]);
   });
 
@@ -7200,7 +7200,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([await result, page.outcome()]).toStrictEqual([
       false,
-      { cleared: 0, confirm: false, failed: false },
+      { cleared: 0, confirm: false, failed: undefined },
     ]);
   });
 
@@ -7219,7 +7219,7 @@ describe("確定の前の DB の書き換えの確認", () => {
 
     expect([committed, page.outcome(), page.saves.at(-1)?.files["index.js"]]).toStrictEqual([
       false,
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
       "after",
     ]);
   });
@@ -7235,7 +7235,7 @@ describe("確定の前の DB の書き換えの確認", () => {
     await result;
 
     expect([page.outcome(), page.session.errorClears.getSnapshot() - before]).toStrictEqual([
-      { cleared: 0, confirm: true, failed: false },
+      { cleared: 0, confirm: true, failed: undefined },
       0,
     ]);
   });
