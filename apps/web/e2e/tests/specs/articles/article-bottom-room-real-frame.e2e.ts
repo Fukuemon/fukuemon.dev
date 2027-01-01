@@ -7,6 +7,8 @@ import {
   erDrawing,
   erTableName,
   openDialog,
+  paneFailure,
+  paneFailureNotice,
   resultCell,
   sqlContent,
   tableName,
@@ -93,6 +95,39 @@ test("記事の枠の SQL の結果は、末尾まで送ると最後の行が記
 
   await expect.poll(() => underBarAtEnd(page, last)).toBeLessThanOrEqual(0);
   await expectJustAboveBar(page, frameSqlResultBody(realFrame(page)));
+});
+
+test("対応しないブラウザの記事の枠で、プレビューの知らせはバーより上の範囲の中央に出て、ターミナルの知らせは末尾にバーの分の余白を足さない", async ({
+  page,
+  baseURL,
+}) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { __fakeUnsupported: true });
+  });
+  await openPane(page, baseURL ?? "");
+  const frame = realFrame(page);
+  await expect(editorContent(frame)).toBeVisible();
+
+  await barPane(page, "preview").click();
+  const preview = paneFailure(frame, "プレビュー");
+  await expect(preview).toBeVisible();
+  await expectJustAboveBar(page, preview);
+  await expect
+    .poll(async () => {
+      const [area, notice] = await Promise.all([
+        preview.boundingBox(),
+        paneFailureNotice(frame, "プレビュー").boundingBox(),
+      ]);
+      if (!area || !notice) return Number.POSITIVE_INFINITY;
+      return Math.abs(area.y + area.height / 2 - (notice.y + notice.height / 2));
+    })
+    .toBeLessThan(10);
+
+  await barPane(page, "terminal").click();
+  const terminal = paneFailure(frame, "ターミナル");
+  await expect(terminal).toBeVisible();
+  await expect.poll(() => underBarAtEnd(page, terminal)).toBeLessThanOrEqual(0);
+  await expect(terminal).toHaveCSS("padding-bottom", "0px");
 });
 
 test.describe("半分の段の低い記事の枠", () => {

@@ -415,6 +415,14 @@ export const sqlTab = (page: Page, name: string) =>
 export const shownPaneContent = (page: Page) =>
   page.locator("[data-pane]:not([hidden]) > *").first();
 
+/** name のペインの、中身の代わりに出るエラーの知らせの領域。 */
+export const paneFailure = (page: Page | FrameLocator, name: string) =>
+  page.getByRole("region", { name: `${name}の知らせ`, exact: true });
+
+/** paneFailure の領域の中の、題と文を囲む知らせ。 */
+export const paneFailureNotice = (page: Page | FrameLocator, name: string) =>
+  paneFailure(page, name).getByRole("alert");
+
 /** ログの面の中の、コンソールやネットワークのタブ。 */
 export const logViewTab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
 

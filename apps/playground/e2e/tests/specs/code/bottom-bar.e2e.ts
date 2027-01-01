@@ -29,6 +29,7 @@ import {
   logViewTab,
   menuItems,
   noticeCount,
+  paneFailure,
   paneLogTab,
   sqlTab,
   paneTabs,
@@ -138,6 +139,19 @@ test("プレビューとターミナルの面は、下端が帯に隠れない",
   await paneTerminalTab(page).tap();
   await expectAboveBar(shownPaneContent(page), bar(page));
   await expectAboveBar(terminalKeys(page), bar(page));
+});
+
+test("起動に失敗したターミナルの知らせは、帯の上で終わり、末尾に帯の分の余白を足さない", async ({
+  page,
+}) => {
+  await fakeRuntimeFlags(page, { __fakeBootFails: true });
+  await openEditor(page);
+
+  await paneTerminalTab(page).tap();
+  const failure = paneFailure(page, "ターミナル");
+  await expect(failure).toBeVisible();
+  await expectAboveBar(failure, bar(page));
+  await expect(failure).toHaveCSS("padding-bottom", "0px");
 });
 
 test("ログとコンソールとネットワークの長い中身を末尾まで送ると、最後の行が帯の上に出る", async ({
