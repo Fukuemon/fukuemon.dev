@@ -108,3 +108,8 @@
     background-color: CanvasText !important;
   }
 }
+
+/* constraint: 下の帯が面に重なる配置では、下の領域に帯の高さを残し、仕切りを帯の下へ動かさない */
+.vertical > .secondary:not(.secondaryCollapsed) {
+  min-height: var(--app-pane-tabs-bar-room, 0px);
+}

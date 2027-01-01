@@ -6,6 +6,7 @@ import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { RunButton } from "../../shared/page-header/RunButton";
+import { useSiteMenuMaxBlockSize } from "../../shared/page-header/SiteRow";
 import { shortcutsMenuItem } from "../../shared/page-header/shortcuts-menu-item";
 import { SQL_SAVE_HELP_LINES } from "./messages.logic";
 
@@ -29,6 +30,7 @@ export function SqlArticleHeader({
 }) {
   const band = BAND_CLASS.narrow;
   const { typing } = useTyping();
+  const menuMaxBlockSize = useSiteMenuMaxBlockSize(true);
   return (
     // constraint: axe は `role="main"` の中の `header` も banner とみなすので、役割を外す
     <header
@@ -45,6 +47,7 @@ export function SqlArticleHeader({
       <div className={bandStyles["actions"]}>
         {showRun && <RunButton isLoading={running} onClick={onRun} ref={runButtonRef} />}
         <MenuWithHelp
+          maxBlockSize={menuMaxBlockSize}
           hasHelp
           helpLines={SQL_SAVE_HELP_LINES}
           items={[shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
