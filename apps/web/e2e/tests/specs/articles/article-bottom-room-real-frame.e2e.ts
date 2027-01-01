@@ -2,6 +2,8 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
   editorContent,
+  editorHelpButton,
+  helpPanel,
   erDrawing,
   erTableName,
   openDialog,
@@ -135,6 +137,38 @@ test.describe("半分の段の低い記事の枠", () => {
     await frameSqlTopTab(frame, "ER 図").click();
     await expect(erTableName(frame, "t11")).toBeAttached();
     await expectJustAboveBar(page, erDrawing(frame));
+  });
+
+  test("文字 200% の「…」は、末尾の項目まで送ると記事のバーより上に出る", async ({
+    page,
+    baseURL,
+  }) => {
+    await openPane(page, baseURL ?? "");
+    const frame = realFrame(page);
+    await expect(editorContent(frame)).toBeVisible();
+    await playgroundFrame(page).addStyleTag({ content: "html { font-size: 200% }" });
+    await frameMenu(frame).click();
+    const last = frameMenuItem(frame, "licenses");
+
+    await expect.poll(() => underBarAtEnd(page, last)).toBeLessThanOrEqual(0);
+  });
+
+  test("文字 200% の「?」の説明は、記事のバーより上で終わる", async ({ page, baseURL }) => {
+    await openPane(page, baseURL ?? "");
+    const frame = realFrame(page);
+    await expect(editorContent(frame)).toBeVisible();
+    await playgroundFrame(page).addStyleTag({ content: "html { font-size: 200% }" });
+    const button = editorHelpButton(frame);
+    await button.click();
+    const panel = await helpPanel(frame, button);
+
+    await expect(panel).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [box, bar] = await Promise.all([panel.boundingBox(), paneBar(page).boundingBox()]);
+        return box && bar ? box.y + box.height - bar.y : Number.POSITIVE_INFINITY;
+      })
+      .toBeLessThanOrEqual(0);
   });
 
   for (const font of ["100%", "200%"]) {

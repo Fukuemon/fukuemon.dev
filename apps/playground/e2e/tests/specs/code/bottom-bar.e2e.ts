@@ -17,6 +17,7 @@ import {
   editorHelpButton,
   editorPane,
   httpList,
+  httpSeparator,
   editorLines,
   erDiagram,
   erTableName,
@@ -219,6 +220,17 @@ test("起動に失敗した「読み取り専用」の表示は、帯のすぐ�
   await expectAboveBar(status, bar(page));
   await expect.poll(() => coveredBy(status, bar(page))).toBeGreaterThan(-MAX_GAP_PX);
   await expect(editorContent(page)).not.toHaveCSS("padding-bottom", /^[4-9][0-9]/);
+});
+
+test("ネットワークの仕切りを最も下へ動かしても、仕切りは帯の上に残る", async ({ page }) => {
+  await openEditor(page);
+  await paneLogTab(page).tap();
+  await logViewTab(page, /^ネットワーク/).tap();
+  await driveFakeRuntime(page, 'emitHttp("1", 1)');
+
+  await httpSeparator(page).press("End");
+
+  await expectAboveBar(httpSeparator(page), bar(page));
 });
 
 test("縦に並ぶネットワークの一覧は、末尾の余白を足さない", async ({ page }) => {

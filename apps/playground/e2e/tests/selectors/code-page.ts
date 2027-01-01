@@ -426,3 +426,7 @@ export const openDialog = (scope: Page | FrameLocator) => scope.locator("dialog[
 /** HTTP の一覧の中身の領域。 */
 export const httpList = (page: Page) =>
   page.getByTestId("playground-code-http-list").locator("ul, ol").first();
+
+/** HTTP の一覧と詳細の間の仕切り。 */
+export const httpSeparator = (page: Page) =>
+  page.getByRole("separator", { name: /^HTTP の一覧の/ });
