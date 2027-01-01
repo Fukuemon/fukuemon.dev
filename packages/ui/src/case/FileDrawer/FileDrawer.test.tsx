@@ -190,7 +190,7 @@ describe("FileDrawer", () => {
     await page.viewport(667, 375);
     try {
       renderTree();
-      expect(screen.getByText("ファイルを選びます")).not.toBeVisible();
+      expect(getComputedStyle(screen.getByText("ファイルを選びます")).display).toBe("none");
     } finally {
       await page.viewport(innerWidth, innerHeight);
     }
