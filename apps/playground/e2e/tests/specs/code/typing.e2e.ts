@@ -12,6 +12,9 @@ import {
   editorContent,
   editorSurface,
   firstFileTab,
+  newFileButton,
+  newFileError,
+  newFileInput,
   paneTabs,
   treeItem,
 } from "../../selectors/code-page";
@@ -81,13 +84,13 @@ test.describe("入力中の単独の画面（390×664）", () => {
     await openCode(page);
     await page.getByTestId("playground-code-file-picker").click();
     await treeItem(page, "package.json").focus();
-    await page.getByRole("button", { name: "新しいファイル" }).click();
+    await newFileButton(page).click();
     await openKeyboard(page, 300);
     const drawer = page.getByTestId("playground-code-file-drawer");
     await expect(async () => {
       expect((await drawer.boundingBox())?.height).toBe(364);
     }).toPass();
-    await expect(page.getByRole("textbox", { name: "新しいファイルの名前" })).toBeInViewport();
+    await expect(newFileInput(page)).toBeInViewport();
   });
 
   test("入力中に保存と別のファイルのタブを押すと、1 回で動くこと", async ({ page }) => {
@@ -131,6 +134,30 @@ test.describe("入力中の単独の画面（390×664）", () => {
     await expect(editorContent(page)).toBeFocused();
     await expect(paneTabs(page)).toBeVisible();
     await expect(toolbarMenu(page)).toBeVisible();
+  });
+});
+
+test.describe("指で操作する単独の画面（390×664）", () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+  test("ファイルの一覧の名前の誤りの文が、名前の欄に重ならないこと", async ({ page }) => {
+    await openCode(page);
+    await page.getByTestId("playground-code-file-picker").click();
+    await treeItem(page, "package.json").focus();
+    await newFileButton(page).click();
+    const input = newFileInput(page);
+    await input.fill("package.json");
+    await input.press("Enter");
+    const message = newFileError(page);
+    await expect(message).toBeVisible();
+    await expect(async () => {
+      const field = await input.boundingBox();
+      // 文の要素の上の余白は、文の位置に数えない
+      const textTop = await message.evaluate(
+        (el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop),
+      );
+      expect(textTop).toBeGreaterThanOrEqual((field?.y ?? 0) + (field?.height ?? 0));
+    }).toPass();
   });
 });
 

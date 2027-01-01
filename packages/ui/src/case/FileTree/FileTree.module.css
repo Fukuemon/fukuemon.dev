@@ -79,6 +79,13 @@
   line-height: var(--app-text-compact-line-height);
 }
 
+@media (pointer: coarse) {
+  /* constraint: 欄が下へ引いた分だけ誤りの文を下げ、欄の枠に重ねない */
+  .fieldError {
+    padding-top: var(--app-space-lg);
+  }
+}
+
 .fieldErrorIcon {
   flex-shrink: 0;
 }
