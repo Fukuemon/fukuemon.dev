@@ -1,3 +1,5 @@
+import type { FileEntry } from "@fukuemon/node-runtime";
+
 import {
   declaresLockedDependencies,
   isRecord,
@@ -5,6 +7,13 @@ import {
   parseRecord,
   sameJson,
 } from "../../../../domain/project/restore-lock.logic";
+
+// constraint: npm はパッケージを入れ替える間、元のディレクトリを同じ階層の `.<名前>-<英数字 8 文字>` に移す（@npmcli/arborist の lib/retire-path.js）
+const RETIRED_PACKAGE = /^node_modules\/(?:@[^/]+\/)?\.[^/]+-[A-Za-z0-9]{8}$/;
+
+/** ツリーに、npm install が途中で残した退避先のディレクトリがあるかを返す。 */
+export const hasRetiredPackage = (entries: readonly FileEntry[]): boolean =>
+  entries.some(({ kind, path }) => kind === "directory" && RETIRED_PACKAGE.test(path));
 
 /** 作業ディレクトリと node_modules の 3 つのファイルの本文。読めないものは undefined である。 */
 export type InstallInputs = {

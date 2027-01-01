@@ -663,6 +663,7 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
 - `src/features/ide/session/launch/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。  
   `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。  
   `package.json` に `overrides` か `workspaces` があるときは省かない。  
+  `node_modules` か `node_modules/@<scope>` の直下に npm の退避先のディレクトリ（`.<名前>-<英数字 8 文字>`）が残っているときも省かない。  
   依存の宣言と `package-lock.json` の比較には `domain/project/restore-lock.logic.ts` を使う。
 - `src/features/ide/session/launch/runtime-launch.adapter.ts` の `startInstall` は、自動の `npm install` を 180 秒で止める。  
   開始から `INSTALL_TIMEOUT_MS` で終わらないときにプロセスを止め、ログに終了コードの行を足さない。  

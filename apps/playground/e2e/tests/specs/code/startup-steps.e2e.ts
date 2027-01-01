@@ -147,6 +147,9 @@ for (const ending of [
 
     await expect(bootingNotice(page)).toContainText(SERVER_FAILED);
     await expect(bootingNotice(page)).toContainText("ログで原因を確認し");
+    await expect(bootingNotice(page)).toContainText(
+      "直らないときは、「…」から「実行環境を再起動」を押してください。",
+    );
     await expectStates(page, ["done", "done", "failed"]);
     await expect(previewUrl(page)).not.toHaveAttribute("placeholder", "準備中");
     await expect(statusWith(page, SERVER_FAILED)).toHaveCount(1);

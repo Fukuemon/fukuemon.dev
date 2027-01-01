@@ -83,7 +83,7 @@ export const SERVER_FAILED_TITLE = "サーバーが起動せずに終わりま�
 
 /** 起動のコマンドが終わったときの本文。 */
 export const SERVER_FAILED_MESSAGE =
-  "ログで原因を確認し、ファイルを直してから、もう一度実行してください。";
+  "ログで原因を確認し、ファイルを直してから、もう一度実行してください。直らないときは、「…」から「実行環境を再起動」を押してください。";
 
 /** 起動のコマンドを始められなかったときの本文。ログに行が無いので、ログの確認を勧めない。 */
 export const SERVER_NOT_STARTED_MESSAGE = "もう一度実行してください。";
@@ -144,7 +144,7 @@ export const TERMINAL_FETCH_NOTICES: Record<FetchFailure, { title: string; messa
   registry: {
     title: "パッケージを取得できませんでした",
     message:
-      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、もう一度実行してください。",
+      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、もう一度実行してください。サンプルが起動しなくなったときは、「…」から「実行環境を再起動」を押してください。",
   },
 };
 
