@@ -102,6 +102,52 @@
   }
 }
 
+/* constraint: 触る端末では仕切りの 44px が場所を取る。面と同じ色だと、primary の続きの空白に見える */
+.surfaceBoundary > .secondary {
+  background-color: var(--app-color-surface-pane);
+  --app-tool-pane-bg: var(--app-color-surface-pane);
+}
+
+.surfaceBoundary > .separator > .line {
+  background-color: var(--app-color-border-field);
+}
+
+.surfaceBoundary > .separator > .lineHorizontal {
+  width: 2px;
+}
+
+.surfaceBoundary > .separator > .lineVertical {
+  height: 2px;
+}
+
+/* constraint: マウスの端末では仕切りが場所を取らないので、帯を塗ると両側の行の文字に重なる */
+@media (pointer: coarse) {
+  .surfaceBoundary > .separator {
+    align-items: center;
+    background-color: var(--app-color-surface-pane-subtle);
+  }
+
+  .surfaceBoundary > .separatorHorizontal {
+    border-inline: 1px solid var(--app-color-border-field);
+  }
+
+  .surfaceBoundary > .separatorVertical {
+    border-block: 1px solid var(--app-color-border-field);
+  }
+
+  .surfaceBoundary > .separator > .lineHorizontal {
+    width: 4px;
+    height: 2rem;
+    border-radius: var(--app-radius-control);
+  }
+
+  .surfaceBoundary > .separator > .lineVertical {
+    width: 2rem;
+    height: 4px;
+    border-radius: var(--app-radius-control);
+  }
+}
+
 /* 背景の色をブラウザが消すので、システムの色で罫を塗る。!important は、通常の色の指定に勝たせるために付ける */
 @media (forced-colors: active) {
   .line {

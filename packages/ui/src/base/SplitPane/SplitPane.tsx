@@ -34,6 +34,11 @@ export type SplitPaneProps = {
   primaryId?: string | undefined;
   /** 上下に並べるときに使う。true のときは、下の領域の高さを中身に合わせ、上の領域が残りを使い、仕切りを隠す。仕切りの値は残り、どちらの領域の要素も作り直さない。 */
   isSecondaryCollapsed?: boolean;
+  /**
+   * 仕切りの見た目。`surface` は、secondary を primary とは別の面の色で塗り、罫を濃い 2px にする。
+   * 触る端末では、44px の仕切りを面の色の帯にして、中央につまみを出す。
+   */
+  boundary?: "line" | "surface";
 };
 
 const RANGES: Record<SplitPaneUnit, { min: number; max: number; step: number; initial: number }> = {
@@ -65,6 +70,7 @@ export function SplitPane({
   isPrimaryHidden = false,
   primaryId: givenPrimaryId,
   isSecondaryCollapsed = false,
+  boundary = "line",
 }: SplitPaneProps) {
   const range = RANGES[unit];
   const clamp = (value: number) => Math.min(range.max, Math.max(range.min, value));
@@ -101,7 +107,14 @@ export function SplitPane({
   };
 
   return (
-    <div className={clsx(styles["root"], !isHorizontal && styles["vertical"])} ref={rootRef}>
+    <div
+      className={clsx(
+        styles["root"],
+        !isHorizontal && styles["vertical"],
+        boundary === "surface" && styles["surfaceBoundary"],
+      )}
+      ref={rootRef}
+    >
       <div
         className={clsx(
           styles["primary"],
