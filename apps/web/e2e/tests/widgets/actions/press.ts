@@ -77,10 +77,7 @@ export const swipe = async (page: Page, from: Point, to: Point) => {
     };
     await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
   }
-  // constraint: 指が動いたまま離すと慣性のスクロールが実際の時刻で続くので、同じ位置の移動をコマを空けて送ってから離す
-  for (let i = 0; i < 5; i++) {
-    await waitForPresentedFrames(page, 6);
-    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [to] });
-  }
+  // constraint: 指が動いたまま離すと慣性のスクロールが実際の時刻で続く。最後の移動から 80ms 以上空けて離すと Chromium は慣性を出さないので、コマを待ってから離す
+  await waitForPresentedFrames(page, 30);
   await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 };
