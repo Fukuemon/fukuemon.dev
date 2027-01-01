@@ -71,6 +71,14 @@ describe("HttpExchangeDetail", () => {
     );
   });
 
+  it("幅 48rem 未満では、本文の左の余白を右の余白とそろえる", async () => {
+    await page.viewport(360, 800);
+    render(<Default />);
+    const pane = screen.getByRole("region", { name: "通信の詳細" }).getBoundingClientRect();
+    const body = screen.getByRole("region", { name: "レスポンスの本文" }).getBoundingClientRect();
+    expect(body.left - pane.left).toBeCloseTo(pane.right - body.right, 0);
+  });
+
   describe("本文の右端のぼかし", () => {
     const renderLongBody = async () => {
       await page.viewport(360, 800);

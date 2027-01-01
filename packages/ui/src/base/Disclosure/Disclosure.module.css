@@ -57,7 +57,8 @@
 }
 
 .compact > .body {
-  padding: var(--app-space-xs) var(--app-space-xs) var(--app-space-sm) var(--app-space-xl);
+  padding: var(--app-space-xs) var(--app-space-xs) var(--app-space-sm)
+    var(--app-disclosure-indent, var(--app-space-xl));
   font-size: var(--app-text-body-compact-size);
   line-height: var(--app-text-body-compact-line-height);
 }
