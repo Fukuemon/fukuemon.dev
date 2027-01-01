@@ -6,11 +6,12 @@ export type Store<T> = {
   getSnapshot: () => T;
 };
 
-/** DB の稼働状態。異常終了や不正なメッセージで停止したときは `stopped` と理由を持つ。保存する DB をほかのタブが使っていて開けないときは `in-use` である。 */
+/** DB の稼働状態。異常終了や不正なメッセージで停止したときは `stopped` と理由を持つ。保存する DB をほかのタブが使っていて開けないときは `in-use`、使っていた DB を閉じてほかのタブに渡したときは `switched` である。 */
 export type DatabaseStatus =
   | { kind: "ready" }
   | { kind: "stopped"; reason: string }
-  | { kind: "in-use" };
+  | { kind: "in-use" }
+  | { kind: "switched" };
 
 /** SQL 実行や DB 操作の失敗を表す値。`code` は SQLSTATE、`position` は 1 始まりの文字位置。 */
 export type SqlError = { message: string; code?: string; position?: number };

@@ -2,13 +2,14 @@ import { PGlite } from "@electric-sql/pglite";
 import { assert, describe, expect, it, vi } from "vitest";
 
 import type { SqlResponse } from "../index";
+import { createInProcessTabs } from "../testing";
 import { type WorkerLike, type WorkerSqlDatabase, createWorkerDatabase } from "./database";
 import { type FromWorker, type ToWorker, createHandler } from "./handler";
 import { type LockManagerLike, databaseLockName } from "./lock";
 
 type Create = (
   dataDir?: string,
-) => Promise<Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction">>;
+) => Promise<Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction" | "close">>;
 
 /** メッセージを、同じスレッドの handler に渡す偽物の Web Worker。terminate の後も、crash でイベントを送れる。 */
 function createFakeWorker(create: Create) {
@@ -40,20 +41,6 @@ function createFakeWorker(create: Create) {
   return worker;
 }
 
-/** タブで共有する Web Locks の偽物。渡した名前のロックは、返すまで使用中になる。 */
-function createFakeLocks() {
-  const held = new Set<string>();
-  const locks: LockManagerLike = {
-    request: async (name, _options, callback) => {
-      if (held.has(name)) return callback(null);
-      held.add(name);
-      await callback({});
-      held.delete(name);
-    },
-  };
-  return { locks, held };
-}
-
 const setup = (
   options: {
     locks?: () => LockManagerLike | undefined;
@@ -64,7 +51,7 @@ const setup = (
   } = {},
 ) => {
   const workers: ReturnType<typeof createFakeWorker>[] = [];
-  const tabs = createFakeLocks();
+  const tabs = createInProcessTabs();
   const database = createWorkerDatabase({
     locks: options.locks ?? (() => tabs.locks),
     ...(options.initialSql !== undefined && { initialSql: options.initialSql }),
@@ -171,6 +158,7 @@ describe("createWorkerDatabase", () => {
         },
         execProtocolRaw: (message: Uint8Array) => pg.execProtocolRaw(message),
         isInTransaction: () => pg.isInTransaction(),
+        close: () => pg.close(),
       };
     };
     const { database, workers } = setup({ create: slow });
@@ -415,7 +403,7 @@ describe("createWorkerDatabase のロック", () => {
   const name = databaseLockName("node/abc");
   /** ほかのタブがロックを持つ状態の DB を作る。 */
   const occupied = (deleteStorage?: () => Promise<void>) => {
-    const tabs = createFakeLocks();
+    const tabs = createInProcessTabs();
     tabs.held.add(name);
     return {
       ...setup({
@@ -478,7 +466,7 @@ describe("createWorkerDatabase のロック", () => {
       },
     ],
   ])("%sの後も、ロックを持つ", async (_, fail) => {
-    const tabs = createFakeLocks();
+    const tabs = createInProcessTabs();
     const opened = setup({
       storageName: "node/abc",
       locks: () => tabs.locks,

@@ -9,7 +9,7 @@ import {
   wireMessage as wire,
 } from "./handler";
 
-type Database = Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction">;
+type Database = Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction" | "close">;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -146,6 +146,7 @@ describe("createHandler の run", () => {
         exec: async () => [],
         execProtocolRaw: async () => new Uint8Array(),
         isInTransaction: () => false,
+        close: async () => undefined,
       }),
       (message) => {
         if (message.type === "response" && !failed) {
@@ -178,6 +179,7 @@ describe("createHandler の run", () => {
           if (calls === 1) throw new Error("boom");
           return pg.isInTransaction();
         },
+        close: async () => undefined,
       }),
     });
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -264,6 +266,7 @@ describe("createHandler のワイヤプロトコル", () => {
       create: async () => ({
         exec: (...args: Parameters<PGlite["exec"]>) => pg.exec(...args),
         isInTransaction: () => pg.isInTransaction(),
+        close: async () => undefined,
         execProtocolRaw: async (message: Uint8Array) => {
           const response = await pg.execProtocolRaw(message);
           if (message[0] === 0x51 && decoder.decode(message).includes("insert")) {
@@ -292,6 +295,7 @@ describe("createHandler のワイヤプロトコル", () => {
       create: async () => ({
         exec: (...args: Parameters<PGlite["exec"]>) => pg.exec(...args),
         isInTransaction: () => pg.isInTransaction(),
+        close: async () => undefined,
         execProtocolRaw: async (message: Uint8Array) => {
           const response = await pg.execProtocolRaw(message);
           if (message[0] === 0x53) await new Promise<void>((resolve) => (releaseSync = resolve));
@@ -330,6 +334,7 @@ describe("createHandler のワイヤプロトコル", () => {
       create: async () => ({
         exec: (...args: Parameters<PGlite["exec"]>) => pg.exec(...args),
         isInTransaction: () => pg.isInTransaction(),
+        close: async () => undefined,
         execProtocolRaw: async (message: Uint8Array) => {
           if (fail && message[0] === 0x51) {
             fail = false;
@@ -357,6 +362,7 @@ describe("createHandler のワイヤプロトコル", () => {
           return pg.exec(...args);
         },
         isInTransaction: () => pg.isInTransaction(),
+        close: async () => undefined,
         execProtocolRaw: (message: Uint8Array) => pg.execProtocolRaw(message),
       }),
     });
@@ -408,6 +414,7 @@ describe("createHandler の run とワイヤプロトコルの列", () => {
       create: async () => ({
         exec: (...args: Parameters<PGlite["exec"]>) => pg.exec(...args),
         isInTransaction: () => pg.isInTransaction(),
+        close: async () => undefined,
         execProtocolRaw: async (message: Uint8Array) => {
           const response = await pg.execProtocolRaw(message);
           if (decoder.decode(message).includes("begin")) {
@@ -457,6 +464,42 @@ describe("createHandler の run とワイヤプロトコルの列", () => {
     expect(answered(waiting)).toBe(false);
     await ran("commit");
     expect((await reply(waiting)).type).toBe("exchanged");
+  });
+});
+
+describe("createHandler の shutdown", () => {
+  it("実行中の要求を終えてから、待つ要求を捨て、PGlite を閉じて shut を返し、後のメッセージは受けない", async () => {
+    const posted: FromWorker[] = [];
+    const calls: string[] = [];
+    let release: () => void = () => undefined;
+    const handle = createHandler(
+      async () => ({
+        exec: async (sql: string) => {
+          calls.push(sql);
+          await new Promise<void>((resolve) => (release = resolve));
+          return [];
+        },
+        execProtocolRaw: async () => new Uint8Array(),
+        isInTransaction: () => false,
+        close: async () => {
+          calls.push("close");
+        },
+      }),
+      (message) => posted.push(message),
+    );
+    await handle({ type: "init" });
+    await handle({ type: "run", id: 1, sql: "first" });
+    await handle({ type: "run", id: 2, sql: "queued" });
+    await vi.waitFor(() => expect(calls).toStrictEqual(["first"]));
+    await handle({ type: "shutdown" });
+    await handle({ type: "run", id: 3, sql: "later" });
+    release();
+    await vi.waitFor(() => expect(posted.at(-1)?.type).toBe("shut"));
+    await settle();
+    expect({
+      calls,
+      posted: posted.map((message) => ("id" in message ? message.id : message.type)),
+    }).toStrictEqual({ calls: ["first", "close"], posted: ["ready", 1, "shut"] });
   });
 });
 
@@ -514,6 +557,7 @@ describe("createHandler の init", () => {
         },
         execProtocolRaw: async () => new Uint8Array(),
         isInTransaction: () => false,
+        close: async () => undefined,
       }),
     });
     await handle({ type: "init", dataDir: "node/c" });

@@ -35,6 +35,7 @@ const fakeDatabase = (): WorkerSqlDatabase => ({
   close: () => undefined,
   claim: async () => undefined,
   claimed: () => true,
+  takeOver: async () => true,
   onClaim: () => undefined,
   probe: async () => undefined,
   clear: async () => undefined,
@@ -399,6 +400,7 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
       ...fakeDatabase(),
       claim: async () => undefined,
       claimed: () => true,
+      takeOver: async () => true,
       onClaim: () => undefined,
       probe: async () => ["10", "f"],
       run: async (sql) => {
