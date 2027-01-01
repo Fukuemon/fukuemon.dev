@@ -55,6 +55,16 @@
   isolation: isolate;
 }
 
+/* constraint: 下の帯は面に重ねるので、高さを持つ footer は帯の上に置く。自分で浮いて帯を避ける footer は data-bar-overlay を付ける */
+.placeBottom .body > :not(.panels, [data-bar-overlay]) {
+  margin-block-end: var(--app-pane-tabs-bar-room, 0px);
+}
+
+/* constraint: footer が帯の分を空けるので、面の中身は末尾の余白を足さない */
+.placeBottom .body:has(> :not(.panels, [data-bar-overlay])) > .panels {
+  --app-pane-tabs-bar-room: 0px;
+}
+
 .barStart {
   flex-direction: column;
   border-right: 1px solid var(--app-color-border);

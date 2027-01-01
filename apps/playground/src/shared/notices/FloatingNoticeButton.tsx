@@ -17,7 +17,7 @@ export function FloatingNoticeButton() {
   useFloatAboveRows(anchorRef, floatRef);
   const { typing } = useTyping();
   return (
-    <div className={styles["anchor"]} hidden={typing} ref={anchorRef}>
+    <div className={styles["anchor"]} data-bar-overlay hidden={typing} ref={anchorRef}>
       {/* constraint: NoticeCountButton は画面仕様の目印を受け取らないので、大きさが同じ外側の要素に付ける。状態の行の中のボタンと区別するため、要素 ID は別にする */}
       <div
         className={styles["float"]}
