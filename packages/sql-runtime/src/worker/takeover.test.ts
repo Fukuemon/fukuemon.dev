@@ -10,7 +10,7 @@ import { databaseLockName } from "./lock";
 type Database = Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction" | "close">;
 
 const NAME = databaseLockName("node/abc");
-const IN_USE = "DB は別のタブで使っています。別のタブを閉じてから、もう一度実行してください。";
+const IN_USE = "DB は別のタブで使っています。この画面の「このタブで使う」を押してください。";
 
 /** タブが共有する保存先の代わり。閉じても中身を残す。 */
 const sharedDatabase = (pg: PGlite): Database => ({
@@ -205,6 +205,19 @@ describe("createWorkerDatabase の takeOver", () => {
     const first = openTab(tabs, gatedDatabase().database);
     await first.database.load();
     tabs.channel(NAME).postMessage({ type: "release", deadline: Date.now() - 1 });
+    await settle();
+    expect({
+      status: first.database.status.getSnapshot(),
+      claimed: first.database.claimed(),
+      terminated: first.workers[0]?.terminated,
+    }).toStrictEqual({ status: { kind: "ready" }, claimed: true, terminated: false });
+  });
+
+  it("期限までの残りが 3 秒より短い合図では、DB を閉じない", async () => {
+    const tabs = createInProcessTabs();
+    const first = openTab(tabs, gatedDatabase().database);
+    await first.database.load();
+    tabs.channel(NAME).postMessage({ type: "release", deadline: Date.now() + 2999 });
     await settle();
     expect({
       status: first.database.status.getSnapshot(),

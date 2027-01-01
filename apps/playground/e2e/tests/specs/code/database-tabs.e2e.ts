@@ -24,7 +24,7 @@ import {
 
 const IN_USE_TITLE = "DB は別のタブで使っています";
 const IN_USE_MESSAGE =
-  "この教材の DB を使えるタブは 1 つだけです。別のタブを閉じてから、もう一度実行してください。";
+  "この教材の DB を使えるタブは 1 つだけです。「このタブで使う」を押すと、このタブに切り替えます。別のタブで確定していないトランザクションは取り消されます。";
 
 test.beforeEach(async ({ context }) => {
   await serveTabsProject(context);

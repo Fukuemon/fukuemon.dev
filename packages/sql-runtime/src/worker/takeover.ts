@@ -10,7 +10,7 @@ export type ChannelLike = {
   addEventListener: (type: "message", listener: (event: Event) => void) => void;
 };
 
-/** ロックを持つタブに、DB を閉じて渡すように頼む合図。deadline は Date.now() の値で、過ぎた合図は捨てる。 */
+/** ロックを持つタブに、DB を閉じて渡すように頼む合図。deadline は Date.now() の値で、残りが HANDOVER_WAIT_MS より短い合図は、過ぎた合図と同じに捨てる。 */
 export type ReleaseRequest = { type: "release"; deadline: number };
 
 /** 届いた値が ReleaseRequest かを調べる。 */

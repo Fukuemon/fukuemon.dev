@@ -1,9 +1,13 @@
-import { type SqlDatabase, readSchema } from "@fukuemon/sql-runtime";
+import { readSchema } from "@fukuemon/sql-runtime";
+import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { EditorFrame } from "@fukuemon/ui";
 import { useCallback } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
 import { useStore } from "../../../shared/store/useStore";
+import { isHeldElsewhere } from "../../../shared/sql/database-access.logic";
+import { takeoverOf } from "../../../shared/sql/takeover.adapter";
+import { useTakeoverState } from "../../../shared/sql/useTakeover";
 import { useDatabase, useRuntime, useSqlEditorHistory } from "../state/useRuntimeContext";
 import { bootFailureMessage } from "../session/messages.logic";
 
@@ -37,9 +41,10 @@ export function ErPane() {
   return <ErPaneDiagram database={database} />;
 }
 
-function ErPaneDiagram({ database }: { database: SqlDatabase }) {
+function ErPaneDiagram({ database }: { database: WorkerSqlDatabase }) {
   const { resets } = useSqlEditorHistory();
-  const inUse = useStore(database.status).kind === "in-use";
+  const inUse = isHeldElsewhere(useStore(database.status));
+  const { count: takes } = useTakeoverState(takeoverOf(database));
   const read = useCallback(() => readSchema(database), [database]);
-  return <ErDiagram inUse={inUse} owner={database} read={read} version={resets} />;
+  return <ErDiagram inUse={inUse} owner={database} read={read} version={resets + takes} />;
 }

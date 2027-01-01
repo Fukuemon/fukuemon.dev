@@ -22,6 +22,9 @@ import {
 } from "../state/useRuntimeContext";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { useStore } from "../../../shared/store/useStore";
+import { isHeldElsewhere } from "../../../shared/sql/database-access.logic";
+import { takeoverOf } from "../../../shared/sql/takeover.adapter";
+import { useFocusInputAfterTakeover, useTakeoverState } from "../../../shared/sql/useTakeover";
 import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { bootFailureMessage } from "../session/messages.logic";
 import styles from "./SqlPane.module.css";
@@ -88,7 +91,11 @@ function SqlPaneConsole({
     database.phase.getSnapshot,
     database.phase.getSnapshot,
   );
-  const inUse = useStore(database.status).kind === "in-use";
+  const inUse = isHeldElsewhere(useStore(database.status));
+  const takeover = takeoverOf(database);
+  const { count: takes } = useTakeoverState(takeover);
+  const toggleRootRef = useRef<HTMLDivElement>(null);
+  useFocusInputAfterTakeover(takes, tables === "switch" ? switchRef : toggleRootRef);
   const read = useCallback(() => readSchema(database), [database]);
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();
@@ -126,6 +133,7 @@ function SqlPaneConsole({
       progress={progressLabel(phase, running)}
       running={running}
       status={database.status}
+      takeover={takeover}
       stoppedHint={SQL_STOPPED_HINT}
       value={query}
     />
@@ -146,7 +154,7 @@ function SqlPaneConsole({
       open={openTables}
       owner={database}
       read={read}
-      version={runs + resets}
+      version={runs + resets + takes}
     />
   );
 
@@ -155,7 +163,9 @@ function SqlPaneConsole({
       <div className={styles["contents"]} ref={switchRef}>
         <SqlSwitch
           onSelect={(item) => dispatch({ type: "select-switch", item })}
-          er={<ErDiagram inUse={inUse} owner={database} read={read} version={runs + resets} />}
+          er={
+            <ErDiagram inUse={inUse} owner={database} read={read} version={runs + resets + takes} />
+          }
           results={sqlConsole}
           selected={switched}
           tabsHidden={tabsHidden}
@@ -165,7 +175,7 @@ function SqlPaneConsole({
     );
   }
   return (
-    <div className={styles["toggleRoot"]}>
+    <div className={styles["toggleRoot"]} ref={toggleRootRef}>
       <div className={isOpen ? `${styles["side"]} ${styles["sideOpen"]}` : styles["side"]}>
         <div className={styles["toggle"]}>
           <Button

@@ -397,7 +397,7 @@ describe("createWorkerDatabase の保存", () => {
   });
 });
 
-const IN_USE = "DB は別のタブで使っています。別のタブを閉じてから、もう一度実行してください。";
+const IN_USE = "DB は別のタブで使っています。この画面の「このタブで使う」を押してください。";
 
 describe("createWorkerDatabase のロック", () => {
   const name = databaseLockName("node/abc");

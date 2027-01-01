@@ -53,6 +53,9 @@ import { useArticleCommand } from "../../infrastructure/article-link/useArticleC
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
 import { useStore } from "../../shared/store/useStore";
+import { isHeldElsewhere } from "../../shared/sql/database-access.logic";
+import { takeoverOf } from "../../shared/sql/takeover.adapter";
+import { useFocusInputAfterTakeover, useTakeoverState } from "../../shared/sql/useTakeover";
 import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
 import type { SqlSession } from "./session.adapter";
 import { useSqlSessionState } from "./useSqlSessionState";
@@ -123,6 +126,10 @@ export function SqlOnlyView({
   };
   const [panel, setPanel] = useState<"result" | "er">("result");
   const [openTables, toggleTable] = useOpenTables();
+  const takeover = takeoverOf(session);
+  const { count: takes } = useTakeoverState(takeover);
+  const [seenTakes, setSeenTakes] = useState(takes);
+  useFocusInputAfterTakeover(takes, rootRef);
   const [editorStates] = useState<EditorStates>(() => new Map());
   // constraint: 配置が替わると SQL の入力欄が作り直されるので、フォーカスの引き継ぎはここで持つ
   const [carriedFocus] = useState(createCarriedFocus);
@@ -168,6 +175,11 @@ export function SqlOnlyView({
   const [seenResets, setSeenResets] = useState(resets);
   if (resets !== seenResets) {
     setSeenResets(resets);
+    setPane("input");
+  }
+  // constraint: 狭い配置では、入力欄へフォーカスを移せるように「エディタ」に移す
+  if (takes !== seenTakes) {
+    setSeenTakes(takes);
     setPane("input");
   }
   const reset = useSqlReset({
@@ -234,6 +246,7 @@ export function SqlOnlyView({
   const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
   useDatabaseNotices({
     database,
+    takeover,
     stoppedHint,
     transactionHint: inTransaction
       ? nodeDatabase
@@ -264,7 +277,7 @@ export function SqlOnlyView({
 
   const tableList = (
     <TableList
-      inUse={database.kind === "in-use"}
+      inUse={isHeldElsewhere(database)}
       heading={!narrow && !stacked}
       onPick={(table) => {
         session.setQuery(
@@ -284,16 +297,16 @@ export function SqlOnlyView({
       open={openTables}
       owner={session}
       read={session.readSchema}
-      version={databaseVersion}
+      version={databaseVersion + takes}
     />
   );
 
   const erDiagram = (
     <ErDiagram
-      inUse={database.kind === "in-use"}
+      inUse={isHeldElsewhere(database)}
       owner={session}
       read={session.readSchema}
-      version={databaseVersion}
+      version={databaseVersion + takes}
     />
   );
 
@@ -391,6 +404,7 @@ export function SqlOnlyView({
           runButtonRef={runRef}
           fileName={session.fileName}
           status={session.status}
+          takeover={takeover}
           stoppedHint={stoppedHint}
           value={pendingQuery ?? query}
         />

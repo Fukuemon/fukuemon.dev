@@ -14,6 +14,9 @@ import {
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useKeyBarRun } from "../key-bar/key-bar-store";
+import { isHeldElsewhere } from "./database-access.logic";
+import type { Takeover } from "./takeover.adapter";
+import { useTakeoverState } from "./useTakeover";
 import { EmbeddedFrameContext } from "../layout/embedded-frame";
 import { useTyping } from "../layout/typing";
 import { useLayoutMode } from "../layout/useLayoutMode";
@@ -42,6 +45,8 @@ export type SqlConsoleProps = {
   onRun: (sql: string) => Promise<SqlResponse | undefined>;
   running: boolean;
   status: Store<DatabaseStatus>;
+  /** 別のタブが DB を使っている間、結果の欄に出す「このタブで使う」。 */
+  takeover?: Takeover | undefined;
   /** DB が止まっている間、結果の欄に出す復帰の案内。 */
   stoppedHint?: string;
   /** 実行のボタンの文。実行する前の案内にも出すので、ボタンを外に置くときは、そのボタンの名前を渡す。 */
@@ -128,6 +133,7 @@ export function SqlConsole({
   onRun,
   running,
   status,
+  takeover,
   stoppedHint,
   runLabel = "SQL を実行",
   runVariant = "primary",
@@ -155,6 +161,7 @@ export function SqlConsole({
   stacked = false,
 }: SqlConsoleProps) {
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
+  const taking = useTakeoverState(takeover);
   const hintId = useId();
   const layout = useLayoutMode();
   const { typing, hideFileTabs } = useTyping();
@@ -229,7 +236,9 @@ export function SqlConsole({
       runLabel={runLabel}
       showSummary={stacked || (!narrowTabs && !(mode === "wide" && renderWideResults))}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
-      inUse={database.kind === "in-use"}
+      inUse={isHeldElsewhere(database)}
+      switched={database.kind === "switched"}
+      takeover={takeover && { phase: taking.phase, onTake: () => void takeover.take() }}
       shown={shown}
     />
   );

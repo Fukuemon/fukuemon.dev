@@ -1,11 +1,9 @@
-import { Loading, Notice } from "@fukuemon/ui";
+import { Button, Loading, Notice } from "@fukuemon/ui";
 
 import { ResultView } from "./ResultView";
-import {
-  DATABASE_IN_USE_MESSAGE,
-  DATABASE_IN_USE_TITLE,
-  DATABASE_STOPPED_TITLE,
-} from "../useDatabaseNotices";
+import { TAKEOVER_LABEL, heldElsewhereText } from "../database-access.logic";
+import type { TakeoverState } from "../takeover.adapter";
+import { DATABASE_STOPPED_TITLE } from "../useDatabaseNotices";
 import type { ShownResult } from "../useSqlRun";
 import styles from "./SqlResults.module.css";
 
@@ -21,6 +19,10 @@ type SqlResultsProps = {
   stopped?: string | undefined;
   /** 別のタブが DB を使っている間は true にする。結果の代わりにその理由を出す。 */
   inUse?: boolean | undefined;
+  /** inUse のうち、このタブの DB を別のタブに渡した後は true にする。理由の文を替える。 */
+  switched?: boolean | undefined;
+  /** inUse の間に出す「このタブで使う」の進み具合と実行。 */
+  takeover?: { phase: TakeoverState["phase"]; onTake: () => void } | undefined;
   shown: ShownResult | undefined;
 };
 
@@ -32,8 +34,14 @@ export function SqlResults({
   showSummary = true,
   stopped,
   inUse = false,
+  switched = false,
+  takeover,
   shown,
 }: SqlResultsProps) {
+  const held = heldElsewhereText(
+    switched ? "switched" : "in-use",
+    takeover?.phase === "unanswered",
+  );
   const notRun = !inUse && stopped === undefined && progress === undefined && shown === undefined;
   const classNames = [styles["root"], dense && styles["dense"], notRun && styles["fill"]];
   return (
@@ -44,8 +52,21 @@ export function SqlResults({
       className={classNames.filter(Boolean).join(" ")}
     >
       {inUse ? (
-        <Notice density="compact" title={DATABASE_IN_USE_TITLE} tone="warning">
-          {DATABASE_IN_USE_MESSAGE}
+        <Notice density="compact" title={held.title} tone="warning">
+          <p>{held.message}</p>
+          {takeover && (
+            <Button
+              data-element="このタブで使うボタン"
+              data-kind="操作"
+              data-testid="playground-code-sql-takeover"
+              isLoading={takeover.phase === "taking"}
+              onClick={takeover.onTake}
+              size="XS"
+              variant="secondary"
+            >
+              {TAKEOVER_LABEL}
+            </Button>
+          )}
         </Notice>
       ) : stopped !== undefined ? (
         <Notice density="compact" title={DATABASE_STOPPED_TITLE} tone="danger">

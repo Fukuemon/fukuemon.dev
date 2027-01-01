@@ -23,6 +23,7 @@ import {
 } from "../../infrastructure/persistence/workspace";
 import { coalesce } from "../../shared/lib/coalesce.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
+import { isHeldElsewhere } from "../../shared/sql/database-access.logic";
 import { resetFailureOf } from "../../shared/sql/reset-failure.logic";
 import { type PendingReset, createPendingReset } from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
@@ -34,6 +35,8 @@ import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
  */
 export type SqlSession = {
   status: Store<DatabaseStatus>;
+  /** 別のタブから DB を引き継ぐ。 */
+  takeOver: WorkerSqlDatabase["takeOver"];
   phase: Store<LoadPhase>;
   /** プロジェクトの、最初に開くファイルの名前。 */
   fileName: string;
@@ -236,6 +239,7 @@ export function createSqlSession(
   inTransaction.subscribe(askWhenDirty);
   return {
     status: database.status,
+    takeOver: database.takeOver,
     phase: database.phase,
     fileName: project.open,
     query,
@@ -280,7 +284,7 @@ export function createSqlSession(
         // constraint: 読み込みに失敗したときに一覧を読み直すと、次の読み込みを始める
         if (database.phase.getSnapshot().kind === "failed") loadFailedOnRun = true;
         // constraint: 別のタブが使っていて断った後に一覧を読み直すと、ロックを要求し直す
-        else if (database.status.getSnapshot().kind !== "in-use") bumpVersion();
+        else if (!isHeldElsewhere(database.status.getSnapshot())) bumpVersion();
       }
     },
     canSave,
