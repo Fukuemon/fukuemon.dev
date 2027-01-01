@@ -11,7 +11,7 @@
 - `nm-pb.erofs` は musl の `libc` を付けた `package-lock.json` から、`--ignore-scripts` を付けて作成する。
 - 実行時にブラウザから npm の registry（`registry.npmjs.org`）を直接読み、訪問者がパッケージを追加できるようにする。
 - ゲストから届く先は npm の registry の 1 件だけにし、中継のサーバーは置かない。
-- registry が別のホストへ転送したときに追わないようにする変更は入れない。
+- registry が別のホストへ転送したときは、ブラウザの `fetch` がそのまま追う。
 - サンプルの依存はイメージに入れて配る。
 - 実行時の `npm install` には `--ignore-scripts` を付ける。
 - パッケージを取得するときの npm の再試行は 1 回にし（`npm_config_fetch_retries=1`）、audit と fund は無効にする。

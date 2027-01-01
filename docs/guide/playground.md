@@ -202,7 +202,7 @@ Node と SQL は使えるが、Go は画面に無く、Alpine のシェルは未
 - `runtime-images` の `/fetch/` の中継と `fetchRoutes`
   - 計画では、`runtime-images` の `/fetch/<ホスト>/<パス>` で `dl-cdn.alpinelinux.org` への平文の GET と HEAD を中継する。`/fetch/` は、ほかのホスト、`https://` の URL、`POST` を断る。
   - 現在 `apps/runtime-images` は `/images/` だけを返し、`/fetch/` は無い。
-  - ゲストの平文 HTTP を `fetchRoutes` で受ける設定も `createKernel` に渡していない。
+  - シェルのペイン向けの宛先（`dl-cdn.alpinelinux.org`）も、`createKernel` の `net.backend.routes` に無い。
 
 Node の実行環境では、実行時にゲストから届く先は npm の registry（`registry.npmjs.org`）だけである。  
 サンプルに入っているパッケージはイメージに入れて配る。  

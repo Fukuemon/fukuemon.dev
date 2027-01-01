@@ -138,7 +138,6 @@ unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮�
 サンプルに入っているパッケージはイメージに入れて配る。  
 訪問者は npm の registry にあるパッケージを、`package.json` への追記かターミナルの `npm install` で追加できる。  
 registry が別のホストへ転送した場合はブラウザの `fetch` が追い、転送先が CORS を許可していればその中身がゲストに届く。  
-転送を追わないようにする変更は入れない。  
 registry が別のホストへ転送するかは確認していない。
 
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、HTTP ディスクの `cacheTurns: true` と `chunkSize: 4 MiB` にする。
