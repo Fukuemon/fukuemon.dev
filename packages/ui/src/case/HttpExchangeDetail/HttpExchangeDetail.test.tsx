@@ -127,3 +127,11 @@ describe("HttpExchangeDetail", () => {
     expect(getComputedStyle(cell).fontSize).toBe("13px");
   });
 });
+
+describe("HttpExchangeDetail の data-sr-only の基準", () => {
+  it("要約の data-sr-only は、詳細の送る領域を基準にする", () => {
+    render(<Default />);
+    const hidden = screen.getByText("から");
+    expect(hidden.offsetParent).toBe(present(hidden.closest("p")).parentElement);
+  });
+});
