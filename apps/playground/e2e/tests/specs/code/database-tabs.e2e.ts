@@ -12,7 +12,9 @@ import {
   serveTabsProject,
   sqlResultOf,
   tabsProjectPath,
+  takeOverIn,
 } from "../../fixtures/database-tabs";
+import { DATABASE_READY_TIMEOUT_MS } from "../../fixtures/timeouts";
 import {
   editorContent,
   erPane,
@@ -131,4 +133,25 @@ test("後のタブは、結果、テーブルの一覧、ER 図、お知らせ�
     Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished)),
   );
   expect((await new AxeBuilder({ page: second }).analyze()).violations).toStrictEqual([]);
+});
+
+test("「このタブで使う」で切り替えて戻した後も、両方のタブの行が残る", async ({ context }) => {
+  test.setTimeout(DATABASE_READY_TIMEOUT_MS * 4);
+  const first = await openSqlTab(context);
+  await addRow(first, "first-row");
+  const second = await openSqlTab(context);
+  await expect(sqlResultOf(second)).toContainText(IN_USE_TITLE, {
+    timeout: DATABASE_READY_TIMEOUT_MS,
+  });
+
+  await takeOverIn(second);
+  await expect(sqlContent(second)).toBeFocused();
+  await addRow(second, "second-row");
+  await expect(sqlResultOf(first)).toContainText("DB を別のタブに切り替えました");
+
+  await takeOverIn(first);
+  await listRows(first);
+  await expect(sqlResultOf(first)).toContainText("first-row");
+  await expect(sqlResultOf(first)).toContainText("second-row");
+  await expect(sqlResultOf(second)).toContainText("DB を別のタブに切り替えました");
 });

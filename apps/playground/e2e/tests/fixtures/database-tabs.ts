@@ -56,6 +56,13 @@ export const addRow = async (page: Page, name: string) => {
   await expect(sqlResultOf(page)).toContainText(name, { timeout: DATABASE_READY_TIMEOUT_MS });
 };
 
+/** 結果の欄の「このタブで使う」を押し、切り替わるまで待つ。 */
+export const takeOverIn = async (page: Page) => {
+  const button = page.getByTestId("playground-code-sql-takeover");
+  await button.click();
+  await expect(button).toHaveCount(0, { timeout: DATABASE_READY_TIMEOUT_MS });
+};
+
 const chooseReset = async (page: Page) => {
   await page.getByTestId("playground-code-menu").click();
   await page.getByTestId("playground-code-menu-reset").click();
