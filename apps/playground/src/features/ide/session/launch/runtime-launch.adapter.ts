@@ -9,7 +9,7 @@ import { restoreLock } from "../../../../domain/project/restore-lock.logic";
 import { INSTALL_TIMEOUT_MS, PREVIEW_TIMEOUT_MS } from "../messages.logic";
 import { createDraftTable } from "../save/draft-table.logic";
 import { flushDraftToRuntime } from "../save/flush-draft.adapter";
-import { isInstallUpToDate } from "./install-skip.logic";
+import { hasRetiredPackage, isInstallUpToDate } from "./install-skip.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
 import { attachSaveWatch } from "../save/save-watch.adapter";
 import type {
@@ -378,8 +378,9 @@ export const queueCommands = (state: SessionState, instance: Instance, runtime: 
   return run;
 };
 
-/** 入っている依存が作業ディレクトリのとおりか。ファイルを読めないときは false である。 */
+/** 入っている依存が作業ディレクトリのとおりか。ファイルを読めないときと、npm の退避先が残っているときは false である。 */
 const hasInstalledDependencies = async (runtime: NodeRuntime) => {
+  if (hasRetiredPackage(runtime.files.tree.getSnapshot())) return false;
   const read = (path: string) => runtime.files.read(path).catch(() => undefined);
   const [packageJson, lock, installedLock] = await Promise.all([
     read("package.json"),

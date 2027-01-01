@@ -1,6 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { isInstallUpToDate } from "./install-skip.logic";
+import { hasRetiredPackage, isInstallUpToDate } from "./install-skip.logic";
+
+describe("hasRetiredPackage", () => {
+  const directory = (path: string) => ({ path, kind: "directory" as const });
+
+  it.each(["node_modules/.vite-h249duU5", "node_modules/@scope/.name-Ab12cD34"])(
+    "%s があれば、退避先があるとする",
+    (path) => {
+      expect(hasRetiredPackage([directory("node_modules"), directory(path)])).toBe(true);
+    },
+  );
+
+  it("npm が作るほかの隠しの項目と、普通のパッケージには当たらない", () => {
+    const entries = [
+      "node_modules/.bin",
+      "node_modules/.vite",
+      "node_modules/.vite-temp",
+      "node_modules/@scope",
+      "node_modules/@scope/name",
+      "node_modules/lodash-abcdefgh",
+      "src/.name-Ab12cD34",
+    ].map(directory);
+    const files = ["node_modules/.package-lock.json", "node_modules/.name-Ab12cD34"].map(
+      (path) => ({ path, kind: "file" as const }),
+    );
+    expect(hasRetiredPackage([...entries, ...files])).toBe(false);
+  });
+});
 
 const entry = { version: "1.0.0", integrity: "sha512-a" };
 const manifest = { dependencies: { a: "1.0.0" } };

@@ -182,6 +182,46 @@ describe("lock の無いファイルの起動", () => {
   });
 });
 
+describe("npm の退避先が残った起動", () => {
+  const files: Record<string, string> = {
+    "package.json": "{}",
+    "package-lock.json": JSON.stringify({ packages: { "": {} } }),
+    "node_modules/.package-lock.json": JSON.stringify({ packages: {} }),
+  };
+  const shell: ProcessHandle = {
+    id: "shell",
+    output: { read: () => "", subscribe: () => () => undefined },
+    write: () => undefined,
+    resize: () => undefined,
+    kill: () => undefined,
+    exit: new Promise(() => undefined),
+    listenedPorts: () => [],
+    hasListened: () => false,
+  };
+
+  it.each([
+    ["退避先があるときは、npm install を実行する", "node_modules/.a-Ab12cD34", 1],
+    ["退避先が無いときは、npm install を省く", "node_modules/a", 0],
+  ])("%s", async (_, path, installs) => {
+    const start = vi.fn(() => new Promise<ProcessHandle>(() => undefined));
+    const runtime = fakeRuntime({
+      files: fakeRuntimeFiles({
+        tree: createStore([{ path, kind: "directory" as const }]),
+        read: async (name) => files[name] ?? "",
+      }),
+      processes: {
+        ...fakeRuntime().processes,
+        startShell: () => Promise.resolve(shell),
+        start,
+      },
+    });
+    const state = fakeSessionState({ boot: () => Promise.resolve(runtime) });
+    await launch(state, {}, { autoStart: false, touched: false });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(start).toHaveBeenCalledTimes(installs);
+  });
+});
+
 describe("自動の npm install の待つ上限", () => {
   afterEach(() => {
     vi.useRealTimers();
