@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { noticeReturnFocusRef } from "../../../shared/notices/return-focus";
+import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { createStore } from "../../../shared/store/store";
 import { useStore } from "../../../shared/store/useStore";
 import type { NodeSession } from "../session/session.adapter";
@@ -16,6 +17,7 @@ export const canRun = (startup: Startup) =>
 /**
  * ページのヘッダが出す、実行、初期の状態に戻す、知らせの状態と操作。
  * run は起動のコマンドを実行し、実行の間は running を true にする。失敗は session の commandFailed で出す。
+ * run と restart は、確定の途中なら「初期の状態に戻しています」の知らせを notifyResetting で出す。
  * reset は、確認のダイアログを開いたまま初期の状態に戻し、終えてから閉じる。戻せなかったときは resetFailed を true にする。
  * 広い配置（narrow が false）で戻せたときは、ダイアログが閉じた後に、フォーカスを runRef の実行のボタンへ移す。
  */
@@ -48,13 +50,20 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     }
   }, [confirming, confirmRequested, narrow]);
 
+  const notifyResetting = useResettingNotice(session.pendingReset.state);
   const run = () => {
+    notifyResetting();
     startRunning(() => session.run().catch(() => undefined));
   };
   const runnable = !bootFailed && canRun(startup);
   useArticleCommand("run", () => {
     if (!busy && runnable && !running) run();
+    else notifyResetting();
   });
+  const restart = () => {
+    notifyResetting();
+    void session.restart();
+  };
 
   // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
   const reset = () => {
@@ -96,6 +105,8 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     installWarning: useStore(session.installWarning.shown),
     running,
     run,
+    restart,
+    notifyResetting,
     runRef,
     confirming: confirming || confirmRequested,
     openConfirm: () => {

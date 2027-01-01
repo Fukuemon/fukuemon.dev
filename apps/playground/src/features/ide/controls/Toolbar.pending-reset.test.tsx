@@ -186,7 +186,7 @@ describe("確定の途中の操作", () => {
   const RESETTING_TITLE = "初期の状態に戻しています";
   const toasts = () => screen.queryByTestId("toast")?.textContent ?? "";
   /** 戻し終えるのを release まで待たせる画面。save は、実際の画面と同じく確定できないときは失敗する。 */
-  const committing = () => {
+  const committing = (overrides: Partial<NodeSession> = {}) => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     const reset = vi.fn(() => gate);
@@ -198,11 +198,23 @@ describe("確定の途中の操作", () => {
         result: (await session.pendingReset.commit()) ? "saved" : "failed",
         reruns: false,
       }),
+      run: async () => void (await session.pendingReset.commit()),
+      restart: async () => void (await session.pendingReset.commit()),
+      ...overrides,
     });
     return { session, release: () => act(async () => release()) };
   };
   const pressSaveKey = () =>
     act(async () => fireEvent.keyDown(document.body, { key: "s", metaKey: true, ctrlKey: true }));
+  const pressRunKey = () =>
+    act(async () =>
+      fireEvent.keyDown(document.body, { key: "Enter", metaKey: true, ctrlKey: true }),
+    );
+  const pressRun = () => press("playground-code-run");
+  const pressRestart = async () => {
+    await press("playground-code-menu");
+    await press("playground-code-menu-restart");
+  };
 
   it.each([
     ["保存のショートカット", pressSaveKey],
@@ -220,6 +232,9 @@ describe("確定の途中の操作", () => {
         await press("playground-code-sample-item-hono");
       },
     ],
+    ["実行のボタン", pressRun],
+    ["実行のショートカット", pressRunKey],
+    ["実行環境の再起動", pressRestart],
   ])("%sは知らせを出し、戻し終えたら消す", async (_, operate) => {
     const { session, release } = committing();
     await open(session);
@@ -278,15 +293,55 @@ describe("確定の途中の操作", () => {
     expect(screen.getByTestId("panel").textContent).not.toContain(RESETTING_TITLE);
   });
 
-  it("確定を始めた操作には、知らせを出さない", async () => {
+  it.each([
+    ["実行のショートカット", pressRunKey],
+    ["記事の run", () => act(async () => articleLink.receive({ type: "run", version: 1 }))],
+  ])("起動し直しの間の%sも、知らせを出して実行しない", async (_, operate) => {
+    const run = vi.fn(async () => undefined);
+    const { session } = committing({ busy: createStore(true), run });
+    await open(session);
+    // constraint: busy の間はメニューから戻せないので、確定待ちを直接始める
+    await act(async () => session.pendingReset.start());
+    await advance(5_000);
+
+    await operate();
+
+    expect(toasts()).toContain(RESETTING_TITLE);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["保存のショートカット", pressSaveKey],
+    ["実行のボタン", pressRun],
+    ["実行のショートカット", pressRunKey],
+    ["実行環境の再起動", pressRestart],
+  ])("%sで確定を始めたときは、知らせを出さない", async (_, operate) => {
     const { session } = committing();
     await open(session);
     await startReset();
 
-    await pressSaveKey();
+    await operate();
 
     expect(session.pendingReset.state.getSnapshot()).toBe("committing");
     expect(toasts()).not.toContain(RESETTING_TITLE);
+  });
+
+  it("確定待ちの間のサンプルの切り替えで移った画面に bfcache から戻ると、読み込み直す", async () => {
+    const assign = vi.fn();
+    const reload = vi.fn();
+    vi.stubGlobal("location", { assign, reload, search: "" });
+    const session = fakeNodeSession({ hasSaved: createStore(true), sample: nodeHttpSample });
+    await open(session);
+    await startReset();
+    await press("playground-code-sample-menu");
+    await press("playground-code-sample-item-hono");
+    expect(assign).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    });
+
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
 

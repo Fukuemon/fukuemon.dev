@@ -23,7 +23,6 @@ import { saveMenuItem } from "../../../shared/page-header/save-menu-item";
 import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-item";
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
 import { usePendingResetToast } from "../../../shared/notices/usePendingResetToast";
-import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { ThemeButton } from "../../../shared/theme/ThemeButton";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
@@ -99,6 +98,8 @@ export function Toolbar({
     installWarning,
     running,
     run,
+    restart,
+    notifyResetting,
     runRef,
     confirming,
     pendingState,
@@ -149,6 +150,7 @@ export function Toolbar({
     },
     run: () => {
       if (!busy && canRun && !running) run();
+      else notifyResetting();
     },
     help: onShowKeys,
   };
@@ -159,7 +161,6 @@ export function Toolbar({
     shortcutsRef.current = actions;
   });
   const pending = pendingState !== "none";
-  const notifyResetting = useResettingNotice(session.pendingReset.state);
   usePendingResetToast({
     pending: pendingState === "pending",
     undo: session.pendingReset.undo,
@@ -180,7 +181,7 @@ export function Toolbar({
     failedPaths,
     restartWarning,
     versionChanged: versionChanged && !pending,
-    onRestart: () => void session.restart(),
+    onRestart: restart,
     onShowLog,
     onResetRequest: openConfirm,
   });
@@ -236,7 +237,7 @@ export function Toolbar({
               {
                 id: "restart",
                 label: "実行環境を再起動",
-                onSelect: () => void session.restart(),
+                onSelect: restart,
                 isDisabled: busy,
                 mark: {
                   "data-element": "メニューの「実行環境を再起動」",
