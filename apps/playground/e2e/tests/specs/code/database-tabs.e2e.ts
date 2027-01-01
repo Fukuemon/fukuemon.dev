@@ -65,6 +65,7 @@ test("先のタブを閉じた後は、残ったタブで次に実行した SQL 
 
   await listRows(second);
   await expect(sqlResultOf(second)).toContainText("added-row");
+  await expect(noticeCount(second).filter({ hasText: IN_USE_TITLE })).toHaveCount(0);
 });
 
 test("タブが 1 つのときは、戻すと DB が初期データになる", async ({ context }) => {
@@ -119,8 +120,15 @@ test("後のタブは、結果、テーブルの一覧、ER 図、お知らせ�
   await erTab(second).click();
   await expect(erPane(second)).toContainText("DB を別のタブで使っているため、ER 図を読めません。");
 
+  await sqlContent(second).fill("select 2");
+  await second.keyboard.press("ControlOrMeta+s");
+  await expect(second.getByTestId("playground-code-save-status")).toContainText("保存済み");
+
   await noticeCount(second).click();
   await expect(noticePanel(second)).toContainText(IN_USE_TITLE);
   await expect(noticePanel(second)).toContainText(IN_USE_MESSAGE);
+  await noticePanel(second).evaluate((panel) =>
+    Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
   expect((await new AxeBuilder({ page: second }).analyze()).violations).toStrictEqual([]);
 });
