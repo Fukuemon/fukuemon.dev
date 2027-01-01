@@ -61,6 +61,11 @@ export type SqlConsoleProps = {
    * 結果の欄は、渡しても渡さなくても compact の密度で描く。
    */
   dense?: boolean;
+  /**
+   * `dense` のとき、親の高さが低いと結果の欄に件数の行、表の見出し、2 行が入るように、入力欄を縮めるか、入力欄と実行の行の右に結果を並べる。
+   * 記事に埋め込んだときは使わない。
+   */
+  fitLowPane?: boolean;
   /** 記事に埋め込んだときは、狭い配置のタブを枠の上に置く。`dense` のときは使わない。 */
   embedded?: boolean;
   /**
@@ -135,6 +140,7 @@ export function SqlConsole({
   fileName,
   progress,
   dense = false,
+  fitLowPane = false,
   embedded = false,
   panes: givenPanes,
   inputActions,
@@ -237,7 +243,7 @@ export function SqlConsole({
   );
 
   if (dense) {
-    return (
+    const consoleElement = (
       <div className={styles["dense"]} ref={denseRef}>
         <div
           className={
@@ -257,6 +263,11 @@ export function SqlConsole({
           {results}
         </div>
       </div>
+    );
+    return fitLowPane && !embeddedFrame ? (
+      <div className={styles["paneBox"]}>{consoleElement}</div>
+    ) : (
+      consoleElement
     );
   }
   if (mode === "wide") {
