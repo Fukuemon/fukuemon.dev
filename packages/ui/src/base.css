@@ -1,6 +1,6 @@
 /*
- * CSS Modules（*.module.css）で書く画面とコンポーネントが共有する、初期化とフォーカスの表示と画面に出さず読み上げにだけ渡す規則と動きを減らす設定。
- * 初期化とフォーカスの表示と画面に出さず読み上げにだけ渡す規則は @layer base に置く。*.module.css は層の外にあるので、これを上書きできる。
+ * CSS Modules（*.module.css）で書く画面とコンポーネントが共有する、初期化、フォーカスの表示、読み上げにだけ渡す規則、動きを減らす設定。
+ * 初期化、フォーカスの表示、読み上げにだけ渡す規則は @layer base に置く。*.module.css は層の外にあるので、これを上書きできる。
  * 動きを減らす設定（!important）は、層の中で優先順が逆転するのを避けるため、層の外（ファイル末尾）に置く。
  * 読み込むのは、画面のエントリー（apps/web の site.css、apps/playground の playground.css、Storybook の preview.css）だけである。
  * 色、余白、文字、動きは、tokens/app.gen.css の --app-… だけを参照する。
