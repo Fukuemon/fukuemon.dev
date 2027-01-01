@@ -84,6 +84,8 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
     - `*.module.css` は層の外にあり `base.css` に勝つ。  
       `data-sr-only` を付けた要素に `clip-path` を指定すると、文字が画面に出る。  
       `data-sr-only` を付けた要素に `position`、`width`、`height` を指定すると、`clip-path: inset(50%)` が残るので文字は出ないが、場所を取って周りの要素がずれる。
+    - `data-sr-only` の規則は `position: absolute` を指定しているため、スクロール領域の中で使うときは、その領域に `position: relative` を指定する。  
+      指定しないと、スクロール領域の外へはみ出し、ページ全体か外側のスクロール領域がスクロールするようになる。
     - 条件が合うときだけ隠す規則は、各 `*.module.css` に書く。  
       `apps/playground` の対象は次のとおり。
       - `RunButton.module.css` の `.label`（幅 374px 以下）
