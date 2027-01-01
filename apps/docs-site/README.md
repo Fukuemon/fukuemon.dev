@@ -52,11 +52,16 @@ apply workflow の起動と `infra` environment の承認は、[infra/README.md]
 
 ### 1. Worker を作成する
 
-deploy-docs workflow は、develop で check が通るたびに Worker を配信する。  
-Worker がまだ無いときは、deploy-docs workflow を `workflow_dispatch` で `develop` から起動する。  
+deploy-docs workflow は、`develop` で check が通ると `dev` の Worker を、`main` で check が通ると `prod` の Worker を配信する。  
+Worker がまだ無いときは、deploy-docs workflow を `workflow_dispatch` で、`dev` は `develop` から、`prod` は `main` から起動する。  
 `workers_dev` と `preview_urls` が `false` のため、この時点では誰も開けない。
 
 ### 2. custom domain を作成する
+
+何も無い状態から基盤を作るときは、次の手順を行わない。  
+[infra/README.md](../../infra/README.md#初めて基盤を作る) の手順 3 で、ほかの custom domain と一緒に作ってから、「3. 公開の範囲を確認する」へ進む。
+
+構築済みの環境にドキュメントサイトの custom domain だけを足すときは、次の順で行う。
 
 1. apply workflow を `mode=plan` で起動し、plan が `cloudflare_workers_custom_domain.docs` の追加の 1 つだけを表示することを確認する。
    ほかの差分が出たら apply しない。
