@@ -82,7 +82,8 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
     使う側は要素に `data-sr-only` 属性を付ける。  
     `.astro` でもそのまま使うため、React のコンポーネントにはしない。
     - `*.module.css` は層の外にあり `base.css` に勝つ。  
-      `data-sr-only` を付けた要素に `position`、`width`、`height`、`clip-path` を指定すると、文字が画面に出る。
+      `data-sr-only` を付けた要素に `clip-path` を指定すると、文字が画面に出る。  
+      `data-sr-only` を付けた要素に `position`、`width`、`height` を指定すると、`clip-path: inset(50%)` が残るので文字は出ないが、場所を取って周りの要素がずれる。
     - 条件が合うときだけ隠す規則は、各 `*.module.css` に書く。  
       `apps/playground` の対象は次のとおり。
       - `RunButton.module.css` の `.label`（幅 374px 以下）
@@ -95,7 +96,8 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
     タップした後に線が残っても、リンクの操作を妨げないため。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。  
     `@keyframes` の名前は CSS Modules が書き換えるため、`--app-motion-animation-…` の変数で参照する。
-- 共有の `packages/ui/src/base.css` は初期化と、`focus.css` と `effects.css` の読み込みと、フォーカスの表示を `@layer base` に持つ。
+- 共有の `packages/ui/src/base.css` は、初期化、画面に出さず読み上げにだけ渡す規則（`[data-sr-only]`）、フォーカスの表示を `@layer base` に持つ。  
+  `focus.css` と `effects.css` も読み込む。
   - 画面のエントリー（`apps/web` の `site.css`、`apps/playground` の `playground.css`、Storybook の `preview.css`）が読み込む。
   - 初期化は次のとおり。
     - リンクの `text-decoration: inherit`

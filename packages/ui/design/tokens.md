@@ -172,7 +172,8 @@ fukuemon.dev はダークテーマを持つ。
 - `link-rule`、`brush-hover`、`ink-press`、`loading-dots` に当たる罫、筆の線、にじみ、点の動き: 使うコンポーネントの `*.module.css` に書く。共有しない。
 - 画面に表示せず読み上げにだけ渡す規則: 要素に `data-sr-only` 属性を付ける。  
   規則は `src/base.css` の `@layer base` にある。  
-  `*.module.css` は層の外にあるため、属性を付けた要素に `position`、`width`、`height`、`clip-path` を指定すると文字が画面に出る。  
+  `*.module.css` は層の外にあるため、属性を付けた要素に `clip-path` を指定すると文字が画面に出る。  
+  属性を付けた要素に `position`、`width`、`height` を指定すると、`clip-path: inset(50%)` が残るので文字は出ないが、場所を取って周りの要素がずれる。  
   条件が合うときだけ隠す規則は、使うコンポーネントの `*.module.css` に書く。
 
 | 種類             | 書き方                                                                                                                                                                      | 使う場面                                                                                                                                                                                                                       |

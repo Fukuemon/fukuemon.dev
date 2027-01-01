@@ -34,7 +34,7 @@
 | 色、文字、動きの時間と緩急の値                                                                                    | `src/tokens/base.tokens.json`                                                                         |
 | セマンティックトークンの名前と、プリミティブトークンのどの値を指すか                                              | `src/tokens/app.tokens.json`（ライト）と `src/tokens/app-dark.tokens.json`（ダーク）                  |
 | JSON から作った CSS（`--base-…`、`--app-…`、`--app-dark-…`）と、ダークの割り当て。静的なファイルもこの 2 つを読む | `src/tokens/app.gen.css`（生成物）、`src/tokens/app-dark.css`                                         |
-| 初期化とフォーカスの表示を 1 か所で持つ CSS                                                                       | `src/base.css`（`@layer base`）                                                                       |
+| 初期化、画面に出さず読み上げにだけ渡す規則（`[data-sr-only]`）、フォーカスの表示を 1 か所で持つ CSS               | `src/base.css`（`@layer base`）                                                                       |
 | エンジンに渡すコードの色                                                                                          | `src/tokens/code-theme.gen.json`（生成物）と、VS Code の形式のテーマを作る `src/tokens/code-theme.ts` |
 | コンポーネントの props と振る舞い                                                                                 | `src/base/`、`src/case/` のコードと、カタログのコンポーネントのページの「props」と「状態」            |
 | 構成の判断と、却下した案                                                                                          | `adr/`                                                                                                |
