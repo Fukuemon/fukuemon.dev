@@ -11,6 +11,7 @@ import {
 import bandStyles from "../../shared/page-header/band.module.css";
 import { usePendingResetToast } from "../../shared/notices/usePendingResetToast";
 import { resetFailureOf } from "../../shared/sql/reset-failure.logic";
+import { useForgetUnavailableFailure } from "../../shared/sql/useForgetUnavailableFailure";
 import type { ResetFailure } from "../../shared/store/pending-reset";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages.logic";
@@ -56,6 +57,10 @@ export function useSqlReset({
     pending.confirmRequested.subscribe,
     pending.confirmRequested.getSnapshot,
   );
+  useForgetUnavailableFailure(session.status, failure ?? pendingFailed, () => {
+    setFailure(undefined);
+    pending.failed.set(undefined);
+  });
   usePendingResetToast({
     pending: pendingState === "pending",
     undo: pending.undo,

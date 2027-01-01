@@ -124,6 +124,20 @@ describe("ErDiagram", () => {
     expect(names()).toEqual(["users"]);
     expect(container.textContent).not.toContain("読めませんでした");
   });
+
+  it("別のタブが DB を手放すと、version が同じでも読み直して描く", async () => {
+    const read = vi
+      .fn<() => Promise<SchemaResponse>>()
+      .mockResolvedValueOnce({ error: { message: "使えない" } })
+      .mockResolvedValue({ schema: { tables: [table("users")] } });
+    const owner = {};
+    await mount(owner, read, 0, true);
+    await mount(owner, read, 0, false);
+    await vi.waitFor(() => {
+      expect(names()).toEqual(["users"]);
+    });
+    expect(container.textContent).not.toContain("読めません");
+  });
 });
 
 describe("ErDiagram の向き", () => {

@@ -38,6 +38,11 @@ export const openSqlTab = async (context: BrowserContext) => {
 
 export const sqlResultOf = (page: Page) => page.getByTestId("playground-code-sql-result");
 
+/** SQL の結果の欄に text が出るまで、DB の準備を待てる長さで待つ。 */
+export const waitForSqlResult = async (page: Page, text: string) => {
+  await expect(sqlResultOf(page)).toContainText(text, { timeout: DATABASE_READY_TIMEOUT_MS });
+};
+
 export const runSqlIn = async (page: Page, sql: string) => {
   await sqlContent(page).fill(sql);
   await page.keyboard.press("ControlOrMeta+Enter");

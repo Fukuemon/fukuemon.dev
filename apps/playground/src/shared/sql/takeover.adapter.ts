@@ -1,8 +1,8 @@
 import type { DatabaseStatus, Store } from "@fukuemon/sql-runtime";
 
-import { isHeldElsewhere } from "./database-access.logic";
+import { isDatabaseUnavailable } from "./database-access.logic";
 
-/** 「このタブで使う」の進み具合。count は切り替えに成功した回数で、テーブルの一覧と ER 図の読み直しと、フォーカスの移動のきっかけにする。 */
+/** 「このタブで使う」の進み具合。count は切り替えに成功した回数で、入力欄へのフォーカスの移動のきっかけにする。 */
 export type TakeoverState = { phase: "idle" | "taking" | "unanswered"; count: number };
 
 /** 「このタブで使う」の状態と実行。 */
@@ -27,7 +27,7 @@ function createTakeover(source: TakeoverSource): Takeover {
   };
   // constraint: ほかの操作でロックを取れた後に、応答が無かった文を残さない
   source.status.subscribe(() => {
-    if (value.phase === "unanswered" && !isHeldElsewhere(source.status.getSnapshot())) {
+    if (value.phase === "unanswered" && !isDatabaseUnavailable(source.status.getSnapshot())) {
       set({ ...value, phase: "idle" });
     }
   });

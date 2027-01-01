@@ -14,7 +14,7 @@ import {
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useKeyBarRun } from "../key-bar/key-bar-store";
-import { isHeldElsewhere } from "./database-access.logic";
+import { isDatabaseUnavailable } from "./database-access.logic";
 import type { Takeover } from "./takeover.adapter";
 import { useTakeoverState } from "./useTakeover";
 import { EmbeddedFrameContext } from "../layout/embedded-frame";
@@ -181,6 +181,7 @@ export function SqlConsole({
     onRun,
     shown: givenShown,
     onRan: showResult,
+    status,
   });
   useImperativeHandle(handleRef, () => ({ run: () => void run() }));
   useKeyBarRun("sql", { run: () => void run(), disabled: false, loading: running });
@@ -236,7 +237,7 @@ export function SqlConsole({
       runLabel={runLabel}
       showSummary={stacked || (!narrowTabs && !(mode === "wide" && renderWideResults))}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
-      inUse={isHeldElsewhere(database)}
+      inUse={isDatabaseUnavailable(database)}
       switched={database.kind === "switched"}
       takeover={takeover && { phase: taking.phase, onTake: () => void takeover.take() }}
       shown={shown}

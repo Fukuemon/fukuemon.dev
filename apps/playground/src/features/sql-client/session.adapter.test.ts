@@ -252,6 +252,38 @@ describe("createSqlSession", () => {
     await createSqlSession(project, () => database).load();
     expect(database.load).toHaveBeenCalledTimes(1);
   });
+
+  it("別のタブが DB を使っていて断った結果は、表に出す結果にしない", async () => {
+    const { database, useElsewhere } = createInProcessDatabase({ storageName: "node/test" });
+    useElsewhere();
+    const session = createSqlSession(project, () => database);
+    await session.execute("select 1");
+    expect(session.shown.getSnapshot()).toBeUndefined();
+  });
+
+  it("別のタブが DB を使っていても、確認を出さない戻しの失敗は、ほかの失敗にする", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const session = createSqlSession(
+      project,
+      () => ({
+        ...fakeDatabase(),
+        status: createStore<DatabaseStatus>({ kind: "in-use" }),
+      }),
+      {
+        saved: { kind: "empty" },
+        storage: {
+          load: async () => ({ kind: "empty" }),
+          save: async () => undefined,
+          clear: async () => {
+            throw new Error("削除できない");
+          },
+        },
+      },
+    );
+    session.pendingReset.start();
+    await session.pendingReset.commit();
+    expect(session.pendingReset.failed.getSnapshot()).toBe("other");
+  });
 });
 
 describe("入力欄の SQL の保存", () => {

@@ -20,6 +20,7 @@ import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql/tables/ErDiagram";
 import { FloatingNoticeButton } from "../../shared/notices/FloatingNoticeButton";
 import { StatusBarFrame } from "../../shared/notices/StatusBarFrame";
+import { isDatabaseUnavailable } from "../../shared/sql/database-access.logic";
 import { SqlConsole, type SqlConsoleHandle } from "../../shared/sql/SqlConsole";
 import { TableList } from "../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql/tables/tables";
@@ -53,7 +54,6 @@ import { useArticleCommand } from "../../infrastructure/article-link/useArticleC
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
 import { useStore } from "../../shared/store/useStore";
-import { isHeldElsewhere } from "../../shared/sql/database-access.logic";
 import { takeoverOf } from "../../shared/sql/takeover.adapter";
 import { useFocusInputAfterTakeover, useTakeoverState } from "../../shared/sql/useTakeover";
 import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
@@ -277,7 +277,7 @@ export function SqlOnlyView({
 
   const tableList = (
     <TableList
-      inUse={isHeldElsewhere(database)}
+      inUse={isDatabaseUnavailable(database)}
       heading={!narrow && !stacked}
       onPick={(table) => {
         session.setQuery(
@@ -297,16 +297,16 @@ export function SqlOnlyView({
       open={openTables}
       owner={session}
       read={session.readSchema}
-      version={databaseVersion + takes}
+      version={databaseVersion}
     />
   );
 
   const erDiagram = (
     <ErDiagram
-      inUse={isHeldElsewhere(database)}
+      inUse={isDatabaseUnavailable(database)}
       owner={session}
       read={session.readSchema}
-      version={databaseVersion + takes}
+      version={databaseVersion}
     />
   );
 

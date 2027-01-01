@@ -1,7 +1,7 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 
 import { useNoticeWhile } from "../notices/useNotices";
-import { TAKEOVER_LABEL, heldElsewhereText, isHeldElsewhere } from "./database-access.logic";
+import { TAKEOVER_LABEL, heldElsewhereText, isDatabaseUnavailable } from "./database-access.logic";
 import type { Takeover } from "./takeover.adapter";
 import { useTakeoverState } from "./useTakeover";
 
@@ -39,7 +39,7 @@ export function useDatabaseNotices({
         }
       : undefined,
   );
-  const inUse = isHeldElsewhere(database);
+  const inUse = isDatabaseUnavailable(database);
   const switched = database?.kind === "switched";
   const { phase } = useTakeoverState(takeover);
   const held = heldElsewhereText(switched ? "switched" : "in-use", phase === "unanswered");

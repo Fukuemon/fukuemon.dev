@@ -1,7 +1,7 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 
-/** 別のタブが DB を使っていて、このタブでは使えない状態かを返す。初めから使えないときと、切り替えられたときを含む。 */
-export const isHeldElsewhere = (status: DatabaseStatus | undefined): boolean =>
+/** このタブが、ほかのタブに取られていて DB を使えない状態なら true を返す。初めから使えないときと、切り替えられたときを含む。DB を持たない画面では status を省く。 */
+export const isDatabaseUnavailable = (status: DatabaseStatus | undefined): boolean =>
   status?.kind === "in-use" || status?.kind === "switched";
 
 /** 「このタブで使う」のボタンの名前。 */

@@ -2,7 +2,7 @@
 import type { DatabaseSchema, SchemaResponse } from "@fukuemon/sql-runtime";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TableList } from "./TableList";
 
@@ -113,5 +113,48 @@ describe("TableList", () => {
   it("前に読めた一覧が無い DB で読むのに失敗したときは、読めなかったことを出す", async () => {
     await mount({}, async () => ({ error: { message: "DB が止まりました" } }));
     expect(container.textContent).toContain("テーブルを読めませんでした");
+  });
+
+  const refusedThenWaiting = () => {
+    const answer: { send: (response: SchemaResponse) => void } = { send: () => undefined };
+    const read = vi
+      .fn<() => Promise<SchemaResponse>>()
+      .mockImplementationOnce(refused)
+      .mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer.send = resolve;
+          }),
+      );
+    return { answer, read };
+  };
+
+  it("別のタブが DB を手放すと読み直し、読む間は失敗の文でなく読み込みを出す", async () => {
+    const { answer, read } = refusedThenWaiting();
+    const owner = {};
+    await mount(owner, read, true);
+    await mount(owner, read, false);
+    expect(container.textContent).toContain("テーブルを読み込んでいます");
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
+    await act(async () => answer.send({ schema }));
+    expect(container.textContent).toContain("todos");
+  });
+
+  it("使えない間に覚えた失敗は、使えるようになってから出し直した一覧に出さない", async () => {
+    const { read } = refusedThenWaiting();
+    const owner = {};
+    await mount(owner, read, true);
+    act(() => root.render(null));
+    await mount(owner, read, false);
+    expect(container.textContent).toContain("テーブルを読み込んでいます");
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
+  });
+
+  it("別のタブが DB を使い始めただけでは、読み直さない", async () => {
+    const read = vi.fn(async (): Promise<SchemaResponse> => ({ schema }));
+    const owner = {};
+    await mount(owner, read, false);
+    await mount(owner, read, true);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });
