@@ -39,7 +39,7 @@ plan の差分が、`infra/bootstrap/` にあって未作成のバケットの�
 ローカル環境に state が無いときは、apply の前に `infra/bootstrap/` に定義があって既に作成済みのバケット全てを取り込む。  
 対象は state 用の `cloudflare_r2_bucket.state` とイメージの 2 つのバケット。  
 イメージのバケットは `cloudflare_r2_bucket.runtime_images` と `cloudflare_r2_bucket.dev_runtime_images`。  
-取り込みには `terraform -chdir=infra/bootstrap import` を使う。  
+取り込みには、下の `pnpm run infra:bootstrap:init` の後に `terraform -chdir=infra/bootstrap import` を使う。  
 ID は `<account_id>/<bucket_name>/<jurisdiction>` の形で渡す。  
 `infra/bootstrap/` のバケットは `jurisdiction` を指定していないため、`<jurisdiction>` は `default` にする。  
 この形で取り込めることは未確認。  
@@ -76,7 +76,8 @@ deploy workflow を起動する前に、Cloudflare への配信に使う次の�
 | `CLOUDFLARE_API_TOKEN`  | deploy 用の API token                     |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare の account ID。手順 3 でも使う |
 
-deploy 用の API token の権限は [context/operations/deploy.md](../context/operations/deploy.md#secrets) の token の権限の表に従う。
+deploy 用の API token の権限は [context/operations/deploy.md](../context/operations/deploy.md#secrets) の token の権限の表に従う。  
+**Deploy Docs** は、このほかに repository secret の `RELEASE_APP_CLIENT_ID` と `RELEASE_APP_PRIVATE_KEY` を使う。
 
 手順 3 の前に、`infra/cloudflare/workers_domain.tf` の custom domain が指す全ての Worker を作る。  
 Worker がまだ無いときは、Actions から次の workflow を `workflow_dispatch` で起動する。  
@@ -91,6 +92,7 @@ Worker がまだ無いときは、Actions から次の workflow を `workflow_di
 | プレビュー         | **Deploy Preview**        | `develop`           |
 
 実行環境のイメージとプレビューの `prod` の custom domain は `workers_domain.tf` に定義が無いため、この 2 つの `prod` の Worker は手順 3 には要らない。  
+ただし、この 2 つの `prod` の custom domain ができるまで、本番のプレイグラウンドの Node の実行環境は起動しない。  
 作り方は [context/operations/deploy.md](../context/operations/deploy.md#本番の-runtime-images-と-preview-の初回作成) にある。  
 何も無い状態から、この手順で全ての Worker を作れることは未確認。
 
@@ -132,7 +134,10 @@ token の権限と保存先の決まりは [context/operations/deploy.md](../con
 backend の値の渡し方の理由は [infra/DesignDoc.md の Constraints](DesignDoc.md#constraints) にある。
 
 値の登録が済んだら、[CI から apply する](#ci-から-apply-する) の手順で `mode` を `plan` にして起動する。  
-plan が出力する zone の差分を [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件と照合してから、`mode` を `apply` にして起動し直す。
+plan が出力する zone の差分を [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件と照合する。  
+custom domain の差分は、`infra/cloudflare/workers_domain.tf` の全ての custom domain の追加だけであることを確認する。  
+どちらかに合わない差分か、ほかの差分が出たら apply しない。  
+確認したら、`mode` を `apply` にして起動し直す。
 
 ドキュメントサイトを初めて公開する手順は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
 
