@@ -256,6 +256,12 @@ const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared
   }
 };
 
+/** DB のロックを取る。ほかのタブが使っているときは失敗する。 */
+const claimDatabase = async (database: WorkerSqlDatabase) => {
+  const refused = await database.claim();
+  if (refused) throw new Error(refused.message);
+};
+
 /**
  * DB と保存したファイルを消す。消せなかったときは、待っていた保存を捨てたので、前の実行環境（起動前は表）で今の中身の保存を始めてから失敗する。
  * 保存のための読み込みは待たない。待つと、読み込みが終わるまで busy が戻らない。
@@ -268,6 +274,8 @@ const clearSaved = async (
   guard: () => void = () => undefined,
 ) => {
   try {
+    // constraint: ロックを取る待ちは guard の前に置く。取った直後に読み直した印を、guard が確かめる
+    if (database && !database.claimed()) await claimDatabase(database);
     // constraint: guard と clear の間に await を挟まない。挟むと、その間の書き込みを確かめずに消す
     guard();
     await database?.clear();
