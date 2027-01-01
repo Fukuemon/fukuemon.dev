@@ -699,6 +699,9 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
 - `NodeSession` は、今の実行で画面が出たか（`screenShown`）と、起動コマンドが失敗で終わった回数（`startFailures`）を持つ。  
   エラーの件数を消す操作の回数（`errorClears`）、実行と実行環境の起動し直しを始めた回数（`launches`）、実行環境を替えている間か（`replacing`）も持つ。  
   `launches` は始めたその場で増え、保存の後の自動の再実行でも増える点が `errorClears` と違う。  
+  ただし、保存を待つ間に「実行」を呼んだときは、その保存の後の自動の再実行で増えない。  
+  `run` は `busy` の間に呼んでも増える。  
+  `restart` と `reset` は `busy` の間に呼ぶと増えない。  
   `screenShown` は起動コマンドを実行するたびに `false` に戻し、`PortFrame` が中継ページの `preview:loaded` で `true` にする。
 - 前からあるサーバーの画面とは、画面が出たことがあり、今も待ち受けていて、止めたか終わった起動コマンドのものでない画面である。
 - 起動コマンドのポートは隠している間も 30 秒を数える。
