@@ -1,0 +1,2 @@
+# constraint: 画面仕様書のビューアーは生成の出力で、アイコンを指定しない。ブラウザが要求する /favicon.ico に、サイトのアイコンを返す
+/favicon.ico /images/favicon.svg 200
