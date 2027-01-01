@@ -1,5 +1,5 @@
 import { Notice, PreviewFrame } from "@fukuemon/ui";
-import { useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   useRestart,
@@ -37,6 +37,22 @@ export function PreviewPane() {
   const onScreenTimedOut = useScreenTimedOut();
   const { onRestart, busy } = useRestart();
   const urlInput = useRef<HTMLInputElement>(null);
+  /** キーボードで再起動を押した後、URL の欄へ戻すのを待っている間は true である。 */
+  const returnFocus = useRef(false);
+  useEffect(() => {
+    const forget = () => {
+      returnFocus.current = false;
+    };
+    document.addEventListener("focusin", forget);
+    return () => document.removeEventListener("focusin", forget);
+  }, []);
+  // constraint: 単独のページは起動し直す間、ペインを Suspense が隠し、フォーカスが body に落ちる。layout effect は再び表示するときに走り、エディタが描いた後のフレームでフォーカスを置くより先になる
+  useLayoutEffect(() => {
+    if (!returnFocus.current) return;
+    returnFocus.current = false;
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body) urlInput.current?.focus();
+  }, []);
   const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } =
     usePreviewPorts(restoredPort);
 
@@ -62,6 +78,8 @@ export function PreviewPane() {
         ((byKeyboard) => {
           // constraint: マウスで押したボタンから移すと、欄にフォーカスの罫が出て見た目が変わる
           if (byKeyboard) urlInput.current?.focus();
+          // constraint: 上の focus() が出す focusin で消えないよう、後で付ける
+          returnFocus.current = byKeyboard;
           onRestart();
         })
       }

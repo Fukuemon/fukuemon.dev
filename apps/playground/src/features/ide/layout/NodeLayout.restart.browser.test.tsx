@@ -8,8 +8,9 @@ import { page, userEvent } from "vitest/browser";
 import { parseRuntimes } from "../../../domain/runtime/runtimes";
 import { htmlElement } from "../../../shared/lib/present.logic";
 import { createStore } from "../../../shared/store/store";
-import { fakeNodeSession } from "../session/fake-session.adapter";
-import type { Startup } from "../session/session-state.logic";
+import { fakeNodeSession, fakeRuntime, fakeShellTerminal } from "../session/fake-session.adapter";
+import type { NodeSession } from "../session/session.adapter";
+import type { RuntimeResult, Startup } from "../session/session-state.logic";
 import { NodeLayout } from "./NodeLayout.container";
 
 let root: Root | undefined;
@@ -21,7 +22,10 @@ afterEach(() => {
 });
 
 /** npm install を上限で止めた画面を開く。 */
-const open = async () => {
+const open = async ({
+  embedded = true,
+  session: overrides = {},
+}: { embedded?: boolean; session?: Partial<NodeSession> } = {}) => {
   await page.viewport(1280, 800);
   const restart = vi.fn(async () => undefined);
   const busy = createStore(false);
@@ -29,6 +33,7 @@ const open = async () => {
     startup: createStore<Startup>({ kind: "install-failed", timedOut: true }),
     restart,
     busy,
+    ...overrides,
   });
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
   container = document.body.appendChild(document.createElement("div"));
@@ -36,7 +41,7 @@ const open = async () => {
   root.render(
     <ToastProvider>
       <NodeLayout
-        embedded
+        embedded={embedded}
         panes={{ node: true, sql: false }}
         selection={parseRuntimes("?runtimes=node")}
         session={session}
@@ -101,5 +106,110 @@ describe("上限で止めたときの、プレビューのペインの再起動�
     await userEvent.click(screen.button(), { force: true });
 
     expect(screen.restart).not.toHaveBeenCalled();
+  });
+});
+
+/** 起動済みの実行環境の結果を作る。 */
+const running = () => ({
+  kind: "running" as const,
+  runtime: fakeRuntime(),
+  log: createStore([]),
+  terminal: fakeShellTerminal(),
+});
+
+/** npm install を上限で止めた単独のページを開く。relaunch は起動し直しを始め、finishRelaunch は起動し直しを終える。 */
+const openStandalone = async ({ relaunches = true } = {}) => {
+  const first = running();
+  const runtime = createStore<Promise<RuntimeResult>>(Promise.resolve(first));
+  let finish = () => {};
+  const relaunch = () => {
+    runtime.set(
+      new Promise<RuntimeResult>((resolve) => {
+        finish = () => resolve(running());
+      }),
+    );
+  };
+  const screen = await open({
+    embedded: false,
+    session: {
+      runtime,
+      workspace: createStore(first),
+      restart: vi.fn(async () => {
+        if (relaunches) relaunch();
+      }),
+    },
+  });
+  const urlShown = () => screen.url()?.checkVisibility() === true;
+  /** 起動し直しを終えて、エディタがフォーカスを置くフレームの後まで待つ。 */
+  const finishRelaunch = async () => {
+    await expect.poll(urlShown).toBe(false);
+    finish();
+    await expect.poll(urlShown).toBe(true);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  };
+  const outside = document.createElement("button");
+  container?.before(outside);
+  return { ...screen, relaunch, finishRelaunch, urlShown, outside };
+};
+
+const pressByKeyboard = async (button: HTMLElement) => {
+  await tabTo(button);
+  await userEvent.keyboard("{Enter}");
+};
+
+describe("単独のページで起動し直した後のフォーカス", () => {
+  afterEach(() => document.querySelector("body > button")?.remove());
+
+  it("キーボードで押すと、起動し直した後に URL の欄にある", async () => {
+    const screen = await openStandalone();
+
+    await pressByKeyboard(screen.button());
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).toBe(screen.url());
+  });
+
+  it("マウスで押すと、URL の欄に移らない", async () => {
+    const screen = await openStandalone();
+
+    await userEvent.click(screen.button());
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).not.toBe(screen.url());
+  });
+
+  it("待つ間にほかへ移したフォーカスは動かさない", async () => {
+    const screen = await openStandalone();
+
+    await pressByKeyboard(screen.button());
+    await expect.poll(screen.urlShown).toBe(false);
+    screen.outside.focus();
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).toBe(screen.outside);
+  });
+
+  it("戻した後の別の起動し直しでは、URL の欄に移さない", async () => {
+    const screen = await openStandalone();
+    await pressByKeyboard(screen.button());
+    await screen.finishRelaunch();
+
+    htmlElement(document.activeElement).blur();
+    screen.relaunch();
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).not.toBe(screen.url());
+  });
+
+  it("起動し直さなかったときの印は、後の起動し直しに残らない", async () => {
+    const screen = await openStandalone({ relaunches: false });
+    await pressByKeyboard(screen.button());
+
+    screen.outside.focus();
+    screen.outside.blur();
+    screen.relaunch();
+    await screen.finishRelaunch();
+
+    expect(document.activeElement).not.toBe(screen.url());
   });
 });
