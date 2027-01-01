@@ -3,6 +3,8 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import { createStore } from "../store/store";
+import { useStore } from "../store/useStore";
 import { useKeepControlFocus } from "./useKeepControlFocus";
 
 afterEach(cleanup);
@@ -49,6 +51,28 @@ describe("useKeepControlFocus", () => {
     await nextFrame();
 
     expect(move).toHaveBeenCalledTimes(times);
+  });
+
+  it("子の部品が先に自分の描き直しで操作を外し、別の描き直しで配置が替わるときは、移す", async () => {
+    const move = vi.fn();
+    const shown = createStore(true);
+    function Child() {
+      return useStore(shown) ? <button type="button">操作</button> : null;
+    }
+    function Parent({ layout }: { layout: string }) {
+      useKeepControlFocus(true, layout, move);
+      return <Child />;
+    }
+    const view = render(<Parent layout="a" />);
+    await nextFrame();
+    act(() => screen.getByRole("button").focus());
+    await act(async () => shown.set(false));
+
+    view.rerender(<Parent layout="b" />);
+    await nextFrame();
+    await nextFrame();
+
+    expect(move).toHaveBeenCalledTimes(1);
   });
 
   it("操作が自分の動作で外れた後に配置が替わっても、移さない", async () => {

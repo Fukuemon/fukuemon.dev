@@ -2,8 +2,8 @@ import "../../playground.css";
 
 import { ToastProvider } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 
 import { articleLink } from "../../infrastructure/article-link/article-connection";
 import { createStore } from "../../shared/store/store";
@@ -85,6 +85,41 @@ const truncatedRows = createStore<ShownResult | undefined>({
       },
     ],
   },
+});
+
+describe("SqlOnlyView の記事の枠の配置が替わるときのフォーカス", () => {
+  it("タブの帯の「結果」にフォーカスがあるまま高さが 500px 以上に替わると、選んでいるタブへ移す", async () => {
+    await page.viewport(800, 400);
+    await act(async () =>
+      render(
+        <ToastProvider>
+          <main style={{ display: "flex", flexDirection: "column", blockSize: "100dvh" }}>
+            <SqlOnlyView
+              embedded
+              nodeDatabase={false}
+              projectId="intro/db"
+              projectName="SQL"
+              session={fakeSqlSession({ shown: manyRows })}
+            />
+          </main>
+        </ToastProvider>,
+      ),
+    );
+    await act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: false });
+    });
+    const resultTab = (testId: string) =>
+      within(screen.getByTestId(testId)).getByRole("tab", { name: "結果" });
+    await act(async () => userEvent.click(resultTab("playground-code-sql-tabs")));
+    expect(document.activeElement).toBe(resultTab("playground-code-sql-tabs"));
+
+    // constraint: act の中では子と親の描き直しが 1 回にまとまるので、act で包まずに画面の大きさを替える
+    await page.viewport(800, 700);
+
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(resultTab("playground-code-sql-switch")),
+    );
+  });
 });
 
 describe("SqlOnlyView の件数と時間の帯の高さ", () => {

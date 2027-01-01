@@ -15,7 +15,9 @@ const isInput = (element: Element) =>
   INPUT_IDS.some((id) => element.closest(`[data-testid="${id}"]`) !== null);
 
 function forgetHidden(held: Ref<Held | undefined>) {
-  if (held.current && !isShown(held.current.element)) held.current = undefined;
+  // constraint: 入力欄は lostControl が移さないので、スタイルの計算を強いる見え方の確認を省く
+  if (!held.current || held.current.input) return;
+  if (!isShown(held.current.element)) held.current = undefined;
 }
 
 /**
@@ -46,8 +48,14 @@ function trackFocus(held: Ref<Held | undefined>, settling: Ref<boolean>) {
   document.addEventListener("focusin", onFocusIn);
   document.addEventListener("focusout", onFocusOut);
   // constraint: 要素が外れても focusout を出さないブラウザがあるので、DOM の変化でも確かめる
+  let pending: number | undefined;
   const observer = new MutationObserver(() => {
-    if (!settling.current) forgetHidden(held);
+    if (pending !== undefined) return;
+    // constraint: 子の部品は親より先に自分の描き直しで操作を外すことがあるので、親が配置の替わりの印を付ける次のフレームまで待つ
+    pending = requestAnimationFrame(() => {
+      pending = undefined;
+      if (!settling.current) forgetHidden(held);
+    });
   });
   observer.observe(document.body, {
     attributeFilter: ["class", "hidden", "style"],
@@ -59,6 +67,7 @@ function trackFocus(held: Ref<Held | undefined>, settling: Ref<boolean>) {
     document.removeEventListener("focusin", onFocusIn);
     document.removeEventListener("focusout", onFocusOut);
     for (const frame of frames) cancelAnimationFrame(frame);
+    if (pending !== undefined) cancelAnimationFrame(pending);
   };
 }
 

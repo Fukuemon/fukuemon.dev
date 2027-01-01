@@ -8,6 +8,7 @@ import { page, userEvent } from "vitest/browser";
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { parseRuntimes } from "../../../domain/runtime/runtimes";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { EDITOR_AREA_TEST_ID } from "../../../shared/layout/focus-editor-area";
 import { createStore } from "../../../shared/store/store";
 import {
   fakeNodeSession,
@@ -108,9 +109,44 @@ describe("NodeLayout の配置が替わるときのフォーカス", () => {
       await connect(!controlsPanes);
 
       await vi.waitFor(() => expect(key.isConnected).toBe(false));
-      await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      const destination = controlsPanes
+        ? `[data-testid="${EDITOR_AREA_TEST_ID}"] section`
+        : "[data-pane]:not([hidden])";
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(document.querySelector(destination)),
+      );
     },
   );
+
+  it("キーの列にフォーカスがあるまま、幅 48rem 以上の上下の配置に替わると、同じ入力欄へ移す", async () => {
+    await open(true);
+    await act(async () => {
+      articleLink.receive({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+    });
+    await showPane("editor");
+    const shownEditor = () =>
+      document.querySelector<HTMLElement>('[data-testid="playground-code-editor"] .cm-content');
+    const editor = await vi.waitFor(() => {
+      const content = shownEditor();
+      if (!content?.checkVisibility()) throw new Error("エディタが無い");
+      return content;
+    });
+    act(() => editor.focus());
+    const key = await vi.waitFor(() => {
+      const button = screen
+        .getByTestId("playground-code-key-bar")
+        .querySelector<HTMLButtonElement>("button:not(:disabled)");
+      if (!button) throw new Error("キーが無い");
+      return button;
+    });
+    act(() => key.focus());
+
+    await page.viewport(800, 700);
+    await connect(false);
+
+    await vi.waitFor(() => expect(key.isConnected).toBe(false));
+    await vi.waitFor(() => expect(document.activeElement).toBe(shownEditor()));
+  });
 
   it("「ER 図」を選んだ後にキーボードで記事のバーの「SQL」を選ぶと、見えているペインへ移す", async () => {
     await open(true);
