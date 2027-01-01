@@ -49,7 +49,7 @@ apps/web/src/
   content/               記事とシリーズの原稿。層に入れない
   styles/                サイト全体の CSS
   features/
-    articles/            記事の一覧、詳細、シリーズ、埋め込み
+    articles/            記事の一覧、詳細、シリーズ、埋め込み、本文の図と画像の拡大
     playground-catalog/  /playground の一覧、記事に埋め込むプロジェクトの JSON、_headers の規則
     og-image/            OG 画像
     ink-gate/            水墨の門と背景の薄墨の絵の生成
@@ -63,6 +63,7 @@ apps/web/src/
 ```
 
 - `shared/` には、2 つ以上の機能かレイアウトが使うものを置く。サイトのヘッダー、下のバー（`bottom-bar/`）、背景の薄墨の絵、表示設定の読み書きと全ページ `head` のスクリプト、ボタングループの帯のスタイル（`band/`）が当たる。署名の SVG は `@fukuemon/ui`（`packages/ui/src/sign/`）で扱う。
+  - 図と画像を大きく見る面とその開閉（`zoom-dialog/`）は、トップの作品の画像（`features/profile/WorkZooms.astro`）と記事（`features/articles/ArticleZoom.astro`）が使う。
 - rehype プラグイン、フォントのサブセット、ビルド時の origin の解決と置き換え（`origins.ts`、`build-origins.ts`）は、`astro.config.ts` が使うため、`shared/` に置く。
 - プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
 - 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能から使う。`domain/` からも使ってよい。

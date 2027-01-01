@@ -1,0 +1,59 @@
+---
+// constraint: 見た目は packages/ui の Dialog と同じで、React を配らないために素の <dialog> を置く
+import { dialogClassNames } from "@fukuemon/ui/dialog-class-name";
+import styles from "./zoom-dialog.module.css";
+
+type Props = {
+  readonly id: string;
+  /** 面の見出し */
+  readonly title: string;
+  /** 横に送る領域の、読み上げの名前 */
+  readonly bodyLabel: string;
+  /** 横に送る領域に足すクラス名 */
+  readonly bodyClass?: string | undefined;
+  /** dialog に足す属性 */
+  readonly dialogAttributes?: Readonly<Record<string, string | boolean>>;
+  /** 閉じるボタンに足す属性 */
+  readonly closeAttributes?: Readonly<Record<string, string | boolean>>;
+};
+
+const { id, title, bodyLabel, bodyClass, dialogAttributes, closeAttributes } = Astro.props;
+const classes = dialogClassNames();
+---
+
+<dialog
+  id={id}
+  class:list={[classes.dialog, styles["zoom"]]}
+  aria-labelledby={`${id}-title`}
+  {...dialogAttributes}
+>
+  <span aria-hidden="true" class={classes.stroke} />
+  <div class={classes.content}>
+    <div class={classes.header}>
+      <h2 class={classes.title} id={`${id}-title`}>{title}</h2>
+      <form method="dialog">
+        <button
+          type="submit"
+          class={classes.close}
+          data-focus-ring="outer"
+          aria-label="閉じる"
+          {...closeAttributes}
+        >
+          <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
+            <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div
+      class:list={[classes.body, styles["zoomBody"], bodyClass]}
+      tabindex="0"
+      role="group"
+      aria-label={bodyLabel}
+      data-focus-ring="outer"
+      data-zoom-body
+    >
+      <slot />
+    </div>
+  </div>
+</dialog>
