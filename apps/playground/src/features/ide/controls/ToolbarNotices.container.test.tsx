@@ -303,7 +303,7 @@ describe("Toast だけの通知", () => {
       "ターミナルで registry に届かない",
       { terminalFetchFailures: 1, terminalFetchFailureKind: "registry" },
       "パッケージを取得できませんでした",
-      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、もう一度実行してください。",
+      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、もう一度実行してください。サンプルが起動しなくなったときは、「…」から「実行環境を再起動」を押してください。",
       "注意",
       "status",
     ],

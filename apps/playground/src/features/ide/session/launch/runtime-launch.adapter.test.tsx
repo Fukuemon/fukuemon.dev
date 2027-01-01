@@ -141,6 +141,18 @@ describe("起動の段階", () => {
     expect(markup).not.toContain("<button");
   });
 
+  it("起動のコマンドが終わったときは、直し方と再起動を勧める文を出す", () => {
+    const markup = renderToStaticMarkup(
+      <StartupMessage
+        serverFailure={{ kind: "exited", startFailures: 1 }}
+        startup={{ kind: "started" }}
+      />,
+    );
+    expect(markup).toContain(
+      "ログで原因を確認し、ファイルを直してから、もう一度実行してください。直らないときは、「…」から「実行環境を再起動」を押してください。",
+    );
+  });
+
   it("段階を知らせた実行環境だけ、待ち受けるまで開発サーバーの起動中にする", () => {
     expect(waitingServerLabel({ kind: "started", staged: true })).toBe(
       "開発サーバーを起動しています",
@@ -219,6 +231,9 @@ describe("npm の退避先が残った起動", () => {
     await launch(state, {}, { autoStart: false, touched: false });
     await new Promise((resolve) => setTimeout(resolve));
     expect(start).toHaveBeenCalledTimes(installs);
+    if (installs === 0) {
+      expect(state.startup.getSnapshot()).toStrictEqual({ kind: "waiting-run", skipped: true });
+    }
   });
 });
 
