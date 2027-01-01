@@ -15,7 +15,6 @@ import {
   takeOverIn,
   waitForSqlResult,
 } from "../../fixtures/database-tabs";
-import { DATABASE_READY_TIMEOUT_MS } from "../../fixtures/timeouts";
 import {
   editorContent,
   erPane,
@@ -147,13 +146,10 @@ test("後のタブは、結果、テーブルの一覧、ER 図、お知らせ�
 });
 
 test("「このタブで使う」で切り替えて戻した後も、両方のタブの行が残る", async ({ context }) => {
-  test.setTimeout(DATABASE_READY_TIMEOUT_MS * 4);
   const first = await openSqlTab(context);
   await addRow(first, "first-row");
   const second = await openSqlTab(context);
-  await expect(sqlResultOf(second)).toContainText(IN_USE_TITLE, {
-    timeout: DATABASE_READY_TIMEOUT_MS,
-  });
+  await waitForSqlResult(second, IN_USE_TITLE);
 
   await takeOverIn(second);
   await expect(sqlContent(second)).toBeFocused();
