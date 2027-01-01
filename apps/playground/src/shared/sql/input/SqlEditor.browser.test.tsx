@@ -1,3 +1,4 @@
+import { undo } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { act, cleanup, render } from "@testing-library/react";
@@ -47,6 +48,63 @@ const lineInView = (view: EditorView) => {
   const line = view.dom.querySelector(".cm-activeLine")?.getBoundingClientRect();
   return line !== undefined && line.top >= scroller.top && line.bottom <= scroller.bottom;
 };
+
+describe("SqlEditor の確定と取り消し", () => {
+  const mount = () => {
+    const states: EditorStates = new Map();
+    const element = (props: {
+      value: string;
+      pending: boolean;
+      resets: number;
+      commits: number;
+    }) => <SqlEditor editorStates={states} onChange={() => {}} onRun={() => {}} {...props} />;
+    const viewOf = (container: HTMLElement) => {
+      const found = container.querySelector<HTMLElement>(".cm-editor");
+      const view = found && EditorView.findFromDOM(found);
+      if (!view) throw new Error("入力欄が無い");
+      return view;
+    };
+    return { states, element, viewOf };
+  };
+  const type = (view: EditorView, text: string) =>
+    view.dispatch({
+      changes: { from: view.state.doc.length, insert: text },
+      selection: { anchor: view.state.doc.length + text.length },
+      userEvent: "input.type",
+    });
+
+  it("確定の途中に作った入力欄は、確定した後の元に戻す操作で、戻す前の SQL を出さない", () => {
+    const { element, viewOf } = mount();
+    const before = render(element({ value: "select 1;", pending: false, resets: 0, commits: 0 }));
+    type(viewOf(before.container), " -- old");
+    before.unmount();
+
+    const during = render(element({ value: "select 2;", pending: true, resets: 1, commits: 0 }));
+    during.rerender(element({ value: "select 2;", pending: false, resets: 1, commits: 1 }));
+    const view = viewOf(during.container);
+    undo(view);
+
+    expect(view.state.doc.toString()).toBe("select 2;");
+  });
+
+  it("取り消した後の元に戻す操作は、確定待ちの前の履歴とカーソルに戻る", () => {
+    const { element, viewOf } = mount();
+    const editor = render(element({ value: "select 1;", pending: false, resets: 0, commits: 0 }));
+    const view = () => viewOf(editor.container);
+    type(view(), " -- old");
+    view().dispatch({ selection: { anchor: 3 } });
+    const value = "select 1; -- old";
+
+    editor.rerender(element({ value: "select 2;", pending: true, resets: 0, commits: 0 }));
+    type(view(), " -- pending");
+    editor.rerender(element({ value, pending: false, resets: 0, commits: 0 }));
+
+    expect(view().state.doc.toString()).toBe(value);
+    expect(view().state.selection.main.head).toBe(3);
+    undo(view());
+    expect(view().state.doc.toString()).toBe("select 1;");
+  });
+});
 
 describe("SqlEditor の作り直し", () => {
   it("フォーカスを引き継ぐと、高さが変わらなくても、カーソルの行まで送り、印を下ろす", async () => {

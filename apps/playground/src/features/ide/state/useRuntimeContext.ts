@@ -294,6 +294,13 @@ export function useCurrentSqlResets(): () => number {
   return value.sqlResets.getSnapshot;
 }
 
+/** 確定待ちの状態の Store。確定待ちを持たない provider では undefined である。 */
+export function usePendingResetStore() {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  return value.pendingReset?.state;
+}
+
 /** 確定待ちの状態。確定待ちは、初期の内容を出している間 active である。 */
 export function usePendingResetState(): { active: boolean; commits: number } {
   const value = use(RuntimeContext);

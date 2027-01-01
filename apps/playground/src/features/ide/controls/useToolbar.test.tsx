@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ToastProvider } from "@fukuemon/ui";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
@@ -94,7 +95,13 @@ describe("useToolbar", () => {
     return flags;
   };
   const render = (session: NodeSession, narrow: boolean) =>
-    act(() => root.render(<Harness narrow={narrow} session={session} />));
+    act(() =>
+      root.render(
+        <ToastProvider>
+          <Harness narrow={narrow} session={session} />
+        </ToastProvider>,
+      ),
+    );
 
   it("実行を押すと起動のコマンドを実行し、失敗しても例外を外へ投げない", async () => {
     const run = vi.fn(async () => {
@@ -215,7 +222,13 @@ describe("canRun", () => {
       const { canRun: allowed } = useToolbar(session, false);
       return <output data-testid="can-run">{String(allowed)}</output>;
     }
-    act(() => root.render(<Probe />));
+    act(() =>
+      root.render(
+        <ToastProvider>
+          <Probe />
+        </ToastProvider>,
+      ),
+    );
     expect(container.querySelector("[data-testid=can-run]")?.textContent).toBe("false");
     act(() => root.unmount());
     container.remove();

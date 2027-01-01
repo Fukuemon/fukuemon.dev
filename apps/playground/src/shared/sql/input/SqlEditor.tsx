@@ -24,8 +24,10 @@ export type SqlEditorProps = {
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、value が変わらなくても元に戻す履歴を消す。 */
   resets?: number | undefined;
-  /** 確認を出さない戻しの確定待ちの間は true である。戻した回数を増やさずに終わると、始まる前の状態に戻す。 */
+  /** 確認を出さない戻しの確定待ちの間は true である。確定した回数を増やさずに終わると、始まる前の状態に戻す。 */
   pending?: boolean | undefined;
+  /** 確認を出さない戻しの確定に成功した回数。確定待ちの終わりが確定か取り消しかを見分ける。 */
+  commits?: number | undefined;
 };
 
 /**
@@ -42,6 +44,7 @@ export function SqlEditor({
   editorStates,
   resets = 0,
   pending = false,
+  commits = 0,
 }: SqlEditorProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
@@ -52,8 +55,9 @@ export function SqlEditor({
   const statesRef = useRef(editorStates);
   const resetsRef = useRef(resets);
   const initialPending = useRef(pending);
-  // constraint: 確定待ちの間だけ、始まる前の戻した回数を持つ
-  const pendingFrom = useRef<number | undefined>(pending ? resets : undefined);
+  const commitsRef = useRef(commits);
+  // constraint: 確定待ちの間だけ、始まる前の確定した回数を持つ。戻した回数は確定の途中に増えるので、確定の途中に作った入力欄では比べられない
+  const pendingFrom = useRef<number | undefined>(pending ? commits : undefined);
   const stateKeyRef = useRef(pending ? PENDING_STATE_KEY : STATE_KEY);
   const extensionsRef = useRef<Extension[]>([]);
   const carriedRef = useRef(use(CarriedSqlFocusContext));
@@ -119,14 +123,14 @@ export function SqlEditor({
     const view = viewRef.current;
     if (!view) return;
     if (pending && pendingFrom.current === undefined) {
-      pendingFrom.current = resetsRef.current;
+      pendingFrom.current = commitsRef.current;
       stateKeyRef.current = PENDING_STATE_KEY;
       view.setState(EditorState.create({ doc: value, extensions: extensionsRef.current }));
       statesRef.current?.set(PENDING_STATE_KEY, view.state);
     }
     let isReset = false;
     if (!pending && pendingFrom.current !== undefined) {
-      const committed = pendingFrom.current !== resets;
+      const committed = pendingFrom.current !== commits;
       pendingFrom.current = undefined;
       stateKeyRef.current = STATE_KEY;
       // constraint: 確定したときは入力中の状態を引き継いで、カーソルを保つ。取り消したときは、始まる前の状態に戻す
@@ -139,6 +143,7 @@ export function SqlEditor({
       isReset = resetsRef.current !== resets;
     }
     resetsRef.current = resets;
+    commitsRef.current = commits;
     const current = view.state.doc.toString();
     if (!isReset && current === value) return;
     if (isReset) {
@@ -153,7 +158,7 @@ export function SqlEditor({
       });
     }
     statesRef.current?.set(stateKeyRef.current, view.state);
-  }, [value, resets, pending]);
+  }, [value, resets, pending, commits]);
 
   return <div className={styles["root"]} ref={parentRef} />;
 }

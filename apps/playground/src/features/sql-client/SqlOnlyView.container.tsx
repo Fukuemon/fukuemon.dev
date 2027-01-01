@@ -5,6 +5,7 @@ import { useKeyBarShown } from "../../shared/key-bar/key-bar-store";
 import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
 import { useShortcuts } from "../../shared/lib/useShortcuts";
 import { useManualSave } from "../../shared/notices/useManualSave";
+import { useResettingNotice } from "../../shared/notices/useResettingNotice";
 import { SaveButton } from "../../shared/page-header/SaveButton";
 import { RUN_LABEL } from "../../shared/page-header/RunButton";
 import { SaveStatus } from "../../shared/page-header/SaveStatus";
@@ -158,6 +159,7 @@ export function SqlOnlyView({
     pending.sqlQuery.getSnapshot,
   );
   const commits = useSyncExternalStore(pending.commits.subscribe, pending.commits.getSnapshot);
+  const notifyResetting = useResettingNotice(pending.state);
   const [seenResets, setSeenResets] = useState(resets);
   if (resets !== seenResets) {
     setSeenResets(resets);
@@ -178,6 +180,7 @@ export function SqlOnlyView({
   });
   const { save, done } = useManualSave(
     async (retry) => {
+      notifyResetting();
       const wasFailed = session.saveFailed.getSnapshot();
       const wasPending = pending.state.getSnapshot() !== "none";
       const result = await session.save();
@@ -314,6 +317,7 @@ export function SqlOnlyView({
           shown={{ value: shown }}
           onChange={session.setQuery}
           onRun={(sql) => {
+            notifyResetting();
             setPanel("result");
             setItem("result");
             return session.execute(sql);
@@ -366,6 +370,7 @@ export function SqlOnlyView({
           progress={progressLabel(phase, running)}
           resets={resets + commits}
           pending={pendingQuery !== undefined}
+          commits={commits}
           running={running}
           handleRef={consoleRef}
           runButton={hasRunRow}
@@ -407,10 +412,12 @@ export function SqlOnlyView({
           sampleMenu={
             sample && {
               sample,
-              beforeSwitch: () =>
-                pending.state.getSnapshot() === "none"
+              beforeSwitch: () => {
+                notifyResetting();
+                return pending.state.getSnapshot() === "none"
                   ? undefined
-                  : pending.commit({ leaving: true }),
+                  : pending.commit({ leaving: true });
+              },
               needsConfirm: needsSwitchConfirm({
                 overLimit: false,
                 saveFailed,

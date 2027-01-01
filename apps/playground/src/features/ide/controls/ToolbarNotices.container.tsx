@@ -2,6 +2,8 @@ import type { BootFailureReason } from "@fukuemon/node-runtime";
 
 import { useNoticeWhile, useToastWhile } from "../../../shared/notices/useNotices";
 import {
+  FAILED_EDITS_TITLE,
+  failedEditsMessage,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
   INSTALL_OFFLINE_MESSAGE,
@@ -28,6 +30,7 @@ export function useToolbarNotices({
   restartWarning,
   commandFailed,
   resetFailed,
+  failedPaths,
   versionChanged,
   bootFailure,
   narrowWidth,
@@ -45,6 +48,8 @@ export function useToolbarNotices({
   restartWarning: RestartWarning | undefined;
   commandFailed: boolean;
   resetFailed: boolean;
+  /** 確定待ちの間の書き換えのうち、当てられなかったもののパス。 */
+  failedPaths: readonly string[];
   versionChanged: boolean;
   /** 実行環境を起動できなかった理由。 */
   bootFailure?: BootFailureReason | undefined;
@@ -94,6 +99,17 @@ export function useToolbarNotices({
       ? {
           title: "初期の状態に戻せませんでした",
           message: "保存したファイルを削除できませんでした。ファイルは前のままです。",
+          tone: "danger",
+          urgency: "alert",
+        }
+      : undefined,
+  );
+
+  useToastWhile(
+    failedPaths.length > 0
+      ? {
+          title: FAILED_EDITS_TITLE,
+          message: failedEditsMessage(failedPaths),
           tone: "danger",
           urgency: "alert",
         }

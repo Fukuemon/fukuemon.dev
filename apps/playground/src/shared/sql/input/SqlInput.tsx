@@ -7,7 +7,7 @@ import { SqlHelpButton } from "./SqlRunRow";
 import type { ReactNode } from "react";
 
 type SqlInputProps = Required<Pick<SqlEditorProps, "describedBy" | "editorStates">> &
-  Pick<SqlEditorProps, "value" | "onChange" | "onRun" | "resets" | "pending"> & {
+  Pick<SqlEditorProps, "value" | "onChange" | "onRun" | "resets" | "pending" | "commits"> & {
     /** 入力欄のタブに出すファイルの名前。渡さないときは、タブの帯を作らない。 */
     fileName: string | undefined;
     /** 入力欄の高さの下限を外し、親の高さに合わせる。 */
@@ -27,6 +27,7 @@ export function SqlInput({
   editorStates,
   resets,
   pending,
+  commits,
   actions,
 }: SqlInputProps) {
   const name = fileName ?? "SQL";
@@ -58,6 +59,7 @@ export function SqlInput({
           editorStates={editorStates}
           resets={resets}
           pending={pending}
+          commits={commits}
           value={value}
         />
       )}

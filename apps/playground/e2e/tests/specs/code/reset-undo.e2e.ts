@@ -44,3 +44,50 @@ test("SQL の画面は、「取り消す」が出ている間に読み込み直�
 
   await expect(sqlContent(page)).toContainText("-- edited");
 });
+
+/** 移り先への移動を取り消して今のページを残し、bfcache から戻ったときの pageshow を出す。 */
+const switchSampleThenReturn = async (page: Page, id: string) => {
+  await page.evaluate((target) => {
+    window.navigation.addEventListener("navigate", (event) => {
+      if (!event.destination.url.includes(`sample=${target}`)) return;
+      event.preventDefault();
+      document.documentElement.dataset["left"] = "true";
+    });
+  }, id);
+  await resetFromMenu(page);
+  await page.getByTestId("playground-code-sample-menu").click();
+  await page.getByTestId(`playground-code-sample-item-${id}`).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset["left"]))
+    .toBe("true");
+  const reloaded = page.waitForEvent("load");
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+  );
+  await reloaded;
+};
+
+for (const { name, url, content, fake } of [
+  {
+    name: "Node",
+    url: "/code/?runtimes=node&sample=node-http",
+    content: editorContent,
+    fake: true,
+  },
+  { name: "SQL", url: "/code/?runtimes=sql&sample=postgresql", content: sqlContent, fake: false },
+]) {
+  test(`${name} の画面は、確定待ちの間にサンプルを切り替えた後に bfcache から戻ると、初期の状態を出す`, async ({
+    page,
+  }) => {
+    if (fake) await fakeRuntimeBackend(page);
+    await page.goto(url);
+    await content(page).focus();
+    await page.keyboard.type("// edited");
+    await save(page);
+
+    await switchSampleThenReturn(page, "hono");
+
+    await expect(content(page)).toBeVisible();
+    await expect(content(page)).not.toContainText("// edited");
+  });
+}

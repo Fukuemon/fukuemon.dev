@@ -3399,6 +3399,29 @@ describe("パッケージを取得できない失敗", () => {
     expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
   });
 
+  it("「初期の状態に戻す」の確定では、前のシェルの失敗を数えず、当てられなかった書き換えを知らせる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { session, shell, workspace, boot } = await failedInShell();
+    const start = boot.getMockImplementation();
+    if (!start) throw new Error("起動が無い");
+    boot.mockImplementationOnce(async (options) => {
+      const runtime = await start(options);
+      runtime.files.write = vi.fn().mockRejectedValue(new Error("書けない"));
+      return runtime;
+    });
+    workspace.clear.mockImplementationOnce(async () => {
+      shell.output.append(OUTPUT);
+      return undefined;
+    });
+    session.pendingReset.start();
+    await session.pendingReset.files.getSnapshot()?.write("index.js", "typed");
+    await vi.waitFor(() => expect(session.pendingReset.state.getSnapshot()).toBe("none"));
+    expect([
+      session.terminalFetchFailures.getSnapshot(),
+      session.pendingReset.failedPaths.getSnapshot(),
+    ]).toStrictEqual([0, ["index.js"]]);
+  });
+
   it("「初期の状態に戻す」の確定待ちで 0 に戻し、取り消しても出し直さない", async () => {
     const { session } = await failedInShell();
     session.pendingReset.start();
