@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: デザインシステム（packages/ui）
-description: トークンとコンポーネントのパッケージの目的、範囲、トークンの層とコードの色の生成の流れ、コンポーネントの置き場、フォーカスの表示と動きの制約、コードと HTTP の流れとコンソールの色
+description: トークンとコンポーネントのパッケージの目的、範囲、トークンの層とコードの色の生成の流れ、コンポーネントの配置先、フォーカスの表示と動きの制約、コードと HTTP の流れとコンソールの色
 status: stable
 governs:
   - packages/ui/

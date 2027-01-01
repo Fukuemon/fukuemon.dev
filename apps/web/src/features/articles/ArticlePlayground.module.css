@@ -145,9 +145,6 @@
   display: flex;
   justify-content: center;
   pointer-events: none;
-}
-
-.dock {
   flex-direction: column;
   align-items: center;
   gap: var(--app-space-xs);
@@ -185,6 +182,38 @@
   background-color: var(--app-color-surface-raised);
   box-shadow: var(--app-shadow-raised);
   font-size: var(--app-text-caption-size);
+}
+
+/* 面を閉じている間の保存の失敗は「コード」の上に出す。低い横向きの理由の吹き出しの置き方より優先する */
+.why.save-failure {
+  position: fixed;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 「コード」のボタンと同じ端の余白に、端末の右の安全な領域を足す */
+  inset-inline-end: calc(0.75rem + env(safe-area-inset-right));
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 「コード」のボタンの上に置く */
+  inset-block-end: calc(
+    var(--app-space-md) + 3.625rem + var(--app-space-xs) + env(safe-area-inset-bottom)
+  );
+  margin-block-end: 0;
+}
+
+/* 節のコードへのボタンは、保存の失敗の吹き出しが出ている間だけ、その上に置く */
+.root[data-save-failed] .offer {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 「コード」のボタンと吹き出しの上に置く */
+  inset-block-end: calc(
+    var(--app-space-md) + 3.625rem + var(--app-space-xs) + var(--save-failure-height) +
+      var(--app-space-sm) + env(safe-area-inset-bottom)
+  );
+}
+
+.root[data-save-failed] .open::after {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--app-space-xs);
+  inset-inline-end: var(--app-space-sm);
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--app-color-danger);
 }
 
 .sr {
@@ -380,6 +409,13 @@
 @media (forced-colors: active) {
   .item[aria-pressed="true"] {
     border: 1px solid CanvasText;
+  }
+
+  /* constraint: 強制カラーは背景の色を消すので、取っ手の線は枠線で描く */
+  .grab > span,
+  .split::after {
+    box-sizing: border-box;
+    border: 2px solid CanvasText;
   }
 }
 
@@ -595,5 +631,14 @@
   :global(html[data-article-pane] body:has([data-article-playground]:not([hidden]))) {
     /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 面の幅と余白の分だけ本文を左に寄せる */
     padding-inline-end: calc(var(--article-pane-width, 50vw) + var(--app-space-md) * 2);
+  }
+}
+
+/* constraint: 上の幅 48rem 以上の指定より後に置く。線の位置は変えずに、指で触れる幅だけを 44px にする */
+@media (min-width: 48rem) and (pointer: coarse) {
+  .split {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 24px の帯と中心をそろえる */
+    inset-inline-start: -1.75rem;
+    inline-size: 2.75rem;
   }
 }

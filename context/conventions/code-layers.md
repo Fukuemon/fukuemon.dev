@@ -1,7 +1,7 @@
 ---
 type: context
 title: 層と置き場
-description: apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と規則を外す置き場、共有の層へ移す基準
+description: apps/web と apps/playground の配置先、組み立ての場所、層の責務と参照してよい向き、役割ファイルの名前の形、fvsa-rule.mjs に渡す値と規則を外す対象、共有の層へ移す基準
 status: stable
 governs:
   - apps/web/src/

@@ -6,6 +6,7 @@ import {
   type ProcessHandle,
 } from "@fukuemon/node-runtime";
 
+import { restoreLock } from "../../../../domain/project/restore-lock.logic";
 import { PREVIEW_TIMEOUT_MS } from "../messages.logic";
 import { createDraftTable } from "../save/draft-table.logic";
 import { flushDraftToRuntime } from "../save/flush-draft.adapter";
@@ -56,13 +57,17 @@ export const disposeWithTimeout = async (
   });
 };
 
-/** DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先を渡す。 */
+/** 足りない package-lock.json を足したファイルを渡す。DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先も渡す。 */
 const bootOptions = (
   project: NodeProject,
   files: Readonly<Record<string, string>>,
   events: Pick<BootOptions, "onStage" | "onNotice">,
-): BootOptions =>
-  project.database === true ? { files, database: true, ...events } : { files, ...events };
+): BootOptions => {
+  const booted = restoreLock(files, project.files);
+  return project.database === true
+    ? { files: booted, database: true, ...events }
+    : { files: booted, ...events };
+};
 
 /**
  * 実行環境が起動の間に知らせる段階と知らせを、画面の状態にする。

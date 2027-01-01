@@ -1,7 +1,7 @@
 ---
 type: context
 title: 命名の規約
-description: ファイル名の形と、PascalCase と kebab-case に当てはまらないファイルの例外、問い合わせの関数の動詞の使い分け
+description: ファイル名の形と、PascalCase と kebab-case に当てはまらないファイルの例外、問い合わせ関数の動詞の使い分け
 status: stable
 governs:
   - apps/web/src/

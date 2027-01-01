@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: プレイグラウンド
-description: apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React のツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約
+description: apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React ツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約
 status: draft
 governs:
   - apps/playground/
@@ -16,7 +16,7 @@ verified_commit: unverified
 使う実行環境は search params の `runtimes` で選ぶ。  
 記事はツールのページを iframe で埋め込み、訪問者は同じページをトップレベルでも開ける。
 
-全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) に、実行環境の並べ方と接続は [プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
+全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) に、実行環境の構成と起動・プレビュー・保存の流れは [プレイグラウンドの仕組み](../../docs/guide/playground.md) にある。  
 実行環境ごとの処理は、次の package で扱う。
 
 - [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): unkernel で動く Node と記録の store
@@ -55,13 +55,28 @@ ADR: [code-screen-and-runtimes](adr/code-screen-and-runtimes.md)
 | `/licenses/` | 配布するイメージの部品のライセンスとソースの場所        |
 | `/`          | `https://fukuemon.dev/playground` へリダイレクトする    |
 
+- `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない。
 - 開くプロジェクトはクエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。  
   無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
 - `runtimes` は `node`、`go`、`sql`、`shell` をカンマで並べる。  
   無いときと、対応していない値だけのときは 4 つを選んだものとする。  
-  `go` は Node の実行環境も起動する。  
+  Go のサーバーのプレビューのため、`go` を選んだときは Node の実行環境も起動する（Go のペインは未実装）。  
   `shell` だけのときは `node` と `sql` を選んだものとする。
+- PGlite は、`sql` を選んでいなくても、Node か Go（未実装）のコードが DB に接続したときに読み込む。
+  - ADR: [pglite-load-timing](adr/pglite-load-timing.md)
 - 表示するペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの共通部分にする。
+
+`runtimes` の選択と表示するペインの対応は次のとおり。  
+Go と Alpine のシェルのペインは未実装。
+
+| 出すもの                            | 出す条件                             |
+| ----------------------------------- | ------------------------------------ |
+| ファイルの一覧、エディタ            | `node` か `go`（未実装）を選んだとき |
+| プレビュー、実行、ログ、ターミナル  | `node` か `go`（未実装）を選んだとき |
+| コンソール、ネットワーク            | `node` か `go`（未実装）を選んだとき |
+| SQL のパネル、ER 図、テーブルの一覧 | `sql` を選んだとき                   |
+| Alpine のシェル（未実装）           | `shell` を選んだとき                 |
+
 - `project` が無いときは search params の `sample` のサンプルを開く。
   - 値と表示名: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
@@ -184,7 +199,7 @@ apps/playground/
       persistence/     訪問者のファイルの保存、保存するレコードの型、IndexedDB から読んだ値の検証
     domain/
       database/        DB を書き換えたかの判定と印のロジック
-      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID、保存しないファイルの規則、保存の上限、保存と起動し直しで読む範囲
+      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID、保存しないファイルの規則、保存の上限、保存と起動し直しで読む範囲、起動するファイルに足りない package-lock.json を足す規則
       locks/           node-http、react-hono、react-vite に同梱する package-lock.json（hono は materials/samples/hono/）
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
@@ -297,6 +312,7 @@ flowchart TB
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-client/` のモジュールの store で持つ。
 - 読み込み直しを見分ける印は、`src/features/ide/session/launch/` の React に依存しないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。  
   iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
+  - sessionStorage の印はタブごとにあり、タブを閉じると消える。同じ画面をほかのタブで開いても、印は分かれる。
   - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の埋め込み枠で教材を切り替えても、別の教材の印を読んだり消したりしないため。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
   - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として表示する。
@@ -337,6 +353,8 @@ flowchart TB
   - `SqlPanels`（`features/sql-client/SqlPanels.view.tsx`）は、結果を `Activity` で隠して保持し、ER 図は選んでいる間だけ描画する。
 - SQL だけの画面の狭い配置の「結果」の見出しの帯は `shared/sql/SqlConsoleTabs.tsx` で扱う。
 - ER 図（`shared/sql/tables/ErDiagram.tsx`）のテーブルの向きは、記事の埋め込み枠かどうか（`CodePage.tsx` が渡す `shared/layout/embedded-frame.ts`）と配置で決める。
+- テーブルの一覧と ER 図は、ページの PGlite の `information_schema` を `SqlDatabase` で読む。  
+  読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後である。
 - 単独の PC の配置の帯は `shared/page-header/PageHeader.tsx` が描画し、`main` の外に置いてページのヘッダー（`banner`）にする。
 - 埋め込まないページの帯の戻る矢印は `ListBackLink.tsx` で扱う。
 - 記事の教材の名前の表示は `shared/page-header/ProjectName.tsx` で扱う。
@@ -421,6 +439,7 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
 - `src/infrastructure/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。  
   `clear` は、待っている保存を破棄し、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。
+- 保存の流れと保存できないときの案内は、記事の埋め込み枠と単独のページで共通にする。
 - 記事の埋め込み枠では、起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。
 - 手動保存の結果（`src/shared/lib/manual-save.ts`）は `saved`、`failed`、`over-limit`、`unavailable` である。
 - Node の実行環境では、`features/ide/session/save/manual-save.adapter.ts` の `saveManually` が待っている保存をすぐに実行する。
@@ -495,13 +514,8 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
 Node の実行環境は unkernel で起動する。  
 教材の ID は、埋め込みの ID かサンプルの ID から `materialIdOf`（`src/domain/project/material-id.ts`）で決める。
 
-unkernel が使う origin は次のとおり（`src/shared/lib/runtime-origins.ts`）。
-
-| 定数                    | 用途                                    | 本番ビルド                            | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
-| ----------------------- | --------------------------------------- | ------------------------------------- | ------------------------------------------------ |
-| `RUNTIME_IMAGES_ORIGIN` | `/images` 配下からイメージを読む        | `https://runtime-images.fukuemon.dev` | `https://dev-runtime-images.fukuemon.dev`        |
-| `PREVIEW_ORIGIN`        | プレビューの中継ページと Service Worker | `https://preview.fukuemon.dev`        | `https://dev-preview.fukuemon.dev`               |
-
+unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN`）の用途と配信の構成は [プレイグラウンドの仕組み](../../docs/guide/playground.md#全体の構成) にある。  
+環境ごとの定数の値は `src/shared/lib/runtime-origins.ts` にある。  
 開発サーバーと dev のビルドは、環境変数 `VITE_RUNTIME_IMAGES_ORIGIN` と `VITE_PREVIEW_ORIGIN` で値を替えられる。
 
 ### ローカル環境で Node の実行環境を動かす
@@ -581,58 +595,8 @@ unkernel が使う origin は次のとおり（`src/shared/lib/runtime-origins.t
 
 ### 起動から実行まで
 
-次の図は、単独のページと記事の埋め込み枠で、プロジェクトの読み込みから起動コマンドの実行までの流れを示す。  
-記事の埋め込み枠では、起動を始めるまでイメージを取得しない。  
-埋め込み枠を開いたときは、対応の判定（`RuntimeBackend.isSupported`）だけを呼ぶ。  
-起動コマンドを自動で実行するのは、単独のページを保存したファイルが無い状態で開いたときと、単独のページで「初期の状態に戻す」を確定したときだけである。
-
-- ADR: [node-runtime-boot](adr/node-runtime-boot.md)
-
-```mermaid
-sequenceDiagram
-  actor V as 訪問者
-  participant P as CodePage
-  participant W as fukuemon.dev
-  participant S as persistence（IndexedDB）
-  participant R as node-runtime
-
-  V->>P: ページを開く
-  par
-    P->>W: プロジェクトの JSON を取得する
-  and
-    P->>S: 保存したファイルを読む
-  end
-  break JSON を読めない
-    P-->>V: エラーと一覧へのリンクを表示する
-  end
-  opt 記事の埋め込み枠
-    P-->>V: コードを表示する
-    V->>P: コードに触れる、「実行」を押す、またはターミナルに入力する
-  end
-  P->>R: bootUnkernelRuntime
-  break 起動に失敗する
-    P-->>V: 書き換えを残して理由を表示する
-  end
-  opt 起動中に編集した
-    P->>R: 最新のファイルを書き込む
-  end
-  opt 依存を入れる必要がある
-    P->>R: npm install --ignore-scripts
-    break インストールに失敗する
-      P-->>V: 失敗と再起動の案内を表示する
-    end
-  end
-  opt 記事の埋め込み枠、再訪、再起動後のいずれかで、まだ実行の要求がない
-    V->>P: 「実行」を押す
-  end
-  P->>R: 起動コマンドを実行する
-  P-->>V: 画面が出るまで起動の 3 段階を重ねる
-  alt 画面が出る前に起動コマンドが終わるか始められない
-    P-->>V: 起動の失敗を表示する
-  else サーバーが待ち受けて画面を読み込む
-    P-->>V: プレビューを表示する
-  end
-```
+単独のページと記事の埋め込み枠での、プロジェクトの読み込みから起動コマンドの実行までの全体の流れは [プレイグラウンドの仕組みの起動の流れ](../../docs/guide/playground.md#起動の流れ) にある。  
+ここでは、起動に伴う画面の状態の扱いと細部を書く。
 
 - `bootUnkernelRuntime`、`npm install`、起動コマンドは、起動の Promise を持つ `src/features/ide/session/` のモジュールが進める。  
   React のコンポーネントは Effect の中でプロセスを起動しない。
@@ -672,9 +636,20 @@ sequenceDiagram
 - `session/launch/log-terminal.adapter.ts` は、`CommandLog`（起動コマンドと自動の `npm install` の行の並び）と `ShellTerminal`（シェルの出力と入力）を分けて持つ。
   - `CommandLog`（ログ）は `log-lines.logic.ts` が行を組み立て、`LogView`（`terminal/LogView.container.tsx`）が描画する。書き直しの途中の行と解析の状態はコマンドごとに持つ。
   - `ShellTerminal`（ターミナル）は `useShellTerminal`（`terminal/useShellTerminal.ts`）が xterm.js で描画する。
+- `src/domain/project/restore-lock.logic.ts` は、起動に渡すファイルに足りない `package-lock.json` を足す。  
+  `features/ide/session/launch/runtime-launch.adapter.ts` の `bootOptions` が起動の前に呼ぶ。
+  - `package-lock.json` が無く、`package.json` の依存の宣言が開いているプロジェクト（`project.files`）の `package-lock.json` の `""` の項目と同じときに足す。
+  - サンプルだけでなく、`package-lock.json` を持つ記事のプロジェクトにも当たる。
+  - `package-lock.json/` で始まるパスがあるときは足さない。
+  - `project.files` に `package-lock.json` が無いとき、`package.json` を読めないとき、`package.json` に `overrides` か `workspaces` があるときは足さない。
+  - 初回の起動、起動し直し、記事の枠の起動で同じく足す。  
+    訪問者が消した `package-lock.json` は、起動し直すと戻る。
+  - 足したファイルはファイルの一覧に出て、次の保存でレコードに書き込まれる。  
+    記事の枠では起動前のファイルの一覧に出ず、起動後に出る。
 - `src/features/ide/session/launch/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。  
   `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。  
-  `package.json` に `overrides` か `workspaces` があるときは省かない。
+  `package.json` に `overrides` か `workspaces` があるときは省かない。  
+  依存の宣言と `package-lock.json` の比較には `domain/project/restore-lock.logic.ts` を使う。
 - 起動コマンドは `start` の順に起動し、前のコマンドの終了を待たない。  
   1 つ目を始められなくても 2 つ目を起動する。  
   前のコマンドが待ち受けていたときは、そのポートが一覧から消えるのを最大 2 秒待ってから起動する（`portsClosed`）。

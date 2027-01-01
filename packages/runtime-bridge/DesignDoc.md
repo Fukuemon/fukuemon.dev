@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: 実行環境のブリッジ
-description: 実行環境を登録するインターフェースと、訪問者の Node のコードの DB の接続を、実行環境の中の中継のプロセスを通してページの PGlite に接続する処理の目的、範囲、構成、制約
+description: 実行環境を登録するインターフェースと、訪問者の Node コードからの DB 接続を、実行環境内の中継プロセスを通してページの PGlite に接続する処理の目的、範囲、構成、制約
 status: draft
 governs:
   - packages/runtime-bridge/

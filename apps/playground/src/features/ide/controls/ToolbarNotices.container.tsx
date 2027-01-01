@@ -1,3 +1,5 @@
+import type { BootFailureReason } from "@fukuemon/node-runtime";
+
 import { useNoticeWhile, useToastWhile } from "../../../shared/notices/useNotices";
 import {
   BOOT_NOTICES,
@@ -9,6 +11,7 @@ import {
   INSTALL_WARNING_TITLE,
   RELOAD_NOTICE_TITLE,
   reloadNoticeMessage,
+  unsupportedNotice,
 } from "../session/messages.logic";
 import type { ReloadNotice, SessionBootNotice } from "../session/session-state.logic";
 import type { RestartWarning } from "../session/session-state.logic";
@@ -25,6 +28,8 @@ export function useToolbarNotices({
   resetFailed,
   failedPaths,
   versionChanged,
+  bootFailure,
+  narrowWidth,
   onRestart,
   onShowLog,
   onResetRequest,
@@ -41,6 +46,10 @@ export function useToolbarNotices({
   /** 確定待ちの間の書き換えのうち、当てられなかったもののパス。 */
   failedPaths: readonly string[];
   versionChanged: boolean;
+  /** 実行環境を起動できなかった理由。 */
+  bootFailure?: BootFailureReason | undefined;
+  /** 狭い配置で、画面（記事の枠では枠）の幅が 48rem 未満のとき true にする。理由がペインのタブの中に隠れるので、Toast も出す。 */
+  narrowWidth: boolean;
   /** 「実行環境を再起動」を押したときに呼ぶ。 */
   onRestart: () => void;
   /** 「ログを見る」を押したときに呼ぶ。 */
@@ -57,6 +66,7 @@ export function useToolbarNotices({
     bootNotice === "not-persisted-browser"
       ? BOOT_NOTICES[bootNotice]
       : undefined;
+  const unsupported = unsupportedNotice(bootFailure);
 
   useToastWhile(
     reloadNotice && {
@@ -127,6 +137,9 @@ export function useToolbarNotices({
     },
     { toast: true },
   );
+  useNoticeWhile("unsupported-browser", unsupported && { kind: "danger", ...unsupported }, {
+    toast: narrowWidth,
+  });
   useNoticeWhile(
     "install-failed",
     installFailed

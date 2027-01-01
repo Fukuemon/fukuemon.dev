@@ -7,7 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createStore } from "../../../../shared/store/store";
 import { BOOT_NOTICES, BOOT_STAGE_MESSAGES, waitingServerLabel } from "../messages.logic";
-import { launch } from "./runtime-launch.adapter";
+import { bootEmbedded, createInstance, launch } from "./runtime-launch.adapter";
+import { reactViteProject } from "../../../../domain/samples/react-vite";
+import { createDraftFiles } from "../save/draft-files.adapter";
+import { createWorkspaceFiles } from "../save/workspace-files.adapter";
 import type { SessionBootNotice, Startup } from "../session-state.logic";
 import { StartupMessage } from "../../preview/StartupMessage.view";
 import { useToolbarNotices } from "../../controls/ToolbarNotices.container";
@@ -126,6 +129,7 @@ describe("起動の段階と知らせ", () => {
         failedPaths: [],
         restartWarning: undefined,
         versionChanged: false,
+        narrowWidth: false,
         onRestart: () => undefined,
         onShowLog: () => undefined,
         onSave: () => undefined,
@@ -153,5 +157,38 @@ describe("起動の段階と知らせ", () => {
     expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].title);
     expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].message);
     cleanup();
+  });
+});
+
+describe("lock の無いファイルの起動", () => {
+  const { "package-lock.json": lock, ...files } = reactViteProject.files;
+
+  const capture = () => {
+    const received: BootOptions[] = [];
+    const state = fakeSessionState({
+      project: reactViteProject,
+      boot: (options: BootOptions) => {
+        received.push(options);
+        return new Promise<NodeRuntime>(() => undefined);
+      },
+    });
+    return { state, received };
+  };
+
+  it("単独の画面の起動は、サンプルの lock を足して boot に渡す", () => {
+    const { state, received } = capture();
+    void launch(state, files, { autoStart: false, touched: true });
+    expect(received[0]?.files).toStrictEqual({ ...files, "package-lock.json": lock });
+  });
+
+  it("記事の枠の起動は、サンプルの lock を足して boot に渡す", () => {
+    const { state, received } = capture();
+    state.draft = createDraftFiles(files);
+    state.workspaceFiles = createWorkspaceFiles({
+      files: state.draft.files,
+      editorFiles: state.draft.files,
+    });
+    void bootEmbedded(state, createInstance(state, { touched: true }));
+    expect(received[0]?.files).toStrictEqual({ ...files, "package-lock.json": lock });
   });
 });
