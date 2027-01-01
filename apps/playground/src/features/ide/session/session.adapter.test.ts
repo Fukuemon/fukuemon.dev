@@ -3388,6 +3388,41 @@ describe("パッケージを取得できない失敗", () => {
     expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
   });
 
+  it("「初期の状態に戻す」を押すと 0 に戻し、戻している間と後の前のシェルの失敗は数えない", async () => {
+    const { session, shell, workspace } = await failedInShell();
+    workspace.clear.mockImplementationOnce(async () => {
+      shell.output.append(OUTPUT);
+      return undefined;
+    });
+    await session.reset();
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
+
+  it("「初期の状態に戻す」の確定待ちで 0 に戻し、取り消しても出し直さない", async () => {
+    const { session } = await failedInShell();
+    session.pendingReset.start();
+    const pending = session.terminalFetchFailures.getSnapshot();
+    session.pendingReset.undo();
+    expect([pending, session.terminalFetchFailures.getSnapshot()]).toStrictEqual([0, 0]);
+  });
+
+  it("「初期の状態に戻す」の確定待ちの間に届いた失敗は、確定で消す", async () => {
+    const { session, shell } = await failedInShell();
+    session.pendingReset.start();
+    shell.output.append(OUTPUT);
+    await session.pendingReset.commit();
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
+
+  it("「初期の状態に戻す」に失敗して残ったシェルの失敗は、また数える", async () => {
+    const { session, shell, workspace } = await failedInShell();
+    workspace.clear.mockRejectedValueOnce(new Error("消せない"));
+    await session.reset().catch(() => undefined);
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(1);
+  });
+
   it("再起動の読み込みの途中に届く前のシェルの失敗は、数えない", async () => {
     const { session, shell, latest } = await failedInShell();
     let finishRead: () => void = () => undefined;
@@ -3515,7 +3550,7 @@ describe("記事の埋め込み（embedded）", () => {
     return { ...fixture, fake, shell };
   };
 
-  it.each(["run", "restart"] as const)(
+  it.each(["run", "restart", "reset"] as const)(
     "パッケージを取得できない失敗の数は、%s で 0 に戻る",
     async (operation) => {
       const { session } = await failedInShell();
@@ -3535,6 +3570,16 @@ describe("記事の埋め込み（embedded）", () => {
     shell.output.append(OUTPUT);
     finishRead();
     await restarting;
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+  });
+
+  it("「初期の状態に戻す」の間に届く前のシェルの失敗は、数えない", async () => {
+    const { session, shell, workspace } = await failedInShell();
+    workspace.clear.mockImplementationOnce(async () => {
+      shell.output.append(OUTPUT);
+      return undefined;
+    });
+    await session.reset();
     expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
   });
 

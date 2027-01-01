@@ -165,7 +165,7 @@ export type NodeSession = {
   reset: () => Promise<void>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。save、run、restart、setSqlQuery は、確定待ちの間は確定してから働く。 */
   pendingReset: NodePendingReset;
-  /** シェルでパッケージを取得できずに失敗した回数。0 より大きい間は知らせを出し、「実行」と「実行環境を再起動」で 0 に戻す。 */
+  /** シェルでパッケージを取得できずに失敗した回数。0 より大きい間は知らせを出し、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻す。 */
   terminalFetchFailures: Store<number>;
 };
 
@@ -412,10 +412,16 @@ export function createNodeSession({
   };
   const resetWith = async (guard?: () => void) => {
     runRequested = false;
+    state.terminalFetchFailures.set(0);
     const ignored = busy.getSnapshot();
+    const old = state.current;
+    if (!ignored) old.restarting = true;
     await replaceRuntime(() =>
       resetToInitial(state, runtimeStore, database, onTerminalInput, guard),
-    );
+    ).finally(() => {
+      // constraint: 戻せずに前の実行環境が残ると、そのシェルを使い続ける。無視した呼び出しでは、進行中の操作の印を外さない
+      if (!ignored) old.restarting = false;
+    });
     if (!ignored) countRecovery();
   };
   const reset = () => {
@@ -472,9 +478,11 @@ export function createNodeSession({
     },
     applySql: setSqlQuery,
   });
-  // constraint: 確定待ちは「初期の状態に戻す」を押して始まる。取り消しても件数は戻さない
+  // constraint: 確定待ちは「初期の状態に戻す」を押して始まる。取り消しても件数と取得の失敗の数は戻さない
   pendingReset.state.subscribe(() => {
-    if (pendingReset.state.getSnapshot() === "pending") clearErrors();
+    if (pendingReset.state.getSnapshot() !== "pending") return;
+    clearErrors();
+    state.terminalFetchFailures.set(0);
   });
   /** 確定待ちを確定する。起動のコマンドと起動し直しを、確定の起動し直しに任せるときは "done" を返す。 */
   const settlePending = async (): Promise<"proceed" | "done" | "dropped"> => {
