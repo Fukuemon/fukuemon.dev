@@ -108,7 +108,7 @@ export const keyBarButton = (bar: Locator, name: string) =>
 export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
 
 /** 読み上げの status のうち、text を含むもの。 */
-export const statusWith = (page: Page, text: string) =>
+export const statusWith = (page: Page | FrameLocator, text: string) =>
   page.getByRole("status").filter({ hasText: text });
 
 /** 検索パネルの検索の欄。CodeMirror のパネルなので testid を付けない。 */
@@ -372,15 +372,17 @@ export const consolePane = (page: Page | FrameLocator) =>
 /** 起動の段階、起動の案内、実行待ちの案内。 */
 export const startupSteps = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-startup-steps");
-export const bootingNotice = (page: Page) => page.getByTestId("playground-code-booting");
+export const bootingNotice = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-booting");
 export const waitingRunNotice = (page: Page) => page.getByTestId("playground-code-waiting-run");
 
 /** プレビューの帯と枠。 */
 export const previewFrame = (page: Page) => page.getByTestId("playground-code-preview");
-export const toolbarMenu = (page: Page) => page.getByTestId("playground-code-menu");
-export const restartMenuItem = (page: Page) => page.getByTestId("playground-code-menu-restart");
+export const toolbarMenu = (page: Page | FrameLocator) => page.getByTestId("playground-code-menu");
+export const restartMenuItem = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-menu-restart");
 export const previewReload = (page: Page) => page.getByTestId("playground-code-reload");
-export const previewUrl = (page: Page) => page.getByTestId("playground-code-url");
+export const previewUrl = (page: Page | FrameLocator) => page.getByTestId("playground-code-url");
 export const placeholderLines = (page: Page) => page.locator("[data-placeholder-lines]");
 
 /** 起動の段階の 1 つずつ。 */
@@ -397,6 +399,9 @@ export const panelNotice = (page: Page, name: string) =>
 /** name のタブの知らせの中の、起動に失敗したときに使えるブラウザを案内する文。 */
 export const panelNoticeBrowsers = (page: Page, name: string) =>
   panelNotice(page, name).getByText("PC の Chrome か Edge");
+
+/** Toast の「ログを見る」。 */
+export const showLogButton = (toast: Locator) => toast.getByRole("button", { name: "ログを見る" });
 
 /** 狭い配置の、面に重ねた下の帯。帯には testid が無い。 */
 export const bottomBar = (page: Page, tabsTestId: string) =>
