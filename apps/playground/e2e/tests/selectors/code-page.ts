@@ -423,6 +423,10 @@ export const paneFailure = (page: Page | FrameLocator, name: string) =>
 export const paneFailureNotice = (page: Page | FrameLocator, name: string) =>
   paneFailure(page, name).getByRole("alert");
 
+/** SQL の結果の「1 ページの行数」。 */
+export const sqlPageSize = (scope: Page | FrameLocator) =>
+  scope.getByTestId("playground-code-sql-page-size");
+
 /** ログの面の中の、コンソールやネットワークのタブ。 */
 export const logViewTab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
 

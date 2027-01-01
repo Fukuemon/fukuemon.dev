@@ -11,6 +11,7 @@ import {
   paneFailureNotice,
   resultCell,
   sqlContent,
+  sqlPageSize,
   tableName,
 } from "../../../../../playground/e2e/tests/selectors/code-page";
 import {
@@ -128,6 +129,47 @@ test("対応しないブラウザの記事の枠で、プレビューの知ら�
   await expect(terminal).toBeVisible();
   await expect.poll(() => underBarAtEnd(page, terminal)).toBeLessThanOrEqual(0);
   await expect(terminal).toHaveCSS("padding-bottom", "0px");
+});
+
+test("記事の枠の SQL の結果で、Tab キーで移った「1 ページの行数」は、記事のバーの後ろに入らない", async ({
+  page,
+  baseURL,
+}) => {
+  await openPane(page, baseURL ?? "", firstEmbedAsSql);
+  const content = sqlContent(realFrame(page));
+  await expect(content).toBeVisible();
+  await content.fill("select * from generate_series(1, 60) as n;");
+  await content.press("ControlOrMeta+Enter");
+  const target = sqlPageSize(realFrame(page));
+  await expect.poll(() => underBarAtEnd(page, target)).toBeLessThanOrEqual(0);
+
+  await target.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(target).not.toBeFocused();
+  const bar = await paneBar(page).boundingBox();
+  const box = await target.boundingBox();
+  // constraint: 面の中に見えている要素へ移るときは、scroll-padding が無いとブラウザが送らないので、バーの後ろに置いてから移る
+  const distance = (bar?.y ?? 0) + 8 - (box?.y ?? 0);
+  await target.evaluate((element, px) => {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) node.scrollTop -= px;
+    }
+  }, distance);
+  await expect.poll(async () => (await target.boundingBox())?.y).toBeGreaterThan(bar?.y ?? 0);
+  await page.keyboard.press("Tab");
+
+  await expect(target).toBeFocused();
+  await expect
+    .poll(async () => {
+      const [focused, covered] = await Promise.all([
+        target.boundingBox(),
+        paneBar(page).boundingBox(),
+      ]);
+      return focused && covered
+        ? focused.y + focused.height - covered.y - 1
+        : Number.POSITIVE_INFINITY;
+    })
+    .toBeLessThanOrEqual(0);
 });
 
 test.describe("半分の段の低い記事の枠", () => {

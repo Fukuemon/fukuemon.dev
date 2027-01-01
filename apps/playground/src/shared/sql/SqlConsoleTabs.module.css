@@ -89,5 +89,4 @@
 .result:has(> [data-sql-switch]) {
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 下の帯が覆う高さは実測の値で、段のトークンに無い */
   padding-block-end: max(0px, calc(var(--app-space-sm) - var(--app-pane-tabs-bar-room, 0px)));
-  scroll-padding-block-end: 0;
 }
