@@ -32,6 +32,7 @@ import {
   focusedInput,
   headingInBand,
   keyBarButton,
+  keyBarLabel,
   keyBarKeys,
   levelOneHeadings,
   logTab,
@@ -253,6 +254,18 @@ test.describe("エディタのキーの列（390×664）", () => {
       "border-radius",
       "9999px",
     );
+  });
+
+  test("「保存」と「実行」は印だけを見せ、名前を残すこと", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    for (const name of ["保存", "実行"]) {
+      const button = key(page, name);
+      await expect(button).toBeVisible();
+      expect((await boxOf(keyBarLabel(button, name))).width).toBeLessThanOrEqual(1);
+      expect((await boxOf(button)).width).toBeLessThanOrEqual(32);
+    }
+    await expectOneRow(page, 664 - KEYBOARD);
   });
 
   test("キーを押すと書き込みとカーソルの移動と取り消しができ、フォーカスが残ること", async ({

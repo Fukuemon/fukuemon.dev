@@ -104,6 +104,10 @@ export const firstFileTab = (page: Page) =>
 export const keyBarButton = (bar: Locator, name: string) =>
   bar.getByRole("button", { name, exact: true });
 
+/** キーの列の「保存」と「実行」の、ボタンの名前の文字。 */
+export const keyBarLabel = (button: Locator, name: string) =>
+  button.getByText(name, { exact: true });
+
 /** エディタのキーの列の、横に送るキーの全部。 */
 export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
 
