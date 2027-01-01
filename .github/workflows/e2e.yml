@@ -36,7 +36,7 @@ jobs:
   run:
     needs: scope
     runs-on: ubuntu-latest
-    # constraint: 判定が失敗したときも実行する
+    timeout-minutes: ${{ matrix.target == 'ui' && 1 || 30 }} # constraint: 判定が失敗したときも実行する
     if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
     strategy:
       # constraint: 1 つが失敗しても、残りの E2E の結果を出す
@@ -83,7 +83,7 @@ jobs:
       - if: matrix.target == 'web'
         run: pnpm --filter @fukuemon/web run build
 
-      - run: ${{ matrix.target == 'playground' && 'exit 1' || 'true' }}
+      - run: ${{ matrix.target == 'ui' && 'sleep 300' || 'true' }}
 
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
