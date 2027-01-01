@@ -407,7 +407,7 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
   const timer = setTimeout(() => {
     if (instance.disposed) return;
     instance.installTimedOut = true;
-    install.kill();
+    instance.log.stop(install);
   }, INSTALL_TIMEOUT_MS);
   const code = await install.exit.finally(() => clearTimeout(timer));
   instance.installOffline = code !== 0 && isFetchFailure(install.output.read());

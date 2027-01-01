@@ -224,6 +224,7 @@ describe("自動の npm install の待つ上限", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(kill).toHaveBeenCalledTimes(1);
     expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", timedOut: true });
+    expect(state.current.log.log.getSnapshot().some((line) => line.kind === "error")).toBe(false);
   });
 
   it("上限の前に終われば、止めず知らせない", async () => {
