@@ -70,6 +70,15 @@ export async function launchKernel(
     worker: true,
     cpus: 4,
     memoryMiB: 1536,
+    // limit: servers が空なので、ゲストから届くのは routes の npm の registry だけである。registry が転送した先の中身は、ゲストに届く
+    net: {
+      kind: "net",
+      backend: {
+        kind: "wisp",
+        servers: [],
+        routes: { "registry.npmjs.org": "https://registry.npmjs.org" },
+      },
+    },
     kernel: url(manifest.kernel.path),
     distro: httpDisk(url(manifest.os.path)),
     disks: [

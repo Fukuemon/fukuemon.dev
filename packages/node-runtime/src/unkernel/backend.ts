@@ -67,7 +67,8 @@ export function mountScript(persistent: boolean): string {
     'mount -t erofs -o ro "$(findfs LABEL=kwnm)" /mnt/nm',
     `mkdir -p ${WORK_DIRECTORY}/node_modules ${upper}/nm-upper ${upper}/nm-work`,
     `mount -t overlay -o lowerdir=/mnt/nm,upperdir=${upper}/nm-upper,workdir=${upper}/nm-work,redirect_dir=on,index=off overlay ${WORK_DIRECTORY}/node_modules`,
-    `chown user:user ${WORK_DIRECTORY} ${WORK_DIRECTORY}/node_modules`,
+    // constraint: イメージの /home/user は root の所有で、npm がキャッシュを書けない
+    `chown user:user /home/user ${WORK_DIRECTORY} ${WORK_DIRECTORY}/node_modules`,
   ].join("\n");
 }
 

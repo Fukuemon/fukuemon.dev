@@ -152,6 +152,15 @@ describe("unkernel のカーネル", () => {
         worker: true,
         cpus: 4,
         memoryMiB: 1536,
+        // constraint: ゲストから届く先は registry の 1 件だけにする。servers を足すと他のホストへ届く
+        net: {
+          kind: "net",
+          backend: {
+            kind: "wisp",
+            servers: [],
+            routes: { "registry.npmjs.org": "https://registry.npmjs.org" },
+          },
+        },
         kernel: "https://images.example/images/kernel/unkernel.wasm",
         distro: {
           kind: "http",
