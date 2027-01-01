@@ -7358,6 +7358,30 @@ describe("起動のコマンドの終了の失敗", () => {
     expect(counts.map((count) => count - first)).toStrictEqual([0, 1, 2, 3, 4, 5]);
   });
 
+  it("保存を待つ間に「実行」を呼ぶと、保存の後の自動の実行し直しは launches を増やさないこと", async () => {
+    const { session, latest } = await run([true, true]);
+    const before = session.launches.getSnapshot();
+    latest().change("index.js", "c");
+    const saving = session.save();
+    const running = session.run();
+    await expect(saving).resolves.toMatchObject({ reruns: true });
+    await running;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.launches.getSnapshot() - before).toBe(1);
+  });
+
+  it.each([
+    ["確定できると true", false, true],
+    ["消せないと false", true, false],
+  ])("確定待ちの「実行」は、%s を知らせること", async (_name, fails, started) => {
+    const { session, workspace } = await run([true, true]);
+    if (fails) workspace.clear.mockRejectedValueOnce(new Error("消せない"));
+    session.pendingReset.start();
+    const onSettled = vi.fn();
+    await session.run(onSettled);
+    expect(onSettled.mock.calls).toStrictEqual([[started]]);
+  });
+
   it("実行し直さない保存では、launches を増やさない", async () => {
     const { session, latest } = await run([true, true]);
     await session.restart();

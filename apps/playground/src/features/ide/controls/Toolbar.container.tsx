@@ -233,7 +233,12 @@ export function Toolbar({
         </div>
         <div className={bandStyles["actions"]}>
           {(!controlled || actionsInFrame) && (
-            <RunButton disabled={runDisabled} isLoading={running} onClick={run} ref={runRef} />
+            <RunButton
+              disabled={runDisabled}
+              isLoading={running}
+              onClick={() => run()}
+              ref={runRef}
+            />
           )}
           <MenuWithHelp
             hasHelp={!saveHidden}

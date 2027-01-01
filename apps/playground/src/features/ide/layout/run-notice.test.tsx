@@ -39,7 +39,11 @@ function renderRunNotice({ previewShown = false } = {}) {
     launches,
     workspace,
   });
-  const run = vi.fn(launch);
+  let settle: ((started: boolean) => void) | undefined;
+  const run = vi.fn((onSettled?: (started: boolean) => void) => {
+    settle = onSettled;
+    launch();
+  });
   const showLog = vi.fn();
   function Probe() {
     const { runWithNotice } = useRunNotice(session, run, showLog);
@@ -72,6 +76,11 @@ function renderRunNotice({ previewShown = false } = {}) {
       }),
     run,
     showLog,
+    startPendingReset: () => act(() => session.pendingReset.start()),
+    settle: (started: boolean) => act(() => settle?.(started)),
+    removeCheckVisibility: () => {
+      Reflect.set(screen.getByTestId("playground-code-url"), "checkVisibility", undefined);
+    },
     press: () => {
       fireEvent.click(screen.getByTestId("press"));
     },
@@ -132,6 +141,45 @@ describe("useRunNotice", () => {
     expect(screen.queryByTestId(STARTED)).toBeNull();
     expect(screen.queryByTestId(FAILED)).toBeNull();
     expect(announced(SERVER_FAILED_TITLE)).toBe(1);
+  });
+
+  it("確定待ちで押すと、確定して実行が始まるまで開始の Toast を出さないこと", () => {
+    const view = renderRunNotice();
+    view.startPendingReset();
+    view.press();
+    expect(screen.queryByTestId(STARTED)).toBeNull();
+    view.settle(true);
+    expect(screen.getByTestId(STARTED).textContent).toContain(RUN_STARTED_TITLE);
+    view.fail();
+    expect(screen.getByTestId(FAILED).textContent).toContain(SERVER_FAILED_TITLE);
+  });
+
+  it("確定待ちで押して確定できないと、開始の Toast を出さず、後の失敗も Toast にしないこと", () => {
+    const view = renderRunNotice();
+    view.startPendingReset();
+    view.press();
+    view.settle(false);
+    view.fail();
+    expect(screen.queryByTestId(STARTED)).toBeNull();
+    expect(screen.queryByTestId(FAILED)).toBeNull();
+    expect(announced(SERVER_FAILED_TITLE)).toBe(1);
+  });
+
+  it("確定を待つ間にほかの実行が始まると、開始の Toast を出さないこと", () => {
+    const view = renderRunNotice();
+    view.startPendingReset();
+    view.press();
+    view.launch();
+    view.settle(true);
+    expect(screen.queryByTestId(STARTED)).toBeNull();
+  });
+
+  it("checkVisibility が無いブラウザでは、見えているとみなして実行すること", () => {
+    const view = renderRunNotice();
+    view.removeCheckVisibility();
+    view.press();
+    expect(view.run).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId(STARTED)).toBeNull();
   });
 
   it("起動に失敗すると、失敗の Toast を出し、題を 1 回だけ読むこと", () => {

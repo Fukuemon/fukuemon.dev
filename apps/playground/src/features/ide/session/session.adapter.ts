@@ -130,8 +130,8 @@ export type NodeSession = {
   /** 出ているエラーの件数を消す操作の回数。「実行」、起動し直し、初期の状態に戻すを押した時点で増える。確認のダイアログを出すときは、確認で進めると決めた時点で増える。 */
   errorClears: Store<number>;
   /**
-   * 実行か、実行環境の起動し直しを始めた回数。「実行」、保存の後の自動の実行し直し、起動し直し、初期の状態に戻す操作で、始めたその場で増える。
-   * 押したその実行だけに関わる知らせを、次の実行が始まったときに終えるために使う。busy の間に呼んで何もしなかった分は数えない。
+   * 実行か、実行環境の起動し直しを始めた回数。「実行」、保存の後の自動の実行し直し（保存を待つ間に「実行」を呼んだときを除く）、起動し直し、初期の状態に戻す操作で、始めたその場で増える。
+   * 押したその実行だけに関わる知らせを、次の実行が始まったときに終えるために使う。busy の間に呼んだ起動し直しと初期の状態に戻す操作は数えない。「実行」は busy の間に呼んでも数える。
    */
   launches: Store<number>;
   /** 起動し直しか初期の状態に戻す操作を始めてから、実行環境が替わるまで true である。この間の前の実行環境のエラーは数えない。 */
@@ -164,8 +164,8 @@ export type NodeSession = {
   sqlResets: Store<number>;
   /** 記事の枠でまだ起動していない実行環境の起動を始める。何度呼んでも起動は 1 回だけ始め、失敗した後は起動しない。 */
   start: () => Promise<RuntimeResult>;
-  /** npm install の後に、起動のコマンドを実行する。前に実行した起動のコマンドが動いていれば、止めてから実行する。自動の npm install が失敗したときは、実行しない。起動の途中に呼んだときは、起動を待ってから実行する。 */
-  run: () => Promise<void>;
+  /** npm install の後に、起動のコマンドを実行する。前に実行した起動のコマンドが動いていれば、止めてから実行する。自動の npm install が失敗したときは、実行しない。起動の途中に呼んだときは、起動を待ってから実行する。確定待ちの間に呼んだときは確定し、onSettled で実行が始まるか（確定できたか）を 1 回知らせる。 */
+  run: (onSettled?: (started: boolean) => void) => Promise<void>;
   /** 作業ディレクトリのファイルを読んでから、実行環境を起動し直す。起動のコマンドは実行しない。 */
   restart: () => Promise<void>;
   /** 保存したファイルを消し、初期ファイルに戻す。トップレベルでは初めて開いたときと同じく起動し直して起動のコマンドも実行する。記事の枠では、起動の前と起動に失敗した後は起動せずに表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。消せないときは失敗し、起動し直さない。 */
@@ -321,6 +321,7 @@ export function createNodeSession({
   const clearErrors = () => errorClears.set(errorClears.getSnapshot() + 1);
   const launches = createStore(0);
   const countLaunch = () => launches.set(launches.getSnapshot() + 1);
+  let runCalls = 0;
 
   let runRequested = false;
   const startBoot = ({
@@ -534,7 +535,8 @@ export function createNodeSession({
         state.startup.getSnapshot().kind === "started";
       // constraint: 起動のコマンドの失敗は commandFailed で画面に出る
       if (reruns) {
-        countLaunch();
+        // constraint: 保存を待つ間に呼んだ「実行」の知らせを、この再実行で終えない
+        if (press.runs === runCalls) countLaunch();
         void queueCommands(state, instance, runtime).catch(() => undefined);
       }
       return { result, reruns };
@@ -542,6 +544,7 @@ export function createNodeSession({
     // constraint: 重なった保存のどれかが再実行を求めたら、後の保存が求めなくても再実行する
     (previous, next) => ({
       instance: next.instance,
+      runs: previous.runs,
       ran: next.ran || (previous.ran && previous.instance === next.instance),
     }),
   );
@@ -567,9 +570,11 @@ export function createNodeSession({
       return save({
         instance: current,
         ran: !busy.getSnapshot() && state.startup.getSnapshot().kind === "started",
+        runs: runCalls,
       });
     },
-    saveForSwitch: async () => (await save({ instance: current, ran: false })).result,
+    saveForSwitch: async () =>
+      (await save({ instance: current, ran: false, runs: runCalls })).result,
     restartWarning: state.restartWarning,
     bootFailed: state.bootFailed,
     ...(sample && { sample }),
@@ -604,11 +609,14 @@ export function createNodeSession({
       else pendingReset.setSqlQuery(sql);
     },
     start: () => startBoot(),
-    run: async () => {
+    run: async (onSettled) => {
+      runCalls += 1;
       countLaunch();
       clearErrors();
-      if (pendingReset.state.getSnapshot() !== "none" && (await settlePending()) !== "proceed") {
-        return;
+      if (pendingReset.state.getSnapshot() !== "none") {
+        const settled = await settlePending();
+        onSettled?.(settled !== "dropped");
+        if (settled !== "proceed") return;
       }
       if (embedded && busy.getSnapshot()) return;
       reloadNotice.set(undefined);
@@ -675,8 +683,8 @@ const markScreenShown = (state: SessionState, port: number) => {
   if (!instance.commands.some((handle) => handle.hasListened())) state.uncovered.set(true);
 };
 
-/** 手動の保存を押した時点の実行環境と、その実行環境で起動のコマンドを実行していたか。 */
-type SavePress = { instance: Instance; ran: boolean };
+/** 手動の保存を押した時点の実行環境と、その実行環境で起動のコマンドを実行していたか、それまでに「実行」を呼んだ回数。 */
+type SavePress = { instance: Instance; ran: boolean; runs: number };
 
 /** createNodeSessionOpener が返す関数の結果。開けなかったときは LoadFailed になる。 */
 export type NodeSessionLoad = { kind: "opened"; session: NodeSession } | LoadFailed;

@@ -13,10 +13,13 @@ import type { NodeSession } from "../session/session.adapter";
 import { readFailureStore, runNoticedStore } from "../state/run-notice.adapter";
 
 /** プレビューのペインが画面に出ているか。URL の欄は、起動を待つ間のペインにもある。 */
-const isPreviewShown = () =>
-  document
-    .querySelector('[data-testid="playground-code-url"]')
-    ?.checkVisibility({ visibilityProperty: true }) === true;
+const isPreviewShown = () => {
+  const url = document.querySelector('[data-testid="playground-code-url"]');
+  if (!url) return false;
+  return (
+    typeof url.checkVisibility !== "function" || url.checkVisibility({ visibilityProperty: true })
+  );
+};
 
 /**
  * キーの列の「実行」の開始と失敗を Toast で知らせる。入力中はプレビューが隠れ、押しても画面が変わらないためである。
@@ -24,11 +27,15 @@ const isPreviewShown = () =>
  * 知らせるのは、押したその実行だけである。session の launches が増えると、ほかの実行か起動し直しが始まったとみなして終える。
  *
  * @param session - 起動の失敗、画面が出たこと、実行と起動し直しの始まりを知らせるセッション
- * @param run - 実行する操作。呼んだその場で session の launches を増やす
+ * @param run - 実行する操作。呼んだその場で session の launches を増やす。確定待ちのときは、onSettled で実行が始まるかを知らせる
  * @param showLog - 失敗の Toast の「ログを見る」を押したときに呼ぶ
  * @returns キーの列に渡す runWithNotice と、今の実行の失敗の通知も Toast にするかの noticed
  */
-export function useRunNotice(session: NodeSession, run: () => void, showLog: () => void) {
+export function useRunNotice(
+  session: NodeSession,
+  run: (onSettled?: (started: boolean) => void) => void,
+  showLog: () => void,
+) {
   const { show } = useToast();
   const noticed = useStore(runNoticedStore);
   const dismissFailure = useRef<() => void>(undefined);
@@ -112,15 +119,28 @@ export function useRunNotice(session: NodeSession, run: () => void, showLog: () 
   const runWithNotice = () => {
     dismissFailure.current?.();
     const hidden = !isPreviewShown();
-    if (hidden) {
+    const showStarted = () => {
+      if (!hidden) return;
       show({
         title: RUN_STARTED_TITLE,
         tone: "success",
         urgency: "status",
         testId: "playground-code-run-started",
       });
+    };
+    if (session.pendingReset.state.getSnapshot() === "none") {
+      showStarted();
+      run();
+    } else {
+      let launch: number | undefined;
+      run((started) => {
+        // constraint: 確定を待つ間にほかの実行か起動し直しが始まったら、この実行の知らせは終えている
+        if (session.launches.getSnapshot() !== launch) return;
+        if (started) showStarted();
+        else runNoticedStore.set(false);
+      });
+      launch = session.launches.getSnapshot();
     }
-    run();
     // constraint: run は launches を増やして前の知らせを終えるので、この実行の印はその後に付ける
     runNoticedStore.set(hidden);
   };
