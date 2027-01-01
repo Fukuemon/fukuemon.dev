@@ -12,6 +12,7 @@ import {
   serveTabsProject,
   sqlResultOf,
   tabsProjectPath,
+  waitForSqlResult,
 } from "../../fixtures/database-tabs";
 import {
   editorContent,
@@ -27,6 +28,8 @@ const IN_USE_MESSAGE =
   "この教材の DB を使えるタブは 1 つだけです。別のタブを閉じてから、もう一度実行してください。";
 
 test.beforeEach(async ({ context }) => {
+  // constraint: 1 つのテストで DB を 2 回以上読み込むので、Playwright の既定の上限では、読み込みを待つ間に終わる
+  test.slow();
   await serveTabsProject(context);
 });
 
@@ -46,6 +49,9 @@ test("先のタブが DB を使う間は、後のタブの SQL と戻す操作�
   await expect(second.getByTestId("playground-code-toast")).toContainText(
     "初期の状態に戻せませんでした",
   );
+  await expect(second.getByTestId("playground-code-toast")).toContainText(
+    "この教材の DB を別のタブで使っているため、消せません。",
+  );
   await first.close();
   await second.close();
 
@@ -59,12 +65,13 @@ test("先のタブを閉じた後は、残ったタブで次に実行した SQL 
   await addRow(first, "added-row");
   const second = await openSqlTab(context);
   await runSqlIn(second, "select name from items");
-  await expect(sqlResultOf(second)).toContainText(IN_USE_MESSAGE);
+  await waitForSqlResult(second, IN_USE_MESSAGE);
 
   await first.close();
 
   await listRows(second);
   await expect(sqlResultOf(second)).toContainText("added-row");
+  await expect(second.getByTestId("playground-code-tables")).toContainText("items");
   await expect(noticeCount(second).filter({ hasText: IN_USE_TITLE })).toHaveCount(0);
 });
 
@@ -110,7 +117,7 @@ test("後のタブは、結果、テーブルの一覧、ER 図、お知らせ�
   await addRow(first, "added-row");
   const second = await openSqlTab(context);
 
-  await expect(sqlResultOf(second)).toContainText(IN_USE_TITLE);
+  await waitForSqlResult(second, IN_USE_TITLE);
   await expect(sqlResultOf(second)).toContainText(IN_USE_MESSAGE);
   await expect(second.getByTestId("playground-code-tables")).toContainText(
     "DB を別のタブで使っているため、テーブルを読めません。",
@@ -122,7 +129,8 @@ test("後のタブは、結果、テーブルの一覧、ER 図、お知らせ�
 
   await sqlContent(second).fill("select 2");
   await second.keyboard.press("ControlOrMeta+s");
-  await expect(second.getByTestId("playground-code-save-status")).toContainText("保存済み");
+  // constraint: 時刻の無い「保存済み」は編集の前から出るので、時刻の付いた表示を待つ
+  await expect(second.getByTestId("playground-code-save-status")).toContainText(/保存済み \d/);
 
   await noticeCount(second).click();
   await expect(noticePanel(second)).toContainText(IN_USE_TITLE);
@@ -131,4 +139,7 @@ test("後のタブは、結果、テーブルの一覧、ER 図、お知らせ�
     Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished)),
   );
   expect((await new AxeBuilder({ page: second }).analyze()).violations).toStrictEqual([]);
+
+  await second.reload();
+  await expect(sqlContent(second)).toContainText("select 2");
 });
