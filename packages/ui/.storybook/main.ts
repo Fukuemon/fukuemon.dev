@@ -15,6 +15,7 @@ const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   // constraint: 生成先の index.html（3 ペインのビューアー）は原典の行を持つので、仕様パネルが読む panel.json と画像だけを配る
   staticDirs: [
+    { from: "../../../apps/web/public/favicon.svg", to: "/favicon.svg" },
     { from: "../.screens-panel/panel.json", to: "/screens-panel/panel.json" },
     { from: "../.screens-panel/snapshots", to: "/screens-panel/snapshots" },
   ],
