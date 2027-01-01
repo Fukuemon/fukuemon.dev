@@ -316,18 +316,18 @@ flowchart TB
   - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の埋め込み枠で教材を切り替えても、別の教材の印を読んだり消したりしないため。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
   - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として表示する。
-  - install の前の注意は、ターミナルへの入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。  
-    1 つのタブで 1 回だけ表示するため、表示したことを sessionStorage に置く。  
-    sessionStorage を使えないときは、表示したことをページのメモリで覚える。
-    - 行の組み立ては、左右の矢印、Home、End でカーソルの位置を追い、Ctrl+C と Ctrl+U で行を空にする。
-    - 上下の矢印、Tab、Alt と組んだキーのような、シェルの行を知れない入力の後は、その行を Enter まで当てない。
-    - Toast の置き場は `ToastViewport` が [知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)の規則で決め、ターミナルの入力の行は `NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）が避ける矩形として渡す。
   - 判定は単体テストで確認し、次の場面を含める。
     - 同じタブの記事で別の教材を順に開く。先の教材の印で、後の教材に知らせを出さない。
     - 同じタブの記事で別の教材へ切り替えて片方だけを読み込み直す。他方の教材の印で知らせを出さず、他方の印を消さない。
-    - sessionStorage の取得と書き込みをそれぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ表示する。
+    - sessionStorage の取得と書き込みをそれぞれ失敗させる。知らせを出さず、起動を続ける。
     - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を表示する。
   - ADR: [memory-reload-notice](adr/memory-reload-notice.md)
+- シェルの出力からパッケージの取得の失敗を数える store（`terminalFetchFailures`）は `features/ide/session/session.adapter.ts` が持つ。  
+  ページのヘッダがこの store を読み、0 より大きい間に Toast を表示する。
+  - `launch/fetch-failure.logic.ts` が、区切って届くシェルの出力から制御文字を除いて `npm error code EAI_AGAIN` を検出する。  
+    検出のたびに `launch/log-terminal.adapter.ts` が `launch/runtime-launch.adapter.ts` を通じて store の数を増やす。
+  - 数は、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻る。
+  - Toast の置き場は `ToastViewport` が [知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)の規則で決め、ターミナルの入力の行は `NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）が避ける矩形として渡す。
 - CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。  
   入力欄の高さが変わったときにカーソルの行までスクロールする処理は `keep-cursor-visible.ts` で扱う。
 - キーの列は、表示している間、書き込む先の入力欄が見えるかを `ResizeObserver` と `checkVisibility()` で判定し直す（`shared/key-bar/useKeyBarTarget.ts`）。  
@@ -600,6 +600,8 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
 
 - `bootUnkernelRuntime`、`npm install`、起動コマンドは、起動の Promise を持つ `src/features/ide/session/` のモジュールが進める。  
   React のコンポーネントは Effect の中でプロセスを起動しない。
+- `apps/playground` は、`@fukuemon/node-runtime` が `onNotice` で出す起動の知らせを受け取らない。  
+  `packages-reset`、`packages-reset-after-failure`、`not-persisted`、`not-persisted-browser` のいずれも画面に出さない。
 - 記事の埋め込み枠では、起動前と起動中のファイル操作を `draft-table.logic.ts` と `draft-files.adapter.ts` のファイルの表で受け付ける。  
   エディタとツリーには `workspace-files.adapter.ts` が変わらない操作のインターフェースを渡す。
   - 起動に渡した表の写しと起動後の表の差を `flush-draft.adapter.ts` で実行環境へ書き、差が空になるまで繰り返す。
@@ -608,10 +610,6 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
   - 起動し直すときは、作業ディレクトリを読み始めてからの書き換えを控えて読んだファイルに重ねて表へ戻し、破棄と起動の間の編集も同じ順で新しい実行環境へ反映する。  
     前の実行環境の停止が終わらなければ 5 秒で待つのをやめ、編集中のコードを残したまま次の起動へ進む。  
     待つのをやめた後に前の停止が終わるか失敗しても、新しい実行環境に影響しない。
-    - 前の実行環境がディスクを保持したまま 5 秒で待つのをやめた停止は、起動し直し、起動後の「初期の状態に戻す」、反映失敗時の破棄で起きる。  
-      その停止が終わっていない間に次の起動がロックを取れなかったとき（`not-persisted`）だけ、知らせを `not-persisted-previous` に切り替える。
-    - それ以外でロックを取れなかったときは `not-persisted` のままにする。  
-      ブラウザが保存を制限しているときの知らせ（`not-persisted-browser`）は別に扱う。
   - 記事の埋め込み枠だけで `createWorkspaceFiles` が `editRefusalOf`（`draft-table.logic.ts`）で操作を断る。単独のページには当てない。
   - エディタは起動や起動し直しで作り直さず、初期の状態に戻したときだけ `key` を替える。
 - 単独の画面では、`write-order.adapter.ts` と `visitor-files.adapter.ts` が、同じパスか配下の関係にあるパスへの書き込み、ディレクトリの作成、名前の変更、削除を、呼んだ順に 1 つずつ実行する。
