@@ -224,6 +224,8 @@ test("起動に失敗した「読み取り専用」の表示は、帯のすぐ�
 
 test("ネットワークの仕切りを最も下へ動かしても、仕切りは帯の上に残る", async ({ page }) => {
   await openEditor(page);
+  // constraint: 高い画面では仕切りが最も下でも帯に届かないので、低い画面にする
+  await page.setViewportSize({ width: PHONE.width, height: 520 });
   await paneLogTab(page).tap();
   await logViewTab(page, /^ネットワーク/).tap();
   await driveFakeRuntime(page, 'emitHttp("1", 1)');
