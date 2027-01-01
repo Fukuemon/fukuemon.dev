@@ -116,6 +116,16 @@ export const INSTALL_OFFLINE_TITLE = "新しいパッケージは追加できま
 export const INSTALL_OFFLINE_MESSAGE =
   "このプレイグラウンドは、インターネットからパッケージを取りに行けません。package.json に足した行を消してから、実行環境を再起動してください。";
 
+/** 自動の npm install を待つ時間の上限（ms）。INSTALL_TIMEOUT_MESSAGE の秒数と合わせる。 */
+export const INSTALL_TIMEOUT_MS = 180_000;
+
+/** 自動の npm install が INSTALL_TIMEOUT_MS で終わらず止めたときの題。プレビューのペインと通知で使う。 */
+export const INSTALL_TIMEOUT_TITLE = "npm install が終わりませんでした";
+
+/** INSTALL_TIMEOUT_TITLE と同じ場所に出す本文。 */
+export const INSTALL_TIMEOUT_MESSAGE =
+  "180 秒待っても終わらないので、止めました。編集した内容は残っています。package.json に依存を足した場合は、足した行を消してから、実行環境を再起動してください。";
+
 /** ターミナルの npm がパッケージを取得できずに失敗したときに、Toast で出す題。 */
 export const TERMINAL_OFFLINE_TITLE = "パッケージは追加できませんでした";
 

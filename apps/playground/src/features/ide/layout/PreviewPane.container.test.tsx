@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useReducer } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { createStore } from "../../../shared/store/store";
@@ -24,10 +24,12 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 function EmbeddedPanesHost({
   startup,
   workspace,
+  onRestart,
   children,
 }: {
   startup: Startup;
   workspace: WorkspaceState;
+  onRestart?: (() => void) | undefined;
   children: React.ReactNode;
 }) {
   const [selection, dispatch] = useReducer(
@@ -47,6 +49,7 @@ function EmbeddedPanesHost({
         sqlEditorStates: new Map(),
         sqlResets: createStore(0),
         startup: createStore(startup),
+        onRestart,
       }}
     >
       <SelectionContext value={{ selection, dispatch }}>{children}</SelectionContext>
@@ -69,10 +72,15 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
     container.remove();
   });
 
-  const renderPanes = (startup: Startup, workspace: WorkspaceState, children: React.ReactNode) => {
+  const renderPanes = (
+    startup: Startup,
+    workspace: WorkspaceState,
+    children: React.ReactNode,
+    onRestart?: () => void,
+  ) => {
     act(() => {
       root.render(
-        <EmbeddedPanesHost startup={startup} workspace={workspace}>
+        <EmbeddedPanesHost onRestart={onRestart} startup={startup} workspace={workspace}>
           {children}
         </EmbeddedPanesHost>,
       );
@@ -102,6 +110,23 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
 
     const booting = container.querySelector('[data-testid="playground-code-booting"]');
     expect(booting?.textContent).toContain(BOOTING_TITLE);
+  });
+
+  it("npm install を上限で止めたプレビューは、再起動のボタンで再起動する", () => {
+    const onRestart = vi.fn();
+    renderPanes(
+      { kind: "install-failed", timedOut: true },
+      { log: createStore([]), terminal: fakeShellTerminal() },
+      <PreviewPane />,
+      onRestart,
+    );
+
+    const button = container.querySelector<HTMLButtonElement>(
+      '[data-testid="playground-code-install-timeout-restart"]',
+    );
+    act(() => button?.click());
+
+    expect(onRestart).toHaveBeenCalledTimes(1);
   });
 
   it("対応の判定が動かせないを返したとき、プレビューは理由と対応ブラウザを表示する", () => {

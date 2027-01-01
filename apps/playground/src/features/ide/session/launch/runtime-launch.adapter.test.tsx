@@ -1,17 +1,22 @@
 // @vitest-environment jsdom
-import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
+import type { BootOptions, NodeRuntime, ProcessHandle } from "@fukuemon/node-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 
 import { createStore } from "../../../../shared/store/store";
-import { BOOT_STAGE_MESSAGES, waitingServerLabel } from "../messages.logic";
+import { BOOT_STAGE_MESSAGES, INSTALL_TIMEOUT_MS, waitingServerLabel } from "../messages.logic";
 import { bootEmbedded, createInstance, launch } from "./runtime-launch.adapter";
 import { reactViteProject } from "../../../../domain/samples/react-vite";
 import { createDraftFiles } from "../save/draft-files.adapter";
 import { createWorkspaceFiles } from "../save/workspace-files.adapter";
 import type { Startup } from "../session-state.logic";
 import { StartupMessage } from "../../preview/StartupMessage.view";
-import { fakeInstance, fakeSessionState } from "../fake-session.adapter";
+import {
+  fakeInstance,
+  fakeRuntime,
+  fakeRuntimeFiles,
+  fakeSessionState,
+} from "../fake-session.adapter";
 
 /** 起動の Promise を解決しないで、起動の段階を出せる状態。 */
 function setup() {
@@ -107,6 +112,28 @@ describe("起動の段階", () => {
     },
   );
 
+  it("上限で止めたときは、止めた文と再起動のボタンを出す", () => {
+    const markup = renderToStaticMarkup(
+      <StartupMessage
+        onRestart={() => undefined}
+        startup={{ kind: "install-failed", timedOut: true }}
+      />,
+    );
+    expect(markup).toContain("npm install が終わりませんでした");
+    expect(markup).toContain(
+      "180 秒待っても終わらないので、止めました。編集した内容は残っています。",
+    );
+    expect(markup).toContain("実行環境を再起動</span></button>");
+    expect(markup).not.toContain("初期の状態に戻す");
+  });
+
+  it("npm が自分で失敗したときは、再起動のボタンを出さない", () => {
+    const markup = renderToStaticMarkup(
+      <StartupMessage onRestart={() => undefined} startup={{ kind: "install-failed" }} />,
+    );
+    expect(markup).not.toContain("<button");
+  });
+
   it("段階を知らせた実行環境だけ、待ち受けるまで開発サーバーの起動中にする", () => {
     expect(waitingServerLabel({ kind: "started", staged: true })).toBe(
       "開発サーバーを起動しています",
@@ -145,5 +172,101 @@ describe("lock の無いファイルの起動", () => {
     });
     void bootEmbedded(state, createInstance(state, { touched: true }));
     expect(received[0]?.files).toStrictEqual({ ...files, "package-lock.json": lock });
+  });
+});
+
+describe("自動の npm install の待つ上限", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const handle = (exit: Promise<number>, kill: () => void): ProcessHandle => ({
+    id: "process",
+    output: { read: () => "", subscribe: () => () => undefined },
+    write: () => undefined,
+    resize: () => undefined,
+    kill,
+    exit,
+    listenedPorts: () => [],
+    hasListened: () => false,
+  });
+
+  /** npm install が、finish を呼ぶか、終わる kill を呼ぶまで終わらない起動。 */
+  const startInstalling = async ({ killEnds = true }: { killEnds?: boolean } = {}) => {
+    vi.useFakeTimers();
+    let finish: (code: number) => void = () => undefined;
+    const exit = new Promise<number>((resolve) => (finish = resolve));
+    const kill = vi.fn(() => {
+      if (killEnds) finish(128);
+    });
+    let started = false;
+    const runtime = fakeRuntime({
+      files: fakeRuntimeFiles({ read: () => Promise.reject(new Error("無い")) }),
+      processes: {
+        ...fakeRuntime().processes,
+        startShell: () => Promise.resolve(handle(new Promise(() => undefined), () => undefined)),
+        start: () => {
+          started = true;
+          return Promise.resolve(handle(exit, kill));
+        },
+      },
+    });
+    const state = fakeSessionState({ boot: () => Promise.resolve(runtime) });
+    await launch(state, {}, { autoStart: false, touched: false });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toBe(true);
+    return { state, kill, finish };
+  };
+
+  it("上限の直前は待ち、超えたら止めて、上限で止めた失敗にする", async () => {
+    const { state, kill } = await startInstalling();
+    await vi.advanceTimersByTimeAsync(INSTALL_TIMEOUT_MS - 1);
+    expect(kill).not.toHaveBeenCalled();
+    expect(state.startup.getSnapshot().kind).toBe("installing");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(kill).toHaveBeenCalledTimes(1);
+    expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", timedOut: true });
+    expect(state.current.log.log.getSnapshot().some((line) => line.kind === "error")).toBe(false);
+  });
+
+  it("止めても終わらないときは、待つのをやめて上限で止めた失敗にし、後の終了で変わらない", async () => {
+    const { state, kill, finish } = await startInstalling({ killEnds: false });
+    let installCode: number | undefined;
+    void state.current.install.then((code) => (installCode = code));
+    await vi.advanceTimersByTimeAsync(INSTALL_TIMEOUT_MS);
+    expect(kill).toHaveBeenCalledTimes(1);
+    expect(state.startup.getSnapshot().kind).toBe("installing");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", timedOut: true });
+    expect(installCode).toBe(1);
+    const log = state.current.log.log.getSnapshot();
+    finish(0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", timedOut: true });
+    expect(state.current.log.log.getSnapshot()).toStrictEqual(log);
+  });
+
+  it("上限の前に終われば、止めず知らせない", async () => {
+    const { state, kill, finish } = await startInstalling();
+    finish(0);
+    await vi.advanceTimersByTimeAsync(INSTALL_TIMEOUT_MS);
+    expect(kill).not.toHaveBeenCalled();
+    expect(state.startup.getSnapshot()).toStrictEqual({ kind: "waiting-run" });
+  });
+
+  it("npm install が自分で失敗したときは、今の失敗にする", async () => {
+    const { state, kill, finish } = await startInstalling();
+    finish(1);
+    await vi.advanceTimersByTimeAsync(INSTALL_TIMEOUT_MS);
+    expect(kill).not.toHaveBeenCalled();
+    expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed" });
+  });
+
+  it("破棄した実行環境では、上限を超えても何もしない", async () => {
+    const { state, kill } = await startInstalling();
+    state.current.disposed = true;
+    await vi.advanceTimersByTimeAsync(INSTALL_TIMEOUT_MS);
+    expect(kill).not.toHaveBeenCalled();
+    expect(state.startup.getSnapshot().kind).toBe("installing");
   });
 });

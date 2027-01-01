@@ -42,6 +42,7 @@ import { NodeKeyBar } from "../controls/NodeKeyBar.container";
 import { StatusBar } from "../controls/StatusBar.container";
 import { projectEntries } from "../state/tree.logic";
 import { Toolbar } from "../controls/Toolbar.container";
+import { useSessionRestart } from "../controls/useToolbar";
 import { ServerFailureAnnouncer } from "./ServerFailureAnnouncer.container";
 import { useBottomCollapse } from "./useBottomCollapse";
 import { WidePanes } from "./WidePanes.container";
@@ -99,6 +100,7 @@ export function NodeLayout({
   );
   const [chosenFilesOpen, setFilesOpen] = useState<boolean>();
   const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
+  const restart = useSessionRestart(session);
   const [chosenPane, setNarrowPane] = useState<NarrowPane>();
   // constraint: 「ログ」を選んでいるまま段を手で送った後も、「ログを見る」と記事の要求で段を送り直すために数える
   const [revealRequests, setRevealRequests] = useState(0);
@@ -202,6 +204,8 @@ export function NodeLayout({
         restoredPort: session.restoredPort,
         commandListening: session.commandListening,
         onScreenTimedOut: session.markScreenTimedOut,
+        onRestart: restart,
+        busy: session.busy,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({

@@ -1,5 +1,5 @@
 import type { BootFailureReason } from "@fukuemon/node-runtime";
-import { Loading, Notice } from "@fukuemon/ui";
+import { Button, Loading, Notice } from "@fukuemon/ui";
 
 import {
   BOOTING_TITLE,
@@ -7,6 +7,8 @@ import {
   INSTALL_FAILED_TITLE,
   INSTALL_OFFLINE_MESSAGE,
   INSTALL_OFFLINE_TITLE,
+  INSTALL_TIMEOUT_MESSAGE,
+  INSTALL_TIMEOUT_TITLE,
   NOT_STARTED_MESSAGE,
   NOT_STARTED_TITLE,
   SERVER_FAILED_MESSAGE,
@@ -26,6 +28,8 @@ export function StartupMessage({
   bootFailure,
   serverFailure,
   listening = false,
+  onRestart,
+  busy = false,
 }: {
   startup: Startup;
   /** 実行環境を起動できなかった理由。対応していないブラウザのときは渡さない。 */
@@ -33,6 +37,10 @@ export function StartupMessage({
   serverFailure?: ServerFailure | undefined;
   /** サーバーが待ち受けているか。 */
   listening?: boolean;
+  /** 「実行環境を再起動」を押したときに呼ぶ。byKeyboard はキーボードで押したか。渡さないときはボタンを出さない。 */
+  onRestart?: ((byKeyboard: boolean) => void) | undefined;
+  /** 起動し直しの途中か。真の間は「実行環境を再起動」を押せない。 */
+  busy?: boolean;
 }) {
   if (bootFailure !== undefined) {
     return (
@@ -72,23 +80,37 @@ export function StartupMessage({
           <StartupSteps steps={startupSteps(startup)} />
         </div>
       );
-    case "install-failed":
+    case "install-failed": {
+      const [title, message] = startup.timedOut
+        ? [INSTALL_TIMEOUT_TITLE, INSTALL_TIMEOUT_MESSAGE]
+        : startup.offline
+          ? [INSTALL_OFFLINE_TITLE, INSTALL_OFFLINE_MESSAGE]
+          : [INSTALL_FAILED_TITLE, INSTALL_FAILED_MESSAGE];
       return (
         <div
           className={styles["notice"]}
           data-element="起動の進み"
           data-testid="playground-code-booting"
         >
-          <Notice
-            density="compact"
-            title={startup.offline ? INSTALL_OFFLINE_TITLE : INSTALL_FAILED_TITLE}
-            tone="danger"
-          >
-            {startup.offline ? INSTALL_OFFLINE_MESSAGE : INSTALL_FAILED_MESSAGE}
+          <Notice density="compact" title={title} tone="danger">
+            {message}
           </Notice>
+          {startup.timedOut && onRestart && (
+            <Button
+              data-element="「実行環境を再起動」ボタン"
+              data-kind="操作"
+              data-testid="playground-code-install-timeout-restart"
+              disabled={busy}
+              onClick={(event) => onRestart(event.currentTarget.matches(":focus-visible"))}
+              size="S"
+            >
+              実行環境を再起動
+            </Button>
+          )}
           <StartupSteps steps={startupSteps(startup)} />
         </div>
       );
+    }
     case "waiting-run":
       return (
         <div

@@ -3,7 +3,7 @@
  * 作成済みの pruned.erofs、nm-pb.erofs、カーネルの wasm から、配信の一式（不変パスのファイル、起点 JSON、NOTICE.md、sbom.json）を作る。
  *
  * erofs の作成は scripts/build-unkernel-erofs.sh が担う。このスクリプトは ID の決定、Brotli の圧縮、配置、ライセンス情報の生成を行う。
- * 配信のパスと JSON の形は packages/node-runtime/DesignDoc.md の「イメージの配信」に従う。NODE_COMPILE_CACHE は含めない。
+ * 配信のパスと JSON の形は apps/runtime-images/DesignDoc.md の Structure and Flow と Constraints に従う。NODE_COMPILE_CACHE は含めない。
  *
  * 使い方: node scripts/build-unkernel-images.mts --out <出力先> --material-id <教材の ID> --unkernel-version <版> \
  *   --pruned <pruned.erofs> --nm-pb <nm-pb.erofs> --kernel-wasm <unkernel-smp.wasm> --package-lock <package-lock.json> \

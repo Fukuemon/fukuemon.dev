@@ -6,7 +6,7 @@ import {
 } from "@fukuemon/node-runtime";
 
 import { restoreLock } from "../../../../domain/project/restore-lock.logic";
-import { PREVIEW_TIMEOUT_MS } from "../messages.logic";
+import { INSTALL_TIMEOUT_MS, PREVIEW_TIMEOUT_MS } from "../messages.logic";
 import { createDraftTable } from "../save/draft-table.logic";
 import { flushDraftToRuntime } from "../save/flush-draft.adapter";
 import { isInstallUpToDate } from "./install-skip.logic";
@@ -115,6 +115,7 @@ export const createInstance = (
     staged: false,
     installSkipped: false,
     installOffline: false,
+    installTimedOut: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
     saveNow: async () => undefined,
@@ -388,6 +389,24 @@ const hasInstalledDependencies = async (runtime: NodeRuntime) => {
   return isInstallUpToDate({ packageJson, lock, installedLock });
 };
 
+/**
+ * npm install の終了コードを返す。INSTALL_TIMEOUT_MS を超えたら止め、
+ * 止めてから STOP_TIMEOUT_MS のうちに終わらなければ、出力をログから切り離して 1 を返す。
+ */
+const waitInstall = (instance: Instance, install: ProcessHandle) =>
+  new Promise<number>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (instance.disposed) return;
+      instance.installTimedOut = true;
+      instance.log.stop(install);
+      void withTimeout(install.exit, STOP_TIMEOUT_MS).catch(() => {
+        instance.log.detach(install);
+        resolve(1);
+      });
+    }, INSTALL_TIMEOUT_MS);
+    void install.exit.finally(() => clearTimeout(timer)).then(resolve, reject);
+  });
+
 /** シェルを起動し、依存を入れる必要があれば npm install を起動して、出力をログに足す。npm install を省くときは 0 を返す。 */
 const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
   instance.log.attachShell(await runtime.processes.startShell(), () =>
@@ -403,7 +422,7 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
     name: "npm install",
   });
   instance.log.attach(install, "npm install");
-  const code = await install.exit;
+  const code = await waitInstall(instance, install);
   instance.installOffline = code !== 0 && isFetchFailure(install.output.read());
   return code;
 };
@@ -411,6 +430,7 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
 /** npm install の終了コードから、次の起動の進みを決める。 */
 const installed = (instance: Instance, code: number | undefined): Startup => {
   if (code !== 0) {
+    if (instance.installTimedOut) return { kind: "install-failed", timedOut: true };
     return { kind: "install-failed", ...(instance.installOffline && { offline: true }) };
   }
   return { kind: "waiting-run", ...(instance.installSkipped && { skipped: true }) };

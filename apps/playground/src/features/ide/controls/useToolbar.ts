@@ -11,6 +11,15 @@ import type { Startup } from "../session/session-state.logic";
 export const canRun = (startup: Startup) =>
   startup.kind === "idle" || startup.kind === "waiting-run" || startup.kind === "started";
 
+/** 実行環境を再起動する関数を返す。確定の途中なら「初期の状態に戻しています」の知らせを出す。ヘッダの外の再起動のボタンも、これを通す。 */
+export function useSessionRestart(session: NodeSession): () => void {
+  const notifyResetting = useResettingNotice(session.pendingReset.state);
+  return () => {
+    notifyResetting();
+    void session.restart();
+  };
+}
+
 /**
  * ページのヘッダが出す、実行、初期の状態に戻す、知らせの状態と操作。
  * run は起動のコマンドを実行し、実行の間は running を true にする。失敗は session の commandFailed で出す。
@@ -57,10 +66,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     if (!busy && runnable && !running) run();
     else notifyResetting();
   });
-  const restart = () => {
-    notifyResetting();
-    void session.restart();
-  };
+  const restart = useSessionRestart(session);
 
   // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
   const reset = () => {

@@ -63,6 +63,10 @@ export type RuntimeValue = {
   onScreenShown?: ((port: number) => void) | undefined;
   /** port の iframe の読み込みが上限までに終わらなかったときに呼ぶ。 */
   onScreenTimedOut?: ((port: number) => void) | undefined;
+  /** 実行環境を再起動する。 */
+  onRestart?: (() => void) | undefined;
+  /** 実行環境の起動し直しか、初期の状態に戻す操作の途中か。 */
+  busy?: NodeSession["busy"] | undefined;
 };
 
 /** 開いたプロジェクトと実行環境を画面に配る。provider が無いときは null で、読むフックは例外を投げる。 */
@@ -84,6 +88,7 @@ const NO_PENDING_SQL = createStore<string | undefined>(undefined);
 const NO_PENDING_STATE = createStore<PendingResetState>("none");
 const NO_COMMITS = createStore(0);
 const NOT_SHOWN = createStore(false);
+const NOT_BUSY = createStore(false);
 const NO_FAILURE = createStore<ServerFailure | undefined>(undefined);
 const NOT_UNCOVERED = createStore(false);
 const NO_RESTORED_PORT = createStore<number | undefined>(undefined);
@@ -231,6 +236,22 @@ export function useScreenTimedOut(): ((port: number) => void) | undefined {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   return value.onScreenTimedOut;
+}
+
+/**
+ * 実行環境を再起動する関数と、起動し直しの途中か。関数は、provider が渡さないときは undefined である。
+ * busy は描いた時点の値で、isBusy は呼んだ時点の値を返す。
+ */
+export function useRestart(): {
+  onRestart: (() => void) | undefined;
+  busy: boolean;
+  isBusy: () => boolean;
+} {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const store = value.busy ?? NOT_BUSY;
+  const busy = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  return { onRestart: value.onRestart, busy, isBusy: store.getSnapshot };
 }
 
 /** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数と、実行の終わりを知らせる関数。 */

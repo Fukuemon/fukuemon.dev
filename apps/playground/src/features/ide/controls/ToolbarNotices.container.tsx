@@ -8,6 +8,8 @@ import {
   INSTALL_FAILED_TITLE,
   INSTALL_OFFLINE_MESSAGE,
   INSTALL_OFFLINE_TITLE,
+  INSTALL_TIMEOUT_MESSAGE,
+  INSTALL_TIMEOUT_TITLE,
   RELOAD_NOTICE_TITLE,
   TERMINAL_OFFLINE_MESSAGE,
   TERMINAL_OFFLINE_TITLE,
@@ -24,6 +26,7 @@ export function useToolbarNotices({
   terminalFetchFailures,
   installFailed,
   installOffline,
+  installTimedOut,
   restartWarning,
   commandFailed,
   resetFailed,
@@ -41,6 +44,7 @@ export function useToolbarNotices({
   terminalFetchFailures: number;
   installFailed: boolean;
   installOffline: boolean;
+  installTimedOut: boolean;
   restartWarning: RestartWarning | undefined;
   commandFailed: boolean;
   resetFailed: boolean;
@@ -60,7 +64,11 @@ export function useToolbarNotices({
   /** 保存の失敗の通知の「保存」を押したときに呼ぶ。 */
   onSave: () => void;
 }): void {
-  const installTitle = installOffline ? INSTALL_OFFLINE_TITLE : INSTALL_FAILED_TITLE;
+  const [installTitle, installMessage] = installTimedOut
+    ? [INSTALL_TIMEOUT_TITLE, INSTALL_TIMEOUT_MESSAGE]
+    : installOffline
+      ? [INSTALL_OFFLINE_TITLE, INSTALL_OFFLINE_MESSAGE]
+      : [INSTALL_FAILED_TITLE, INSTALL_FAILED_MESSAGE];
   const unsupported = unsupportedNotice(bootFailure);
 
   useToastWhile(
@@ -132,7 +140,7 @@ export function useToolbarNotices({
           kind: "danger",
           label: installTitle,
           title: installTitle,
-          message: installOffline ? INSTALL_OFFLINE_MESSAGE : INSTALL_FAILED_MESSAGE,
+          message: installMessage,
           action: { label: "ログを見る", onAction: onShowLog },
         }
       : undefined,

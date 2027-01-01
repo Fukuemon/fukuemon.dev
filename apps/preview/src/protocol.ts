@@ -1,6 +1,6 @@
 /**
  * プレビューの origin の中と、中継のページとツールのページの間のメッセージの形。
- * 契約は packages/node-runtime/DesignDoc.md の「中継のメッセージ」にある。
+ * 契約は apps/preview/DesignDoc.md の「メッセージ」にある。
  */
 
 /** Service Worker のスコープ。内側のプレビューの iframe は、この下の `<port>/` を開く。 */

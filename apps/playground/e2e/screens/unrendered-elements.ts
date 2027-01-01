@@ -132,6 +132,15 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
   ...notCaptured(CODE, "面を畳んで、エラーが届いた状態を撮らない", [
     ["エラーの件数", "操作", `${CODE}-panel-errors`, "パネルのタブ"],
   ]),
+  ...notCaptured(CODE, "自動の npm install を 180 秒で止めた状態を撮らない", [
+    [
+      "「実行環境を再起動」ボタン",
+      "操作",
+      `${CODE}-install-timeout-restart`,
+      "起動の進み",
+      "起動の進み",
+    ],
+  ]),
   ...notCaptured(CODE, "ターミナルでパッケージの取得に失敗した状態を撮らない", [
     ["パッケージの追加の失敗の知らせ", "表示", `${CODE}-terminal-install-offline`, "ログ"],
   ]),

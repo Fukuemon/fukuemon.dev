@@ -1,6 +1,8 @@
 import { Notice, PreviewFrame } from "@fukuemon/ui";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import {
+  useRestart,
   useRuntime,
   useScreenTimedOut,
   useServerStartup,
@@ -33,6 +35,28 @@ export function PreviewPane() {
   const { screenShown, uncovered, failure, previousPorts, restoredPort, commandListening } =
     useServerStartup();
   const onScreenTimedOut = useScreenTimedOut();
+  const { onRestart, busy, isBusy } = useRestart();
+  const urlInput = useRef<HTMLInputElement>(null);
+  /** キーボードで再起動を押した後、URL の欄へ戻すのを待っている間は true である。 */
+  const returnFocus = useRef(false);
+  useEffect(() => {
+    const forget = () => {
+      if (!returnFocus.current) return;
+      // constraint: 起動し直しの間と、ペインが隠れている間に移したフォーカスは、再び表示するときの位置で判断する。busy は、ペインを再び表示する前に false になる
+      // constraint: 隠れている間は描き直しが確定せず、描いた時点の busy は古いので、呼んだ時点の値を読む
+      if (isBusy() || !urlInput.current?.checkVisibility()) return;
+      returnFocus.current = false;
+    };
+    document.addEventListener("focusin", forget);
+    return () => document.removeEventListener("focusin", forget);
+  }, [isBusy]);
+  // constraint: 単独のページは起動し直す間、ペインを Suspense が隠し、フォーカスが body に落ちる。layout effect は再び表示するときに走り、エディタが描いた後のフレームでフォーカスを置くより先になる
+  useLayoutEffect(() => {
+    if (!returnFocus.current) return;
+    returnFocus.current = false;
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body) urlInput.current?.focus();
+  }, []);
   const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } =
     usePreviewPorts(restoredPort);
 
@@ -52,6 +76,17 @@ export function PreviewPane() {
     <StartupMessage
       bootFailure={bootFailure}
       listening={ports.some((port) => !previousPorts.has(port.port))}
+      busy={busy}
+      onRestart={
+        onRestart &&
+        ((byKeyboard) => {
+          // constraint: マウスで押したボタンから移すと、欄にフォーカスの罫が出て見た目が変わる
+          if (byKeyboard) urlInput.current?.focus();
+          // constraint: 上の focus() が出す focusin で消えないよう、後で付ける
+          returnFocus.current = byKeyboard;
+          onRestart();
+        })
+      }
       serverFailure={serverFailure}
       startup={startup}
     />
@@ -78,6 +113,7 @@ export function PreviewPane() {
       }}
       url={usable ? formatPreviewUrl({ port: usable.port, path: viewOf(usable).path }) : ""}
       urlPlaceholder={reason === undefined && preparing ? URL_PREPARING : undefined}
+      urlRef={urlInput}
     >
       {(waiting || bootFailure !== undefined) && message}
       {covering && <div className={styles["cover"]}>{message}</div>}

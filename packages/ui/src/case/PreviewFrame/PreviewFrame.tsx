@@ -1,4 +1,11 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import type { ElementMark } from "../../base/element-mark";
 import { IconButton } from "../../base/IconButton/IconButton";
@@ -23,6 +30,8 @@ export type PreviewFrameProps = {
    * 呼んだ後は、開けたかどうかにかかわらず、欄に `url` を出し直す。Escape キーと、ページの中でフォーカスが欄から外れたときも、打ちかけの文字を捨てて `url` を出し直す。欄と開いているページが食い違わないためである。
    */
   onNavigate?: ((input: string) => void) | undefined;
+  /** URL の欄。枠の外の操作から、欄へフォーカスを移すときに渡す。 */
+  urlRef?: Ref<HTMLInputElement | null> | undefined;
   /** 渡すと、iframe の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** 再読み込みのボタン、URL の欄、iframe を置く領域の `data-testid`。 */
@@ -60,6 +69,7 @@ export function PreviewFrame({
   urlPlaceholder,
   onReload,
   onNavigate,
+  urlRef,
   state,
   testIds,
   marks,
@@ -72,6 +82,10 @@ export function PreviewFrame({
     setDraft(undefined);
   }
   const urlInput = useRef<HTMLInputElement>(null);
+  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(
+    urlRef,
+    () => urlInput.current,
+  );
   /** キーボードの操作で再読み込みを押した直後の描画の間だけ true である。 */
   const pressedByKeyboard = useRef(false);
   useLayoutEffect(() => {

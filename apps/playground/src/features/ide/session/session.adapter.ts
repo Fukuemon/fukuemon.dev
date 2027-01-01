@@ -658,7 +658,7 @@ type SavePress = { instance: Instance; ran: boolean };
 export type NodeSessionLoad = { kind: "opened"; session: NodeSession } | LoadFailed;
 
 /**
- * ページの URL のクエリから、プロジェクトと保存したファイルを並べて読み、NodeSession を返す。埋め込みの ID ごとに 1 つの NodeSession を作る。
+ * ページの URL のクエリから、プロジェクトと保存したファイルを読み、NodeSession を返す。埋め込みの ID ごとに 1 つの NodeSession を作る。
  * React の use に渡すので、同じ埋め込みの ID には、同じ Promise を返す。プロジェクトを開けないときは、読み込みの failed をそのまま返す。
  */
 export function createNodeSessionOpener(

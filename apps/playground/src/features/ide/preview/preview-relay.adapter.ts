@@ -1,6 +1,6 @@
 /**
  * 中継のページに url を開かせ、中継のページの中のプレビューが読み込まれるたびに onLoaded を呼ぶ。返す関数を呼ぶと、知らせを受けるのをやめる。
- * ツールのページは `{ type: "preview:open", url }` を送り、中継のページは `{ type: "preview:loaded" }` を返す（packages/node-runtime/DesignDoc.md）。
+ * ツールのページは `{ type: "preview:open", url }` を送り、中継のページは `{ type: "preview:loaded" }` を返す（apps/preview/DesignDoc.md の「PortFrame と中継ページの読み込み」）。
  * 中継のページの窓と origin の両方が一致するメッセージだけを受ける。
  */
 export function openThroughRelay(
