@@ -102,3 +102,6 @@ export const frameSqlFileTab = (frame: FrameLocator) =>
 
 /** 枠の中のページの body。枠の中の document を読むときに使う。 */
 export const frameBody = (frame: FrameLocator) => frame.locator("body");
+
+/** 枠の文書の根の要素。 */
+export const frameRoot = (frame: FrameLocator) => frame.locator("html");
