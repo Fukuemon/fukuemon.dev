@@ -12,6 +12,9 @@ const { Closed } = composeStories(stories);
 
 const LONG_NAME = "VeryLongComponentNameForNarrowScreens.container.test.tsx";
 
+/** 欄と誤りの文を含む行が、一覧の見える範囲より高くなる面の高さ。 */
+const LOW_DRAWER_HEIGHT = 115;
+
 const renderTree = () =>
   render(
     <FileDrawer description="ファイルを選びます" isOpen onClose={() => undefined} title="ファイル">
@@ -202,6 +205,36 @@ describe("FileDrawer", () => {
     drawer.style.setProperty(
       "--app-drawer-covered",
       `${Math.round(drawer.getBoundingClientRect().height / 2)}px`,
+    );
+    screen.getByRole("treeitem", { name: "20.ts" }).focus();
+    await userEvent.keyboard("{F2}");
+    await userEvent.keyboard("x{Enter}");
+    const message = screen.getByText("この場所に既にあります");
+    await waitFor(() =>
+      expect(message.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        drawer.getBoundingClientRect().bottom,
+      ),
+    );
+    expect(screen.getByRole("textbox", { name: "新しい名前" })).toHaveFocus();
+  });
+
+  it("欄の行が一覧の見える範囲より高いときは、誤りの文を見える位置へ送る", async () => {
+    render(
+      <FileDrawer isOpen onClose={() => undefined} title="ファイル">
+        <FileTree
+          items={Array.from({ length: 21 }, (_, index) => ({
+            id: `${index}`,
+            label: `${index}.ts`,
+          }))}
+          onRename={() => ({ error: "この場所に既にあります" })}
+          onSelect={() => undefined}
+        />
+      </FileDrawer>,
+    );
+    const drawer = screen.getByRole("dialog");
+    drawer.style.setProperty(
+      "--app-drawer-covered",
+      `${Math.round(drawer.getBoundingClientRect().height - LOW_DRAWER_HEIGHT)}px`,
     );
     screen.getByRole("treeitem", { name: "20.ts" }).focus();
     await userEvent.keyboard("{F2}");

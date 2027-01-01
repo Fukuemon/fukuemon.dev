@@ -11,4 +11,8 @@
   .actions {
     gap: var(--app-space-md);
   }
+
+  .actions > :last-child {
+    margin-inline-start: var(--app-space-2xs);
+  }
 }

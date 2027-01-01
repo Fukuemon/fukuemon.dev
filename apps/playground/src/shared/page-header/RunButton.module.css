@@ -29,7 +29,7 @@
 
 @media (max-width: 374px) {
   .root {
-    margin-inline: var(--app-space-sm);
+    margin-inline: var(--app-space-xs-sm);
   }
 
   .root > button {

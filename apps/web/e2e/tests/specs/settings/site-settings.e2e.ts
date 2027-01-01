@@ -214,3 +214,32 @@ test.describe("表示の設定", () => {
     await expect(openButton(page)).toBeFocused();
   });
 });
+
+test.describe("触る端末の切り替え", () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+  for (const [name, setting, control] of [
+    ["アニメーション", "motion", motion],
+    ["3D 表示（WebGL）", "garden", garden],
+  ] as const) {
+    for (const [dx, dy] of [
+      [0, -21.5],
+      [0, 21.5],
+      [-21.5, 0],
+      [21.5, 0],
+    ] as const) {
+      test(`「${name}」の切り替えは、中心から ${dx}, ${dy} を押しても切り替わること`, async ({
+        page,
+      }) => {
+        await presetSettings(page, { motion: "off", garden: "off" });
+        await page.goto("/");
+        await openButton(page).click();
+        const box = await control(page).boundingBox();
+        if (!box) throw new Error("切り替えが出ていない");
+        await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
+        // 3D 表示をオンにするとトップを読み込み直すので、読み込み直しても残る html の属性で確かめる
+        await expect(htmlElement(page)).toHaveAttribute(`data-${setting}`, "on");
+      });
+    }
+  }
+});
