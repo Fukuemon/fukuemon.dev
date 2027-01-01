@@ -664,6 +664,7 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
   依存の宣言と `package-lock.json` の比較には `domain/project/restore-lock.logic.ts` を使う。
 - `src/features/ide/session/launch/runtime-launch.adapter.ts` の `startInstall` は、自動の `npm install` を 180 秒で止める。  
   開始から `INSTALL_TIMEOUT_MS` で終わらないときにプロセスを止め、ログに終了コードの行を足さない。  
+  止めてから 2 秒のうちに終わらないときは、出力をログから切り離して失敗にする。  
   止めた後は `startup` を `install-failed`（`timedOut: true`）にし、起動コマンドを実行しない。
   - ADR: [node-runtime-boot](adr/node-runtime-boot.md)
 - 起動コマンドは `start` の順に起動し、前のコマンドの終了を待たない。  
