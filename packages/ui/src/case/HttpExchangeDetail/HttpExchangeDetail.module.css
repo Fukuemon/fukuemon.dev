@@ -95,3 +95,10 @@
   display: flex;
   flex-direction: column;
 }
+
+/* constraint: 狭い画面では字下げを右の余白とそろえる。字下げを残すと、ヘッダの表と本文の左にだけ広い余白ができる */
+@media (width < 48rem) {
+  .detail {
+    --app-disclosure-indent: var(--app-space-xs);
+  }
+}
