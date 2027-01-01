@@ -14,6 +14,7 @@ export function HttpPanes({
 }) {
   return (
     <SplitPane
+      boundary="surface"
       label={orientation === "horizontal" ? "HTTP の一覧の幅" : "HTTP の一覧の高さ"}
       orientation={orientation}
       primary={

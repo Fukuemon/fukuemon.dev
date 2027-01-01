@@ -370,3 +370,15 @@ export const panelNotice = (page: Page, name: string) =>
 /** name のタブの知らせの中の、起動に失敗したときに使えるブラウザを案内する文。 */
 export const panelNoticeBrowsers = (page: Page, name: string) =>
   panelNotice(page, name).getByText("PC の Chrome か Edge");
+
+/** HTTP の詳細を置く、仕切りの下の領域。SplitPane の領域には testid が無い。 */
+export const httpDetailArea = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-http-detail").locator("..");
+
+/** HTTP の一覧の、見えている面を塗る ToolPane。 */
+export const httpListSurface = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-http-list").locator("section").first();
+
+/** HTTP の詳細の、見えている面を塗る ToolPane。 */
+export const httpDetailSurface = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-http-detail").locator("section").first();
