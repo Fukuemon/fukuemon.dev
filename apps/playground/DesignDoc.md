@@ -367,6 +367,8 @@ flowchart TB
   - パネルの開閉と畳んでいる間のエラーの件数は `NodeLayout` の `useBottomCollapse` が持ち、配置が替わっても残す。
   - コンソールの `error` の件数は `consoleErrors` の累計の増分で数え、読んだ累計は store ごとに持つ。
   - 起動し直した store は 0 から数え、数えない間も読んだ累計を進める。
+- プレビューで開いたパスは `NodeLayout` が `usePreviewViews`（`features/ide/preview/usePreviewViews.ts`）で持ち、`PreviewViewsContext` で渡す。  
+  読み込まれなかった印は `usePreviewPorts`（`features/ide/preview/usePreviewPorts.ts`）が持つ。
 - 狭い配置の下のバーは `features/ide/layout/NarrowPanes.container.tsx` が並べる。  
   下の帯の見た目は `packages/ui/src/case/PaneTabs/PaneTabs.module.css` にある。
 - ターミナルの枠の下限の設定は `features/ide/layout/WidePanes.module.css` と `NarrowPanes.module.css` にある。
@@ -644,7 +646,8 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
   - 直前に入力欄にフォーカスがあり、配置が替わった後も同じ入力欄が見えるときだけ、`CodeEditor` は `focusOnMount` で、`SqlEditor` は `CarriedSqlFocusContext` でフォーカスを戻す。
   - フォーカスの引き継ぎは同じ描画で作り直す入力欄にだけ使い、`EditorPane` の Effect と `SqlEditor` の後始末の `queueMicrotask` で印を下ろす。
   - フォーカスを戻したときは、`scrollCursorLine` でカーソルの行が見える位置まで縦だけスクロールする。
-  - 記事の埋め込み枠で `controlsPanes` が替わって入力欄が隠れるときのフォーカス移動は `useKeepInputFocus` で扱う。
+  - 記事の埋め込み枠で配置が替わるときのフォーカス移動は、入力欄を `useKeepInputFocus`（`controlsPanes` が替わって隠れるとき）、入力欄でない操作を `useKeepControlFocus` が扱う。  
+    どちらも `infrastructure/article-link/useArticleFrameFocus.ts` から呼ぶ。
   - Node の画面で「初期の状態に戻す」によるエディタの作り直しでも、`focusOnMount` と `scrollCursorLine` を使う。
   - `document.hasFocus()` を見るのは記事の埋め込み枠だけで、埋め込み枠の中かどうかは `EmbeddedEditorContext` で渡す。
 - `session/launch/log-terminal.adapter.ts` は、`CommandLog`（起動コマンドと自動の `npm install` の行の並び）と `ShellTerminal`（シェルの出力と入力）を分けて持つ。

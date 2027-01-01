@@ -1,10 +1,11 @@
 import "../../playground.css";
 
 import { ToastProvider } from "@fukuemon/ui";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 
+import { articleLink } from "../../infrastructure/article-link/article-connection";
 import { createStore } from "../../shared/store/store";
 import type { ShownResult } from "../../shared/sql/useSqlRun";
 import { fakeSqlSession } from "./fake-session.adapter";
@@ -67,6 +68,100 @@ const heights = () => ({
   result: rect(resultArea()).height,
 });
 const resultScroller = () => screen.getByTestId("playground-code-sql-result");
+
+const truncatedRows = createStore<ShownResult | undefined>({
+  id: 1,
+  response: {
+    ms: 12345.6,
+    inTransaction: false,
+    results: [
+      {
+        fields: ["id"],
+        fieldTypes: [INT4_OID],
+        rows: Array.from({ length: 1000 }, (_, row) => [`${row}`]),
+        affectedRows: 0,
+        truncated: true,
+        totalRows: 123456,
+      },
+    ],
+  },
+});
+
+describe("SqlOnlyView の記事の枠の配置が替わるときのフォーカス", () => {
+  it("タブの帯の「結果」にフォーカスがあるまま高さが 500px 以上に替わると、選んでいるタブへ移す", async () => {
+    await page.viewport(800, 400);
+    await act(async () =>
+      render(
+        <ToastProvider>
+          <main style={{ display: "flex", flexDirection: "column", blockSize: "100dvh" }}>
+            <SqlOnlyView
+              embedded
+              nodeDatabase={false}
+              projectId="intro/db"
+              projectName="SQL"
+              session={fakeSqlSession({ shown: manyRows })}
+            />
+          </main>
+        </ToastProvider>,
+      ),
+    );
+    await act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: false });
+    });
+    const resultTab = (testId: string) =>
+      within(screen.getByTestId(testId)).getByRole("tab", { name: "結果" });
+    await act(async () => userEvent.click(resultTab("playground-code-sql-tabs")));
+    expect(document.activeElement).toBe(resultTab("playground-code-sql-tabs"));
+
+    // constraint: act の中では子と親の描き直しが 1 回にまとまるので、act で包まずに画面の大きさを替える
+    await page.viewport(800, 700);
+
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(resultTab("playground-code-sql-switch")),
+    );
+  });
+});
+
+describe("SqlOnlyView の件数と時間の帯の高さ", () => {
+  it("幅 320px で文が 2 行に折り返しても、「テーブル」に替えて帯の高さが変わらず、文は隠れる", async () => {
+    await page.viewport(320, 700);
+    await act(async () =>
+      render(
+        <ToastProvider>
+          <main style={{ display: "flex", flexDirection: "column", blockSize: "100dvh" }}>
+            <SqlOnlyView
+              embedded
+              nodeDatabase={false}
+              projectId="intro/db"
+              projectName="SQL"
+              session={fakeSqlSession({ shown: truncatedRows })}
+            />
+          </main>
+        </ToastProvider>,
+      ),
+    );
+    await act(async () => {
+      articleLink.receive({ type: "connect", version: 1, controlsPanes: true });
+    });
+    await act(async () => {
+      articleLink.receive({ type: "show-pane", version: 1, pane: "preview", focus: false });
+    });
+    const header = () => found(document.querySelector("[data-sql-result-header]"));
+    const before = rect(header()).height;
+    expect(before).toBeGreaterThan(40);
+
+    const tables = within(screen.getByTestId("playground-code-sql-switch")).getByRole("tab", {
+      name: "テーブル",
+    });
+    await act(async () => fireEvent.click(tables));
+
+    expect(rect(header()).height).toBe(before);
+    for (const summary of header().querySelectorAll("p")) {
+      expect(getComputedStyle(summary).visibility).toBe("hidden");
+    }
+    expect(header().querySelectorAll("p")).toHaveLength(2);
+  });
+});
 
 describe("SqlOnlyView の広い配置の実寸", () => {
   it.each([

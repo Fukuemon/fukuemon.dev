@@ -214,6 +214,31 @@ describe("PaneTabs", () => {
     expect(pane).not.toHaveAttribute("tabindex");
   });
 
+  it("帯が無いときは、タブの並びを出さず、パネルを名前の付いた region にする", () => {
+    render(
+      <PaneTabs
+        items={[
+          {
+            id: "editor",
+            label: "エディタ",
+            regionLabel: "エディタのペイン",
+            icon: null,
+            content: 1,
+          },
+          { id: "log", label: "ログ", icon: null, content: 2 },
+        ]}
+        label="ペイン"
+        onSelect={() => undefined}
+        placement="none"
+        selectedId="editor"
+      />,
+    );
+
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("region", { name: "エディタのペイン" })).toBeTruthy();
+    expect(screen.queryByRole("tabpanel")).toBeNull();
+  });
+
   it("帯が無いときは、パネルの輪をパネルを囲む要素の内側に引く", () => {
     const { container } = render(
       <div style={{ height: "24rem" }}>

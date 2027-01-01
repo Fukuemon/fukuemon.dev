@@ -4,7 +4,7 @@ import { focusShownPane } from "./focus-shown-pane";
 import type { PaneRequestSource } from "./usePaneRequest";
 
 /** 配置が替わると作り直される入力欄の `data-testid`。エディタと SQL の入力欄。 */
-const INPUT_IDS = ["playground-code-editor", "playground-code-sql-query"];
+export const INPUT_IDS = ["playground-code-editor", "playground-code-sql-query"];
 
 type ConnectionStore = PaneRequestSource<unknown>["connection"] & {
   subscribe: (onChange: () => void) => () => void;

@@ -25,8 +25,10 @@ function focusPaneTarget(root: HTMLElement, pane: string) {
   if (!panel) return;
   const found = PANE_TARGETS[pane];
   const touch = window.matchMedia("(pointer: coarse)").matches;
-  const target =
-    found && !(found.input && touch) ? panel.querySelector<HTMLElement>(found.selector) : null;
+  const candidates =
+    found && !(found.input && touch) ? panel.querySelectorAll<HTMLElement>(found.selector) : [];
+  // constraint: SQL の切り替えで隠れた入力欄は、focus() を呼んでもフォーカスを受けない
+  const target = [...candidates].find((element) => element.checkVisibility());
   (target ?? panel).focus();
 }
 

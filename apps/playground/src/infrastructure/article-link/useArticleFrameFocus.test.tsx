@@ -33,7 +33,7 @@ afterEach(() => {
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 function Frame({ projectId, focusPane }: { projectId?: string; focusPane: () => void }) {
-  useArticleFrameFocus(projectId, focusPane);
+  useArticleFrameFocus(projectId, focusPane, { layout: "", narrow: true, onEditor: false });
   return (
     <>
       <div data-testid="playground-code-editor">

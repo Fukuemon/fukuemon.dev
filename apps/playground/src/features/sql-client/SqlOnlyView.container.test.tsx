@@ -76,6 +76,13 @@ beforeEach(() => {
     callback(0);
     return 0;
   });
+  // constraint: jsdom には checkVisibility が無いので、hidden の祖先の有無で代える
+  Object.defineProperty(HTMLElement.prototype, "checkVisibility", {
+    configurable: true,
+    value(this: HTMLElement) {
+      return this.isConnected && this.closest("[hidden]") === null;
+    },
+  });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -84,6 +91,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  Reflect.deleteProperty(HTMLElement.prototype, "checkVisibility");
   vi.unstubAllGlobals();
 });
 
@@ -827,6 +835,77 @@ describe("SqlOnlyView（記事との接続）", () => {
     await connect(controlsPanes);
     expect(container.textContent).toContain(`「${name}」を押すと、ここに結果が出ます。`);
   });
+
+  const openFocusable = async (controlsPanes: boolean) => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    layout.narrow = false;
+    await mountArticle(createSession());
+    await connect(controlsPanes);
+  };
+  const focusIn = (testId: string, label: string) =>
+    act(() =>
+      [...(byTestId(testId)?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])]
+        .find((element) => element.textContent === label)
+        ?.focus(),
+    );
+
+  it("SQL の切り替えのタブにフォーカスがあるまま記事のバーの配置に替わると、選んでいるペインへ移す", async () => {
+    await openFocusable(false);
+    await clickIn("playground-code-sql-switch", "テーブル");
+    focusIn("playground-code-sql-switch", "テーブル");
+    await connect(true);
+
+    expect(document.activeElement).toBe(container.querySelector("[data-pane]:not([hidden])"));
+  });
+
+  it("「テーブル」を選んだまま記事のバーから上下の配置に替わると、SQL の切り替えの選んでいるタブへ移す", async () => {
+    await openFocusable(true);
+    await act(async () => {
+      articleLink.receive({ type: "show-pane", version: 1, pane: "preview", focus: false });
+    });
+    await clickIn("playground-code-sql-switch", "テーブル");
+    focusIn("playground-code-sql-switch", "テーブル");
+    await connect(false);
+
+    expect(document.activeElement?.textContent).toBe("テーブル");
+    expect(document.activeElement?.getAttribute("role")).toBe("tab");
+  });
+
+  it("エディタを選んだまま上下の配置に替わると、SQL の入力欄の領域へ移す", async () => {
+    await openFocusable(true);
+    await act(async () => {
+      articleLink.receive({ type: "show-pane", version: 1, pane: "editor", focus: false });
+    });
+    act(() => byTestId("playground-code-menu")?.focus());
+    await connect(false);
+
+    expect(document.activeElement).toBe(byTestId("playground-code-sql-query")?.closest("section"));
+  });
+
+  it.each([
+    ["テーブル", false],
+    ["ER 図", false],
+    ["結果", true],
+  ])(
+    "記事がペインを切り替える間、SQL の切り替えで「%s」を選ぶと、件数と時間を出すかが %s になる",
+    async (label, shownSummary) => {
+      layout.narrow = true;
+      await mountArticle(createSession());
+      await connect(true);
+      await act(async () => {
+        articleLink.receive({ type: "run", version: 1 });
+      });
+      await act(async () => {
+        articleLink.receive({ type: "show-pane", version: 1, pane: "preview", focus: false });
+      });
+      await clickIn("playground-code-sql-switch", label);
+
+      expect(container.querySelector("[data-sql-result-summary]:not([data-hidden])") !== null).toBe(
+        shownSummary,
+      );
+      expect(container.querySelector("[data-sql-result-header]")).not.toBeNull();
+    },
+  );
 });
 
 describe("SqlOnlyView の読み込みの失敗", () => {

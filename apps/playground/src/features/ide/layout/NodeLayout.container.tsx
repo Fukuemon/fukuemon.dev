@@ -29,6 +29,7 @@ import { articleLink } from "../../../infrastructure/article-link/article-connec
 import { useArticleFrame } from "../../../infrastructure/article-link/useArticleFrame";
 import { useArticleFrameFocus } from "../../../infrastructure/article-link/useArticleFrameFocus";
 import { usePaneRequest } from "../../../shared/layout/usePaneRequest";
+import { PreviewViewsContext, usePreviewViews } from "../preview/usePreviewViews";
 import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "../session/messages.logic";
 import {
   type BottomTab,
@@ -90,7 +91,7 @@ export function NodeLayout({
   // constraint: SQL のペインの入力欄の履歴は、ファイルのパスと混ざらないよう別の入れ物に保つ。結果の表は残さない
   const [sqlEditorStates] = useState<EditorStates>(() => new Map());
   const [editorStatus] = useState(() => createEditorStatusStore({ autoFocus: !embedded }));
-  const { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow } =
+  const { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow, layout } =
     useArticleFrame(projectId);
   // constraint: 記事の一覧は、開いた時点（保存から戻したファイルを含む）にディレクトリがあれば開く。配置が替わっても、初期の状態に戻しても、訪問者が選んだ開閉を保つ
   const [hasDirectory] = useState(() =>
@@ -146,7 +147,12 @@ export function NodeLayout({
     },
     projectId !== undefined,
   );
-  useArticleFrameFocus(projectId, () => focusPane(narrowPane));
+  useArticleFrameFocus(projectId, () => focusPane(narrowPane), {
+    layout,
+    narrow: !wide && !stacked,
+    onEditor: narrowPane === "editor",
+  });
+  const previewViews = usePreviewViews(runtime);
   const databaseStatus = session.database?.status ?? noDatabaseStatus;
   const database = useSyncExternalStore(databaseStatus.subscribe, databaseStatus.getSnapshot);
   const sqlResets = useSyncExternalStore(
@@ -241,46 +247,48 @@ export function NodeLayout({
               <CarriedFocusContext value={carriedFocus}>
                 <CarriedSqlFocusContext value={carriedSqlFocus}>
                   <EditorStatusContext value={editorStatus}>
-                    <ShortcutActionsContext value={shortcutsRef}>
-                      {wide || stacked ? (
-                        <WidePanes
-                          stacked={stacked}
-                          narrowWidth={stacked && narrowWidth}
-                          embedded={embedded}
-                          filesOpen={filesOpen}
-                          onToggleFiles={() => setFilesOpen(!filesOpen)}
-                          initialBottom={initialBottomTab(runtimes, panes)}
-                          sql={panes.sql}
-                          revealKey={revealRequests}
-                          onReveal={requestReveal}
-                          {...(collapsible && { collapse })}
-                        />
-                      ) : (
-                        <NarrowPanes
-                          controlled={controlled}
-                          actionsInFrame={actionsInFrame}
-                          rootRef={rootRef}
-                          focusEditor={focusEditor}
-                          database={panes.sql}
-                          embedded={embedded}
-                          footer={
-                            statusRow ? (
-                              <StatusBar details={false} embedded={embedded} />
-                            ) : (
-                              <FloatingNoticeButton />
-                            )
-                          }
-                          mode={mode === "wide" ? "narrow" : mode}
-                          onSelectPane={choosePane}
-                          pane={narrowPane}
-                        />
+                    <PreviewViewsContext value={previewViews}>
+                      <ShortcutActionsContext value={shortcutsRef}>
+                        {wide || stacked ? (
+                          <WidePanes
+                            stacked={stacked}
+                            narrowWidth={stacked && narrowWidth}
+                            embedded={embedded}
+                            filesOpen={filesOpen}
+                            onToggleFiles={() => setFilesOpen(!filesOpen)}
+                            initialBottom={initialBottomTab(runtimes, panes)}
+                            sql={panes.sql}
+                            revealKey={revealRequests}
+                            onReveal={requestReveal}
+                            {...(collapsible && { collapse })}
+                          />
+                        ) : (
+                          <NarrowPanes
+                            controlled={controlled}
+                            actionsInFrame={actionsInFrame}
+                            rootRef={rootRef}
+                            focusEditor={focusEditor}
+                            database={panes.sql}
+                            embedded={embedded}
+                            footer={
+                              statusRow ? (
+                                <StatusBar details={false} embedded={embedded} />
+                              ) : (
+                                <FloatingNoticeButton />
+                              )
+                            }
+                            mode={mode === "wide" ? "narrow" : mode}
+                            onSelectPane={choosePane}
+                            pane={narrowPane}
+                          />
+                        )}
+                      </ShortcutActionsContext>
+                      {(wide || stacked) && (
+                        <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
                       )}
-                    </ShortcutActionsContext>
-                    {(wide || stacked) && (
-                      <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
-                    )}
-                    {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
-                    <NodeKeyBar embedded={embedded} enabled={!embedded || connected} />
+                      {/* constraint: 記事と接続しない枠は、入力中を知らせる相手がいないので、キーの列を出さない */}
+                      <NodeKeyBar embedded={embedded} enabled={!embedded || connected} />
+                    </PreviewViewsContext>
                   </EditorStatusContext>
                 </CarriedSqlFocusContext>
               </CarriedFocusContext>

@@ -32,6 +32,6 @@ export const sqlArticleState = ({
   pane: pane === "input" ? "editor" : "preview",
   boot: ran ? "ready" : "idle",
   running,
-  canRun: !running,
+  canRun: true,
   save: !canSave ? "unavailable" : saveFailed ? "failed" : queryUnsaved ? "unsaved" : "saved",
 });
