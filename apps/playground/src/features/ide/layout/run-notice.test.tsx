@@ -25,8 +25,9 @@ function renderRunNotice({ previewShown = false } = {}) {
     startup: createStore<Startup>({ kind: "started" }),
   });
   const run = vi.fn();
+  const showLog = vi.fn();
   function Probe() {
-    const { runWithNotice } = useRunNotice(session, run);
+    const { runWithNotice } = useRunNotice(session, run, showLog);
     return <button aria-label="press" data-testid="press" onClick={runWithNotice} type="button" />;
   }
   render(
@@ -41,6 +42,7 @@ function renderRunNotice({ previewShown = false } = {}) {
   if (url) url.checkVisibility = () => true;
   return {
     run,
+    showLog,
     press: () => {
       fireEvent.click(screen.getByTestId("press"));
     },
@@ -93,6 +95,15 @@ describe("useRunNotice", () => {
     expect(announced(SERVER_FAILED_TITLE)).toBe(1);
   });
 
+  it("失敗の Toast の「ログを見る」を押すと、ログを出して Toast を消すこと", () => {
+    const view = renderRunNotice();
+    view.press();
+    view.fail();
+    fireEvent.click(screen.getByRole("button", { name: "ログを見る" }));
+    expect(view.showLog).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId(FAILED)).toBeNull();
+  });
+
   it("押していない失敗は、Toast を出さず、題を読むこと", () => {
     const view = renderRunNotice();
     view.fail();
@@ -114,7 +125,7 @@ describe("useRunNotice", () => {
     view.press();
     view.fail();
     view.press();
-    // 開始の Toast が消えた後に、前の失敗の Toast が戻らないことを見る
+    // constraint: 開始の Toast が消えた後に、前の失敗の Toast が戻らないことを見る
     act(() => {
       vi.advanceTimersByTime(4_000);
     });

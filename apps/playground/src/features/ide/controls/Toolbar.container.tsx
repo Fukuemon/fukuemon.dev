@@ -159,7 +159,7 @@ export function Toolbar({
   };
   useShortcuts(actions);
   const runDisabled = busy || !canRun;
-  const runNotice = useRunNotice(session, run);
+  const runNotice = useRunNotice(session, run, onShowLog);
   useKeyBarRun("code", { run: runNotice.runWithNotice, disabled: runDisabled, loading: running });
   useLayoutEffect(() => {
     shortcutsRef.current = actions;

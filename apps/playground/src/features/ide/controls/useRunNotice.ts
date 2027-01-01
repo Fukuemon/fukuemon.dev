@@ -1,5 +1,5 @@
 import { useToast } from "@fukuemon/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
   RUN_STARTED_TITLE,
@@ -21,12 +21,17 @@ const isPreviewShown = () =>
  *
  * @param session - 起動の失敗と画面が出たことを知らせるセッション
  * @param run - 実行する操作
+ * @param showLog - 失敗の Toast の「ログを見る」を押したときに呼ぶ
  * @returns キーの列に渡す runWithNotice と、起動のコマンドを始められなかった通知も Toast にするかの noticed
  */
-export function useRunNotice(session: NodeSession, run: () => void) {
+export function useRunNotice(session: NodeSession, run: () => void, showLog: () => void) {
   const { show } = useToast();
   const [noticed, setNoticed] = useState(false);
   const dismissFailure = useRef<() => void>(undefined);
+  const showLogRef = useRef(showLog);
+  useLayoutEffect(() => {
+    showLogRef.current = showLog;
+  });
 
   useEffect(
     () =>
@@ -45,6 +50,13 @@ export function useRunNotice(session: NodeSession, run: () => void) {
           tone: "danger",
           urgency: "alert",
           testId: "playground-code-run-failed",
+          action: {
+            label: "ログを見る",
+            onAction: () => {
+              showLogRef.current();
+              dismissFailure.current?.();
+            },
+          },
         });
       }),
     [session, show],

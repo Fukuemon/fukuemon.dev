@@ -29,6 +29,7 @@ import {
   resultCell,
   resultScroller,
   sampleOption,
+  showLogButton,
   shownPane,
   sqlEditorTab,
   sqlResultTab,
@@ -364,6 +365,9 @@ test.describe("エディタのキーの列（390×664）", () => {
     const failed = page.getByTestId("playground-code-run-failed");
     await expectClearOfInput(failed, editorActiveLine(page), keyBar(page));
     await expect(editorContent(page)).toBeFocused();
+    await showLogButton(failed).click();
+    await expect(shownPane(page)).toHaveAttribute("data-pane", "log");
+    await expect(failed).toBeHidden();
   });
 
   test("単独の SQL の画面にも同じキーの列が出て、「実行」で結果に切り替わると消えること", async ({
