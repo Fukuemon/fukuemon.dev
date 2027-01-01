@@ -28,7 +28,7 @@
 }
 
 /* constraint: 結果は高さを固定するので、はみ出した中身の末尾には外側の余白が付かない。中身の側に下の帯の分を足す */
-.content > section > :last-child {
+.content > [data-sql-result] > :last-child {
   padding-block-end: var(--app-pane-tabs-bar-room, 0px);
 }
 

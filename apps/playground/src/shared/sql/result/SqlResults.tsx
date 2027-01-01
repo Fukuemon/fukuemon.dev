@@ -33,6 +33,7 @@ export function SqlResults({
     <section
       aria-label="実行の結果"
       data-element="結果の表"
+      data-sql-result=""
       data-testid="playground-code-sql-result"
       className={classNames.filter(Boolean).join(" ")}
     >

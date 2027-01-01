@@ -42,6 +42,7 @@ export function SqlSwitch({
       className={styles["root"]}
       data-element="SQL の切り替え"
       data-kind="操作"
+      data-sql-switch=""
       data-tabs-hidden={tabsHidden ? "" : undefined}
       data-testid="playground-code-sql-switch"
     >
