@@ -80,6 +80,7 @@ describe("SqlResults の「このタブで使う」", () => {
     expect(html).toContain(title);
     expect(html).toContain(message);
     expect(html).toContain("このタブで使う</span></button>");
+    expect(html).toContain('data-toast-avoid="interactive"');
   });
 
   it("切り替えている間は、ボタンを読み込み中にする", () => {

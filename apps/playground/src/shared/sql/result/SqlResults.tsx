@@ -55,17 +55,20 @@ export function SqlResults({
         <Notice density="compact" title={held.title} tone="warning">
           <p>{held.message}</p>
           {takeover && (
-            <Button
-              data-element="このタブで使うボタン"
-              data-kind="操作"
-              data-testid="playground-code-sql-takeover"
-              isLoading={takeover.phase === "taking"}
-              onClick={takeover.onTake}
-              size="XS"
-              variant="secondary"
-            >
-              {TAKEOVER_LABEL}
-            </Button>
+            // constraint: 切り替えを知らせる Toast が、このボタンに重ならないようにする
+            <div data-toast-avoid="interactive">
+              <Button
+                data-element="このタブで使うボタン"
+                data-kind="操作"
+                data-testid="playground-code-sql-takeover"
+                isLoading={takeover.phase === "taking"}
+                onClick={takeover.onTake}
+                size="XS"
+                variant="secondary"
+              >
+                {TAKEOVER_LABEL}
+              </Button>
+            </div>
           )}
         </Notice>
       ) : stopped !== undefined ? (
