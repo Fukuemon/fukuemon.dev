@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { waitForPresentedFrames } from "../waits/presented-frames";
+
 type Point = Readonly<{ x: number; y: number }>;
 
 /**
@@ -63,7 +65,7 @@ export const penPress = async (page: Page, { x, y }: Point) => {
   await session.send("Input.dispatchMouseEvent", { ...event, type: "mouseReleased" });
 };
 
-/** `from` から `to` まで指でなぞる */
+/** `from` から `to` まで指でなぞり、指を止めてから離す。慣性のスクロールを出さない */
 export const swipe = async (page: Page, from: Point, to: Point) => {
   const session = await page.context().newCDPSession(page);
   // constraint: Input.synthesizeScrollGesture は Linux の headless の Chromium でスクロールしないことがあるので、指の動きを 1 点ずつ送る(2026-12-27 に PR 708 の CI で確認)
@@ -74,6 +76,11 @@ export const swipe = async (page: Page, from: Point, to: Point) => {
       y: from.y + ((to.y - from.y) * i) / 10,
     };
     await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+  }
+  // constraint: 指が動いたまま離すと慣性のスクロールが実際の時刻で続くので、同じ位置の移動をコマを空けて送ってから離す
+  for (let i = 0; i < 5; i++) {
+    await waitForPresentedFrames(page, 6);
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [to] });
   }
   await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 };

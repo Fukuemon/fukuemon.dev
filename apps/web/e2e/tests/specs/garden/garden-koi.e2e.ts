@@ -500,6 +500,7 @@ test.describe("幅 375px のタッチの端末", () => {
     await page.evaluate((y) => scrollTo(0, y), before);
     await advance(page, 5);
     const swiped = await measureDraws(page, () => advance(page, 1));
+    expect(await page.evaluate(() => scrollY)).toBe(before);
     await page.touchscreen.tap(TOUCH_POND.x, TOUCH_POND.y);
     await advance(page, 5);
     const tapped = await measureDraws(page, () => advance(page, 1));
