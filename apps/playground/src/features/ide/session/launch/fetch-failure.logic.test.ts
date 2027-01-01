@@ -11,6 +11,7 @@ describe("readFetchFailure", () => {
     ["npm error code E502", "registry"],
     ["npm error code E503", "registry"],
     ["npm error code E504", "registry"],
+    ["npm error code ECONNRESET", "registry"],
     ["npm error code E404", undefined],
     ["npm error code ENOENT\nnpm error syscall open", undefined],
     ["npm error code EACCES", undefined],

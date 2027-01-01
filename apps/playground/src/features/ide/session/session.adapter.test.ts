@@ -3378,6 +3378,16 @@ describe("パッケージを取得できない失敗", () => {
     expect(session.terminalFetchFailures.getSnapshot()).toBe(2);
   });
 
+  it("シェルの出力の失敗の種類が替わると、新しい種類にする", async () => {
+    const { session, shell } = await failedInShell();
+    const first = session.terminalFetchFailureKind.getSnapshot();
+    shell.output.append("npm error code E503\r\n");
+    expect([first, session.terminalFetchFailureKind.getSnapshot()]).toStrictEqual([
+      "source",
+      "registry",
+    ]);
+  });
+
   it("「実行」を押すと 0 に戻す", async () => {
     const { session } = await failedInShell();
     await session.run();

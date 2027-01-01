@@ -4,7 +4,7 @@ const CONTROL_SEQUENCES = new RegExp(`${ESC}\\[[\\d;?]*[ -/]*[@-~]`, "gu");
 // constraint: git の依存は、ゲストに git が無いので、通信のエラーではなく spawn の失敗になる
 const FAILURES = [
   ["source", /npm error (?:code ECONNREFUSED|syscall spawn git\b)/u],
-  ["registry", /npm error code E(?:429|500|502|503|504)\b/u],
+  ["registry", /npm error code E(?:429|500|502|503|504|CONNRESET)\b/u],
 ] as const;
 // constraint: 区切れて届く出力で、失敗の行と制御文字の全体が収まる長さにする
 const TAIL_LENGTH = 200;
