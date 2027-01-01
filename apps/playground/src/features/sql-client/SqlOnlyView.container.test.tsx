@@ -1,3 +1,4 @@
+import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import { type NoticeItem, ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
 // @vitest-environment jsdom
 import type { SqlResponse } from "@fukuemon/sql-runtime";
@@ -526,6 +527,31 @@ describe("SqlOnlyView の通知", () => {
     },
   );
 
+  it("別のタブが DB を使う間は、お知らせと結果の中に理由を出し、使えるようになるとお知らせを消す", async () => {
+    const title = "DB は別のタブで使っています";
+    const message =
+      "この教材の DB を使えるタブは 1 つだけです。別のタブを閉じてから、もう一度実行してください。";
+    const status = createStore<DatabaseStatus>({ kind: "in-use" });
+    await open({ ...createSession(), status });
+    expect(notices()).toStrictEqual([{ kind: "warning", label: title, title, message }]);
+    expect(spokenRoles(`注意: ${title} ${message}`)).toStrictEqual(["status"]);
+    expect(toast()).toBeNull();
+    await act(async () => tab("結果")?.click());
+    expect(byTestId("playground-code-sql-result")?.textContent).toContain(message);
+    await act(async () => tab("テーブル")?.click());
+    expect(byTestId("playground-code-tables")?.textContent).toContain(
+      "DB を別のタブで使っているため、テーブルを読めません。",
+    );
+    await act(async () => tab("ER 図")?.click());
+    expect(byTestId("playground-code-er")?.textContent).toContain(
+      "DB を別のタブで使っているため、ER 図を読めません。",
+    );
+
+    await act(async () => status.set({ kind: "ready" }));
+    expect(notices()).toStrictEqual([]);
+    expect(byTestId("playground-code-er")?.textContent).not.toContain("別のタブ");
+  });
+
   it.each([false, true])(
     "埋め込み=%s で保存に失敗すると通知し、「保存済み」と並べない",
     async (embedded) => {
@@ -577,6 +603,44 @@ describe("SqlOnlyView の通知", () => {
     expect(
       [...document.querySelectorAll('[role="alert"] > span')].map((element) => element.textContent),
     ).toStrictEqual([`失敗: 初期の状態に戻せませんでした ${message}`]);
+  });
+
+  it("別のタブが DB を使っていて戻せないと、その理由を Toast で知らせる", async () => {
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const status = createStore<DatabaseStatus>({ kind: "in-use" });
+    const session: SqlSession = {
+      ...createSession(),
+      status,
+      reset: () => Promise.reject(new Error("in use")),
+    };
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <SqlOnlyView embedded nodeDatabase projectName="SQL" session={session} />
+          <ToastViewport testIds={{ toast: "toast" }} />
+        </ToastProvider>,
+      );
+    });
+    await act(async () => byTestId("playground-code-reset")?.click());
+    await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
+    expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(
+      "この教材の DB を別のタブで使っているため、消せません。DB と保存した SQL は前のままです。別のタブを閉じてから、もう一度「初期の状態に戻す」を押してください。",
+    );
+
+    await act(async () => status.set({ kind: "ready" }));
+    expect(document.querySelector('[data-testid="toast"]')).toBeNull();
   });
 
   it("失敗、失敗、成功の後に 4 秒たっても、失敗の Toast は戻らない", async () => {

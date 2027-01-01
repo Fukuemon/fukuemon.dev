@@ -20,7 +20,7 @@ const quiet: Input = {
   installTimedOut: false,
   restartWarning: undefined,
   commandFailed: false,
-  resetFailed: false,
+  resetFailure: undefined,
   failedPaths: [],
   versionChanged: false,
   narrowWidth: false,
@@ -269,9 +269,17 @@ describe("Toast だけの通知", () => {
   it.each([
     [
       "初期の状態に戻せない",
-      { resetFailed: true },
+      { resetFailure: "other" },
       "初期の状態に戻せませんでした",
       "保存したファイルを削除できませんでした。ファイルは前のままです。",
+      "失敗",
+      "alert",
+    ],
+    [
+      "別のタブが DB を使っていて戻せない",
+      { resetFailure: "in-use" },
+      "初期の状態に戻せませんでした",
+      "この教材の DB を別のタブで使っているため、消せません。ファイルと DB は前のままです。別のタブを閉じてから、もう一度「初期の状態に戻す」を押してください。",
       "失敗",
       "alert",
     ],

@@ -38,7 +38,12 @@ export const openSqlTab = async (context: BrowserContext) => {
 
 export const sqlResultOf = (page: Page) => page.getByTestId("playground-code-sql-result");
 
-export const runSqlIn = async (page: Page, sql: string) => {
+/** SQL の結果の欄に text が出るまで、DB の準備を待てる長さで待つ。 */
+export const waitForSqlResult = async (page: Page, text: string) => {
+  await expect(sqlResultOf(page)).toContainText(text, { timeout: DATABASE_READY_TIMEOUT_MS });
+};
+
+const runSqlIn = async (page: Page, sql: string) => {
   await sqlContent(page).fill(sql);
   await page.keyboard.press("ControlOrMeta+Enter");
 };
@@ -49,6 +54,47 @@ export const listRows = async (page: Page) => {
   await expect(sqlResultOf(page)).toContainText("initial-row", {
     timeout: DATABASE_READY_TIMEOUT_MS,
   });
+};
+
+/** 実行のボタンが読み込み中でなくなるまで待つ。実行の間に押した実行は無視されるためである。 */
+const waitForRunIdle = async (page: Page) => {
+  await expect(page.getByTestId("playground-code-run")).not.toHaveAttribute("aria-busy", "true");
+};
+
+/** DB のロックが断られた回数を、ここから数える。 */
+const countLockRefusals = (page: Page) =>
+  page.evaluateHandle(() => {
+    const refusals = { count: 0 };
+    const request = navigator.locks.request.bind(navigator.locks);
+    Object.assign(navigator.locks, {
+      request: (name: string, options: LockOptions, callback: (lock: Lock | null) => unknown) =>
+        request(name, options, (lock) => {
+          if (lock === null) refusals.count += 1;
+          return callback(lock);
+        }),
+    });
+    return refusals;
+  });
+
+/** 別のタブが DB を使う page で SQL を実行し、この実行がロックを断られて終わるまで待つ。 */
+export const runRefusedSql = async (page: Page, sql: string) => {
+  // constraint: 理由の文はページを開いた時点から出るので、この実行が断られたことは、ロックの要求で確かめる
+  const refusals = await countLockRefusals(page);
+  await runSqlIn(page, sql);
+  await expect.poll(() => refusals.evaluate(({ count }) => count)).toBeGreaterThan(0);
+  await waitForRunIdle(page);
+};
+
+/** 教材の DB のロックを、どのタブも持たなくなるまで待つ。タブを閉じても、ロックはすぐには返らない。 */
+export const waitForDatabaseReleased = async (page: Page) => {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { held = [] } = await navigator.locks.query();
+        return held.filter(({ name }) => name?.startsWith("fukuemon-sql-runtime:")).length;
+      }),
+    )
+    .toBe(0);
 };
 
 export const addRow = async (page: Page, name: string) => {
