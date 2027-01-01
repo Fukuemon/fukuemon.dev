@@ -480,6 +480,20 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるため。
   - シンボリックリンク、`isSafeFilePath` に合わないパス、1 MB を超えるファイル、テキストとして読めないファイル。
 - 「初期の状態に戻す」の確認判定は、SQL だけの教材も DB を使う Node の教材も、`watchDatabaseWrites` の `databaseWritten` と `inTransaction` を使う。
+- 確認を出さない「初期の状態に戻す」の確定の途中は、`useResettingNotice`（`shared/notices/useResettingNotice.ts`）が警告の Toast を出す。
+  - 確定の途中（`pendingReset.state` が `committing` の間）に次の操作を受けると操作をやめ、`warning`・`status` の Toast を出して戻し終えると消す。
+  - 対象は保存、サンプルの切り替え、SQL の実行、Node の「実行」、「実行環境を再起動」とする。
+  - 確定を始めた操作の時点では `committing` に移っていないため、その操作には出さない。
+- Node の画面で確定の間の書き換えを戻した後のファイルへ当てられなかったときは、閉じるまで残る失敗の Toast（`danger`・`alert`）を出す。
+  - `createNodePendingReset`（`features/ide/session/pending-reset.adapter.ts`）が失敗したパスを `failedPaths` に集める。  
+    本文は `failedEditsMessage`（`features/ide/session/messages.logic.ts`）で組み立てる。
+  - 名前の変更は変える前のパスを出し、同じパスは 1 件として数える。
+  - 書き込みの失敗は後の同じパスへの書き込みが成功すると除き、名前の変更、ディレクトリの作成、削除の失敗は残す。
+  - 次の確定待ちを始めるか、確認ダイアログから初期の状態に戻すとき、`failedPaths` を空にして Toast を消す。
+- 単独のページで確定待ちの間にサンプルを切り替えて確定した後、ブラウザの「戻る」で bfcache から復帰したときは、ページを読み込み直して初期の状態を出す。  
+  復帰の判定は `SampleMenu`（`shared/page-header/SampleMenu.tsx`）の `pageshow` で行う。
+- SQL の入力欄（`shared/sql/input/SqlEditor.tsx`）は、確定待ちが始まる前の確定に成功した回数（`commits`）を保持し、確定待ちが終わったときの回数と比べることで確定と取り消しを見分ける。  
+  確定したときは入力中の状態を引き継いでカーソルを保ち、取り消したときは始まる前の状態へ戻す。
 - DB を使うプロジェクトの DB は、埋め込みの ID ごとに `idb://node/<埋め込みの ID>` に保存する。  
   デフォルトのプロジェクトと `sql` のプロジェクトは保存しない。  
   保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
