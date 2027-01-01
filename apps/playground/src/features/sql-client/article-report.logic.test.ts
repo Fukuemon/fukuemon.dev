@@ -12,6 +12,22 @@ describe("SQL だけの教材の知らせ", () => {
     ]);
   });
 
+  it("実行中も「実行」は押せると知らせ、実行中であることを別に知らせる", () => {
+    const value = sqlArticleState({
+      pane: "input",
+      ran: true,
+      running: true,
+      canSave: true,
+      saveFailed: false,
+      queryUnsaved: false,
+    });
+
+    expect({ canRun: value.canRun, running: value.running }).toStrictEqual({
+      canRun: true,
+      running: true,
+    });
+  });
+
   it("実行するまで boot を idle にする", () => {
     const value = {
       pane: "input",

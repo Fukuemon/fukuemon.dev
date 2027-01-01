@@ -1,34 +1,34 @@
 import type { OpenPort } from "@fukuemon/node-runtime";
-import { useState, useSyncExternalStore } from "react";
+import { use, useState, useSyncExternalStore } from "react";
 
 import { useRuntime, useSelection } from "../state/useRuntimeContext";
-import { initialPath, keepOpenPorts, portKey, resolveNavigation } from "./preview-url.logic";
+import { initialPath, portKey, resolveNavigation } from "./preview-url.logic";
+import { type PortView, PreviewViewsContext } from "./usePreviewViews";
 
 const NO_PORTS: readonly OpenPort[] = [];
 const noPorts = { subscribe: () => () => undefined, getSnapshot: () => NO_PORTS };
 
-/** ポートごとの、欄から開いたパスと、iframe を作り直した回数。 */
-type PortView = { path: string; generation: number };
 const initialView = (port: OpenPort): PortView => ({ path: initialPath(port.url), generation: 0 });
 
 /**
- * プレビューのペインのポートの選択と、ポートごとに開いたパスと読み込まれなかった印を持つ。
+ * プレビューのペインのポートの選択と、読み込まれなかった印を持つ。ポートごとに開いたパスは `PreviewViewsContext` から読む。
  * 欄に別のポートの URL を入れると、そのポートに切り替える。待ち受けていないポートと、`localhost:<ポート>` の形でない文字では何も開かない。
- * 読み込まれなかった印と開いたパスは、そのポートが一覧から消えると消える。サーバーを起動し直したときに、印とパスが残らないためである。
+ * 読み込まれなかった印は、そのポートが一覧から消えると消える。サーバーを起動し直したときに、印が残らないためである。
  */
 export function usePreviewPorts(fallback?: number) {
   const { runtime } = useRuntime();
   const { selection, dispatch } = useSelection();
   const store = runtime?.ports ?? noPorts;
   const ports = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const [views, setViews] = useState<ReadonlyMap<string, PortView>>(new Map());
+  const previewViews = use(PreviewViewsContext);
+  if (!previewViews) throw new Error("PreviewViewsContext の provider が無い");
+  const { views, setViews } = previewViews;
   const [timedOut, setTimedOut] = useState<ReadonlySet<string>>(new Set());
   const [shownPorts, setShownPorts] = useState(ports);
   if (shownPorts !== ports) {
     setShownPorts(ports);
     const openKeys = new Set(ports.map(portKey));
     setTimedOut((current) => new Set([...current].filter((key) => openKeys.has(key))));
-    setViews((current) => keepOpenPorts(current, ports));
   }
   const viewOf = (port: OpenPort) => views.get(portKey(port)) ?? initialView(port);
   const active =

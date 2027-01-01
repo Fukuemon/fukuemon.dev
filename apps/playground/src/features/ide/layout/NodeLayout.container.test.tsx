@@ -13,7 +13,12 @@ import { articleLink } from "../../../infrastructure/article-link/article-connec
 import { TERMINAL_IDLE_HINT } from "../session/messages.logic";
 import { NodeLayout } from "./NodeLayout.container";
 import { createNodeSession } from "../session/session.adapter";
-import { fakeNodeSession, fakeWorkerSqlDatabase } from "../session/fake-session.adapter";
+import {
+  fakeNodeSession,
+  fakeRuntime,
+  fakeShellTerminal,
+  fakeWorkerSqlDatabase,
+} from "../session/fake-session.adapter";
 import { createStore } from "../../../shared/store/store";
 import type { Startup } from "../session/session-state.logic";
 
@@ -68,11 +73,18 @@ beforeEach(() => {
     configurable: true,
     value: () => emptyRectList,
   });
+  Object.defineProperty(HTMLElement.prototype, "checkVisibility", {
+    configurable: true,
+    value(this: HTMLElement) {
+      return this.isConnected && this.closest("[hidden]") === null;
+    },
+  });
 });
 
 afterEach(() => {
   cleanup();
   Reflect.deleteProperty(Range.prototype, "getClientRects");
+  Reflect.deleteProperty(HTMLElement.prototype, "checkVisibility");
   vi.unstubAllGlobals();
 });
 
@@ -629,9 +641,146 @@ describe("NodeLayout（記事との接続）", () => {
   it("値の変わらない描き直しでは、同じ state を続けて送らない", async () => {
     await open({ projectId: "intro/hello" });
     await connect(true);
-    const before = sentOf("state").length;
     await showPane("editor");
+    const before = sentOf("state").length;
+    // constraint: 入力中の値は Toolbar が読むので、記事に知らせる値を変えずに描き直しが起きる
+    await act(async () => {
+      articleLink.receive({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+    });
+    await act(async () => {
+      articleLink.receive({ type: "set-typing", version: 1, typing: false, hideFileTabs: false });
+    });
 
     expect(sentOf("state")).toHaveLength(before);
   });
+
+  const settle = () =>
+    act(async () => {
+      await nextFrame();
+    });
+  const openConnected = async (controlsPanes: boolean) => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    await open({ projectId: "intro/hello" });
+    await connect(controlsPanes);
+    await settle();
+  };
+  const tabNamed = (name: string) =>
+    within(screen.getByTestId("playground-code-panel-tabs")).getByRole("tab", { name });
+
+  it("プレビューで開いたパスは、配置が替わっても残る", async () => {
+    const port = {
+      port: 3000,
+      url: "https://abc.example.test/__uk/3000/",
+      relayUrl: "https://abc.example.test/__relay/3000",
+      sandbox: "",
+      allow: "",
+    };
+    const session = fakeNodeSession({
+      // constraint: 画面が出る前は、欄を使えず URL を出さない
+      screenShown: createStore(true),
+      workspace: createStore({
+        runtime: fakeRuntime({
+          ports: Object.assign(createStore([port]), { attachPreview: () => () => {} }),
+        }),
+        log: createStore([]),
+        terminal: fakeShellTerminal(),
+      }),
+    });
+    await act(async () => {
+      render(
+        <ToastProvider>
+          <NodeLayout
+            embedded
+            panes={{ node: true, sql: false }}
+            projectId="intro/hello"
+            selection={parseRuntimes("?runtimes=node")}
+            session={session}
+          />
+        </ToastProvider>,
+      );
+    });
+    await connect(false);
+    const url = () => screen.getByTestId<HTMLInputElement>("playground-code-url");
+    await act(async () => {
+      fireEvent.change(url(), { target: { value: "localhost:3000/api" } });
+      fireEvent.keyDown(url(), { key: "Enter" });
+    });
+    const before = url();
+
+    await connect(true);
+    await showPane("editor");
+    await settle();
+
+    expect(url()).not.toBe(before);
+    expect(url().value).toBe("localhost:3000/api");
+  });
+
+  it("下のタブにフォーカスがあるまま記事のバーの配置に替わると、選んでいるペインへ移す", async () => {
+    await openConnected(false);
+    await act(async () => {
+      fireEvent.click(tabNamed("ログ"));
+    });
+    act(() => tabNamed("ログ").focus());
+
+    await connect(true);
+    await settle();
+
+    expect(document.activeElement).toBe(document.querySelector("[data-pane=log]"));
+  });
+
+  it("ペインの中の操作にフォーカスがあるまま上下の配置に替わると、下の選んでいるタブへ移す", async () => {
+    await openConnected(true);
+    await showPane("log");
+    const inPane = document.querySelector<HTMLElement>('[data-pane=log] [role="tab"]');
+    act(() => inPane?.focus());
+
+    await connect(false);
+    await settle();
+
+    expect(document.activeElement).toBe(tabNamed("ログ"));
+  });
+
+  it("エディタを選んだまま上下の配置に替わると、エディタの領域へ移す", async () => {
+    await openConnected(true);
+    await showPane("editor");
+    act(() => screen.getByRole("button", { name: "ファイル" }).focus());
+
+    await connect(false);
+    await settle();
+
+    expect(document.activeElement).toBe(
+      screen.getByTestId("playground-code-editor-area").querySelector("section"),
+    );
+  });
+
+  it("替わった後も見えている操作のフォーカスは動かさない", async () => {
+    const resize = stubNarrowScreen();
+    await openConnected(true);
+    await showPane("editor");
+    const picker = screen.getByRole("button", { name: "ファイル" });
+    act(() => picker.focus());
+
+    await resize(false);
+    await settle();
+
+    expect(document.activeElement).toBe(picker);
+  });
+
+  // constraint: 記事の側かほかのウィンドウにフォーカスが移ると、要素は activeElement のまま focusout を受け、document.hasFocus() が偽になる
+  it.each(["記事の側を操作している", "ほかのウィンドウを使っている"])(
+    "%s間は、枠の中へフォーカスを移さない",
+    async () => {
+      await openConnected(false);
+      act(() => tabNamed("ログ").focus());
+      await act(async () => {
+        fireEvent.focusOut(tabNamed("ログ"));
+        vi.mocked(document.hasFocus).mockReturnValue(false);
+      });
+
+      await connect(true);
+      await settle();
+
+      expect(document.activeElement).toBe(document.body);
+    },
+  );
 });

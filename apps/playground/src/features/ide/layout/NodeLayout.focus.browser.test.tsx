@@ -1,0 +1,95 @@
+import "../../../playground.css";
+
+import { ToastProvider } from "@fukuemon/ui";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+
+import { nodeDefaultProject } from "../../../domain/project/defaults";
+import { parseRuntimes } from "../../../domain/runtime/runtimes";
+import { articleLink } from "../../../infrastructure/article-link/article-connection";
+import { createStore } from "../../../shared/store/store";
+import {
+  fakeNodeSession,
+  fakeRuntime,
+  fakeShellTerminal,
+  fakeWorkerSqlDatabase,
+} from "../session/fake-session.adapter";
+import { NodeLayout } from "./NodeLayout.container";
+
+afterEach(cleanup);
+
+const connect = (controlsPanes: boolean) =>
+  act(async () => {
+    articleLink.receive({ type: "connect", version: 1, controlsPanes });
+  });
+
+const showPane = (pane: "sql" | "preview", focus = false) =>
+  act(async () => {
+    articleLink.receive({ type: "show-pane", version: 1, pane, focus });
+  });
+
+const open = async (controlsPanes: boolean) => {
+  await page.viewport(420, 700);
+  const session = fakeNodeSession({
+    project: { ...nodeDefaultProject, database: true },
+    database: fakeWorkerSqlDatabase(),
+    workspace: createStore({
+      runtime: fakeRuntime(),
+      log: createStore([]),
+      terminal: fakeShellTerminal(),
+    }),
+  });
+  // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
+  await act(async () =>
+    render(
+      <ToastProvider>
+        <main style={{ display: "flex", flexDirection: "column", blockSize: "100dvh" }}>
+          <NodeLayout
+            embedded
+            panes={{ node: true, sql: true }}
+            projectId="intro/db"
+            selection={parseRuntimes("?runtimes=node,sql")}
+            session={session}
+          />
+        </main>
+      </ToastProvider>,
+    ),
+  );
+  await connect(controlsPanes);
+};
+
+const pane = (name: string) => document.querySelector<HTMLElement>(`[data-pane="${name}"]`);
+
+describe("NodeLayout の配置が替わるときのフォーカス", () => {
+  it("外れる操作にあったフォーカスは、選んでいるペインへ移す", async () => {
+    await open(false);
+    const run = await screen.findByTestId("playground-code-run");
+    act(() => run.focus());
+    expect(document.activeElement).toBe(run);
+
+    await connect(true);
+
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(document.querySelector("[data-pane]:not([hidden])")),
+    );
+    expect(run.isConnected).toBe(false);
+  });
+
+  it("「ER 図」を選んだ後にキーボードで記事のバーの「SQL」を選ぶと、見えているペインへ移す", async () => {
+    await open(true);
+    await showPane("sql");
+    const erTab = within(await screen.findByTestId("playground-code-sql-switch")).getByRole("tab", {
+      name: "ER 図",
+    });
+    await act(async () => userEvent.click(erTab));
+    await showPane("preview");
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
+
+    await showPane("sql", true);
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(pane("sql")));
+  });
+});

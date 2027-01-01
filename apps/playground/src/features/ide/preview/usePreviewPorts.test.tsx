@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { OpenPort } from "@fukuemon/node-runtime";
-import { act, useReducer } from "react";
+import { act, useReducer, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -10,6 +10,7 @@ import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
 import { initialSelection, selectionReducer } from "../state/selection.logic";
 import type { RuntimeResult, Startup } from "../session/session-state.logic";
 import { usePreviewPorts } from "./usePreviewPorts";
+import { PreviewViewsContext, usePreviewViews } from "./usePreviewViews";
 import { fakeShellTerminal, fakeRuntime } from "../session/fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -37,19 +38,22 @@ function Probe() {
 
 function Providers() {
   const [selection, dispatch] = useReducer(selectionReducer, initialSelection("index.js"));
-  const runtime = fakeRuntime({
-    ports: Object.assign(ports, { attachPreview: () => () => {} }),
-  });
+  const [running] = useState(() =>
+    settled({
+      kind: "running",
+      runtime: fakeRuntime({
+        ports: Object.assign(ports, { attachPreview: () => () => {} }),
+      }),
+      log: createStore([]),
+      terminal: fakeShellTerminal(),
+    }),
+  );
+  const previewViews = usePreviewViews(running);
   return (
     <RuntimeContext
       value={{
         project: nodeDefaultProject,
-        runtime: settled({
-          kind: "running",
-          runtime,
-          log: createStore([]),
-          terminal: fakeShellTerminal(),
-        }),
+        runtime: running,
         sqlQuery: createStore(""),
         setSqlQuery: () => undefined,
         sqlEditorStates: new Map(),
@@ -58,7 +62,9 @@ function Providers() {
       }}
     >
       <SelectionContext value={{ selection, dispatch }}>
-        <Probe />
+        <PreviewViewsContext value={previewViews}>
+          <Probe />
+        </PreviewViewsContext>
       </SelectionContext>
     </RuntimeContext>
   );

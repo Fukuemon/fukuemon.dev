@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePaneFocus } from "./usePaneFocus";
 
@@ -23,6 +23,11 @@ function Layout({ isEditorHidden }: { isEditorHidden: boolean }) {
         <textarea aria-label="コード" className="cm-content" data-testid="editor" />
       </div>
       <button type="button">実行する</button>
+      <div data-pane="sql" data-testid="sql-pane" tabIndex={-1}>
+        <div hidden>
+          <textarea className="cm-content" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -35,11 +40,20 @@ describe("usePaneFocus", () => {
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    Object.defineProperty(HTMLElement.prototype, "checkVisibility", {
+      configurable: true,
+      value(this: HTMLElement) {
+        return this.isConnected && this.closest("[hidden]") === null;
+      },
+    });
   });
 
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(HTMLElement.prototype, "checkVisibility");
   });
 
   const render = (isEditorHidden: boolean) =>
@@ -51,6 +65,13 @@ describe("usePaneFocus", () => {
     act(() => focus.focusEditor());
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(document.activeElement).toBe(byTestId("editor"));
+  });
+
+  it("ペインの中の入力欄が隠れていると、ペインの面へ移す", async () => {
+    render(false);
+    act(() => focus.focusPane("sql"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).toBe(byTestId("sql-pane"));
   });
 
   it("フォーカスがあったペインを隠すと、選んだタブへ移す", () => {

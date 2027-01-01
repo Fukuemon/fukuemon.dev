@@ -94,8 +94,9 @@ export function SqlOnlyView({
   const runRef = useRef<HTMLButtonElement>(null);
   const consoleRef = useRef<SqlConsoleHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow } =
+  const { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow, layout } =
     useArticleFrame(projectId);
+  const narrow = controlled || (!stacked && mode !== "wide");
   const {
     query,
     resets,
@@ -136,7 +137,11 @@ export function SqlOnlyView({
     projectId !== undefined,
     rootRef,
   );
-  useArticleFrameFocus(projectId, () => focusPane(onInput ? "input" : "result"));
+  useArticleFrameFocus(projectId, () => focusPane(onInput ? "input" : "result"), {
+    layout,
+    narrow,
+    onEditor: onInput,
+  });
   useArticleReport(
     projectId === undefined
       ? undefined
@@ -241,7 +246,6 @@ export function SqlOnlyView({
     void session.load();
   }, [session]);
 
-  const narrow = controlled || (!stacked && mode !== "wide");
   const hasRunRow = embedded && !controlled;
   // constraint: 記事の枠の「保存」と保存の状態は、記事と接続した枠にだけ置く。保存の通知がある間は、状態を通知に任せる
   const saveStatus = (!embedded || connected) &&
@@ -338,6 +342,8 @@ export function SqlOnlyView({
           }
           controlled={controlled}
           stacked={stacked}
+          // constraint: 記事がペインを切り替える間は、結果の面の中で「テーブル」と「ER 図」に切り替わるので、見出しの帯の文だけを外す
+          summaryHidden={controlled && item !== "result"}
           {...(controlled && {
             renderNarrowResults: (results) => (
               <SqlSwitch

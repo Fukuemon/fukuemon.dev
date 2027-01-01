@@ -10,6 +10,7 @@ import { articleLink } from "./article-connection";
  * - `actionsInFrame`: 「保存」と「実行」を、枠の帯に置く。
  * - `stacked`: 枠を上下の配置にする。
  * - `statusRow`: 狭い配置で、状態の行を出すか。広い配置と上下の配置では使わない。
+ * - `layout`: 配置を表す値。配置が替わると変わる。
  *
  * @param projectId - 記事の枠で開いた教材の ID。undefined のときは記事と接続しない
  */
@@ -24,5 +25,6 @@ export function useArticleFrame(projectId: string | undefined) {
   const stacked = connected && !controlled && mode !== "short";
   // constraint: 幅 48rem 未満でも、記事と接続した枠が「保存」の置き場を受ける前は、状態の行を残す。記事のバーに出すときは、バーの「保存」が状態を伝える
   const statusRow = !narrowWidth || (connected && !actionsInFrame && !actionsInBar);
-  return { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow };
+  const layout = `${mode} ${narrowWidth} ${connected} ${controlled} ${stacked}`;
+  return { mode, narrowWidth, connected, controlled, actionsInFrame, stacked, statusRow, layout };
 }

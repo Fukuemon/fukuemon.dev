@@ -15,6 +15,7 @@ import {
   bootFailureMessage,
 } from "../session/messages.logic";
 import { PreviewPane } from "../preview/PreviewPane.container";
+import { PreviewViewsContext } from "../preview/usePreviewViews";
 import { initialSelection, selectionReducer } from "../state/selection.logic";
 import type { Startup, WorkspaceState } from "../session/session-state.logic";
 import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
@@ -52,7 +53,11 @@ function EmbeddedPanesHost({
         onRestart,
       }}
     >
-      <SelectionContext value={{ selection, dispatch }}>{children}</SelectionContext>
+      <SelectionContext value={{ selection, dispatch }}>
+        <PreviewViewsContext value={{ views: new Map(), setViews: () => {} }}>
+          {children}
+        </PreviewViewsContext>
+      </SelectionContext>
     </RuntimeContext>
   );
 }

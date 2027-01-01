@@ -38,8 +38,7 @@ export type SqlConsoleProps = {
   /** 入力欄の SQL。値を持ち、保存するのは呼ぶ側である。 */
   value: string;
   onChange: (value: string) => void;
-  /** 入力欄の SQL を実行する。結果は、このコンポーネントが表に出す。 */
-  /** 実行しなかったときは undefined を返す。 */
+  /** 入力欄の SQL を実行する。結果は、このコンポーネントが表に出す。実行しなかったときは undefined を返す。 */
   onRun: (sql: string) => Promise<SqlResponse | undefined>;
   running: boolean;
   status: Store<DatabaseStatus>;
@@ -97,16 +96,18 @@ export type SqlConsoleProps = {
    * 値は、onRun が返した結果で呼ぶ側が替える。
    */
   shown?: { value: ShownResult | undefined };
-  /**
-   * 広い配置の下の領域を組み立てる。渡すと、結果の欄は見出しを描かず、件数と時間などの文を引数で受け取る。
-   * 渡さないときは、見出しを含む結果の欄をそのまま置く。`dense` のときは使わない。
-   */
+  /** true のときは、狭い配置の「結果」のタブの見出しの帯に、件数と時間などの文を出さない。帯の高さは残る。 */
+  summaryHidden?: boolean;
   /** 渡すと、狭い配置の「結果」のタブに、結果の欄の代わりにこの戻り値を置く。 */
   renderNarrowResults?: (results: ReactNode) => ReactNode;
   /** true のときは、幅と高さにかかわらず狭い配置にし、タブの帯を出さない。ペインは呼ぶ側が切り替える。 */
   controlled?: boolean;
   /** true のときは、幅と高さにかかわらず、広い配置の上下の並びにする。件数と時間は結果の欄の上に出す。 */
   stacked?: boolean;
+  /**
+   * 広い配置の下の領域を組み立てる。渡すと、結果の欄は見出しを描かず、件数と時間などの文を引数で受け取る。
+   * 渡さないときは、見出しを含む結果の欄をそのまま置く。`dense` のときは使わない。
+   */
   renderWideResults?: (parts: {
     results: ReactNode;
     resultSummary: string | undefined;
@@ -149,6 +150,7 @@ export function SqlConsole({
   shown: givenShown,
   renderWideResults,
   renderNarrowResults,
+  summaryHidden = false,
   controlled = false,
   stacked = false,
 }: SqlConsoleProps) {
@@ -288,8 +290,8 @@ export function SqlConsole({
         </>
       }
       footer={footer}
-      resultSummary={resultSummary}
-      truncatedSummary={truncatedSummary}
+      resultSummary={summaryHidden ? undefined : resultSummary}
+      truncatedSummary={summaryHidden ? undefined : truncatedSummary}
       results={renderNarrowResults ? renderNarrowResults(results) : results}
       controlled={controlled}
       panes={panes}
