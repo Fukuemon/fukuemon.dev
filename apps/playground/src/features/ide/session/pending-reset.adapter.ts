@@ -1,6 +1,10 @@
 import type { NodeRuntime, Store } from "@fukuemon/node-runtime";
 
-import { type PendingReset, createPendingReset } from "../../../shared/store/pending-reset";
+import {
+  type PendingReset,
+  type ResetFailure,
+  createPendingReset,
+} from "../../../shared/store/pending-reset";
 import { type WritableStore, createStore } from "../../../shared/store/store";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { createDraftFiles } from "./save/draft-files.adapter";
@@ -38,6 +42,7 @@ export function createNodePendingReset({
   applySql,
   keepDraft = async () => undefined,
   currentRuntime,
+  failureOf,
 }: {
   initialFiles: Readonly<Record<string, string>>;
   isDirty: () => boolean;
@@ -48,6 +53,7 @@ export function createNodePendingReset({
   applySql: (sql: string) => void;
   keepDraft?: (draft: NodeRuntime["files"]) => Promise<void>;
   currentRuntime?: () => Promise<unknown>;
+  failureOf?: () => ResetFailure;
 }): NodePendingReset {
   const files = createStore<NodeRuntime["files"] | undefined>(undefined);
   const sqlQuery = createStore<string | undefined>(undefined);
@@ -97,6 +103,7 @@ export function createNodePendingReset({
   const pending = createPendingReset({
     isDirty,
     ...(judge && { judge }),
+    ...(failureOf && { failureOf }),
     apply: async ({ leaving }) => {
       if (leaving) {
         await discard();
