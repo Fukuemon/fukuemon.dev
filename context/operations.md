@@ -103,6 +103,9 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
    - `domain_id` は data source（`cloudflare_workers_custom_domains`）で引き、ID の値をコードに書かない。  
      data source を `import` ブロックから参照できるかは未確認。
 2. [CI から apply する](../infra/README.md#ci-から-apply-する) の手順で取り込む。
+   - apply の前に、plan が zone と全ての custom domain の取り込みだけで、追加と削除が 0 件であることを確認する。
+   - 変更は、account ID を sensitive として扱う差分だけなら apply してよい。
+   - それ以外の差分があれば apply しない。
 3. 取り込みが済んだら、一時的に足した `import` ブロックを消す。
 
 Worker の deploy は次の 2 段階で戻す。
