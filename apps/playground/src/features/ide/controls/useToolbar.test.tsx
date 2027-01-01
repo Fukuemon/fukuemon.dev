@@ -8,7 +8,7 @@ import { createStore } from "../../../shared/store/store";
 import type { NodeSession } from "../session/session.adapter";
 import type { Startup } from "../session/session-state.logic";
 import { canRun, useToolbar } from "./useToolbar";
-import { fakeNodeSession } from "../session/fake-session.adapter";
+import { fakeNodeSession, fakeWorkerSqlDatabase } from "../session/fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -39,7 +39,7 @@ const fakeSession = ({
   });
 
 function Harness({ session, narrow }: { session: NodeSession; narrow: boolean }) {
-  const { run, runRef, openConfirm, cancelConfirm, reset, confirming, resetting, resetFailed } =
+  const { run, runRef, openConfirm, cancelConfirm, reset, confirming, resetting, resetFailure } =
     useToolbar(session, narrow);
   return (
     <>
@@ -55,15 +55,19 @@ function Harness({ session, narrow }: { session: NodeSession; narrow: boolean })
       <button data-testid="reset" onClick={reset} type="button">
         戻す
       </button>
-      <output data-testid="state">{JSON.stringify({ confirming, resetting, resetFailed })}</output>
+      <output data-testid="state">
+        {JSON.stringify({ confirming, resetting, resetFailure: resetFailure ?? null })}
+      </output>
     </>
   );
 }
 
-const isFlags = (value: unknown): value is Record<string, boolean> =>
+const isFlags = (value: unknown): value is Record<string, boolean | string | null> =>
   typeof value === "object" &&
   value !== null &&
-  Object.values(value).every((flag) => typeof flag === "boolean");
+  Object.values(value).every(
+    (flag) => flag === null || typeof flag === "boolean" || typeof flag === "string",
+  );
 
 describe("useToolbar", () => {
   let container: HTMLDivElement;
@@ -87,7 +91,7 @@ describe("useToolbar", () => {
       button?.focus();
       button?.click();
     });
-  const state = (): Record<string, boolean> => {
+  const state = (): Record<string, boolean | string | null> => {
     const flags: unknown = JSON.parse(
       container.querySelector("[data-testid=state]")?.textContent ?? "{}",
     );
@@ -148,7 +152,7 @@ describe("useToolbar", () => {
       focused: document.activeElement?.getAttribute("data-testid"),
     }).toStrictEqual({
       reset: 1,
-      state: { confirming: false, resetting: false, resetFailed: false },
+      state: { confirming: false, resetting: false, resetFailure: null },
       focused: "run",
     });
   });
@@ -163,12 +167,12 @@ describe("useToolbar", () => {
       state: state(),
       focused: document.activeElement?.getAttribute("data-testid") ?? null,
     }).toStrictEqual({
-      state: { confirming: false, resetting: false, resetFailed: false },
+      state: { confirming: false, resetting: false, resetFailure: null },
       focused: "reset",
     });
   });
 
-  it("戻している間は resetting を true にし、戻せなかったときは resetFailed を true にして確認を閉じる", async () => {
+  it("戻している間は resetting を true にし、戻せなかったときは resetFailure を other にして確認を閉じる", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     let fail: (reason: unknown) => void = () => undefined;
     const reset = vi.fn(
@@ -191,11 +195,28 @@ describe("useToolbar", () => {
       focused: document.activeElement?.getAttribute("data-testid") ?? null,
       logged,
     }).toStrictEqual({
-      during: { confirming: true, resetting: true, resetFailed: false },
-      after: { confirming: false, resetting: false, resetFailed: true },
+      during: { confirming: true, resetting: true, resetFailure: null },
+      after: { confirming: false, resetting: false, resetFailure: "other" },
       focused: "reset",
       logged: "初期の状態に戻せない",
     });
+  });
+
+  it("別のタブが DB を使っていて戻せなかったときは、resetFailure を in-use にする", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const session = fakeSession({ reset: () => Promise.reject(new Error("in use")) });
+    render(
+      {
+        ...session,
+        database: fakeWorkerSqlDatabase({ status: createStore({ kind: "in-use" }) }),
+      },
+      false,
+    );
+    press("open");
+    await act(async () => {
+      press("reset");
+    });
+    expect(state()["resetFailure"]).toBe("in-use");
   });
 });
 

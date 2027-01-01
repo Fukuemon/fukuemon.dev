@@ -26,7 +26,7 @@ afterEach(() => {
   container.remove();
 });
 
-const mount = async (owner: object, read: () => Promise<SchemaResponse>) => {
+const mount = async (owner: object, read: () => Promise<SchemaResponse>, inUse = false) => {
   await act(async () => {
     root.render(
       <TableList
@@ -36,12 +36,30 @@ const mount = async (owner: object, read: () => Promise<SchemaResponse>) => {
         owner={owner}
         read={read}
         version={0}
+        inUse={inUse}
       />,
     );
   });
 };
 
 describe("TableList", () => {
+  const IN_USE = "DB を別のタブで使っているため、テーブルを読めません。";
+  const refused = async (): Promise<SchemaResponse> => ({ error: { message: "使えない" } });
+
+  it("別のタブが DB を使っていて読めないときは、理由だけを出す", async () => {
+    await mount({}, refused, true);
+    expect(container.textContent).toContain(IN_USE);
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
+  });
+
+  it("別のタブが DB を使っていても、前に読めた一覧は残す", async () => {
+    const owner = {};
+    await mount(owner, async () => ({ schema }));
+    await mount(owner, refused, true);
+    expect(container.textContent).toContain(IN_USE);
+    expect(container.textContent).toContain("todos");
+  });
+
   it("一覧を閉じて同じ DB で出し直し、読むのに失敗したときは、前に読めた一覧を出す", async () => {
     const owner = {};
     await mount(owner, async () => ({ schema }));

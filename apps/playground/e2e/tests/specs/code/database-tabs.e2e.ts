@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
@@ -12,9 +13,18 @@ import {
   sqlResultOf,
   tabsProjectPath,
 } from "../../fixtures/database-tabs";
-import { editorContent, sqlContent } from "../../selectors/code-page";
+import {
+  editorContent,
+  erPane,
+  erTab,
+  noticeCount,
+  noticePanel,
+  sqlContent,
+} from "../../selectors/code-page";
 
-const IN_USE = "DB は別のタブで使っています。別のタブを閉じてから、もう一度実行してください。";
+const IN_USE_TITLE = "DB は別のタブで使っています";
+const IN_USE_MESSAGE =
+  "この教材の DB を使えるタブは 1 つだけです。別のタブを閉じてから、もう一度実行してください。";
 
 test.beforeEach(async ({ context }) => {
   await serveTabsProject(context);
@@ -28,7 +38,7 @@ test("先のタブが DB を使う間は、後のタブの SQL と戻す操作�
   const second = await openSqlTab(context);
 
   await runSqlIn(second, "select name from items");
-  await expect(sqlResultOf(second)).toContainText(IN_USE);
+  await expect(sqlResultOf(second)).toContainText(IN_USE_MESSAGE);
   await listRows(first);
   await expect(sqlResultOf(first)).toContainText("added-row");
 
@@ -49,12 +59,13 @@ test("先のタブを閉じた後は、残ったタブで次に実行した SQL 
   await addRow(first, "added-row");
   const second = await openSqlTab(context);
   await runSqlIn(second, "select name from items");
-  await expect(sqlResultOf(second)).toContainText(IN_USE);
+  await expect(sqlResultOf(second)).toContainText(IN_USE_MESSAGE);
 
   await first.close();
 
   await listRows(second);
   await expect(sqlResultOf(second)).toContainText("added-row");
+  await expect(noticeCount(second).filter({ hasText: IN_USE_TITLE })).toHaveCount(0);
 });
 
 test("タブが 1 つのときは、戻すと DB が初期データになる", async ({ context }) => {
@@ -90,4 +101,34 @@ test("DB を開いていないタブで戻すと、別のタブが足した行�
   const reopened = await openSqlTab(context);
   await listRows(reopened);
   await expect(sqlResultOf(reopened)).toContainText("added-row");
+});
+
+test("後のタブは、結果、テーブルの一覧、ER 図、お知らせに理由を出す。axe の違反が無い", async ({
+  context,
+}) => {
+  const first = await openSqlTab(context);
+  await addRow(first, "added-row");
+  const second = await openSqlTab(context);
+
+  await expect(sqlResultOf(second)).toContainText(IN_USE_TITLE);
+  await expect(sqlResultOf(second)).toContainText(IN_USE_MESSAGE);
+  await expect(second.getByTestId("playground-code-tables")).toContainText(
+    "DB を別のタブで使っているため、テーブルを読めません。",
+  );
+  expect((await new AxeBuilder({ page: second }).analyze()).violations).toStrictEqual([]);
+
+  await erTab(second).click();
+  await expect(erPane(second)).toContainText("DB を別のタブで使っているため、ER 図を読めません。");
+
+  await sqlContent(second).fill("select 2");
+  await second.keyboard.press("ControlOrMeta+s");
+  await expect(second.getByTestId("playground-code-save-status")).toContainText("保存済み");
+
+  await noticeCount(second).click();
+  await expect(noticePanel(second)).toContainText(IN_USE_TITLE);
+  await expect(noticePanel(second)).toContainText(IN_USE_MESSAGE);
+  await noticePanel(second).evaluate((panel) =>
+    Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
+  expect((await new AxeBuilder({ page: second }).analyze()).violations).toStrictEqual([]);
 });

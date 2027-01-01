@@ -3,6 +3,7 @@ import { EditorFrame } from "@fukuemon/ui";
 import { useCallback } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
+import { useStore } from "../../../shared/store/useStore";
 import { useDatabase, useRuntime, useSqlEditorHistory } from "../state/useRuntimeContext";
 import { bootFailureMessage } from "../session/messages.logic";
 
@@ -38,6 +39,7 @@ export function ErPane() {
 
 function ErPaneDiagram({ database }: { database: SqlDatabase }) {
   const { resets } = useSqlEditorHistory();
+  const inUse = useStore(database.status).kind === "in-use";
   const read = useCallback(() => readSchema(database), [database]);
-  return <ErDiagram owner={database} read={read} version={resets} />;
+  return <ErDiagram inUse={inUse} owner={database} read={read} version={resets} />;
 }

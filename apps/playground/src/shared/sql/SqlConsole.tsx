@@ -229,6 +229,7 @@ export function SqlConsole({
       runLabel={runLabel}
       showSummary={stacked || (!narrowTabs && !(mode === "wide" && renderWideResults))}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
+      inUse={database.kind === "in-use"}
       shown={shown}
     />
   );
