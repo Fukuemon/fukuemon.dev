@@ -8,6 +8,7 @@ governs:
   - apps/playground/public/_headers
   - apps/playground/public/_redirects
   - apps/docs-site/public/_headers
+  - apps/docs-site/public/_redirects
   - apps/runtime-images/src/cors.ts
   - apps/runtime-images/src/route.ts
   - apps/preview/src/worker/handler.ts
@@ -133,3 +134,5 @@ verified_commit: 2e832180
   - どちらも受け入れる。サイトに載る文書は public リポジトリの公開文書であり、スクリプトが読めても困る中身が無いため。
   - 受け入れる範囲には、`unpkg.com` のファイルが改ざんされたときに同じ origin で表示を書き換えられることも含む。
   - テーマのバンドルは `pyodide`、`ace-builds`、`resize-observer-polyfill` の `unpkg.com` URL も持つが、この設定で読まれるかと自前配信へ替える設定の有無は未確認。
+- `/favicon.ico` には `apps/docs-site/public/_redirects` で `/images/favicon.svg` を 200 で返す。
+  - 画面仕様書のビューアーがアイコンを指定しないため。

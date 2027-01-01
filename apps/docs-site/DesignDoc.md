@@ -34,7 +34,7 @@ verified_commit: unverified
 対象は次のとおり。
 
 - `docs/` のコピーを作成してリンクを書き換え、Zensical でビルドし、Storybook の出力と 3 ペインビューアーを並べて 1 つの出力にする手順
-- 出力を配信する Worker の設定（`wrangler.jsonc`）とレスポンスヘッダ（`public/_headers`）
+- 出力を配信する Worker の設定（`wrangler.jsonc`）、レスポンスヘッダ（`public/_headers`）、リダイレクト設定（`public/_redirects`）
 - Worker を custom domain だけで開けることを確認するスクリプト（`scripts/check-closed-urls.sh`）
 
 対象外は次のとおり。

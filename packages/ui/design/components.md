@@ -188,7 +188,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - DADS のタブには閉じるボタンがない。  
     エディタのファイルのタブは開いたファイルを閉じる操作が必要なため、閉じるボタンを足す。
   - 閉じるボタンはマウスで押すためのもので、読み上げと Tab キーの順から外す。  
-    タブの並び（`role="tablist"`）の中に、タブ以外の操作を置けないため。
+    タブの並び（`role="tablist"`）の中に、タブ以外の操作を置けないため。  
+    選んでいないタブの閉じるボタンをマウスの左ボタンで押しても、フォーカスは動かない。  
+    選んでいるタブを閉じたときは、フォーカスを保つ対象にしない。
   - キーボードと読み上げでは、選んだタブで Delete キーを押して閉じる。  
     閉じられるタブは `aria-keyshortcuts="Delete"` を持つ。
   - マウスの中ボタンのクリックでも閉じる。  
@@ -804,6 +806,14 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `isSecondaryCollapsed` に `true` を渡すと、下の領域の高さを中身に合わせ、上の領域が残りを使い、仕切りを出さない。  
     仕切りの値は残り、どちらの領域の要素も作り直さない。  
     上下に並べるときに使う。
+  - 仕切りの見た目を `boundary` で選ぶ。  
+    省略時は `line` で、面の色を変えずに 1px の罫を引く。  
+    `surface` は、右か下の領域（`secondary`）を `--app-color-surface-pane` の面にし、境の罫を `--app-color-border-field` の 1px にする。  
+    マウスを載せたときは 2px になる。
+    - タッチ端末（`pointer: coarse`）では、44px の仕切りを `--app-color-surface-pane-subtle` の帯にし、両端に `--app-color-border-field` の 1px の枠を引く。  
+      中央には 32×4px（`horizontal` では 4×32px）のつまみを出す。
+    - マウスで操作する端末では帯を出さない。  
+      仕切りが場所を取らず、帯を塗ると両側の行の文字に重なるため。
 - 状態: デフォルト、フォーカス、引いている間。
 - 内容の制約: `label` を仕切りの名前に渡す。
 - 押せる領域: 仕切りは場所を取らず、押せる幅 8px を両側のペインに 4px ずつ重ねて置く。  
@@ -815,7 +825,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - タッチ端末（`pointer: coarse`）では、押せる幅を 44px にし、ペインに重ねずにペインの間に 44px の場所を取る。  
     ペインの縁の操作（ファイル一覧のメニュー、タブの閉じるボタン）を、指で押せるまま残すため。
     - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
-  - 境の 1px の罫（`border`）はいつも出し、マウスを載せたときに `border-field` の 2px の線にする。
+  - 境の 1px の罫はいつも出し、`line` では `border`、`surface` では `border-field` で引く。  
+    どちらも、マウスを載せたときに `border-field` の 2px の線にする。
   - フォーカスの輪は仕切りの内側に引く（`data-focus-ring="inset"`）。  
     8px の外に輪を引くと、両側のペインの面に重なるため。
 - キーボード: APG の Window Splitter に従う。  

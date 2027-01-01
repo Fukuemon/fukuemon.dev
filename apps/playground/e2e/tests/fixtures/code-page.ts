@@ -37,6 +37,10 @@ export const emitFakeConsole = (page: Page | Frame, level: "log" | "error", text
     `window.__fakeRuntime.emitConsole(${JSON.stringify(level)}, ${JSON.stringify(text)})`,
   );
 
+/** 偽の実行環境の HTTP の記録に、url を開発サーバーへ送った 1 件を足す。 */
+export const emitFakeHttp = (page: Page | Frame, url: string) =>
+  page.evaluate(`window.__fakeRuntime.emitHttp(${JSON.stringify(url)})`);
+
 /** 偽の実行環境のコマンドを、サーバーを待ち受けたものにする。画面を開く前に呼ぶ。 */
 export const fakeListeningCommands = (page: Page) =>
   page.addInitScript(() => {
