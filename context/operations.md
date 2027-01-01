@@ -89,8 +89,21 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 ## Rollback
 
-- Terraform の state を失ったときは `terraform import` で戻す。
+- Terraform の state を失ったときは、失った state に応じて次のとおりに戻す。
   - provider の `cloudflare_r2_bucket` に versioning の引数がないため、state バケットのバージョニングは設定しない。
+  - `infra/bootstrap/` の state は、ローカル環境で `terraform import` で戻す。手順は [infra/README.md](../infra/README.md) の手順 1 にある。
+  - `infra/cloudflare/` の state は、ローカル環境からつながず、Terraform Apply workflow（`.github/workflows/apply.yml`）で戻す。
+
+`infra/cloudflare/` の state は、次の順で戻す。  
+この手順は実際には試していない。
+
+1. `infra/cloudflare/workers_domain.tf` の全ての custom domain の `import` ブロックを一時的に足す pull request を作り、`develop` へマージする。
+   - zone の `import` ブロックは `zone.tf` に既にあるため、足さない。
+   - `import` ブロックの ID は `<account_id>/<domain_id>` の形で書く。
+   - `domain_id` は data source（`cloudflare_workers_custom_domains`）で引き、ID の値をコードに書かない。  
+     data source を `import` ブロックから参照できるかは未確認。
+2. [CI から apply する](../infra/README.md#ci-から-apply-する) の手順で取り込む。
+3. 取り込みが済んだら、一時的に足した `import` ブロックを消す。
 
 Worker の deploy は次の 2 段階で戻す。
 
