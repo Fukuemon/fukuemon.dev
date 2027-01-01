@@ -28,6 +28,7 @@ import { ThemeButton } from "../../../shared/theme/ThemeButton";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
 import type { NodeSession } from "../session/session.adapter";
 import { useToolbarNotices } from "./ToolbarNotices.container";
+import { useRunNotice } from "./useRunNotice";
 import { useProjectSave } from "../state/useProjectSave";
 import { useStore } from "../../../shared/store/useStore";
 import {
@@ -158,7 +159,8 @@ export function Toolbar({
   };
   useShortcuts(actions);
   const runDisabled = busy || !canRun;
-  useKeyBarRun("code", { run, disabled: runDisabled, loading: running });
+  const runNotice = useRunNotice(session, run);
+  useKeyBarRun("code", { run: runNotice.runWithNotice, disabled: runDisabled, loading: running });
   useLayoutEffect(() => {
     shortcutsRef.current = actions;
   });
@@ -175,6 +177,7 @@ export function Toolbar({
     onSave: save,
     saveAlert,
     commandFailed,
+    commandFailedToast: runNotice.noticed,
     installFailed,
     installFetchFailure,
     installTimedOut,

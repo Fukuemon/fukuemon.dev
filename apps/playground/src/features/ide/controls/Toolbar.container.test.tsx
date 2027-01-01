@@ -17,6 +17,8 @@ import { SaveStatus } from "../../../shared/page-header/SaveStatus";
 import type { ManualSaveResult } from "../../../shared/lib/manual-save";
 import type { ReloadNotice, Startup } from "../session/session-state.logic";
 import { createStore } from "../../../shared/store/store";
+import { keyBarRunStore } from "../../../shared/key-bar/key-bar-store";
+import { runNoticeStore } from "../state/run-notice.adapter";
 import { Toolbar } from "./Toolbar.container";
 import { fakeNodeSession } from "../session/fake-session.adapter";
 import { ProjectSaveProvider, useProjectSave } from "../state/useProjectSave";
@@ -379,6 +381,34 @@ describe("Toolbar", () => {
       cleanup();
     },
   );
+});
+
+describe("Toolbar のキーの列の「実行」の知らせ", () => {
+  beforeEach(stubWideScreen);
+  afterEach(() => {
+    cleanup();
+    runNoticeStore.set(undefined);
+  });
+
+  it("起動のコマンドを始められなかったときは、Toast にも出すこと", async () => {
+    const commandFailed = createStore(false);
+    render(
+      <ToastProvider>
+        <ToolbarWithSave
+          onShowLog={() => undefined}
+          onShowKeys={() => undefined}
+          shortcutsRef={{ current: {} }}
+          embedded={false}
+          narrow={false}
+          session={{ ...fakeSession(), commandFailed }}
+        />
+        <ToastViewport testIds={{ toast: "toast" }} />
+      </ToastProvider>,
+    );
+    await act(async () => keyBarRunStore.getSnapshot().code?.run());
+    act(() => commandFailed.set(true));
+    expect(screen.getByTestId("toast").textContent).toContain("起動コマンドを実行できませんでした");
+  });
 });
 
 describe("Toolbar の「✕」", () => {

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
-import { fakeRuntimeBackend } from "../../fixtures/code-page";
+import { driveFakeRuntime, fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openProjectFrame, serveProject } from "../../fixtures/connected";
 import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
 import { breakStorage } from "../../fixtures/storage";
@@ -162,6 +162,14 @@ async function expectOneRow(page: Page, bottom: number) {
     expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
   }).toPass();
 }
+
+/** Toast が、入力中の行に重ならず、キーの列より上にある */
+const expectClearOfInput = (toast: Locator, line: Locator, bar: Locator) =>
+  expect(async () => {
+    const [box, row, keys] = await Promise.all([boxOf(toast), boxOf(line), boxOf(bar)]);
+    expect(box.y + box.height <= row.y || box.y >= row.y + row.height).toBe(true);
+    expect(box.y + box.height).toBeLessThanOrEqual(keys.y);
+  }).toPass();
 
 test.describe("エディタのキーの列（390×664）", () => {
   test.use({ viewport: { width: 390, height: 664 } });
@@ -342,6 +350,20 @@ test.describe("エディタのキーの列（390×664）", () => {
     // constraint: DB の準備は最初の実行で待つので、CI では結果が出るまでに expect の既定の 5 秒を超える
     await waitForResult(resultCell(frame, "766"));
     await expect(sqlContent(frame)).toBeFocused();
+  });
+
+  test("「実行」の開始と失敗の Toast が、入力中の行とキーの列に重ならないこと", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await startTyping(page);
+    await keyBar(page).getByTestId("playground-code-key-run").click();
+    const started = page.getByTestId("playground-code-run-started");
+    await expectClearOfInput(started, editorActiveLine(page), keyBar(page));
+    await driveFakeRuntime(page, "exitCommand(1)");
+    const failed = page.getByTestId("playground-code-run-failed");
+    await expectClearOfInput(failed, editorActiveLine(page), keyBar(page));
+    await expect(editorContent(page)).toBeFocused();
   });
 
   test("単独の SQL の画面にも同じキーの列が出て、「実行」で結果に切り替わると消えること", async ({

@@ -29,6 +29,7 @@ export function useToolbarNotices({
   installTimedOut,
   restartWarning,
   commandFailed,
+  commandFailedToast = false,
   resetFailed,
   failedPaths,
   versionChanged,
@@ -48,6 +49,8 @@ export function useToolbarNotices({
   installTimedOut: boolean;
   restartWarning: RestartWarning | undefined;
   commandFailed: boolean;
+  /** キーの列の「実行」で始められなかったときに true にする。通知を Toast にも出す。 */
+  commandFailedToast?: boolean;
   resetFailed: boolean;
   /** 確定待ちの間の書き換えのうち、当てられなかったもののパス。 */
   failedPaths: readonly string[];
@@ -157,6 +160,7 @@ export function useToolbarNotices({
           action: { label: "実行環境を再起動", onAction: onRestart },
         }
       : undefined,
+    { toast: commandFailedToast },
   );
   useNoticeWhile(
     "restart-read-failed",

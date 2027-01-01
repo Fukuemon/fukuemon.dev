@@ -110,6 +110,16 @@ describe("実行環境を動かせない理由の通知", () => {
   });
 });
 
+describe("起動のコマンドを始められなかった通知", () => {
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("Toast にする指定が %s のとき、Toast は %d 件出すこと", (commandFailedToast, count) => {
+    renderNotices({ commandFailed: true, commandFailedToast });
+    expect(screen.queryAllByTestId("toast")).toHaveLength(count);
+  });
+});
+
 const TONE_LABEL = { warning: "注意", info: "お知らせ" } as const;
 
 describe("続く状態の通知", () => {

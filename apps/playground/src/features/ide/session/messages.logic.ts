@@ -85,6 +85,12 @@ export const SERVER_FAILED_TITLE = "サーバーが起動せずに終わりま�
 export const SERVER_FAILED_MESSAGE =
   "ログで原因を確認し、ファイルを直してから、もう一度実行してください。直らないときは、「…」から「実行環境を再起動」を押してください。";
 
+/** キーの列の「実行」を押したときの Toast の題。 */
+export const RUN_STARTED_TITLE = "実行を始めました";
+
+/** キーの列の「実行」が失敗したときの Toast の本文。題は SERVER_FAILED_TITLE である。 */
+export const SERVER_FAILED_TOAST_MESSAGE = "「ログ」で原因を確認してください。";
+
 /** 起動のコマンドを始められなかったときの本文。ログに行が無いので、ログの確認を勧めない。 */
 export const SERVER_NOT_STARTED_MESSAGE = "もう一度実行してください。";
 
