@@ -53,7 +53,11 @@ verified_commit: 59bbee52
 - E2E の配置と共有境界は次の ADR に従う。
   - ADR: [e2e-per-app](../docs/adr/e2e-per-app.md)
 - カタログの Show code と仕様パネルの E2E は `.github/workflows/e2e.yml` でサイトの E2E と並べて実行し、`pnpm run check` には含めない。
-- `scroll-box-fade.e2e.ts`・`code-copy-feedback.e2e.ts`・`garden-background.e2e.ts` は記事 `article-elements/body-and-figure` に依存する。本文を改訂するときは参照語を残す。
+- 記事 `article-elements/body-and-figure` の本文を改訂するときは、次の spec が依存する参照語と「大きく見る」ボタンの数を残す。
+  - `scroll-box-fade.e2e.ts`
+  - `code-copy-feedback.e2e.ts`
+  - `garden-background.e2e.ts`
+  - `article-zoom.e2e.ts`
 - `ink-gate/` で墨の絵の線を変更したら、`pnpm --filter @fukuemon/web exec vitest run src/features/ink-gate -u` で背景 SVG を書き出し直す。
 
 ### 環境条件別テストの副接尾辞と実行ランナー

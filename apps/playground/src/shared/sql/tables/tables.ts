@@ -266,13 +266,31 @@ function rememberSchema(owner: object, response: SchemaResponse): SchemaState {
  * DB のスキーマを読み、version が変わるたびに読み直す。読み直している間と読めなかったときは、前に読めたスキーマを残す。
  * 前のスキーマが無いときは、読む間を loading、読めなかったときを failed にする。後から始めた読み込みの結果だけを使う。
  * 読んだ結果は owner（DB か、SQL だけの画面の session）ごとにコンポーネントの外で覚え、一覧を閉じるか配置が替わって作り直しても残す。
+ * unavailable が true から false に変わったときは、version が同じでも読み直す。使える状態で出し直すか読み直す間は、覚えた failed を loading にする。
+ * false から true に変わっただけでは読み直さない。読むと DB のロックを要求するためである。
+ * paused の間は、unavailable が false に変わったことによる読み直しを始めず、false に戻ってから読む。
  */
 export function useSchema(
   read: () => Promise<SchemaResponse>,
   version: number,
   owner: object,
+  unavailable = false,
+  paused = false,
 ): SchemaState {
-  const [state, setState] = useState<SchemaState>(() => rememberedSchema(owner));
+  const [state, setState] = useState<SchemaState>(() => {
+    const remembered = rememberedSchema(owner);
+    return remembered.kind === "failed" && !unavailable ? { kind: "loading" } : remembered;
+  });
+  const [seen, setSeen] = useState({ unavailable, version, regained: 0 });
+  // constraint: 戻しの確定の途中で読むと、書き換えの判定が済んでいない扱いになり、確定が確認に替わる
+  const held = unavailable || (paused && seen.unavailable);
+  // constraint: effect で替えると、読み直す前の描画に失敗の文が出るので、描画の途中で替える
+  if (seen.unavailable !== held || seen.version !== version) {
+    const regained = seen.regained + (seen.unavailable && !held ? 1 : 0);
+    setSeen({ unavailable: held, version, regained });
+  }
+  const rereads = seen.unavailable || seen.version !== version;
+  if (!unavailable && rereads && state.kind === "failed") setState({ kind: "loading" });
   useEffect(() => {
     let current = true;
     void read()
@@ -283,7 +301,7 @@ export function useSchema(
     return () => {
       current = false;
     };
-  }, [read, version, owner]);
+  }, [read, version, owner, seen.regained]);
   return state;
 }
 

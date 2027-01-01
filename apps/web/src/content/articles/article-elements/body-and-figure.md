@@ -102,4 +102,26 @@ flowchart LR
     remark --> ec["Expressive Code"]
     pele --> html["記事の HTML"]
     ec --> html
+    click md href "/articles/article-elements/series-links"
 ```
+
+`accTitle` で題を付けた図は、題が「大きく見る」のボタンの読み上げの名前になる。
+
+```mermaid
+flowchart LR
+    accTitle: 公開までの流れ
+    draft[下書き] -->|確認| release[公開]
+```
+
+## 画像
+
+画像のファイルは、本文の幅に縮めて出る。
+図と画像は、押すか「大きく見る」のボタンで、面の中に本来の大きさで出る。
+
+![横に長い図の例](./sample-diagram.svg)
+
+![画面の例](./sample-screen.png)
+
+リンクを付けた画像は、押すとリンクの先へ移る。
+
+[![シリーズの前後のリンクの記事へ](./sample-screen.png)](/articles/article-elements/series-links)

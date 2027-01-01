@@ -6,6 +6,7 @@ import { type ActionDispatch, createContext, use, useSyncExternalStore } from "r
 import type { EditorStates } from "../../../shared/code-editor/editor-states";
 import type { PendingResetState } from "../../../shared/store/pending-reset";
 import { createStore } from "../../../shared/store/store";
+import { useStore } from "../../../shared/store/useStore";
 import type { NodePendingReset } from "../session/pending-reset.adapter";
 import type { Selection, SelectionAction } from "./selection.logic";
 import type { CommandLog, ShellTerminal } from "../session/launch/log-terminal.adapter";
@@ -323,6 +324,13 @@ export function usePendingResetState(): { active: boolean; commits: number } {
     active: useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot) !== "none",
     commits: useSyncExternalStore(commits.subscribe, commits.getSnapshot, commits.getSnapshot),
   };
+}
+
+/** 起動し直しか、確定待ちの確定の途中は true である。 */
+export function useReplacingRuntime(): boolean {
+  const { busy } = useRestart();
+  const committing = useStore(usePendingResetStore() ?? NO_PENDING_STATE) === "committing";
+  return busy || committing;
 }
 
 /** 確定待ちの間は、確定を始めて true を返す。端末の入力を捨てるために使う。 */

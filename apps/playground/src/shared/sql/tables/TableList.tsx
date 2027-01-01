@@ -24,6 +24,8 @@ export function TableList({
   heading = false,
   open,
   onToggle,
+  inUse = false,
+  paused = false,
 }: {
   /** スキーマを読む。一覧を出している間、version が変わるたびに呼ぶ。 */
   read: () => Promise<SchemaResponse>;
@@ -38,8 +40,12 @@ export function TableList({
   /** 列を開いたテーブルの名前。一覧を出し直しても開いたままにするため、呼ぶ側が持つ。 */
   open: ReadonlySet<string>;
   onToggle: (name: string) => void;
+  /** 別のタブが DB を使っている間は true にする。その理由を出し、前に読めた一覧は残す。 */
+  inUse?: boolean | undefined;
+  /** DB を戻すか起動し直す間は true にする。使えるようになったことによる読み直しを、終わってから行う。 */
+  paused?: boolean | undefined;
 }) {
-  const state = useSchema(read, version, owner);
+  const state = useSchema(read, version, owner, inUse, paused);
 
   const hintId = useId();
 
@@ -55,7 +61,12 @@ export function TableList({
       </span>
       {heading && <h2 className={styles["heading"]}>テーブル</h2>}
       {state.kind === "loading" && <Loading density="compact" label="テーブルを読み込んでいます" />}
-      {state.kind === "failed" && <p className={styles["muted"]}>テーブルを読めませんでした</p>}
+      {inUse && state.kind !== "loading" && (
+        <p className={styles["muted"]}>DB を別のタブで使っているため、テーブルを読めません。</p>
+      )}
+      {!inUse && state.kind === "failed" && (
+        <p className={styles["muted"]}>テーブルを読めませんでした</p>
+      )}
       {state.kind === "loaded" && state.schema.tables.length === 0 && (
         <p className={styles["muted"]}>テーブルがありません</p>
       )}

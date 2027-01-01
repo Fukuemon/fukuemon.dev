@@ -2,8 +2,15 @@ import { type SqlDatabase, readSchema } from "@fukuemon/sql-runtime";
 import { EditorFrame } from "@fukuemon/ui";
 import { useCallback } from "react";
 
+import { isDatabaseUnavailable } from "../../../shared/sql/database-access.logic";
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
-import { useDatabase, useRuntime, useSqlEditorHistory } from "../state/useRuntimeContext";
+import { useStore } from "../../../shared/store/useStore";
+import {
+  useDatabase,
+  useReplacingRuntime,
+  useRuntime,
+  useSqlEditorHistory,
+} from "../state/useRuntimeContext";
 import { bootFailureMessage } from "../session/messages.logic";
 
 /** 読み込みを待つ間の、ER 図のペイン。 */
@@ -38,6 +45,10 @@ export function ErPane() {
 
 function ErPaneDiagram({ database }: { database: SqlDatabase }) {
   const { resets } = useSqlEditorHistory();
+  const inUse = isDatabaseUnavailable(useStore(database.status));
   const read = useCallback(() => readSchema(database), [database]);
-  return <ErDiagram owner={database} read={read} version={resets} />;
+  const replacing = useReplacingRuntime();
+  return (
+    <ErDiagram inUse={inUse} owner={database} paused={replacing} read={read} version={resets} />
+  );
 }

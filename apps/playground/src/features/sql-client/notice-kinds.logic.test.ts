@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
 
-const base = { canSave: true, saveFailed: false, resetFailed: false };
+const base = { canSave: true, saveFailed: false, resetFailure: undefined };
 
 describe("sqlOnlyNoticeKinds", () => {
   it("何も起きていないときは、知らせを出さない", () => {
@@ -20,9 +20,13 @@ describe("sqlOnlyNoticeKinds", () => {
   });
 
   it("保存の知らせとリセットの失敗を、この順に並べる", () => {
-    expect(sqlOnlyNoticeKinds({ ...base, saveFailed: true, resetFailed: true })).toStrictEqual([
+    expect(sqlOnlyNoticeKinds({ ...base, saveFailed: true, resetFailure: "other" })).toStrictEqual([
       "save-failed",
       "reset-failed",
     ]);
+  });
+
+  it("別のタブが理由のリセットの失敗は、ほかの失敗と分ける", () => {
+    expect(sqlOnlyNoticeKinds({ ...base, resetFailure: "in-use" })).toStrictEqual(["reset-in-use"]);
   });
 });
