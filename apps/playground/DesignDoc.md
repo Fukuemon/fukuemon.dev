@@ -322,11 +322,13 @@ flowchart TB
     - sessionStorage の取得と書き込みをそれぞれ失敗させる。知らせを出さず、起動を続ける。
     - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を表示する。
   - ADR: [memory-reload-notice](adr/memory-reload-notice.md)
-- シェルの出力からパッケージの取得の失敗を数える store（`terminalFetchFailures`）は `features/ide/session/session.adapter.ts` が持つ。  
-  ページのヘッダがこの store を読み、0 より大きい間に Toast を表示する。
-  - `launch/fetch-failure.logic.ts` が、区切って届くシェルの出力から制御文字を除いて `npm error code EAI_AGAIN` を検出する。  
-    検出のたびに `launch/log-terminal.adapter.ts` が `launch/runtime-launch.adapter.ts` を通じて store の数を増やす。
-  - 数は、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻る。
+- `features/ide/session/session.adapter.ts` は、シェルの出力のパッケージ取得の失敗を store で持つ。  
+  回数を `terminalFetchFailures` に、種類を `terminalFetchFailureKind` に置き、ページのヘッダが回数が 0 より大きく種類がある間に、種類に応じた Toast を表示する。
+  - `launch/fetch-failure.logic.ts` が、区切って届くシェルの出力から制御文字を除いて失敗を検出する。  
+    `npm error code ECONNREFUSED` または `npm error syscall spawn git` は registry にないもの（`source`）として返す。  
+    `npm error code` の `E429`、`E500`、`E502`、`E503`、`E504` は registry に届かないもの（`registry`）として返す。  
+    検出のたびに `launch/log-terminal.adapter.ts` が `launch/runtime-launch.adapter.ts` を通じて `terminalFetchFailureKind` を更新し、`terminalFetchFailures` を増やす。
+  - `terminalFetchFailures` は、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻る。
   - Toast の置き場は `ToastViewport` が [知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)の規則で決め、ターミナルの入力の行は `NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）が避ける矩形として渡す。
 - CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。  
   入力欄の高さが変わったときにカーソルの行までスクロールする処理は `keep-cursor-visible.ts` で扱う。

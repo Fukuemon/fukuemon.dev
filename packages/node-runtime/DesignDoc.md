@@ -118,8 +118,11 @@ packages/node-runtime/src/
 - `start` で起動するプロセスとシェルには、次の環境変数を渡す。
   - `NODE_OPTIONS`: preload ごとの `--require <絶対パス>`。HTTP とコンソールの preload は常に、終了させない preload は DB を使うときだけ追加する。
   - `PLAYGROUND_PORTS_FILE`: ポートの URL を書くファイルのパス。
-  - `npm_config_fetch_retries=0`: 取得できないときに npm が取り直しを待たず、すぐ失敗で終わるようにするため。
-    - 自動の `npm install` にも渡る。
+  - `npm_config_registry=http://registry.npmjs.org/`: ゲストから HTTP で npm の registry へ接続するため。
+  - `npm_config_fetch_retries=1`: npm の取得の再試行を 1 回にするため。
+  - `npm_config_audit=false`、`npm_config_fund=false`: audit と fund を無効にするため。
+    - これら npm の環境変数は、自動の `npm install` にも渡る。
+    - `npm audit` を手動で実行すると「audit endpoint returned an error」で失敗する。
   - DB を使うときは、`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`。
 
 ### unkernel の実装
@@ -128,20 +131,28 @@ packages/node-runtime/src/
 unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮想マシンの操作を型 `Vm`（`vm.ts`）で受ける。  
 教材の ID、イメージの URL、プレビューの origin は `createUnkernelBackend` の引数で受け取る。
 
-実行時にゲストはインターネットに接続しない。  
+実行時にゲストから届く先は `registry.npmjs.org` だけである。  
+`net.backend` の `servers` は空にし、`routes` に `registry.npmjs.org` だけを置く。  
+ゲストは HTTP でリクエストを送り、ブラウザの `fetch` が HTTPS で取得する。  
+ほかのホストへの接続は `ECONNREFUSED` で失敗し、git や URL を指定した依存は取得できない。  
 サンプルに入っているパッケージはイメージに入れて配る。  
-registry からの取得が要る `npm install` は失敗する。
+訪問者は npm の registry にあるパッケージを、`package.json` への追記かターミナルの `npm install` で追加できる。  
+registry が別のホストへ転送した場合はブラウザの `fetch` が追い、転送先が CORS を許可していればその中身がゲストに届く。  
+転送を追わないようにする変更は入れない。  
+registry が別のホストへ転送するかは確認していない。
 
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、HTTP ディスクの `cacheTurns: true` と `chunkSize: 4 MiB` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs`、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
 - `/work` は tmpfs にし、起動のたびに起動引数で受けたファイルを書き込む。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないため。
   - apps/playground の ADR: [save-visitor-files](../../apps/playground/adr/save-visitor-files.md)
 - `nm-pb.erofs` は `/work/node_modules` に `redirect_dir=on` の overlay で載せる。upper と work は永続ディスクの `/data/nm-upper` と `/data/nm-work` に置く。ディスクを付けずに起動したときは、tmpfs の `/run/nm-upper` と `/run/nm-work` に置く。
-- 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で実行する。マウントだけを `root` で実行し、最後に `/work` と `/work/node_modules` の所有者を標準の `user`（uid 1000）にする。
+- 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で実行する。  
+  マウントだけを `root` で実行し、最後に `/home/user`、`/work`、`/work/node_modules` の所有者を標準の `user`（uid 1000）にする。
+  - イメージの `/home/user` は `root` の所有で、そのままだと npm がキャッシュを書き込めないため。
 - `nm-pb.erofs` は、中のファイルの所有者を uid 1000 にして作成する。overlay の下の層のディレクトリとファイルはこの所有者のまま見えるため、root の所有にすると `npm install` が書き換えられない。
 - 訪問者のプロセス、ファイル操作、実行環境が追加するファイルの書き込みは、`user` を指定せず、標準の `user` で実行する。
 - 自動の `npm install` は `--ignore-scripts` を付けて実行する。
-  - 実行時にゲストはインターネットに接続しないため、registry からの取得が要る `npm install` は失敗する。
+  - npm の registry にあるパッケージは実行時に取得できる。
   - `--ignore-scripts` は `apps/playground` が付ける。
 - 入っている依存（`node_modules/.package-lock.json`）が作業ディレクトリのロックファイルと一致するときは、自動の `npm install` を省く。省く条件は `apps/playground` が決める。
   - apps/playground の ADR: [node-runtime-boot](../../apps/playground/adr/node-runtime-boot.md)
