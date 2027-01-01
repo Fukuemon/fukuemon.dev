@@ -804,6 +804,13 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `isSecondaryCollapsed` に `true` を渡すと、下の領域の高さを中身に合わせ、上の領域が残りを使い、仕切りを出さない。  
     仕切りの値は残り、どちらの領域の要素も作り直さない。  
     上下に並べるときに使う。
+  - 仕切りの見た目を `boundary` で選ぶ。  
+    省略時は `line` で、面の色を変えずに 1px の罫を引く。  
+    `surface` は、右か下の領域（`secondary`）を `--app-color-surface-pane` の面にし、境の罫を `--app-color-border-field` の 2px にする。
+    - タッチ端末（`pointer: coarse`）では、44px の仕切りを `--app-color-surface-pane-subtle` の帯にし、両端に `--app-color-border-field` の 1px の枠を引く。  
+      中央には 32×4px（`horizontal` では 4×32px）のつまみを出す。
+    - マウスで操作する端末では帯を出さない。  
+      仕切りが場所を取らず、帯を塗ると両側の行の文字に重なるため。
 - 状態: デフォルト、フォーカス、引いている間。
 - 内容の制約: `label` を仕切りの名前に渡す。
 - 押せる領域: 仕切りは場所を取らず、押せる幅 8px を両側のペインに 4px ずつ重ねて置く。  
