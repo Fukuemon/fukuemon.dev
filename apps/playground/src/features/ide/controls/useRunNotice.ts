@@ -116,6 +116,24 @@ export function useRunNotice(
     [],
   );
 
+  /** 確定待ちのある実行。確定の後に実行が始まれば showStarted を呼び、始まらなければ実行の印を外す。 */
+  const runAfterPendingReset = (showStarted: () => void) => {
+    let launch: number | undefined;
+    run((started) => {
+      // constraint: 確定を待つ間にほかの実行か起動し直しが始まったら、この実行の知らせは終えている
+      if (session.launches.getSnapshot() !== launch) return;
+      if (!started) {
+        runNoticedStore.set(false);
+        return;
+      }
+      // constraint: 単独のページは確定の起動し直しの後にここへ来るので、画面か失敗の後に開始を知らせない
+      if (runNoticedStore.getSnapshot() && readFailureStore.getSnapshot() === undefined) {
+        showStarted();
+      }
+    });
+    launch = session.launches.getSnapshot();
+  };
+
   const runWithNotice = () => {
     dismissFailure.current?.();
     const hidden = !isPreviewShown();
@@ -132,20 +150,7 @@ export function useRunNotice(
       showStarted();
       run();
     } else {
-      let launch: number | undefined;
-      run((started) => {
-        // constraint: 確定を待つ間にほかの実行か起動し直しが始まったら、この実行の知らせは終えている
-        if (session.launches.getSnapshot() !== launch) return;
-        if (!started) {
-          runNoticedStore.set(false);
-          return;
-        }
-        // constraint: 単独のページは確定の起動し直しの後にここへ来るので、画面か失敗の後に開始を知らせない
-        if (runNoticedStore.getSnapshot() && readFailureStore.getSnapshot() === undefined) {
-          showStarted();
-        }
-      });
-      launch = session.launches.getSnapshot();
+      runAfterPendingReset(showStarted);
     }
     // constraint: run は launches を増やして前の知らせを終えるので、この実行の印はその後に付ける
     runNoticedStore.set(hidden);
