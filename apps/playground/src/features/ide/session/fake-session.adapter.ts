@@ -191,6 +191,7 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   staged: false,
   installSkipped: false,
   installOffline: false,
+  installTimedOut: false,
   stopSaving: noop,
   requestSave: noop,
   saveNow: done,

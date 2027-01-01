@@ -16,6 +16,7 @@ const quiet: Input = {
   terminalFetchFailures: 0,
   installFailed: false,
   installOffline: false,
+  installTimedOut: false,
   restartWarning: undefined,
   commandFailed: false,
   resetFailed: false,
@@ -182,6 +183,15 @@ describe("続く状態の通知", () => {
       "新しいパッケージは追加できません",
       "新しいパッケージは追加できません",
       "このプレイグラウンドは、インターネットからパッケージを取りに行けません。package.json に足した行を消してから、実行環境を再起動してください。",
+      "ログを見る",
+    ],
+    [
+      "上限で止めた npm install",
+      { installFailed: true, installTimedOut: true },
+      "danger",
+      "npm install が終わりませんでした",
+      "npm install が終わりませんでした",
+      "180 秒待っても終わらないので、止めました。編集した内容は残っています。package.json に依存を足した場合は、足した行を消してから、実行環境を再起動してください。",
       "ログを見る",
     ],
     [

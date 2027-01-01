@@ -112,6 +112,7 @@ export function Toolbar({
   const menuMaxBlockSize = useSiteMenuMaxBlockSize(embedded);
   const installFailed = startup.kind === "install-failed";
   const installOffline = startup.kind === "install-failed" && startup.offline === true;
+  const installTimedOut = startup.kind === "install-failed" && startup.timedOut === true;
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
   const { save, hidden: saveHidden, alert: saveAlert, installing } = projectSave;
@@ -171,6 +172,7 @@ export function Toolbar({
     commandFailed,
     installFailed,
     installOffline,
+    installTimedOut,
     terminalFetchFailures,
     reloadNotice,
     resetFailed,

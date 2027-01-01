@@ -6,7 +6,7 @@ import {
 } from "@fukuemon/node-runtime";
 
 import { restoreLock } from "../../../../domain/project/restore-lock.logic";
-import { PREVIEW_TIMEOUT_MS } from "../messages.logic";
+import { INSTALL_TIMEOUT_MS, PREVIEW_TIMEOUT_MS } from "../messages.logic";
 import { createDraftTable } from "../save/draft-table.logic";
 import { flushDraftToRuntime } from "../save/flush-draft.adapter";
 import { isInstallUpToDate } from "./install-skip.logic";
@@ -115,6 +115,7 @@ export const createInstance = (
     staged: false,
     installSkipped: false,
     installOffline: false,
+    installTimedOut: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
     saveNow: async () => undefined,
@@ -403,7 +404,12 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
     name: "npm install",
   });
   instance.log.attach(install, "npm install");
-  const code = await install.exit;
+  const timer = setTimeout(() => {
+    if (instance.disposed) return;
+    instance.installTimedOut = true;
+    install.kill();
+  }, INSTALL_TIMEOUT_MS);
+  const code = await install.exit.finally(() => clearTimeout(timer));
   instance.installOffline = code !== 0 && isFetchFailure(install.output.read());
   return code;
 };
@@ -411,6 +417,7 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
 /** npm install の終了コードから、次の起動の進みを決める。 */
 const installed = (instance: Instance, code: number | undefined): Startup => {
   if (code !== 0) {
+    if (instance.installTimedOut) return { kind: "install-failed", timedOut: true };
     return { kind: "install-failed", ...(instance.installOffline && { offline: true }) };
   }
   return { kind: "waiting-run", ...(instance.installSkipped && { skipped: true }) };

@@ -63,6 +63,8 @@ export type RuntimeValue = {
   onScreenShown?: ((port: number) => void) | undefined;
   /** port の iframe の読み込みが上限までに終わらなかったときに呼ぶ。 */
   onScreenTimedOut?: ((port: number) => void) | undefined;
+  /** 実行環境を再起動する。 */
+  onRestart?: (() => void) | undefined;
 };
 
 /** 開いたプロジェクトと実行環境を画面に配る。provider が無いときは null で、読むフックは例外を投げる。 */
@@ -231,6 +233,13 @@ export function useScreenTimedOut(): ((port: number) => void) | undefined {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   return value.onScreenTimedOut;
+}
+
+/** 実行環境を再起動する関数。provider が渡さないときは undefined である。 */
+export function useRestart(): (() => void) | undefined {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  return value.onRestart;
 }
 
 /** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数と、実行の終わりを知らせる関数。 */

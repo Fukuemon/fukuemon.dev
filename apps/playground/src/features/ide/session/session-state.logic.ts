@@ -55,7 +55,7 @@ export type WorkspaceState = {
 };
 
 /**
- * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき（offline はパッケージを取得できなかったことを示す）、
+ * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき（offline はパッケージを取得できなかったこと、timedOut は待つ上限を超えて止めたことを示す）、
  * waiting-run は npm install が成功するか省かれて実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * installing の booted は実行環境の起動が済んで npm install を待っていることを、skipped は npm install を省いたことを示す。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
@@ -64,7 +64,7 @@ export type WorkspaceState = {
 export type Startup =
   | { kind: "idle" }
   | { kind: "installing"; autoStart: boolean; stage?: BootStage; booted?: true }
-  | { kind: "install-failed"; offline?: true }
+  | { kind: "install-failed"; offline?: true; timedOut?: true }
   | { kind: "waiting-run"; skipped?: true }
   | { kind: "started"; staged?: true; skipped?: true };
 
@@ -116,6 +116,8 @@ export type Instance = {
   installSkipped: boolean;
   /** 自動の npm install が、パッケージを取得できずに失敗したか。 */
   installOffline: boolean;
+  /** 自動の npm install を、待つ上限を超えて止めたか。 */
+  installTimedOut: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;

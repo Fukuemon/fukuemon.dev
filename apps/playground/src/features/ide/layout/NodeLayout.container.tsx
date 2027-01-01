@@ -202,6 +202,7 @@ export function NodeLayout({
         restoredPort: session.restoredPort,
         commandListening: session.commandListening,
         onScreenTimedOut: session.markScreenTimedOut,
+        onRestart: () => void session.restart(),
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({

@@ -1,6 +1,7 @@
 import { Notice, PreviewFrame } from "@fukuemon/ui";
 
 import {
+  useRestart,
   useRuntime,
   useScreenTimedOut,
   useServerStartup,
@@ -33,6 +34,7 @@ export function PreviewPane() {
   const { screenShown, uncovered, failure, previousPorts, restoredPort, commandListening } =
     useServerStartup();
   const onScreenTimedOut = useScreenTimedOut();
+  const onRestart = useRestart();
   const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } =
     usePreviewPorts(restoredPort);
 
@@ -52,6 +54,7 @@ export function PreviewPane() {
     <StartupMessage
       bootFailure={bootFailure}
       listening={ports.some((port) => !previousPorts.has(port.port))}
+      onRestart={onRestart}
       serverFailure={serverFailure}
       startup={startup}
     />
