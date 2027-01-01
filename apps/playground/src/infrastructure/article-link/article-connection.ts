@@ -31,6 +31,8 @@ export type ArticleConnection = {
   actionsRequest: number;
   /** 記事が、面を閉じる「✕」を枠の帯に出すよう求めたか。 */
   closeInFrame: boolean;
+  /** 記事の下のバーが枠の下端を覆う高さ（px）。知らせを受ける前は持たない。 */
+  bottomRoom?: number;
 };
 
 /** 記事が枠に頼む操作のメッセージ。 */
@@ -172,6 +174,11 @@ export function createArticleLink(
           if (current) connection.set({ ...current, closeInFrame: message.inFrame });
           return;
         }
+        case "set-bottom-room": {
+          const current = connection.getSnapshot();
+          if (current) connection.set({ ...current, bottomRoom: message.height });
+          return;
+        }
         case "set-typing":
           typing.set({ typing: message.typing, hideFileTabs: message.hideFileTabs });
           return;
@@ -211,6 +218,7 @@ export function createArticleLink(
       let answered: number | undefined;
       let reportedInstalling = false;
       let closePlaced = false;
+      let roomPlaced = false;
       return ({ project, panes, state, installing = false, closable = false }: ArticleReport) => {
         const current = connection.getSnapshot();
         if (!current) return;
@@ -219,6 +227,7 @@ export function createArticleLink(
           lastState = undefined;
           reportedInstalling = false;
           closePlaced = false;
+          roomPlaced = false;
           readySent = true;
           send({ type: "ready", version: MESSAGE_VERSION, project, panes: [...panes] });
         }
@@ -235,6 +244,11 @@ export function createArticleLink(
           send({ type: "close-placed", version: MESSAGE_VERSION, project });
         }
         closePlaced = close;
+        // constraint: watchBottomRoom は接続の知らせで余白を足すので、描いた後の Effect から呼ばれるここでは足し終えている
+        if (current.controlsPanes && current.bottomRoom !== undefined && !roomPlaced) {
+          roomPlaced = true;
+          send({ type: "bottom-room-placed", version: MESSAGE_VERSION, project });
+        }
         const next = JSON.stringify(state);
         if (next !== lastState) {
           lastState = next;
@@ -278,4 +292,39 @@ export function watchEditorUse(target: Document, expand: () => void = articleLin
   // constraint: 検索の欄の入力では広げないので、押す操作は本文と行番号の枠に、入力は本文に限る
   listen("pointerdown", ".cm-scroller");
   listen("input", ".cm-content");
+}
+
+/**
+ * 記事の下のバーが枠に重なる高さを、ペインの中身の末尾の余白にする。
+ * `--app-pane-tabs-bar-room` を文書に書き、枠の通知とお知らせのボタンが避ける、見えない行を下端に置く。
+ *
+ * @param target - 余白を足す文書
+ * @param connection - 記事との接続の Store
+ */
+export function watchBottomRoom(
+  target: Document,
+  connection: Pick<
+    typeof articleLink.connection,
+    "getSnapshot" | "subscribe"
+  > = articleLink.connection,
+): void {
+  const row = target.createElement("div");
+  row.dataset["toastAvoid"] = "bottom";
+  row.ariaHidden = "true";
+  row.style.cssText = "position: fixed; inset-inline: 0; bottom: 0; pointer-events: none;";
+  let applied = 0;
+  connection.subscribe(() => {
+    const current = connection.getSnapshot();
+    const room = current?.controlsPanes ? (current.bottomRoom ?? 0) : 0;
+    if (room === applied) return;
+    applied = room;
+    if (room === 0) {
+      target.documentElement.style.removeProperty("--app-pane-tabs-bar-room");
+      row.remove();
+      return;
+    }
+    target.documentElement.style.setProperty("--app-pane-tabs-bar-room", `${room}px`);
+    row.style.height = `${room}px`;
+    target.body.append(row);
+  });
 }

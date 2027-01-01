@@ -34,6 +34,8 @@ export type StubFrame = {
   holdReady?: boolean;
   /** 「✕」を帯に出せる枠にする。押すと `close-pane` を送る。manual は `close-placed` を返さない */
   placesClose?: boolean | "manual";
+  /** 下のバーが覆う高さを受け取ったと知らせる枠にする */
+  placesRoom?: boolean;
   /** `focus` が true の `show-pane` で、入力欄にフォーカスを移す */
   focusEditor?: boolean;
 };
@@ -52,6 +54,7 @@ const connectedBody = ({
   placesClose = false,
   logAvailable = false,
   holdReady = false,
+  placesRoom = false,
   focusEditor = false,
 }: StubFrame) => `<!doctype html><html lang="ja"><meta charset="utf-8"><title>stub</title>
 <div><h1>スタブの枠</h1><button type="button" id="close" aria-label="コードの画面を閉じる" hidden>×</button><textarea aria-label="コード"></textarea><ul></ul></div>
@@ -100,6 +103,7 @@ addEventListener("message", (event) => {
     if (${focusEditor} && event.data.focus) document.querySelector("textarea").focus();
     state();
   }
+  if (type === "set-bottom-room" && ${placesRoom}) send({ type: "bottom-room-placed", project });
   if (type === "run") { boot = "ready"; state(); }
   if (type === "prepare-switch" && ${stateOnPrepare}) state();
   if (type === "prepare-switch" && "${answer}" !== "silent") {

@@ -5,6 +5,7 @@
 import type { ArticleMessage, FrameMessage, PaneId } from "@fukuemon/playground-project/messages";
 import { readThemeChoice, THEME_CHANGE, withThemeParam } from "@fukuemon/ui/color-theme";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
+import { releasesRoom, roomToSend } from "./bottom-room.logic";
 import { createSwitchRequests, listenToFrame, type SwitchRequests } from "./frame-link.adapter";
 import {
   followSection,
@@ -70,6 +71,8 @@ const SAVE_FAILURES: Partial<Record<FrameReport["save"], string>> = {
 
 type Elements = {
   root: HTMLElement;
+  dock: HTMLElement;
+  bar: HTMLElement;
   slot: HTMLElement;
   openCode: HTMLButtonElement;
   paneButtons: HTMLButtonElement[];
@@ -110,6 +113,10 @@ type Link = {
   framePlaced: boolean;
   /** 枠が「✕」を自分の帯に出したと知らせたか */
   closePlaced: boolean;
+  /** 下のバーが覆う高さを受け取ったと知らせた枠の、教材の ID */
+  roomPlacedBy: string | undefined;
+  /** 接続の後に最後に送った、下のバーが覆う高さ */
+  sentRoom: number | undefined;
   /** 読み進めによる切り替えの、応答を待っている教材の ID */
   following: string | undefined;
   /** 面の側が判定した、入力中かどうかとファイルのタブを隠すかどうか */
@@ -139,6 +146,8 @@ function find<T extends Element>(root: ParentNode, selector: string): T {
 
 const readElements = (root: HTMLElement): Elements => ({
   root,
+  dock: find(root, "[data-dock]"),
+  bar: find(root, "[data-pane-bar]"),
   slot: find(root, "[data-frame-slot]"),
   openCode: find(root, "[data-open-code]"),
   paneButtons: [...root.querySelectorAll<HTMLButtonElement>("[data-bar-pane]")],
@@ -197,6 +206,31 @@ function sendPlaceActions(context: Context): void {
   context.host.rerender();
 }
 
+/** 枠の応答と送った高さを捨てる。応答が届くまで、記事は自分の余白を残す */
+function forgetRoom({ link }: Context): void {
+  link.roomPlacedBy = undefined;
+  link.sentRoom = undefined;
+}
+
+/** 下のバーが枠の下端を覆う高さを、変わったときだけ知らせる。面を閉じている間はバーを隠すので送らない */
+function sendBottomRoom(context: Context): void {
+  const { link, host, elements } = context;
+  if (!link.ready || !host.isOpen() || host.isWide()) return;
+  const { dock, bar, actions } = elements;
+  const tops = [bar, actions]
+    .filter((row) => row.getClientRects().length > 0)
+    .map((row) => row.getBoundingClientRect().top);
+  const measure = {
+    offset: Number.parseFloat(getComputedStyle(dock).bottom) || 0,
+    bottom: dock.getBoundingClientRect().bottom,
+    tops,
+  };
+  const height = roomToSend(measure, matchMedia(LOW_NARROW).matches);
+  if (height === link.sentRoom) return;
+  link.sentRoom = height;
+  send(context, { type: "set-bottom-room", version: 1, height });
+}
+
 function sendTyping(context: Context): void {
   send(context, { type: "set-typing", version: 1, ...context.link.typing });
 }
@@ -215,6 +249,7 @@ function sendConnect(context: Context): void {
   invalidatePlacement(context);
   send(context, { type: "connect", version: 1, controlsPanes: !context.host.isWide() });
   context.link.closePlaced = false;
+  forgetRoom(context);
   context.host.rerender();
   sendPlaceActions(context);
   sendWindowHeight(context);
@@ -282,6 +317,11 @@ function renderConnection(context: Context): void {
   else elements.run.setAttribute("aria-disabled", "true");
   const opens = link.frame ? link.shown : link.reading;
   elements.openCode.setAttribute("aria-label", `コード ${opens.name}`);
+  elements.root.toggleAttribute(
+    "data-room-in-frame",
+    releasesRoom(link.roomPlacedBy, link.shown.id),
+  );
+  sendBottomRoom(context);
   if (!link.ready) hideWhy(context);
   renderOffer(context);
 }
@@ -333,6 +373,7 @@ function preferredPane(ready: Ready, wanted: PaneId | undefined): PaneId {
 function onReady(context: Context, message: Ready): void {
   const { link, host } = context;
   const { wanted } = link;
+  forgetRoom(context);
   link.wanted = undefined;
   link.ready = message;
   // constraint: 枠は ready の後、途中のときだけ install-state を送り直す
@@ -363,6 +404,7 @@ function onMessage(context: Context, message: FrameMessage): void {
   else if (message.type === "expand") context.host.expand();
   else if (message.type === "actions-placed") onPlaced(context, message);
   else if (message.type === "close-placed") onClosePlaced(context, message.project);
+  else if (message.type === "bottom-room-placed") onRoomPlaced(context, message.project);
   else if (message.type === "close-pane") onClosePane(context, message.project);
   else if (message.type === "install-state") onInstallState(context, message);
   else onFrameStatus(context, message);
@@ -379,6 +421,12 @@ function onPlaced({ link, host }: Context, { project, request }: Placed): void {
 function onClosePlaced({ link, host }: Context, project: string): void {
   if (project !== link.shown.id) return;
   link.closePlaced = true;
+  host.rerender();
+}
+
+function onRoomPlaced({ link, host }: Context, project: string): void {
+  if (project !== link.shown.id) return;
+  link.roomPlacedBy = project;
   host.rerender();
 }
 
@@ -418,6 +466,8 @@ function disconnect({ link }: Context): void {
   link.paneSent = false;
   link.framePlaced = false;
   link.closePlaced = false;
+  link.roomPlacedBy = undefined;
+  link.sentRoom = undefined;
 }
 
 async function onLoad(context: Context): Promise<void> {
@@ -459,6 +509,7 @@ function loadCode(context: Context, code: Code): void {
   }
   disconnect(context);
   renderDismiss(context);
+  context.elements.root.removeAttribute("data-room-in-frame");
   link.frame.title = code.title;
   link.frame.contentWindow?.location.replace(themedSrc(code));
 }
@@ -722,6 +773,8 @@ export function createConnection(
       actionsRequest: 0,
       framePlaced: false,
       closePlaced: false,
+      roomPlacedBy: undefined,
+      sentRoom: undefined,
       following: undefined,
       typing: { typing: false, hideFileTabs: false },
       choosing: 0,
@@ -732,6 +785,8 @@ export function createConnection(
   new ResizeObserver(() => placeAboveSaveFailure(context.elements)).observe(
     context.elements.saveFailure,
   );
+  // constraint: 文字の大きさと「保存」「実行」の有無で、バーの高さが変わる
+  new ResizeObserver(() => sendBottomRoom(context)).observe(context.elements.dock);
   watchSaveKey(context);
   watchActions(context);
   document.documentElement.addEventListener(THEME_CHANGE, () => sendTheme(context));
