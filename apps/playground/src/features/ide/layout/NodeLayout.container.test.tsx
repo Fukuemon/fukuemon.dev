@@ -3,7 +3,11 @@ import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
 import { parseFrameMessage } from "@fukuemon/playground-project/messages";
-import { ToastProvider } from "@fukuemon/ui";
+import { createRuntimeBridge } from "@fukuemon/runtime-bridge";
+import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
+import { createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
+import { type NoticeItem, ToastProvider, useNoticeCenter } from "@fukuemon/ui";
+import { useLayoutEffect } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -780,4 +784,146 @@ describe("NodeLayout（記事との接続）", () => {
 
     expect(document.activeElement).toBe(document.body);
   });
+});
+
+describe("NodeLayout（別のタブが DB を使う間）", () => {
+  const title = "DB は別のタブで使っています";
+  const notices: { items: readonly NoticeItem[] } = { items: [] };
+  function Notices() {
+    const center = useNoticeCenter();
+    useLayoutEffect(() => {
+      notices.items = center?.items ?? [];
+    });
+    return null;
+  }
+
+  it("結果、テーブルの一覧、ER 図、お知らせに理由を出し、使えるようになると読み直して消す", async () => {
+    const status = createStore<DatabaseStatus>({ kind: "in-use" });
+    const run = async (): Promise<SqlResponse> =>
+      status.getSnapshot().kind === "in-use"
+        ? { error: { message: "断られた理由" }, ms: 0 }
+        : { results: [], ms: 1 };
+    const running = { runtime: fakeRuntime(), log: createStore([]), terminal: fakeShellTerminal() };
+    await act(async () => {
+      render(
+        <ToastProvider>
+          <NodeLayout
+            embedded={false}
+            panes={{ node: true, sql: true }}
+            selection={parseRuntimes("?runtimes=node,sql")}
+            session={fakeNodeSession({
+              project: { ...nodeDefaultProject, database: true },
+              database: fakeWorkerSqlDatabase({ status, run }),
+              runtime: createStore(Promise.resolve({ kind: "running" as const, ...running })),
+              workspace: createStore(running),
+            })}
+          />
+          <Notices />
+        </ToastProvider>,
+      );
+    });
+    const textOf = (testId: string) => screen.getByTestId(testId).textContent;
+    const press = (element: HTMLElement) => act(async () => void fireEvent.click(element));
+    const titles = () => notices.items.map((item) => item.title);
+
+    await press(screen.getByRole("tab", { name: "SQL" }));
+    await press(screen.getByTestId("playground-code-tables-toggle"));
+    await press(screen.getByTestId("playground-code-sql-run"));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-tables")).toContain(
+        "DB を別のタブで使っているため、テーブルを読めません。",
+      );
+    });
+    expect(textOf("playground-code-sql-result")).toContain(title);
+    expect(titles()).toContain(title);
+
+    await act(async () => status.set({ kind: "ready" }));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-tables")).toContain("テーブルがありません");
+    });
+    expect(textOf("playground-code-sql-result")).toContain("まだ実行していません");
+    expect(textOf("playground-code-sql-result")).not.toContain("断られた理由");
+    expect(titles()).not.toContain(title);
+
+    await act(async () => status.set({ kind: "in-use" }));
+    await press(screen.getByRole("tab", { name: "ER 図" }));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-er")).toContain(
+        "DB を別のタブで使っているため、ER 図を読めません。",
+      );
+    });
+    await act(async () => status.set({ kind: "ready" }));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-er")).toContain("テーブルがありません");
+    });
+    expect(textOf("playground-code-er")).not.toContain("別のタブ");
+  });
+
+  it.each([
+    ["テーブルの一覧", "playground-code-tables", ["SQL"], "playground-code-tables-toggle"],
+    ["ER 図", "playground-code-er", ["ER 図"], undefined],
+  ])(
+    "%sを開いたまま、別のタブが手放した後に戻しを確定しても、確認を出さずに戻る",
+    { timeout: 20_000 },
+    async (_, testId, tabs, toggle) => {
+      vi.stubGlobal("indexedDB", { databases: async () => [] });
+      localStorage.clear();
+      let release: () => void = () => undefined;
+      const deleted = vi.fn();
+      const session = createNodeSession({
+        project: { ...nodeDefaultProject, database: true },
+        saved: { kind: "empty" },
+        storage: {
+          load: async () => ({ kind: "empty" as const }),
+          save: async () => undefined,
+          clear: async () => undefined,
+        },
+        embedId: "intro/db",
+        boot: async () => fakeRuntime(),
+        createDatabase: (options) => {
+          const fake = createInProcessDatabase(options);
+          release = fake.useElsewhere();
+          const clear = async () => {
+            await fake.database.clear();
+            deleted();
+          };
+          return { ...fake.database, clear };
+        },
+        bridge: createRuntimeBridge(),
+      });
+      await act(async () => {
+        render(
+          <ToastProvider>
+            <NodeLayout
+              embedded={false}
+              panes={{ node: true, sql: true }}
+              selection={parseRuntimes("?runtimes=node,sql")}
+              session={session}
+            />
+          </ToastProvider>,
+        );
+      });
+      const press = (element: HTMLElement) => act(async () => void fireEvent.click(element));
+      for (const name of tabs) await press(screen.getByRole("tab", { name }));
+      if (toggle) await press(screen.getByTestId(toggle));
+      await vi.waitFor(() => {
+        expect(screen.getByTestId(testId).textContent).toContain("別のタブ");
+      });
+      await act(async () => {
+        session.pendingReset.start();
+        release();
+      });
+
+      // constraint: act の中では、React が描画を microtask の外にまとめ、確定の途中の読み直しが起きない
+      Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
+      const committed = await session.pendingReset.commit();
+      Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+      expect({
+        committed,
+        confirm: session.pendingReset.confirmRequested.getSnapshot(),
+        deleted: deleted.mock.calls.length,
+      }).toStrictEqual({ committed: true, confirm: false, deleted: 1 });
+    },
+  );
 });

@@ -15,8 +15,15 @@ import {
   unsupportedNotice,
 } from "../session/messages.logic";
 import type { FetchFailure } from "../session/launch/fetch-failure.logic";
+import type { ResetFailure } from "../../../shared/store/pending-reset";
 import type { ReloadNotice } from "../session/session-state.logic";
 import type { RestartWarning } from "../session/session-state.logic";
+
+const RESET_FAILURE_MESSAGES: Record<ResetFailure, string> = {
+  "in-use":
+    "この教材の DB を別のタブで使っているため、消せません。ファイルと DB は前のままです。別のタブを閉じてから、もう一度「初期の状態に戻す」を押してください。",
+  other: "保存したファイルを削除できませんでした。ファイルは前のままです。",
+};
 
 /** ページのヘッダの状態を、Toast と「今の状態」の通知にする。配置が替わっても作り直されない場所で呼ぶ。 */
 export function useToolbarNotices({
@@ -30,7 +37,7 @@ export function useToolbarNotices({
   restartWarning,
   commandFailed,
   commandFailedToast = false,
-  resetFailed,
+  resetFailure,
   failedPaths,
   versionChanged,
   bootFailure,
@@ -51,7 +58,8 @@ export function useToolbarNotices({
   commandFailed: boolean;
   /** キーの列の「実行」で始められなかったときに true にする。通知を Toast にも出す。 */
   commandFailedToast?: boolean;
-  resetFailed: boolean;
+  /** 初期の状態に戻せなかった理由。戻せたときと、戻していないときは undefined。 */
+  resetFailure: ResetFailure | undefined;
   /** 確定待ちの間の書き換えのうち、当てられなかったもののパス。 */
   failedPaths: readonly string[];
   versionChanged: boolean;
@@ -98,10 +106,10 @@ export function useToolbarNotices({
     terminalFetchFailures,
   );
   useToastWhile(
-    resetFailed
+    resetFailure
       ? {
           title: "初期の状態に戻せませんでした",
-          message: "保存したファイルを削除できませんでした。ファイルは前のままです。",
+          message: RESET_FAILURE_MESSAGES[resetFailure],
           tone: "danger",
           urgency: "alert",
         }
