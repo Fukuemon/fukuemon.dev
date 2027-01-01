@@ -198,6 +198,25 @@ export const erTableName = (page: Page | FrameLocator, name: string) =>
 /** 結果の欄の表。 */
 export const sqlResultTable = (page: Page | FrameLocator) => sqlResult(page).getByRole("table");
 
+/** 結果の表の行。先頭は見出しの行である。 */
+export const sqlResultRows = (page: Page | FrameLocator) => sqlResultTable(page).getByRole("row");
+
+/** 結果の表の、行の数の見出し。 */
+export const sqlResultCaption = (page: Page | FrameLocator) =>
+  sqlResultTable(page).locator("caption");
+
+/** 結果の欄の、件数と時間の行。 */
+export const sqlResultSummary = (page: Page | FrameLocator) =>
+  sqlResult(page).getByText(/で実行しました/);
+
+/** 結果の欄の、text を含む文。 */
+export const sqlResultText = (page: Page | FrameLocator, text: string) =>
+  sqlResult(page).getByText(text);
+
+/** SQL の入力欄の、中身が text の行。 */
+export const sqlLineOf = (page: Page | FrameLocator, text: string) =>
+  sqlContent(page).getByText(text, { exact: true });
+
 /** 広い配置の、name のペインの境。 */
 export const paneSeparator = (page: Page, name: string) => page.getByRole("separator", { name });
 

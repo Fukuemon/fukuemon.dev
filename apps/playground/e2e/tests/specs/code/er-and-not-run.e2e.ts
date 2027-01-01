@@ -147,8 +147,8 @@ const notRunBoxes = async (page: Page) => {
   return { outer, first, last };
 };
 
-const openNodeSql = async (page: Page, height: number) => {
-  await page.setViewportSize({ width: 1280, height });
+const openNodeSql = async (page: Page, height: number, width = 1280) => {
+  await page.setViewportSize({ width, height });
   await fakeRuntimeBackend(page);
   await openNodeDatabasePage(page);
   await panelTab(page, "SQL").click();
@@ -158,7 +158,8 @@ const openNodeSql = async (page: Page, height: number) => {
 test("2 行が入らない低さの結果の欄では、案内の 2 つの文を 1 行に並べ、送らずに全体が見える", async ({
   page,
 }) => {
-  await openNodeSql(page, 670);
+  // constraint: 低いペインは幅 36rem 以上で入力欄と結果を左右に並べるので、縦の並びのままになる幅にする
+  await openNodeSql(page, 670, 900);
 
   for (const line of await sqlNotRunLines(page).all()) {
     await expect(line).toBeInViewport({ ratio: 1 });

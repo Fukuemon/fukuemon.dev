@@ -1,8 +1,18 @@
 import { expect, type FrameLocator, type Page } from "@playwright/test";
 
-import { erDrawing, erTableName, sqlNotRunLines, sqlResult } from "../selectors/code-page";
+import {
+  erDrawing,
+  erTableName,
+  sqlNotRunLines,
+  sqlResult,
+  sqlResultRows,
+} from "../selectors/code-page";
 
 const DATABASE_TIMEOUT_MS = 20_000;
+
+/** SQL の結果の表に、行が出るまで待つ。 */
+export const waitForSqlRows = (page: Page) =>
+  expect(sqlResultRows(page)).not.toHaveCount(0, { timeout: DATABASE_TIMEOUT_MS });
 
 /** ER 図が横長（テーブルが横に並ぶ）か縦長かになるまで待つ。 */
 export const expectErDirection = (page: Page | FrameLocator, direction: "横" | "縦") =>

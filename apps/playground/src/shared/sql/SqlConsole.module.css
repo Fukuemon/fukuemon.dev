@@ -129,3 +129,48 @@
 .denseEditor.bare + .denseBody:not(.runRowHidden):has([role="alert"]) {
   min-block-size: calc(2rem + 3 * var(--app-space-sm) + 5rem);
 }
+
+.paneBox {
+  block-size: 100%;
+  min-block-size: 0;
+  container: sql-pane / size;
+}
+
+/* constraint: 9.5rem は、件数と時間の行、2 行に折り返した行の数の見出し、表の見出し、2 行が入る結果の欄の高さ。16rem は、これに入力欄の下限 3rem、実行の行 2rem、余白と間の 3 つ分を足した高さ */
+@container sql-pane (height >= 16rem) {
+  .paneBox .denseEditor.bare + .denseBody:not(.runRowHidden):has(table) {
+    min-block-size: calc(2rem + 3 * var(--app-space-sm) + 9.5rem);
+  }
+}
+
+/* constraint: 36rem より狭いと、左右に分けた入力欄と結果の欄が読める幅を持てない。要素を作り直すと入力欄のフォーカスが消えるので、CSS だけで並びを替える */
+@container sql-pane (height < 16rem) and (width >= 36rem) {
+  .paneBox .dense {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .paneBox .dense > .denseEditor {
+    grid-area: 1 / 1;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .paneBox .denseBody {
+    display: contents;
+  }
+
+  .paneBox .denseBody > :first-child {
+    grid-area: 2 / 1;
+    margin-block: var(--app-space-sm);
+    margin-inline: var(--app-space-md);
+  }
+
+  .paneBox .denseBody > :last-child {
+    grid-area: 1 / 2 / 3 / 3;
+    block-size: auto;
+    margin-block: var(--app-space-sm);
+    margin-inline: var(--app-space-md);
+  }
+}
