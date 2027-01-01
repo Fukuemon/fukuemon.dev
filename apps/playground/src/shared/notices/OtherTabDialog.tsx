@@ -8,6 +8,7 @@ import {
   OTHER_TAB_DIALOG_MESSAGE,
   OTHER_TAB_DIALOG_TITLE,
 } from "../lib/other-tab";
+import styles from "./OtherTabDialog.module.css";
 
 /**
  * 別のタブが保存した後に、残すほうを選ぶダイアログ。開くと、何も消さない「あとで決める」にフォーカスを当てる。
@@ -36,7 +37,7 @@ export function OtherTabDialog({
   return (
     <Dialog
       footer={
-        <>
+        <div className={styles["actions"]}>
           <Button
             data-testid="playground-code-other-tab-keep"
             onClick={onKeepMine}
@@ -59,7 +60,7 @@ export function OtherTabDialog({
           >
             {DECIDE_LATER_LABEL}
           </Button>
-        </>
+        </div>
       }
       isOpen={isOpen}
       onClose={onClose}
