@@ -20,6 +20,7 @@ pnpm --filter @fukuemon/docs-site run build
 このコマンドは Zensical、Storybook、3 ペインビューアーをビルドし、`scripts/build-docs-site.mts` で 3 つの出力を `apps/docs-site/dist/` に並べる。  
 Zensical は、`scripts/build-docs-source.mjs` が `docs/` のリンクを書き換えて `.docs-source/` に出力したコピーをビルドする。  
 また、ビルドは `packages/ui/src/tokens/app.gen.css` と `app-dark.css` を出力の同じパスにコピーする。  
+ビルドは `apps/docs-site/public/_headers` と `apps/docs-site/public/_redirects` を `apps/docs-site/dist/` にコピーする。  
 カタログと 3 ペインビューアーのパスのヘッダも `apps/docs-site/public/_headers` が返す。
 
 次の出力はいずれも Git で追跡しない。
