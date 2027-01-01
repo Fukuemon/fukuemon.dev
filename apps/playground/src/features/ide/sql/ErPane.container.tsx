@@ -5,7 +5,12 @@ import { useCallback } from "react";
 import { isDatabaseUnavailable } from "../../../shared/sql/database-access.logic";
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
 import { useStore } from "../../../shared/store/useStore";
-import { useDatabase, useRuntime, useSqlEditorHistory } from "../state/useRuntimeContext";
+import {
+  useDatabase,
+  useReplacingRuntime,
+  useRuntime,
+  useSqlEditorHistory,
+} from "../state/useRuntimeContext";
 import { bootFailureMessage } from "../session/messages.logic";
 
 /** 読み込みを待つ間の、ER 図のペイン。 */
@@ -42,5 +47,8 @@ function ErPaneDiagram({ database }: { database: SqlDatabase }) {
   const { resets } = useSqlEditorHistory();
   const inUse = isDatabaseUnavailable(useStore(database.status));
   const read = useCallback(() => readSchema(database), [database]);
-  return <ErDiagram inUse={inUse} owner={database} read={read} version={resets} />;
+  const replacing = useReplacingRuntime();
+  return (
+    <ErDiagram inUse={inUse} owner={database} paused={replacing} read={read} version={resets} />
+  );
 }
