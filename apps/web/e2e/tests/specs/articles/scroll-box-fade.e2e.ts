@@ -1,7 +1,13 @@
 import { expect, test, type Locator } from "@playwright/test";
 
 import { scrollToRatio } from "../../widgets/actions/scroll-to-ratio";
-import { figure, longCode, shortCode, smallTable, wideTable } from "../../selectors/article-body";
+import {
+  longCode,
+  shortCode,
+  smallTable,
+  wideFigure,
+  wideTable,
+} from "../../selectors/article-body";
 
 // ぼかしは CSS の scroll-driven animation だけで出し分けるので、ブラウザで描かないと確かめられない
 const fadeOpacity = (box: Locator) =>
@@ -25,7 +31,7 @@ test.describe("記事のページ", () => {
 
     for (const [name, box] of [
       ["列の多い表", wideTable],
-      ["横に長い図", figure],
+      ["横に長い図", wideFigure],
       ["横に長いコードブロック", longCode],
     ] as const) {
       test(`${name}を送る前の場合、右端のぼかしを出すこと`, async ({ page }) => {
