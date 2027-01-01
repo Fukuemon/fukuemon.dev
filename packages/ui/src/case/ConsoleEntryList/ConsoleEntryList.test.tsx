@@ -598,3 +598,24 @@ describe("preview", () => {
     expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
   });
 });
+
+describe("ConsoleEntryList のページへのはみ出し", () => {
+  it("行が一覧の高さを超えても、ページは送れるようにならない", () => {
+    const entries: ConsoleEntry[] = Array.from({ length: 60 }, (_, index) => ({
+      id: String(index),
+      level: "log",
+      source: "server.js",
+      args: [{ kind: "number", value: index }],
+    }));
+    render(
+      <div style={{ display: "flex", flexDirection: "column", height: 200 }}>
+        <ConsoleEntryList entries={entries} />
+      </div>,
+    );
+    const list = screen.getByRole("list");
+    expect(list.scrollHeight).toBeGreaterThan(window.innerHeight);
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(
+      document.documentElement.clientHeight,
+    );
+  });
+});

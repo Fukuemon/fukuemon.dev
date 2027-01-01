@@ -1,6 +1,8 @@
 /* 起動の案内は、ペインの中央に置く。低いペインでは、上が切れないように safe で上から並べる */
+/* constraint: 段階の data-sr-only は絶対配置なので、送る領域を基準の親にしないと、低いペインで外へはみ出す */
 .booting,
 .notice {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;

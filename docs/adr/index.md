@@ -57,6 +57,7 @@
 | [playground-projects-as-json](playground-projects-as-json.md)           | 記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む                        |
 | [article-bar-controls-embed-frame](article-bar-controls-embed-frame.md) | 記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える                                                          |
 | [shared-pglite](shared-pglite.md)                                       | ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する                   |
+| [one-tab-per-database](one-tab-per-database.md)                         | 保存する DB を開くタブを、保存名ごとの Web Locks で 1 つに限る                                                                    |
 | [record-http-and-console](record-http-and-console.md)                   | HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない                      |
 | [go-sandbox-origin](go-sandbox-origin.md)                               | 訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない                   |
 | [shell-pane-with-unkernel](shell-pane-with-unkernel.md)                 | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す      |

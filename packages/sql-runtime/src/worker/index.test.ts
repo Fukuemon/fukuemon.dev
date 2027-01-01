@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DELETE_BLOCKED, createBrowserDatabase } from "./index";
 
@@ -21,6 +21,17 @@ afterEach(() => {
 });
 
 describe("createBrowserDatabase の clear", () => {
+  // constraint: 取ったロックはテストの実行の間は返らないので、テストごとに空いた Web Locks に替える
+  beforeEach(() => {
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: async (_name: string, _options: unknown, callback: (lock: unknown) => unknown) => {
+          await callback({});
+        },
+      },
+    });
+  });
+
   it("保存する DB の IndexedDB の DB を、PGlite がマウントするパスの名前で消す", async () => {
     const names = stubIndexedDb("success");
     await createBrowserDatabase({ storageName: "node/a/b" }).clear();

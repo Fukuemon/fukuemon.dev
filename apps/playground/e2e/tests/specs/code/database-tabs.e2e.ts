@@ -1,0 +1,93 @@
+import { expect, test } from "@playwright/test";
+
+import { fakeRuntimeBackend } from "../../fixtures/code-page";
+import {
+  addRow,
+  confirmReset,
+  listRows,
+  openSqlTab,
+  resetUntilConfirm,
+  runSqlIn,
+  serveTabsProject,
+  sqlResultOf,
+  tabsProjectPath,
+} from "../../fixtures/database-tabs";
+import { editorContent, sqlContent } from "../../selectors/code-page";
+
+const IN_USE = "DB は別のタブで使っています。別のタブを閉じてから、もう一度実行してください。";
+
+test.beforeEach(async ({ context }) => {
+  await serveTabsProject(context);
+});
+
+test("先のタブが DB を使う間は、後のタブの SQL と戻す操作が失敗し、先のタブの行が残る", async ({
+  context,
+}) => {
+  const first = await openSqlTab(context);
+  await addRow(first, "added-row");
+  const second = await openSqlTab(context);
+
+  await runSqlIn(second, "select name from items");
+  await expect(sqlResultOf(second)).toContainText(IN_USE);
+  await listRows(first);
+  await expect(sqlResultOf(first)).toContainText("added-row");
+
+  await confirmReset(second);
+  await expect(second.getByTestId("playground-code-toast")).toContainText(
+    "初期の状態に戻せませんでした",
+  );
+  await first.close();
+  await second.close();
+
+  const reopened = await openSqlTab(context);
+  await listRows(reopened);
+  await expect(sqlResultOf(reopened)).toContainText("added-row");
+});
+
+test("先のタブを閉じた後は、残ったタブで次に実行した SQL から使える", async ({ context }) => {
+  const first = await openSqlTab(context);
+  await addRow(first, "added-row");
+  const second = await openSqlTab(context);
+  await runSqlIn(second, "select name from items");
+  await expect(sqlResultOf(second)).toContainText(IN_USE);
+
+  await first.close();
+
+  await listRows(second);
+  await expect(sqlResultOf(second)).toContainText("added-row");
+});
+
+test("タブが 1 つのときは、戻すと DB が初期データになる", async ({ context }) => {
+  const page = await openSqlTab(context);
+  await addRow(page, "added-row");
+
+  await confirmReset(page);
+  await expect(sqlContent(page)).not.toContainText("added-row");
+
+  await listRows(page);
+  await expect(sqlResultOf(page)).not.toContainText("added-row");
+});
+
+test("DB を開いていないタブで戻すと、別のタブが足した行を消す前に確認を出す", async ({
+  context,
+}) => {
+  const second = await context.newPage();
+  await fakeRuntimeBackend(second);
+  await second.goto(tabsProjectPath("node,sql"));
+  await editorContent(second).focus();
+  await second.keyboard.type("// edited");
+  await second.keyboard.press("ControlOrMeta+s");
+  await expect(second.getByTestId("playground-code-save-status")).toContainText("保存済み");
+
+  const first = await openSqlTab(context);
+  await addRow(first, "added-row");
+  await first.close();
+
+  await resetUntilConfirm(second);
+  await expect(editorContent(second)).toContainText("// edited");
+  await second.close();
+
+  const reopened = await openSqlTab(context);
+  await listRows(reopened);
+  await expect(sqlResultOf(reopened)).toContainText("added-row");
+});

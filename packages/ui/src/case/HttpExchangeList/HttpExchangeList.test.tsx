@@ -109,3 +109,26 @@ describe("HttpExchangeList", () => {
     expect(getComputedStyle(focused).outlineOffset).toBe("-2px");
   });
 });
+
+describe("HttpExchangeList のページへのはみ出し", () => {
+  it("行が一覧の高さを超えても、ページは送れるようにならない", () => {
+    const exchanges = Array.from({ length: 40 }, (_, index) => ({
+      id: String(index),
+      fromId: "browser",
+      toId: "client",
+      method: "GET",
+      url: `/${index}`,
+      status: 200,
+    }));
+    render(
+      <div style={{ display: "flex", flexDirection: "column", height: 200 }}>
+        <HttpExchangeList actors={[]} exchanges={exchanges} onSelect={() => {}} />
+      </div>,
+    );
+    const list = screen.getByRole("list");
+    expect(list.scrollHeight).toBeGreaterThan(window.innerHeight);
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(
+      document.documentElement.clientHeight,
+    );
+  });
+});

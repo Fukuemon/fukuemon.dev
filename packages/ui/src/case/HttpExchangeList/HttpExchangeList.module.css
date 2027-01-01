@@ -1,4 +1,6 @@
+/* constraint: relative を外すと、行の中の data-sr-only の基準が外の要素になり、送る前の位置のまま外へはみ出して、ページ全体が送れるようになる */
 .list {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
