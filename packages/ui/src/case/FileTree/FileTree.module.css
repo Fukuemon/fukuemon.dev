@@ -23,6 +23,11 @@
 }
 
 .moveTree {
+  /* constraint: 移す先は名前の全体で見分けるので、引き出し（FileDrawer）が渡す省略と間隔の変数をここで打ち消す */
+  --app-tree-gap: initial;
+  --app-tree-name-overflow: initial;
+  --app-tree-name-space: initial;
+
   max-height: 18rem;
   overflow-y: auto;
   padding-block: var(--app-space-xs);

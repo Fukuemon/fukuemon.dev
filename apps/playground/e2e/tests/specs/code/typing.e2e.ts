@@ -85,10 +85,10 @@ test.describe("入力中の単独の画面（390×664）", () => {
     await page.getByTestId("playground-code-file-picker").click();
     await treeItem(page, "package.json").focus();
     await newFileButton(page).click();
-    await openKeyboard(page, 300);
+    await openKeyboard(page, 300, { offsetTop: 100 });
     const drawer = page.getByTestId("playground-code-file-drawer");
     await expect(async () => {
-      expect((await drawer.boundingBox())?.height).toBe(364);
+      expect(await drawer.boundingBox()).toMatchObject({ y: 100, height: 364 });
     }).toPass();
     await expect(newFileInput(page)).toBeInViewport();
   });
@@ -152,7 +152,7 @@ test.describe("指で操作する単独の画面（390×664）", () => {
     await expect(message).toBeVisible();
     await expect(async () => {
       const field = await input.boundingBox();
-      // 文の要素の上の余白は、文の位置に数えない
+      // constraint: 文の要素の上の余白は、文の位置に数えない
       const textTop = await message.evaluate(
         (el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop),
       );

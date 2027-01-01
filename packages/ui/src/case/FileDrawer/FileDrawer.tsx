@@ -61,7 +61,16 @@ export function FileDrawer({
       }
     });
     observer.observe(body);
-    return () => observer.disconnect();
+    // constraint: 名前の誤りの文が出ても body の大きさは変わらないので、欄の行の高さも見る
+    const observeRow = ({ target }: FocusEvent) => {
+      const row = target instanceof HTMLInputElement ? target.closest("li") : null;
+      if (row) observer.observe(row);
+    };
+    body.addEventListener("focusin", observeRow);
+    return () => {
+      body.removeEventListener("focusin", observeRow);
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {

@@ -44,7 +44,7 @@ const meta = {
   title: "コンポーネント/Case/FileDrawer",
   component: FileDrawerExample,
   // showModal は文書の全体を操作できなくするので、Docs のページでは story ごとに iframe で描く
-  parameters: { docs: { story: { inline: false, iframeHeight: 480 } } },
+  parameters: { docs: { story: { inline: false, iframeHeight: 560 } } },
 } satisfies Meta<typeof FileDrawerExample>;
 
 export default meta;
