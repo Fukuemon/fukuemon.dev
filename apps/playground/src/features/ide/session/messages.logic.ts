@@ -2,6 +2,7 @@ import type { BootFailureReason, BootStage } from "@fukuemon/node-runtime";
 import type { ElementMark } from "@fukuemon/ui";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "../../../domain/project/save-rules.logic";
+import type { FetchFailure } from "./launch/fetch-failure.logic";
 import type { Startup } from "./session-state.logic";
 
 /** ファイル操作の失敗の通知の ID。 */
@@ -109,12 +110,19 @@ export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 export const INSTALL_FAILED_MESSAGE =
   "ログで原因を確認し、ファイルを直してから、実行環境を再起動してください。";
 
-/** 自動の npm install がパッケージを取得できずに失敗したときの題。プレビューのペインと通知で使う。 */
-export const INSTALL_OFFLINE_TITLE = "新しいパッケージは追加できません";
-
-/** INSTALL_OFFLINE_TITLE と同じ場所に出す本文。 */
-export const INSTALL_OFFLINE_MESSAGE =
-  "このプレイグラウンドは、インターネットからパッケージを取りに行けません。package.json に足した行を消してから、実行環境を再起動してください。";
+/** 自動の npm install がパッケージを取得できずに失敗したときの題と本文。プレビューのペインと通知で使う。 */
+export const INSTALL_FETCH_NOTICES: Record<FetchFailure, { title: string; message: string }> = {
+  source: {
+    title: "このパッケージは追加できません",
+    message:
+      "追加できるのは npm の registry にあるパッケージだけです。git や URL を指定した依存は取得できません。package.json に足した行を消してから、実行環境を再起動してください。",
+  },
+  registry: {
+    title: "パッケージを取得できませんでした",
+    message:
+      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、実行環境を再起動してください。",
+  },
+};
 
 /** 自動の npm install を待つ時間の上限（ms）。INSTALL_TIMEOUT_MESSAGE の秒数と合わせる。 */
 export const INSTALL_TIMEOUT_MS = 180_000;
@@ -126,12 +134,19 @@ export const INSTALL_TIMEOUT_TITLE = "npm install が終わりませんでした
 export const INSTALL_TIMEOUT_MESSAGE =
   "180 秒待っても終わらないので、止めました。編集した内容は残っています。package.json に依存を足した場合は、足した行を消してから、実行環境を再起動してください。";
 
-/** ターミナルの npm がパッケージを取得できずに失敗したときに、Toast で出す題。 */
-export const TERMINAL_OFFLINE_TITLE = "パッケージは追加できませんでした";
-
-/** TERMINAL_OFFLINE_TITLE と同じ Toast に出す本文。 */
-export const TERMINAL_OFFLINE_MESSAGE =
-  "このプレイグラウンドは、インターネットからパッケージを取りに行けません。サンプルに入っているパッケージは、そのまま使えます。";
+/** ターミナルの npm がパッケージを取得できずに失敗したときに、Toast で出す題と本文。 */
+export const TERMINAL_FETCH_NOTICES: Record<FetchFailure, { title: string; message: string }> = {
+  source: {
+    title: "パッケージは追加できませんでした",
+    message:
+      "追加できるのは npm の registry にあるパッケージだけです。git や URL を指定した依存は取得できません。",
+  },
+  registry: {
+    title: "パッケージを取得できませんでした",
+    message:
+      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、もう一度実行してください。",
+  },
+};
 
 /** 実行環境を起動していない間に、プレビューの代わりに出す題。 */
 export const NOT_STARTED_TITLE = "まだ実行していません";

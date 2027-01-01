@@ -107,7 +107,7 @@ DB を新しく作ったときは、[初期データの SQL](../../packages/sql-
 - ④ Web Worker の中で unkernel が小さな Linux を起動する（`kernel.ts`）。
 - ⑤ `node_modules` のディスクを overlay で重ね、コードを `/work` に書く（`backend.ts`）。
 - ⑥ 依存がそろわないときと、`package.json` に `overrides` か `workspaces` があるときだけ `npm install --ignore-scripts` を実行する。
-  - 実行時にゲストはインターネットに接続しないため、registry からの取得が要る `npm install` は失敗する。
+  - npm の registry にあるパッケージは実行時に取得できる。
   - サンプルに入っているパッケージはイメージに入れて配るため、依存を変えていないサンプルは `npm install` を省いて起動できる。
 - ⑦ 起動コマンドを実行する。
 - ⑧ 待ち受けポートを 250 ms ごとに読んで検出したら、プレビューを開く（`ports.ts`）。
@@ -202,8 +202,14 @@ Node と SQL は使えるが、Go は画面に無く、Alpine のシェルは未
 - `runtime-images` の `/fetch/` の中継と `fetchRoutes`
   - 計画では、`runtime-images` の `/fetch/<ホスト>/<パス>` で `dl-cdn.alpinelinux.org` への平文の GET と HEAD を中継する。`/fetch/` は、ほかのホスト、`https://` の URL、`POST` を断る。
   - 現在 `apps/runtime-images` は `/images/` だけを返し、`/fetch/` は無い。
-  - ゲストの平文 HTTP を `fetchRoutes` で受ける設定も `createKernel` に渡していない。
+  - シェルのペイン向けの宛先（`dl-cdn.alpinelinux.org`）も、`createKernel` の `net.backend.routes` に無い。
 
-Node の実行環境では、実行時にゲストはインターネットに接続しない。  
+Node の実行環境では、実行時にゲストから届く先は npm の registry（`registry.npmjs.org`）だけである。  
 サンプルに入っているパッケージはイメージに入れて配る。  
-registry からの取得が要る `npm install` は失敗する（[Node の実行環境の Design Doc](../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。
+訪問者は npm の registry にあるパッケージを、`package.json` への追記かターミナルの `npm install` で追加できる（[Node の実行環境の Design Doc](../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。  
+git や URL を指定した依存など、registry 以外のホストからの取得は失敗する。
+
+パッケージを追加すると、訪問者のブラウザが npm の registry（`registry.npmjs.org`）に直接接続する。  
+このとき、IP アドレス、ブラウザの情報、取得するパッケージ名などが、米国にある npm のサーバーに届く。  
+送信された情報の扱いは [npm の Privacy](https://docs.npmjs.com/policies/privacy) にある。  
+npm の registry への接続と送信される情報の説明は、プレイグラウンドの画面には表示していない。

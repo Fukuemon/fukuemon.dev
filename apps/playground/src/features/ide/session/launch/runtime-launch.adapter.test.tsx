@@ -99,13 +99,20 @@ describe("起動の段階", () => {
   });
 
   it.each([
-    [true, "新しいパッケージは追加できません", "package.json に足した行を消してから"],
-    [false, "npm install が失敗しました", "ログで原因を確認し"],
-  ])(
-    "install の失敗の文は、パッケージを取得できないか（%s）で分ける",
-    (offline, title, message) => {
+    ["source", "このパッケージは追加できません", "git や URL を指定した依存は取得できません。"],
+    [
+      "registry",
+      "パッケージを取得できませんでした",
+      "時間を置いてから、実行環境を再起動してください。",
+    ],
+    [undefined, "npm install が失敗しました", "ログで原因を確認し"],
+  ] as const)(
+    "install の失敗の文は、取得の失敗の種類（%s）で分ける",
+    (fetchFailure, title, message) => {
       const markup = renderToStaticMarkup(
-        <StartupMessage startup={{ kind: "install-failed", ...(offline && { offline }) }} />,
+        <StartupMessage
+          startup={{ kind: "install-failed", ...(fetchFailure && { fetchFailure }) }}
+        />,
       );
       expect(markup).toContain(title);
       expect(markup).toContain(message);

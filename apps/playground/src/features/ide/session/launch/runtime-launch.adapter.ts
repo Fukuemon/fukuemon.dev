@@ -22,7 +22,7 @@ import type {
   Startup,
 } from "../session-state.logic";
 import { forVisitor } from "../save/visitor-files.adapter";
-import { isFetchFailure } from "./fetch-failure.logic";
+import { readFetchFailure } from "./fetch-failure.logic";
 import { withTimeout } from "./with-timeout.adapter";
 
 /** 実行のボタンで、前の起動のコマンドの終了を待つ上限（ms）。ポートが空くのを待つためである。 */
@@ -102,8 +102,9 @@ export const createInstance = (
       {
         queueBeforeShell: state.embedded,
         ...(state.embedded && { dropInput: () => state.resetting }),
-        onShellFetchFailure: () => {
+        onShellFetchFailure: (failure) => {
           if (state.current !== instance || instance.restarting) return;
+          state.terminalFetchFailureKind.set(failure);
           state.terminalFetchFailures.set(state.terminalFetchFailures.getSnapshot() + 1);
         },
       },
@@ -114,7 +115,6 @@ export const createInstance = (
     restarting: false,
     staged: false,
     installSkipped: false,
-    installOffline: false,
     installTimedOut: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
@@ -423,7 +423,7 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
   });
   instance.log.attach(install, "npm install");
   const code = await waitInstall(instance, install);
-  instance.installOffline = code !== 0 && isFetchFailure(install.output.read());
+  instance.installFetchFailure = code === 0 ? undefined : readFetchFailure(install.output.read());
   return code;
 };
 
@@ -431,7 +431,10 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
 const installed = (instance: Instance, code: number | undefined): Startup => {
   if (code !== 0) {
     if (instance.installTimedOut) return { kind: "install-failed", timedOut: true };
-    return { kind: "install-failed", ...(instance.installOffline && { offline: true }) };
+    return {
+      kind: "install-failed",
+      ...(instance.installFetchFailure && { fetchFailure: instance.installFetchFailure }),
+    };
   }
   return { kind: "waiting-run", ...(instance.installSkipped && { skipped: true }) };
 };

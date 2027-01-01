@@ -6,16 +6,15 @@ import {
   failedEditsMessage,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
-  INSTALL_OFFLINE_MESSAGE,
-  INSTALL_OFFLINE_TITLE,
+  INSTALL_FETCH_NOTICES,
   INSTALL_TIMEOUT_MESSAGE,
   INSTALL_TIMEOUT_TITLE,
   RELOAD_NOTICE_TITLE,
-  TERMINAL_OFFLINE_MESSAGE,
-  TERMINAL_OFFLINE_TITLE,
+  TERMINAL_FETCH_NOTICES,
   reloadNoticeMessage,
   unsupportedNotice,
 } from "../session/messages.logic";
+import type { FetchFailure } from "../session/launch/fetch-failure.logic";
 import type { ReloadNotice } from "../session/session-state.logic";
 import type { RestartWarning } from "../session/session-state.logic";
 
@@ -24,8 +23,9 @@ export function useToolbarNotices({
   saveAlert,
   reloadNotice,
   terminalFetchFailures,
+  terminalFetchFailureKind,
   installFailed,
-  installOffline,
+  installFetchFailure,
   installTimedOut,
   restartWarning,
   commandFailed,
@@ -42,8 +42,9 @@ export function useToolbarNotices({
   saveAlert: { title: string; message: string } | undefined;
   reloadNotice: ReloadNotice | undefined;
   terminalFetchFailures: number;
+  terminalFetchFailureKind: FetchFailure | undefined;
   installFailed: boolean;
-  installOffline: boolean;
+  installFetchFailure: FetchFailure | undefined;
   installTimedOut: boolean;
   restartWarning: RestartWarning | undefined;
   commandFailed: boolean;
@@ -64,11 +65,11 @@ export function useToolbarNotices({
   /** 保存の失敗の通知の「保存」を押したときに呼ぶ。 */
   onSave: () => void;
 }): void {
-  const [installTitle, installMessage] = installTimedOut
-    ? [INSTALL_TIMEOUT_TITLE, INSTALL_TIMEOUT_MESSAGE]
-    : installOffline
-      ? [INSTALL_OFFLINE_TITLE, INSTALL_OFFLINE_MESSAGE]
-      : [INSTALL_FAILED_TITLE, INSTALL_FAILED_MESSAGE];
+  const { title: installTitle, message: installMessage } = installTimedOut
+    ? { title: INSTALL_TIMEOUT_TITLE, message: INSTALL_TIMEOUT_MESSAGE }
+    : installFetchFailure
+      ? INSTALL_FETCH_NOTICES[installFetchFailure]
+      : { title: INSTALL_FAILED_TITLE, message: INSTALL_FAILED_MESSAGE };
   const unsupported = unsupportedNotice(bootFailure);
 
   useToastWhile(
@@ -82,10 +83,9 @@ export function useToolbarNotices({
     },
   );
   useToastWhile(
-    terminalFetchFailures > 0
+    terminalFetchFailures > 0 && terminalFetchFailureKind
       ? {
-          title: TERMINAL_OFFLINE_TITLE,
-          message: TERMINAL_OFFLINE_MESSAGE,
+          ...TERMINAL_FETCH_NOTICES[terminalFetchFailureKind],
           tone: "warning",
           urgency: "status",
           testId: "playground-code-terminal-install-offline",

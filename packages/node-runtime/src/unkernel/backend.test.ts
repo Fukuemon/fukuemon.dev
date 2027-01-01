@@ -1136,7 +1136,7 @@ describe("起動した実行環境", () => {
     const asRoot = context.execs.filter((exec) => exec.user !== undefined);
     expect(asRoot.map((exec) => exec.user)).toStrictEqual(["root"]);
     expect(asRoot[0]?.args[1]).toContain("mkdir -p /work\n");
-    expect(asRoot[0]?.args[1]).toContain("chown user:user /work /work/node_modules");
+    expect(asRoot[0]?.args[1]).toContain("chown user:user /home/user /work /work/node_modules");
   });
 
   it("初期のファイルを親のディレクトリを作ってから書く", async () => {

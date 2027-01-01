@@ -6,6 +6,7 @@ import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { createStore } from "../../../shared/store/store";
 import { createNodePendingReset } from "./pending-reset.adapter";
+import type { FetchFailure } from "./launch/fetch-failure.logic";
 import { createLogTerminal, type ShellTerminal } from "./launch/log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
 import type {
@@ -165,6 +166,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   restart: done,
   reset: done,
   terminalFetchFailures: createStore(0),
+  terminalFetchFailureKind: createStore<FetchFailure | undefined>(undefined),
   ...overrides,
 });
 
@@ -190,7 +192,6 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   restarting: false,
   staged: false,
   installSkipped: false,
-  installOffline: false,
   installTimedOut: false,
   stopSaving: noop,
   requestSave: noop,
@@ -246,6 +247,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     startFailures: createStore(0),
     bootFailed: createStore(false),
     terminalFetchFailures: createStore(0),
+    terminalFetchFailureKind: createStore<FetchFailure | undefined>(undefined),
     restartWarning: createStore<RestartWarning | undefined>(undefined),
     versionChanged: createStore(false),
     busy: createStore(false),

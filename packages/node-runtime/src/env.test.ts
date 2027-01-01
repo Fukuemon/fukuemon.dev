@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { visitorEnv } from "./env";
 
+const npm = {
+  npm_config_registry: "http://registry.npmjs.org/",
+  npm_config_fetch_retries: "1",
+  npm_config_audit: "false",
+  npm_config_fund: "false",
+};
+
 const files = {
   portsFile: "/tmp/r/ports.json",
   httpTraceFile: "/tmp/r/http-trace.cjs",
@@ -10,11 +17,11 @@ const files = {
 };
 
 describe("visitorEnv", () => {
-  it("DB を使わないときは、ポートの URL を書くファイル、HTTP とコンソールを記録する preload、npm の取り直しを止める設定を渡す", () => {
+  it("DB を使わないときは、ポートの URL を書くファイル、HTTP とコンソールを記録する preload、npm の registry と再試行と audit と fund の設定を渡す", () => {
     expect(visitorEnv({ database: false, ...files })).toStrictEqual({
       PLAYGROUND_PORTS_FILE: "/tmp/r/ports.json",
       NODE_OPTIONS: "--require /tmp/r/http-trace.cjs --require /tmp/r/console-trace.cjs",
-      npm_config_fetch_retries: "0",
+      ...npm,
     });
   });
 
@@ -26,7 +33,7 @@ describe("visitorEnv", () => {
       PGHOST: "/tmp",
       PGUSER: "postgres",
       PGDATABASE: "postgres",
-      npm_config_fetch_retries: "0",
+      ...npm,
       DATABASE_URL: "postgres://postgres@%2Ftmp/postgres",
     });
   });

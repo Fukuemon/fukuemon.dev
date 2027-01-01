@@ -150,16 +150,15 @@ const waitSaved = async (page: Page) => {
 };
 
 /**
- * npm install が失敗するプロジェクト。存在しないパッケージを依存に足す。
- * constraint: 実行環境は今のところ外の網につながらず（packages/node-runtime/src/unkernel/kernel.ts の launchKernel が通信の設定を渡していない）、
- * 依存の取得は、パッケージの有無を調べる前に名前の解決（EAI_AGAIN）で失敗する
+ * npm install がパッケージの取得で失敗するプロジェクト。git の依存を足す。
+ * constraint: ゲストに git が無いので、registry への通信を待たずに失敗する
  */
 const installFailingProject = () => {
   const project = articleProject("node-server");
   project.files["package.json"] = JSON.stringify({
     name: "install-failing",
     version: "1.0.0",
-    dependencies: { "fukuemon-package-that-does-not-exist": "1.0.0" },
+    dependencies: { "git-dependency": "github:example/git-dependency" },
   });
   return project;
 };
@@ -490,7 +489,7 @@ const TARGETS: Target[] = [
       test.setTimeout(360_000);
       await serveProject(context, "node-server", installFailingProject());
       await page.goto(`/code/?runtimes=node&project=${articleEmbed("node-server").embedId}`);
-      const failed = byId(page, "booting").getByText("新しいパッケージは追加できません");
+      const failed = byId(page, "booting").getByText("このパッケージは追加できません");
       // constraint: 狭い配置では失敗の文が選んでいないタブにあり見えないので、DOM に出たことで待つ
       if (viewport === "mobile") await expect(failed).toBeAttached({ timeout: 300_000 });
       else await expect(failed).toBeVisible({ timeout: 300_000 });

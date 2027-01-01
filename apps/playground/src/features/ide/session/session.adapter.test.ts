@@ -1956,17 +1956,20 @@ describe("startup", () => {
     });
   });
 
-  it("npm install がパッケージを取得できずに失敗すると、offline の install-failed になる", async () => {
+  it("npm install がパッケージを取得できずに失敗すると、失敗の種類を持つ install-failed になる", async () => {
     let finish: (code: number) => void = () => undefined;
     const { session, latest } = setup(
       { kind: "saved", record: savedRecord },
       { installExit: new Promise<number>((resolve) => (finish = resolve)) },
     );
     await settle(session);
-    latest().handles.at(-1)?.output.append("npm error code EAI_AGAIN\n");
+    latest().handles.at(-1)?.output.append("npm error code ECONNREFUSED\n");
     finish(1);
     await settle(session);
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", offline: true });
+    expect(session.startup.getSnapshot()).toStrictEqual({
+      kind: "install-failed",
+      fetchFailure: "source",
+    });
   });
 });
 
@@ -3358,7 +3361,7 @@ describe("単独の画面の開き直しと失敗の印", () => {
 
 describe("パッケージを取得できない失敗", () => {
   const OUTPUT =
-    "\u001B[1mnpm\u001B[22m \u001B[31merror\u001B[39m \u001B[94mcode\u001B[39m EAI_AGAIN\r\n";
+    "\u001B[1mnpm\u001B[22m \u001B[31merror\u001B[39m \u001B[94mcode\u001B[39m ECONNREFUSED\r\n";
   const failedInShell = async (options?: Parameters<typeof setup>[1]) => {
     const fixture = setup({ kind: "empty" }, options);
     await settle(fixture.session);
@@ -3373,6 +3376,16 @@ describe("パッケージを取得できない失敗", () => {
     shell.output.append("$ ");
     shell.output.append(OUTPUT);
     expect(session.terminalFetchFailures.getSnapshot()).toBe(2);
+  });
+
+  it("シェルの出力の失敗の種類が替わると、新しい種類にする", async () => {
+    const { session, shell } = await failedInShell();
+    const first = session.terminalFetchFailureKind.getSnapshot();
+    shell.output.append("npm error code E503\r\n");
+    expect([first, session.terminalFetchFailureKind.getSnapshot()]).toStrictEqual([
+      "source",
+      "registry",
+    ]);
   });
 
   it("「実行」を押すと 0 に戻す", async () => {
@@ -3596,7 +3609,7 @@ describe("記事の埋め込み（embedded）", () => {
     };
   }
 
-  const OUTPUT = "npm error code EAI_AGAIN\r\n";
+  const OUTPUT = "npm error code ECONNREFUSED\r\n";
   const failedInShell = async () => {
     const fixture = setupEmbedded();
     await settle(fixture.session);

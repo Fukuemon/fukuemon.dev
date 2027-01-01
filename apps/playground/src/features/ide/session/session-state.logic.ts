@@ -11,6 +11,7 @@ import type { ProjectLoad } from "../../../infrastructure/project/project";
 import type { DraftFiles } from "./save/draft-files.adapter";
 import type { DraftTable, RecordedDraftEdit } from "./save/draft-table.logic";
 import type { CommandLog, ShellTerminal, createLogTerminal } from "./launch/log-terminal.adapter";
+import type { FetchFailure } from "./launch/fetch-failure.logic";
 import type { RecordSaver } from "./save/record-saver.adapter";
 import type { WorkspaceFiles } from "./save/workspace-files.adapter";
 import type { WritableStore } from "../../../shared/store/store";
@@ -55,7 +56,7 @@ export type WorkspaceState = {
 };
 
 /**
- * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき（offline はパッケージを取得できなかったこと、timedOut は待つ上限を超えて止めたことを示す）、
+ * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき（fetchFailure はパッケージを取得できなかった失敗の種類、timedOut は待つ上限を超えて止めたことを示す）、
  * waiting-run は npm install が成功するか省かれて実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * installing の booted は実行環境の起動が済んで npm install を待っていることを、skipped は npm install を省いたことを示す。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
@@ -64,7 +65,7 @@ export type WorkspaceState = {
 export type Startup =
   | { kind: "idle" }
   | { kind: "installing"; autoStart: boolean; stage?: BootStage; booted?: true }
-  | { kind: "install-failed"; offline?: true; timedOut?: true }
+  | { kind: "install-failed"; fetchFailure?: FetchFailure; timedOut?: true }
   | { kind: "waiting-run"; skipped?: true }
   | { kind: "started"; staged?: true; skipped?: true };
 
@@ -114,8 +115,8 @@ export type Instance = {
   staged: boolean;
   /** 依存がそろっていたので、npm install を省いたか。 */
   installSkipped: boolean;
-  /** 自動の npm install が、パッケージを取得できずに失敗したか。 */
-  installOffline: boolean;
+  /** 自動の npm install がパッケージを取得できずに失敗したときの種類。 */
+  installFetchFailure?: FetchFailure | undefined;
   /** 自動の npm install を、待つ上限を超えて止めたか。 */
   installTimedOut: boolean;
   stopSaving: () => void;
@@ -161,6 +162,8 @@ export type SessionState = {
   bootFailed: WritableStore<boolean>;
   /** 今の実行環境のシェルで、パッケージを取得できずに失敗した回数。知らせを消すと 0 に戻す。 */
   terminalFetchFailures: WritableStore<number>;
+  /** 今の実行環境のシェルで、最後に数えた失敗の種類。 */
+  terminalFetchFailureKind: WritableStore<FetchFailure | undefined>;
   restartWarning: WritableStore<RestartWarning | undefined>;
   versionChanged: WritableStore<boolean>;
   busy: WritableStore<boolean>;

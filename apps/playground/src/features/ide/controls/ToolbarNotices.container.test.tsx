@@ -14,8 +14,9 @@ const quiet: Input = {
   saveAlert: undefined,
   reloadNotice: undefined,
   terminalFetchFailures: 0,
+  terminalFetchFailureKind: undefined,
   installFailed: false,
-  installOffline: false,
+  installFetchFailure: undefined,
   installTimedOut: false,
   restartWarning: undefined,
   commandFailed: false,
@@ -178,12 +179,21 @@ describe("続く状態の通知", () => {
       undefined,
     ],
     [
-      "パッケージを取得できない npm install の失敗",
-      { installFailed: true, installOffline: true },
+      "registry にないパッケージで失敗した npm install",
+      { installFailed: true, installFetchFailure: "source" },
       "danger",
-      "新しいパッケージは追加できません",
-      "新しいパッケージは追加できません",
-      "このプレイグラウンドは、インターネットからパッケージを取りに行けません。package.json に足した行を消してから、実行環境を再起動してください。",
+      "このパッケージは追加できません",
+      "このパッケージは追加できません",
+      "追加できるのは npm の registry にあるパッケージだけです。git や URL を指定した依存は取得できません。package.json に足した行を消してから、実行環境を再起動してください。",
+      "ログを見る",
+    ],
+    [
+      "registry に届かず失敗した npm install",
+      { installFailed: true, installFetchFailure: "registry" },
+      "danger",
+      "パッケージを取得できませんでした",
+      "パッケージを取得できませんでした",
+      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、実行環境を再起動してください。",
       "ログを見る",
     ],
     [
@@ -282,10 +292,18 @@ describe("Toast だけの通知", () => {
       "status",
     ],
     [
-      "ターミナルでパッケージを追加できない",
-      { terminalFetchFailures: 1 },
+      "ターミナルで registry にないパッケージを追加できない",
+      { terminalFetchFailures: 1, terminalFetchFailureKind: "source" },
       "パッケージは追加できませんでした",
-      "このプレイグラウンドは、インターネットからパッケージを取りに行けません。サンプルに入っているパッケージは、そのまま使えます。",
+      "追加できるのは npm の registry にあるパッケージだけです。git や URL を指定した依存は取得できません。",
+      "注意",
+      "status",
+    ],
+    [
+      "ターミナルで registry に届かない",
+      { terminalFetchFailures: 1, terminalFetchFailureKind: "registry" },
+      "パッケージを取得できませんでした",
+      "npm の registry から取得できませんでした。ネットワークの接続を確認し、時間を置いてから、もう一度実行してください。",
       "注意",
       "status",
     ],
@@ -302,7 +320,11 @@ describe("Toast だけの通知", () => {
 describe("閉じた Toast", () => {
   it("ターミナルで次の失敗が起きると、出し直す", () => {
     function Probe({ failures }: { failures: number }) {
-      useToolbarNotices({ ...quiet, terminalFetchFailures: failures });
+      useToolbarNotices({
+        ...quiet,
+        terminalFetchFailures: failures,
+        terminalFetchFailureKind: "source",
+      });
       return null;
     }
     const tree = (failures: number) => (

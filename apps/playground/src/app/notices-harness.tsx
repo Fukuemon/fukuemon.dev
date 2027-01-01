@@ -12,6 +12,7 @@ import {
   fakeShellTerminal,
 } from "../features/ide/session/fake-session.adapter";
 import { NodeLayout } from "../features/ide/layout/NodeLayout.container";
+import type { FetchFailure } from "../features/ide/session/launch/fetch-failure.logic";
 import type { NodeSession } from "../features/ide/session/session.adapter";
 import type {
   ReloadNotice,
@@ -78,6 +79,7 @@ export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession =
     runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log, terminal })),
     workspace,
     startup: createStore<Startup>({ kind: "started" }),
+    terminalFetchFailureKind: createStore<FetchFailure | undefined>("source"),
     ...overrides,
   });
 };
