@@ -148,4 +148,43 @@ describe("SampleMenu", () => {
       confirmBusyAfterReopen: null,
     });
   });
+
+  it.each([
+    { name: "直前の処理が終わって移った", beforeSwitch: async () => true, reloads: 1 },
+    { name: "直前の処理が失敗して移らなかった", beforeSwitch: async () => false, reloads: 0 },
+    { name: "直前の処理が無く移った", beforeSwitch: () => undefined, reloads: 0 },
+  ])(
+    "$name 画面に bfcache から戻ったときの読み込み直しは $reloads 回である",
+    async ({ beforeSwitch, reloads }) => {
+      const reload = vi.fn();
+      vi.stubGlobal("location", { assign: vi.fn(), reload });
+      act(() =>
+        root.render(
+          <SampleMenu
+            beforeSwitch={beforeSwitch}
+            currentId="node-http"
+            needsConfirm={false}
+            options={options}
+            projectName="Node の HTTP サーバー"
+          />,
+        ),
+      );
+      act(() =>
+        container
+          .querySelector<HTMLButtonElement>("[data-testid=playground-code-sample-menu]")
+          ?.click(),
+      );
+      await act(async () =>
+        document
+          .querySelector<HTMLButtonElement>("[data-testid=playground-code-sample-item-hono]")
+          ?.click(),
+      );
+
+      dispatchPageShow(false);
+      expect(reload).not.toHaveBeenCalled();
+      dispatchPageShow(true);
+
+      expect(reload).toHaveBeenCalledTimes(reloads);
+    },
+  );
 });

@@ -97,6 +97,8 @@ export function Toolbar({
     terminalFetchFailures,
     running,
     run,
+    restart,
+    notifyResetting,
     runRef,
     confirming,
     pendingState,
@@ -104,6 +106,7 @@ export function Toolbar({
     cancelConfirm,
     resetting,
     resetFailed,
+    failedPaths,
     reset,
   } = useToolbar(session, narrow);
 
@@ -147,6 +150,7 @@ export function Toolbar({
     },
     run: () => {
       if (!busy && canRun && !running) run();
+      else notifyResetting();
     },
     help: onShowKeys,
   };
@@ -174,9 +178,10 @@ export function Toolbar({
     terminalFetchFailures,
     reloadNotice,
     resetFailed,
+    failedPaths,
     restartWarning,
     versionChanged: versionChanged && !pending,
-    onRestart: () => void session.restart(),
+    onRestart: restart,
     onShowLog,
     onResetRequest: openConfirm,
   });
@@ -206,11 +211,12 @@ export function Toolbar({
                 saveFailed,
                 savePending,
               })}
-              beforeSwitch={() =>
-                session.pendingReset.state.getSnapshot() === "none"
+              beforeSwitch={() => {
+                notifyResetting();
+                return session.pendingReset.state.getSnapshot() === "none"
                   ? undefined
-                  : session.pendingReset.commit({ leaving: true })
-              }
+                  : session.pendingReset.commit({ leaving: true });
+              }}
               options={SAMPLE_OPTIONS}
               projectName={session.projectName}
             />
@@ -231,7 +237,7 @@ export function Toolbar({
               {
                 id: "restart",
                 label: "実行環境を再起動",
-                onSelect: () => void session.restart(),
+                onSelect: restart,
                 isDisabled: busy,
                 mark: {
                   "data-element": "メニューの「実行環境を再起動」",

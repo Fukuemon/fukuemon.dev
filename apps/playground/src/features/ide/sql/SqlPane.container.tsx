@@ -13,6 +13,7 @@ import {
   useCurrentSqlResets,
   useDatabase,
   usePendingResetState,
+  usePendingResetStore,
   useRuntime,
   useSelection,
   useSettlePendingReset,
@@ -20,6 +21,7 @@ import {
   useSqlQuery,
 } from "../state/useRuntimeContext";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
+import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { bootFailureMessage } from "../session/messages.logic";
 import styles from "./SqlPane.module.css";
 
@@ -88,10 +90,12 @@ function SqlPaneConsole({
   const read = useCallback(() => readSchema(database), [database]);
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();
+  const notifyResetting = useResettingNotice(usePendingResetStore());
   const currentResets = useCurrentSqlResets();
 
   const run = (sql: string) =>
     new Promise<SqlResponse | undefined>((resolve) => {
+      notifyResetting();
       startRunning(async () => {
         const wasPending = pending.active;
         // constraint: 確定より先に実行すると、消える DB に実行する
@@ -113,6 +117,7 @@ function SqlPaneConsole({
       editorStates={editorStates}
       resets={resets}
       pending={pending.active}
+      commits={pending.commits}
       onChange={setQuery}
       runVariant="secondary"
       onRun={run}

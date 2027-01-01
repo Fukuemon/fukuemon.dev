@@ -1566,6 +1566,21 @@ describe("確認を出さない初期の状態に戻す", () => {
     expect(session.query.getSnapshot()).toBe("select 1; -- typed");
   });
 
+  it("実行は、保存した SQL の削除が終わるまで DB に送らない", async () => {
+    const { session, storage, run } = open();
+    let release: () => void = () => undefined;
+    storage.clear.mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)));
+    session.pendingReset.start();
+
+    const executed = session.execute("select 1;");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(run).not.toHaveBeenCalled();
+    release();
+    await executed;
+
+    expect(run).toHaveBeenCalledWith("select 1;");
+  });
+
   it("実行は、確定が終わってから行う", async () => {
     const { session, events } = open();
     session.pendingReset.start();
