@@ -102,6 +102,18 @@ describe("createSqlSession", () => {
     expect(session.databaseVersion.getSnapshot()).toBe(2);
   });
 
+  it("別のタブが DB を使っていて断った SQL では、databaseVersion を増やさない", async () => {
+    const { database, useElsewhere } = createInProcessDatabase({ storageName: "node/test" });
+    useElsewhere();
+    const session = createSqlSession(project, () => database);
+    const result = await session.execute("select 1");
+    expect({
+      refused: result !== undefined && "error" in result,
+      status: session.status.getSnapshot().kind,
+      version: session.databaseVersion.getSnapshot(),
+    }).toStrictEqual({ refused: true, status: "in-use", version: 0 });
+  });
+
   it("最後の実行の結果を持ち、実行ごとに id を増やす", async () => {
     const session = createSqlSession(project, () => fakeDatabase());
     await session.execute("select 1");
