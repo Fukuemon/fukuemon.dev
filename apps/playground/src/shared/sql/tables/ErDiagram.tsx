@@ -68,7 +68,7 @@ export function ErDiagram({
   /** 別のタブが DB を使っている間は true にする。その理由を出し、前に描けた図は残す。 */
   inUse?: boolean | undefined;
 }) {
-  const state = useSchema(read, version, owner);
+  const state = useSchema(read, version, owner, inUse);
   const schema = state.kind === "loaded" ? state.schema : undefined;
   const drawing = useDrawing(schema, useHorizontal());
   const empty = schema?.tables.length === 0;

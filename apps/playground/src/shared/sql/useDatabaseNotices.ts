@@ -1,6 +1,7 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 
 import { useNoticeWhile } from "../notices/useNotices";
+import { isDatabaseUnavailable } from "./database-access.logic";
 
 /** DB が止まった通知の題。通知と、結果の表示で同じ文にする。 */
 export const DATABASE_STOPPED_TITLE = "DB が停止しました";
@@ -37,7 +38,7 @@ export function useDatabaseNotices({
         }
       : undefined,
   );
-  const inUse = database?.kind === "in-use";
+  const inUse = isDatabaseUnavailable(database);
   useNoticeWhile(
     "db-in-use",
     inUse

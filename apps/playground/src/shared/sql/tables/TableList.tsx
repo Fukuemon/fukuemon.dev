@@ -42,7 +42,7 @@ export function TableList({
   /** 別のタブが DB を使っている間は true にする。その理由を出し、前に読めた一覧は残す。 */
   inUse?: boolean | undefined;
 }) {
-  const state = useSchema(read, version, owner);
+  const state = useSchema(read, version, owner, inUse);
 
   const hintId = useId();
 

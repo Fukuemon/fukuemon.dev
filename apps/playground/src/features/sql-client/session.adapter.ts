@@ -23,7 +23,7 @@ import {
 } from "../../infrastructure/persistence/workspace";
 import { coalesce } from "../../shared/lib/coalesce.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
-import { resetFailureOf } from "../../shared/sql/reset-failure.logic";
+import { isDatabaseUnavailable } from "../../shared/sql/database-access.logic";
 import { type PendingReset, createPendingReset } from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
@@ -202,7 +202,6 @@ export function createSqlSession(
   const isDirty = () => databaseWritten.getSnapshot() || inTransaction.getSnapshot();
   const pending = createPendingReset({
     isDirty,
-    failureOf: () => resetFailureOf(database.status),
     apply: async ({ leaving }) => {
       // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
       unfinished = undefined;
@@ -272,7 +271,9 @@ export function createSqlSession(
         const response = await watched.run(sql);
         // constraint: 実行が終わった時点で、確認を出すかの値が決まっているようにする
         await watched.checked();
-        shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
+        // constraint: 断った結果を持つと、使えるようになった後に古い理由が出る
+        if (!isDatabaseUnavailable(database.status.getSnapshot()))
+          shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
         return response;
       } finally {
         running.set(false);
@@ -280,7 +281,7 @@ export function createSqlSession(
         // constraint: 読み込みに失敗したときに一覧を読み直すと、次の読み込みを始める
         if (database.phase.getSnapshot().kind === "failed") loadFailedOnRun = true;
         // constraint: 別のタブが使っていて断った後に一覧を読み直すと、ロックを要求し直す
-        else if (database.status.getSnapshot().kind !== "in-use") bumpVersion();
+        else if (!isDatabaseUnavailable(database.status.getSnapshot())) bumpVersion();
       }
     },
     canSave,

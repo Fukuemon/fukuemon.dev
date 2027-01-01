@@ -1,3 +1,4 @@
+import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 // @vitest-environment jsdom
 import { ToastProvider } from "@fukuemon/ui";
 import { act } from "react";
@@ -217,6 +218,22 @@ describe("useToolbar", () => {
       press("reset");
     });
     expect(state()["resetFailure"]).toBe("in-use");
+  });
+
+  it.each([
+    ["別のタブが理由の失敗は、使えるようになると消す", "in-use", null],
+    ["ほかの失敗は、DB の状態が変わっても残す", "ready", "other"],
+  ] as const)("%s", async (_, kind, expected) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const status = createStore<DatabaseStatus>({ kind });
+    const session = fakeSession({ reset: () => Promise.reject(new Error("reset")) });
+    render({ ...session, database: fakeWorkerSqlDatabase({ status }) }, false);
+    press("open");
+    await act(async () => {
+      press("reset");
+    });
+    await act(async () => status.set({ kind: "ready" }));
+    expect(state()["resetFailure"] ?? null).toBe(expected);
   });
 });
 

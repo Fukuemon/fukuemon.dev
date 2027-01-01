@@ -3,7 +3,9 @@ import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
 import { parseFrameMessage } from "@fukuemon/playground-project/messages";
-import { ToastProvider } from "@fukuemon/ui";
+import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
+import { type NoticeItem, ToastProvider, useNoticeCenter } from "@fukuemon/ui";
+import { useLayoutEffect } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -779,5 +781,79 @@ describe("NodeLayout（記事との接続）", () => {
     await settle();
 
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("NodeLayout（別のタブが DB を使う間）", () => {
+  const title = "DB は別のタブで使っています";
+  const notices: { items: readonly NoticeItem[] } = { items: [] };
+  function Notices() {
+    const center = useNoticeCenter();
+    useLayoutEffect(() => {
+      notices.items = center?.items ?? [];
+    });
+    return null;
+  }
+
+  it("結果、テーブルの一覧、ER 図、お知らせに理由を出し、使えるようになると読み直して消す", async () => {
+    const status = createStore<DatabaseStatus>({ kind: "in-use" });
+    const run = async (): Promise<SqlResponse> =>
+      status.getSnapshot().kind === "in-use"
+        ? { error: { message: "断られた理由" }, ms: 0 }
+        : { results: [], ms: 1 };
+    const running = { runtime: fakeRuntime(), log: createStore([]), terminal: fakeShellTerminal() };
+    await act(async () => {
+      render(
+        <ToastProvider>
+          <NodeLayout
+            embedded={false}
+            panes={{ node: true, sql: true }}
+            selection={parseRuntimes("?runtimes=node,sql")}
+            session={fakeNodeSession({
+              project: { ...nodeDefaultProject, database: true },
+              database: fakeWorkerSqlDatabase({ status, run }),
+              runtime: createStore(Promise.resolve({ kind: "running" as const, ...running })),
+              workspace: createStore(running),
+            })}
+          />
+          <Notices />
+        </ToastProvider>,
+      );
+    });
+    const textOf = (testId: string) => screen.getByTestId(testId).textContent;
+    const press = (element: HTMLElement) => act(async () => void fireEvent.click(element));
+    const titles = () => notices.items.map((item) => item.title);
+
+    await press(screen.getByRole("tab", { name: "SQL" }));
+    await press(screen.getByTestId("playground-code-tables-toggle"));
+    await press(screen.getByTestId("playground-code-sql-run"));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-tables")).toContain(
+        "DB を別のタブで使っているため、テーブルを読めません。",
+      );
+    });
+    expect(textOf("playground-code-sql-result")).toContain(title);
+    expect(titles()).toContain(title);
+
+    await act(async () => status.set({ kind: "ready" }));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-tables")).toContain("テーブルがありません");
+    });
+    expect(textOf("playground-code-sql-result")).toContain("まだ実行していません");
+    expect(textOf("playground-code-sql-result")).not.toContain("断られた理由");
+    expect(titles()).not.toContain(title);
+
+    await act(async () => status.set({ kind: "in-use" }));
+    await press(screen.getByRole("tab", { name: "ER 図" }));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-er")).toContain(
+        "DB を別のタブで使っているため、ER 図を読めません。",
+      );
+    });
+    await act(async () => status.set({ kind: "ready" }));
+    await vi.waitFor(() => {
+      expect(textOf("playground-code-er")).toContain("テーブルがありません");
+    });
+    expect(textOf("playground-code-er")).not.toContain("別のタブ");
   });
 });

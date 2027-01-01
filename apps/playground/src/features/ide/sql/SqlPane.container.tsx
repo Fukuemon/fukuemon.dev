@@ -4,6 +4,7 @@ import { Button, EditorFrame } from "@fukuemon/ui";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
+import { isDatabaseUnavailable } from "../../../shared/sql/database-access.logic";
 import { SqlConsole } from "../../../shared/sql/SqlConsole";
 import { progressLabel } from "../../../shared/sql/progress.logic";
 import { SqlSwitch } from "../../../shared/sql/SqlSwitch.view";
@@ -88,7 +89,7 @@ function SqlPaneConsole({
     database.phase.getSnapshot,
     database.phase.getSnapshot,
   );
-  const inUse = useStore(database.status).kind === "in-use";
+  const inUse = isDatabaseUnavailable(useStore(database.status));
   const read = useCallback(() => readSchema(database), [database]);
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();

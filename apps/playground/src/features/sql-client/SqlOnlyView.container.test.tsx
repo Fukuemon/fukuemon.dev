@@ -619,9 +619,10 @@ describe("SqlOnlyView の通知", () => {
       Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
     });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const status = createStore<DatabaseStatus>({ kind: "in-use" });
     const session: SqlSession = {
       ...createSession(),
-      status: createStore<DatabaseStatus>({ kind: "in-use" }),
+      status,
       reset: () => Promise.reject(new Error("in use")),
     };
     await act(async () => {
@@ -637,6 +638,9 @@ describe("SqlOnlyView の通知", () => {
     expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(
       "この教材の DB を別のタブで使っているため、消せません。DB と保存した SQL は前のままです。別のタブを閉じてから、もう一度「初期の状態に戻す」を押してください。",
     );
+
+    await act(async () => status.set({ kind: "ready" }));
+    expect(document.querySelector('[data-testid="toast"]')).toBeNull();
   });
 
   it("失敗、失敗、成功の後に 4 秒たっても、失敗の Toast は戻らない", async () => {

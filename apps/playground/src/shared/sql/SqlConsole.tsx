@@ -17,6 +17,7 @@ import { useKeyBarRun } from "../key-bar/key-bar-store";
 import { EmbeddedFrameContext } from "../layout/embedded-frame";
 import { useTyping } from "../layout/typing";
 import { useLayoutMode } from "../layout/useLayoutMode";
+import { isDatabaseUnavailable } from "./database-access.logic";
 import { formatResultSummary, formatTruncatedSummary } from "./result/result";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
 import { SqlInput } from "./input/SqlInput";
@@ -174,6 +175,7 @@ export function SqlConsole({
     onRun,
     shown: givenShown,
     onRan: showResult,
+    status,
   });
   useImperativeHandle(handleRef, () => ({ run: () => void run() }));
   useKeyBarRun("sql", { run: () => void run(), disabled: false, loading: running });
@@ -229,7 +231,7 @@ export function SqlConsole({
       runLabel={runLabel}
       showSummary={stacked || (!narrowTabs && !(mode === "wide" && renderWideResults))}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
-      inUse={database.kind === "in-use"}
+      inUse={isDatabaseUnavailable(database)}
       shown={shown}
     />
   );

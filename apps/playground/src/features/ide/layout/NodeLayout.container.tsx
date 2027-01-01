@@ -17,6 +17,7 @@ import {
 } from "../../../shared/code-editor/carried-focus";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
 import { FloatingNoticeButton } from "../../../shared/notices/FloatingNoticeButton";
+import { isDatabaseUnavailable } from "../../../shared/sql/database-access.logic";
 import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { type ShortcutActions, ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
@@ -162,7 +163,7 @@ export function NodeLayout({
   // constraint: SQL のペインは隠れるか作り直されるので、トランザクションの状態はここで持つ。初期の状態に戻す前の実行の結果は数えない
   const [transaction, setTransaction] = useState({ resets: sqlResets, open: false });
   // constraint: 停止した DB と開けない DB のトランザクションは残らないので、記録を消して、戻った後に通知を復活させない
-  if ((database?.kind === "stopped" || database?.kind === "in-use") && transaction.open) {
+  if ((database?.kind === "stopped" || isDatabaseUnavailable(database)) && transaction.open) {
     setTransaction({ ...transaction, open: false });
   }
   useDatabaseNotices({

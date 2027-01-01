@@ -20,6 +20,7 @@ import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql/tables/ErDiagram";
 import { FloatingNoticeButton } from "../../shared/notices/FloatingNoticeButton";
 import { StatusBarFrame } from "../../shared/notices/StatusBarFrame";
+import { isDatabaseUnavailable } from "../../shared/sql/database-access.logic";
 import { SqlConsole, type SqlConsoleHandle } from "../../shared/sql/SqlConsole";
 import { TableList } from "../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql/tables/tables";
@@ -264,7 +265,7 @@ export function SqlOnlyView({
 
   const tableList = (
     <TableList
-      inUse={database.kind === "in-use"}
+      inUse={isDatabaseUnavailable(database)}
       heading={!narrow && !stacked}
       onPick={(table) => {
         session.setQuery(
@@ -290,7 +291,7 @@ export function SqlOnlyView({
 
   const erDiagram = (
     <ErDiagram
-      inUse={database.kind === "in-use"}
+      inUse={isDatabaseUnavailable(database)}
       owner={session}
       read={session.readSchema}
       version={databaseVersion}

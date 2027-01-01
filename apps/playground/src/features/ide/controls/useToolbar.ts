@@ -6,6 +6,7 @@ import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import type { ResetFailure } from "../../../shared/store/pending-reset";
 import { useStore } from "../../../shared/store/useStore";
 import { resetFailureOf } from "../../../shared/sql/reset-failure.logic";
+import { useForgetUnavailableFailure } from "../../../shared/sql/useForgetUnavailableFailure";
 import type { NodeSession } from "../session/session.adapter";
 import type { Startup } from "../session/session-state.logic";
 
@@ -40,6 +41,10 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   const pendingState = useStore(session.pendingReset.state);
   const pendingFailed = useStore(session.pendingReset.failed);
   const confirmRequested = useStore(session.pendingReset.confirmRequested);
+  useForgetUnavailableFailure(session.database?.status, resetFailure ?? pendingFailed, () => {
+    setResetFailure(undefined);
+    session.pendingReset.failed.set(undefined);
+  });
   const focusAfterReset = useRef(false);
   const runRef = useRef<HTMLButtonElement>(null);
 
