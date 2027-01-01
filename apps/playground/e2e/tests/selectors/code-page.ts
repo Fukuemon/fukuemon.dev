@@ -485,3 +485,6 @@ export const httpListSurface = (page: Page | FrameLocator) =>
 /** HTTP の詳細の、見えている面を塗る ToolPane。 */
 export const httpDetailSurface = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-http-detail").locator("section").first();
+
+/** ページの文書の根の要素 */
+export const documentRoot = (scope: Page | FrameLocator) => scope.locator("html");

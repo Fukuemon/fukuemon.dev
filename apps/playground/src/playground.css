@@ -16,6 +16,11 @@ body {
   line-height: var(--app-text-body-line-height);
 }
 
+/* constraint: 記事の枠の払いを後ろの記事へ伝えない。送る面ごとに指定すると、面でない帯やキーの段の払いが記事へ伝わるので、枠の文書の根に置く。単独の画面は、ページの引っ張って更新が変わるので指定しない */
+:where(html[data-embedded]) {
+  overscroll-behavior-y: contain;
+}
+
 /*
  * CodeMirror のエディタを囲む要素の輪。エディタ（contenteditable）は押して入っても :focus-visible が真になるので、
  * useEditorFocusOrigin が付ける data-editor-focus がキーの操作のときだけ、囲む要素に共有の輪（packages/ui/src/tokens/focus.css）と同じ形を引く。
