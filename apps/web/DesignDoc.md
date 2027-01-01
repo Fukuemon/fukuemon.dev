@@ -115,6 +115,8 @@ URL は、トップの HTML が読む CSS と埋め込みの `<style>` の `@fon
 - 記事から埋め込み枠に `postMessage` で `connect` を送り、`controlsPanes` に「幅が 48rem 未満か」を渡す。`load` のたびと 48rem をまたいだときに `connect` を送り直す。
   - 幅 48rem 未満では、`connect` の直後と、高さ 500px 未満かつ幅 48rem 未満の条件が変わったときに、要求の番号 `request` を付けた `place-actions`（`inFrame`）を埋め込み枠へ送る。
   - 幅 48rem 以上では、`ready` を受けたときに `place-close`（`inFrame: true`）を埋め込み枠へ送り、`ready` を受けた埋め込み枠に別の教材を読み込む前に `inFrame: false` を送る。
+  - 幅 48rem 未満で面を開いている間は、下のバーと「保存」「実行」の行が覆う高さを `set-bottom-room`（`height`）で埋め込み枠へ送り、低い横向き（高さ 500px 未満）では 0 を送る。  
+    埋め込み枠から `bottom-room-placed` を受けたら、高さ 500px 以上で iframe の下の余白を外す。
   - 接続した埋め込み枠へは、入力中の状態（`typing` と `hideFileTabs`）が変わったときと、入力中に `ready` を受けたときに `set-typing` を送る。キーボードを除く前の高さが 500px 未満のときは `hideFileTabs` を真にする。
   - 接続の後と、ウィンドウの高さが 500px の境界を越えたときに、記事の幅にかかわらず、ウィンドウの高さが 500px 未満かを `set-window-height`（`low`）で埋め込み枠へ送る。
   - 記事は iframe の URL に `theme` を付け、開いた後に選び直した値は `set-theme` で送る。

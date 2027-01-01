@@ -21,6 +21,9 @@ import * as Stories from "./PaneTabs.stories";
 
 ### 下のタブバー
 
+`bottom` の帯は面の下端に重ね、覆う高さを `--app-pane-tabs-bar-room` でペインに渡す。  
+高さを持つ `footer` は帯の上に置き、自分で帯を避ける `footer` には `data-bar-overlay` を付ける。
+
 <Canvas of={Stories.Bottom} />
 
 ### 下のタブバー（タブがバーを超える）
