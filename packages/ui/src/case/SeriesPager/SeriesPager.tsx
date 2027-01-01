@@ -77,7 +77,7 @@ export function SeriesPager({
           </Link>
         )}
         」 <span aria-hidden="true">{`${position} / ${total}`}</span>
-        <span className={styles["srOnly"]}>{`${total} 本のうち ${position} 本目`}</span>
+        <span data-sr-only>{`${total} 本のうち ${position} 本目`}</span>
       </p>
       {(prev || next) && (
         <div className={styles["links"]}>

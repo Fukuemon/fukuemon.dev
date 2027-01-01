@@ -67,7 +67,7 @@ import styles from "./ArticlePlayground.module.css";
     hidden
   >
   </button>
-  <div class={styles["sr"]} data-save-alert role="alert"></div>
+  <div data-sr-only data-save-alert role="alert"></div>
   <nav class={styles["dock"]} data-dock aria-label="表示の切り替え">
     <div class:list={[styles["why"], styles["save-failure"]]} data-save-failure aria-hidden="true" hidden>
     </div>
@@ -101,7 +101,7 @@ import styles from "./ArticlePlayground.module.css";
         実行
       </button>
     </div>
-    <span id="article-save-status" class={styles["sr"]} data-save-status></span>
+    <span id="article-save-status" data-sr-only data-save-status></span>
     <div class:list={[styles["bar"], glassSurfaceClassName({ shape: "pill" })]} data-pane-bar>
       <button
         type="button"
@@ -212,7 +212,7 @@ import styles from "./ArticlePlayground.module.css";
     </div>
     {
       ["editor", "preview", "log", "terminal", "sql"].map((pane) => (
-        <span id={`article-why-${pane}`} class={styles["sr"]} />
+        <span id={`article-why-${pane}`} data-sr-only />
       ))
     }
     <button

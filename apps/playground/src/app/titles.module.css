@@ -6,17 +6,6 @@
   line-height: var(--app-text-heading-sm-line-height);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  border-width: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* 高さの低い画面では、題を読み上げだけに残す（apps/playground/adr/narrow-layout.md） */
 @media (max-height: 499.98px) {
   .title {

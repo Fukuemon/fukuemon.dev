@@ -112,13 +112,13 @@ export function NoticeCountButton({
             size={ICON_SIZE_PX}
             tone={first.kind}
           />
-          <span className={styles["srOnly"]}>{NOTICE_TONE_LABEL[first.kind]}: </span>
+          <span data-sr-only>{NOTICE_TONE_LABEL[first.kind]}: </span>
           <span>{first.label}</span>
         </span>
       ) : (
         counts.map(({ kind, count }, index) => (
           <span className={styles["group"]} key={kind}>
-            {index > 0 && <span className={styles["srOnly"]}> </span>}
+            {index > 0 && <span data-sr-only> </span>}
             <NoticeIcon
               className={clsx(styles["icon"], iconToneClass[kind])}
               size={ICON_SIZE_PX}

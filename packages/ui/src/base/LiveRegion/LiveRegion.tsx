@@ -38,7 +38,7 @@ export function LiveRegion({ announcement }: LiveRegionProps): ReactElement {
       .filter((item) => item.urgency === urgency)
       .map((item) => <span key={item.id}>{item.text}</span>);
   return (
-    <div className={styles["root"]}>
+    <div className={styles["root"]} data-sr-only>
       <div aria-atomic="true" role="alert">
         {textOf("alert")}
       </div>

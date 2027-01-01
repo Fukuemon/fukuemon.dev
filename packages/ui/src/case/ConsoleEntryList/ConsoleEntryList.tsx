@@ -117,7 +117,7 @@ export function ConsoleEntryList({
             {level}
             <span className={styles["count"]}>
               {counts[level]}
-              <span className={styles["srOnly"]}> 件</span>
+              <span data-sr-only> 件</span>
             </span>
           </button>
         );

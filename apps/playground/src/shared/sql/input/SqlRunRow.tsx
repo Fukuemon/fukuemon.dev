@@ -35,7 +35,7 @@ export function SqlHelpButton({ placement }: { placement?: "bottom" | "top" }) {
 /** 入力欄のキーの操作の説明。画面に常に出さず、? で開く。読み上げでは、入力欄の説明として常に伝える。 */
 export function SqlRunHint({ id }: { id: string }) {
   return (
-    <span className={styles["srOnly"]} id={id}>
+    <span data-sr-only id={id}>
       {SQL_HINT}
     </span>
   );

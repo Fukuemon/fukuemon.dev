@@ -1,7 +1,5 @@
 import type { DiffRow } from "../../../shared/lib/line-diff.logic";
 import { rowSentence } from "./diff-text.logic";
-import styles from "./EditorPane.module.css";
-
 /** 追加、変更、削除した行の、読み上げだけの一覧。エディタの左端の印は読み上げられないので、ここで伝える。 */
 export function DiffList({ rows }: { rows: readonly DiffRow[] }) {
   if (rows.length === 0) return null;
@@ -14,7 +12,7 @@ export function DiffList({ rows }: { rows: readonly DiffRow[] }) {
     return { key: `${count}:${sentence}`, sentence };
   });
   return (
-    <ul aria-label="元のコードとの差分" className={styles["srOnly"]}>
+    <ul aria-label="元のコードとの差分" data-sr-only>
       {items.map(({ key, sentence }) => (
         <li key={key}>{sentence}</li>
       ))}

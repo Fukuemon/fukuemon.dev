@@ -92,7 +92,7 @@ export function HttpExchangeSummary({
         <span aria-hidden="true" className={styles["arrow"]}>
           →
         </span>
-        <span className={styles["srOnly"]}>から</span>
+        <span data-sr-only>から</span>
         <ActorName actors={actors} id={exchange.toId} />
       </span>
       <span className={styles["request"]}>

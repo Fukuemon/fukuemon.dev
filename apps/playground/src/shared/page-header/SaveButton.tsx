@@ -37,7 +37,7 @@ export function SaveButton({
         <span className={styles["label"]}>保存</span>
       </Button>
       {status !== undefined && (
-        <span className={styles["status"]} id={statusId}>
+        <span data-sr-only id={statusId}>
           {status}
         </span>
       )}

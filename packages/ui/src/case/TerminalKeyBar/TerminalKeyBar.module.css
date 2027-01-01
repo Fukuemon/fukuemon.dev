@@ -39,17 +39,6 @@
   border: 0;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  border-width: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .key {
   display: flex;
   min-width: 2.75rem;

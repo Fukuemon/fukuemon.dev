@@ -15,13 +15,13 @@ function Mark({ state }: { state: FileTreeState }) {
     <>
       {state.unsaved && (
         <>
-          <span className={styles["srOnly"]}>、未保存</span>
+          <span data-sr-only>、未保存</span>
           <span aria-hidden="true" className={styles["unsaved"]} />
         </>
       )}
       {change && (
         <>
-          <span className={styles["srOnly"]}>、{change.name}</span>
+          <span data-sr-only>、{change.name}</span>
           <span aria-hidden="true" className={styles[change.className]}>
             {change.symbol}
           </span>

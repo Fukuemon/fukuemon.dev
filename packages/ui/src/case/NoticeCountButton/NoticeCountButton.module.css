@@ -73,17 +73,6 @@
   color: var(--app-color-info);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  border-width: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @media (forced-colors: active) {
   .button {
     border: 1px solid CanvasText !important;

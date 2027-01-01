@@ -1,14 +1,3 @@
-.root {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  border-width: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* constraint: span のままだと同じ緊急度の文が区切りなしで 1 行に続くので、行を分ける */
 .root span {
   display: block;

@@ -129,7 +129,7 @@ export function TerminalKeyBar({
         </p>
       )}
       <fieldset className={styles["keys"]}>
-        <legend className={styles["srOnly"]}>補助のキー</legend>
+        <legend data-sr-only>補助のキー</legend>
         <button
           {...keepFocus}
           className={styles["key"]}

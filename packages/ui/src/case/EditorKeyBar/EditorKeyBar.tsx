@@ -84,7 +84,7 @@ export function EditorKeyBar({ onKey, onDismiss, actions, testIds, marks }: Edit
       {...marks?.bar}
     >
       <fieldset className={styles["keys"]}>
-        <legend className={styles["srOnly"]}>補助のキー</legend>
+        <legend data-sr-only>補助のキー</legend>
         {KEYS.map((item) => (
           <button
             aria-label={item.name}

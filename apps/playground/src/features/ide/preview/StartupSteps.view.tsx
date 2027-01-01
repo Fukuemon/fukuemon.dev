@@ -32,9 +32,7 @@ export function StartupSteps({ steps }: { steps: readonly Step[] }) {
           </span>
           <span>
             {step.label}
-            {STATE_TEXTS[step.state] && (
-              <span className={styles["srOnly"]}>{STATE_TEXTS[step.state]}</span>
-            )}
+            {STATE_TEXTS[step.state] && <span data-sr-only>{STATE_TEXTS[step.state]}</span>}
             {step.hint && <small className={styles["hint"]}>{step.hint}</small>}
           </span>
         </li>

@@ -50,7 +50,7 @@ export function TableList({
       data-element="テーブルの一覧"
       data-testid="playground-code-tables"
     >
-      <span className={styles["srOnly"]} id={hintId}>
+      <span data-sr-only id={hintId}>
         押すと、このテーブルを参照する SQL を入力欄に追加します
       </span>
       {heading && <h2 className={styles["heading"]}>テーブル</h2>}

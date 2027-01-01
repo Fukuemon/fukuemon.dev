@@ -140,6 +140,18 @@
     font-family: var(--app-text-font-mono);
   }
 
+  /* constraint: *.module.css が勝つので、この属性の要素に position、width、height、clip-path を指定すると、文字が画面に出る */
+  [data-sr-only] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    border-width: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* フォーカスの表示。墨の 2px の 1 重の輪を、文字を操作する要素の外へ引く */
   :focus-visible {
     outline: 2px solid var(--app-color-focus);
