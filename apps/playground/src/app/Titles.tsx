@@ -9,11 +9,7 @@ export const title = (
 
 /** ヘッダの帯の題。帯は教材の名前を見せるので、題を読み上げだけに残す。 */
 export const srTitle = (
-  <h1
-    className={styles["srOnly"]}
-    data-element="ページ見出し"
-    data-testid="playground-code-heading"
-  >
+  <h1 data-sr-only data-element="ページ見出し" data-testid="playground-code-heading">
     コードの実行環境
   </h1>
 );

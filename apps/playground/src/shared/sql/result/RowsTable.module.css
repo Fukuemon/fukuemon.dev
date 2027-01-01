@@ -5,17 +5,6 @@
   gap: var(--app-space-sm);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  border-width: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .mono {
   font-family: var(--app-text-font-mono);
 }

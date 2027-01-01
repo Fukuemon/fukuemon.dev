@@ -16,18 +16,6 @@
   line-height: var(--app-text-label-compact-line-height);
 }
 
-/* 見出しを画面に出さず、読み上げにだけ渡す */
-.labelHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  border-width: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .required {
   margin-left: var(--app-space-sm);
   color: var(--app-color-danger);

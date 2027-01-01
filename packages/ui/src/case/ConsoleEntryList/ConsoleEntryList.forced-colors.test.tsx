@@ -16,7 +16,7 @@ describe("ConsoleEntryList の forced-colors: active", () => {
       ...screen.getByRole("region", { name: "ログの行" }).querySelectorAll(":scope > ol > li"),
     ];
     const edges = rows.map((row) => ({
-      level: row.querySelector('[class*="srOnly"]')?.textContent,
+      level: row.querySelector("[data-sr-only]")?.textContent,
       left: style(row).borderLeftColor !== canvas(),
       bottom: style(row).borderBottomWidth !== "0px" && style(row).borderBottomColor !== canvas(),
     }));

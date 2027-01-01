@@ -74,7 +74,7 @@ export function ToolPane({
       aria-labelledby={titleId}
       className={clsx(styles["root"], surface === "sidebar" && styles["rootSidebar"])}
     >
-      <h2 className={styles["srOnly"]} id={titleId}>
+      <h2 data-sr-only id={titleId}>
         {title}
       </h2>
       {hasActions && <div className={styles["actions"]}>{actions}</div>}

@@ -126,7 +126,7 @@ export function Toast({
       <NoticeIcon className={styles["icon"]} size={TOAST_ICON_SIZE_PX} tone={tone} />
       <div className={clsx(styles["text"], !hasButtons && styles["textOnly"])}>
         <p className={styles["title"]} id={titleId}>
-          <span className={styles["srOnly"]}>{NOTICE_TONE_LABEL[tone]}: </span>
+          <span data-sr-only>{NOTICE_TONE_LABEL[tone]}: </span>
           {title}
         </p>
         {message !== undefined && <p className={styles["message"]}>{message}</p>}

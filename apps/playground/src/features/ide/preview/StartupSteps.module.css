@@ -64,15 +64,6 @@
   line-height: var(--app-text-compact-line-height);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* ハイコントラストでは背景の色が消えるので、終わりと失敗の印は太い枠で分ける */
 @media (forced-colors: active) {
   .done .mark,

@@ -24,7 +24,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           <Table.Row>
             <Table.HeaderCell align="end">
               <span aria-hidden="true">#</span>
-              <span className={styles["srOnly"]}>行の番号</span>
+              <span data-sr-only>行の番号</span>
             </Table.HeaderCell>
             {range.columns.map((column) => (
               <Table.HeaderCell align={column.numeric ? "end" : "start"} key={column.key}>

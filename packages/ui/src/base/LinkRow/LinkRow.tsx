@@ -36,7 +36,7 @@ export function LinkRow({ title, description, technologies = [], ...props }: Lin
       <span className={styles["description"]}>{description}</span>
       {technologies.length > 0 && (
         <span className={styles["technologies"]}>
-          <span className={styles["srOnly"]}>使う技術:</span>
+          <span data-sr-only>使う技術:</span>
           {technologies.map((technology) => (
             <span key={technology}>{technology}</span>
           ))}

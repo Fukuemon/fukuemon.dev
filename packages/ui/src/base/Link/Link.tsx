@@ -48,7 +48,7 @@ export function Link({
       target={isExternal ? "_blank" : props.target}
     >
       {isLargeTarget ? <span className={styles["rule"]}>{children}</span> : children}
-      {isExternal && <span className={styles["srOnly"]}>（新しいタブで開く）</span>}
+      {isExternal && <span data-sr-only>（新しいタブで開く）</span>}
     </a>
   );
 }

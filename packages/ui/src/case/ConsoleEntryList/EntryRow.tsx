@@ -97,7 +97,7 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
       <span className={clsx(styles["mark"], startsWithTree && styles["alignToTree"])}>
         <LevelIcon level={entry.level} />
       </span>
-      <span className={styles["srOnly"]}>{entry.level}</span>
+      <span data-sr-only>{entry.level}</span>
       {/* 時刻は印の右の固定幅の列に置き、行をまたいで縦にそろえる。HH:MM:SS.mmm の 12 字が収まる幅にし、長い書式では列を広げる */}
       {entry.time !== undefined && (
         <span className={clsx(styles["time"], startsWithTree && styles["alignToTree"])}>

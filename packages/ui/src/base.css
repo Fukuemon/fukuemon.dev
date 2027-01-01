@@ -1,6 +1,6 @@
 /*
- * CSS Modules（*.module.css）で書く画面とコンポーネントが共有する、初期化とフォーカスの表示と動きを減らす設定。
- * 初期化とフォーカスの表示は @layer base に置く。*.module.css は層の外にあるので、これを上書きできる。
+ * CSS Modules（*.module.css）で書く画面とコンポーネントが共有する、初期化、フォーカスの表示、読み上げにだけ渡す規則、動きを減らす設定。
+ * 初期化、フォーカスの表示、読み上げにだけ渡す規則は @layer base に置く。*.module.css は層の外にあるので、これを上書きできる。
  * 動きを減らす設定（!important）は、層の中で優先順が逆転するのを避けるため、層の外（ファイル末尾）に置く。
  * 読み込むのは、画面のエントリー（apps/web の site.css、apps/playground の playground.css、Storybook の preview.css）だけである。
  * 色、余白、文字、動きは、tokens/app.gen.css の --app-… だけを参照する。
@@ -138,6 +138,18 @@
   pre,
   samp {
     font-family: var(--app-text-font-mono);
+  }
+
+  /* constraint: *.module.css が勝つので、この属性の要素に clip-path を指定すると文字が画面に出て、position、width、height を指定すると文字は出ないが、場所を取って周りの要素がずれる */
+  [data-sr-only] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    border-width: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* フォーカスの表示。墨の 2px の 1 重の輪を、文字を操作する要素の外へ引く */

@@ -59,11 +59,8 @@ export function TextField({
   return (
     <div className={clsx(styles["root"], isCompact && styles["compact"])}>
       <label
-        className={clsx(
-          styles["label"],
-          isCompact && styles["labelCompact"],
-          isLabelHidden && styles["labelHidden"],
-        )}
+        className={clsx(styles["label"], isCompact && styles["labelCompact"])}
+        data-sr-only={isLabelHidden || undefined}
         htmlFor={id}
       >
         {label}

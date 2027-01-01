@@ -106,17 +106,6 @@
   animation: none !important;
 }
 
-.live {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  padding: 0;
-  overflow: hidden;
-  border-width: 0;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* ページのスクロールを止めず、canvas を本文の後ろに固定し、フォーカスした要素がヘッダーと帯に隠れないようにする */
 :global(html.stage-on) {
   overflow: visible;

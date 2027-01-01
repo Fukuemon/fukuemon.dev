@@ -54,7 +54,7 @@ describe("ConsoleEntryList", () => {
 
   it("行ごとに、ログレベルの名前と印を出し、warn と error の行には状態の色を当てる", () => {
     render(<Default />);
-    const levels = rows().map((item) => item.querySelector('[class*="srOnly"]')?.textContent);
+    const levels = rows().map((item) => item.querySelector("[data-sr-only]")?.textContent);
     expect(levels).toStrictEqual(["debug", "log", "info", "warn", "error", "log", "log"]);
     expect({
       warn: [getComputedStyle(row(3)).borderLeftColor, getComputedStyle(row(3)).backgroundColor],
