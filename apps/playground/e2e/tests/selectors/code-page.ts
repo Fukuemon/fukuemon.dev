@@ -221,6 +221,9 @@ export const noticeCount = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-notice-count");
 
 /** 開いた通知の欄の、name のボタン。 */
+export const noticePanel = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-notice-panel");
+
 export const noticeAction = (page: Page | FrameLocator, name: string) =>
   page.getByTestId("playground-code-notice-panel").getByRole("button", { name });
 

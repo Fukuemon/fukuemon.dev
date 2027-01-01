@@ -57,6 +57,7 @@ export function ErDiagram({
   read,
   version,
   owner,
+  inUse = false,
 }: {
   /** スキーマを読む。図を出している間、version が変わるたびに呼ぶ。 */
   read: () => Promise<SchemaResponse>;
@@ -64,6 +65,8 @@ export function ErDiagram({
   version: number;
   /** 読んだスキーマを覚える単位。テーブルの一覧と同じ値を渡す。 */
   owner: object;
+  /** 別のタブが DB を使っている間は true にする。その理由を出し、前に描けた図は残す。 */
+  inUse?: boolean | undefined;
 }) {
   const state = useSchema(read, version, owner);
   const schema = state.kind === "loaded" ? state.schema : undefined;
@@ -84,7 +87,12 @@ export function ErDiagram({
       {(state.kind === "loading" || (!empty && drawing?.kind === "drawing")) && (
         <Loading density="compact" label="ER 図を読み込んでいます" />
       )}
-      {state.kind === "failed" && <p className={styles["muted"]}>ER 図を読めませんでした</p>}
+      {inUse && state.kind !== "loading" && (
+        <p className={styles["muted"]}>DB を別のタブで使っているため、ER 図を読めません。</p>
+      )}
+      {!inUse && state.kind === "failed" && (
+        <p className={styles["muted"]}>ER 図を読めませんでした</p>
+      )}
       {empty && <p className={styles["muted"]}>テーブルがありません</p>}
       {!empty && drawing?.kind === "failed" && (
         <p className={styles["muted"]}>ER 図を描けませんでした</p>

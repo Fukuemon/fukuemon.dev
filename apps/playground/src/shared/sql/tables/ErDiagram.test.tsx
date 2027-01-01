@@ -47,9 +47,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const mount = async (owner: object, read: () => Promise<SchemaResponse>, version = 0) => {
+const mount = async (
+  owner: object,
+  read: () => Promise<SchemaResponse>,
+  version = 0,
+  inUse = false,
+) => {
   await act(async () => {
-    root.render(<ErDiagram owner={owner} read={read} version={version} />);
+    root.render(<ErDiagram inUse={inUse} owner={owner} read={read} version={version} />);
   });
   await vi.waitFor(() => {
     expect(container.textContent).not.toContain("読み込んでいます");
@@ -94,6 +99,22 @@ describe("ErDiagram", () => {
   it("読めず、前の図も無いときは「ER 図を読めませんでした」を出す", async () => {
     await mount({}, async () => ({ error: { message: "DB が止まりました" } }));
     expect(container.textContent).toContain("ER 図を読めませんでした");
+  });
+
+  const IN_USE = "DB を別のタブで使っているため、ER 図を読めません。";
+
+  it("別のタブが DB を使っていて読めないときは、理由だけを出す", async () => {
+    await mount({}, async () => ({ error: { message: "使えない" } }), 0, true);
+    expect(container.textContent).toContain(IN_USE);
+    expect(container.textContent).not.toContain("ER 図を読めませんでした");
+  });
+
+  it("別のタブが DB を使っていても、前に描けた図を残す", async () => {
+    const owner = {};
+    await mount(owner, async () => ({ schema: { tables: [table("users")] } }));
+    await mount(owner, async () => ({ error: { message: "使えない" } }), 1, true);
+    expect(container.textContent).toContain(IN_USE);
+    expect(names()).toEqual(["users"]);
   });
 
   it("読み直しに失敗しても、前に描けた図を残す", async () => {

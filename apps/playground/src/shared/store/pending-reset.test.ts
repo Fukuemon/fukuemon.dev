@@ -68,6 +68,23 @@ describe("createPendingReset", () => {
       pending.state.getSnapshot(),
       pending.failed.getSnapshot(),
       pending.commits.getSnapshot(),
-    ]).toEqual(["none", true, 0]);
+    ]).toEqual(["none", "other", 0]);
+  });
+});
+
+describe("createPendingReset の失敗の理由", () => {
+  it("消せなかったときは、failureOf の返す理由を failed に入れ、次の確定待ちで消す", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const pending = createPendingReset({
+      isDirty: () => false,
+      apply: () => Promise.reject(new Error("消せない")),
+      failureOf: () => "in-use",
+    });
+    pending.start();
+    await pending.commit();
+    const failed = pending.failed.getSnapshot();
+    pending.start();
+
+    expect([failed, pending.failed.getSnapshot()]).toStrictEqual(["in-use", undefined]);
   });
 });

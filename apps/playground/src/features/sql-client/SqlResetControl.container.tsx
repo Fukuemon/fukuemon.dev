@@ -10,6 +10,8 @@ import {
 
 import bandStyles from "../../shared/page-header/band.module.css";
 import { usePendingResetToast } from "../../shared/notices/usePendingResetToast";
+import { resetFailureOf } from "../../shared/sql/reset-failure.logic";
+import type { ResetFailure } from "../../shared/store/pending-reset";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages.logic";
 import type { SqlSession } from "./session.adapter";
@@ -18,7 +20,7 @@ import type { SqlSession } from "./session.adapter";
  * SQL だけの画面の「初期の状態に戻す」のボタン、「…」のメニューの項目、確認のダイアログと、戻せなかったかの状態。
  * 保存した SQL があるか、DB を変えたかもしれないときだけ、visible を true にする。実行している間は、ボタンと項目を押せなくする。
  * 確認の後に DB と保存した SQL を消し、入力欄を初期の SQL に戻す。押したボタンと項目は戻すと消えるので、戻せたときと、フォーカスを持つボタンが消えたときは onReset を呼んでフォーカスを移させる。
- * 戻せなかったときは failed を true にし、次に戻し始めるときに false に戻す。知らせの表示は呼んだ側が置く。
+ * 戻せなかったときは failure にその理由を入れ、次に戻し始めるときに undefined に戻す。知らせの表示は呼んだ側が置く。
  */
 export function useSqlReset({
   session,
@@ -33,7 +35,7 @@ export function useSqlReset({
   onPendingStart?: (() => void) | undefined;
 }): {
   visible: boolean;
-  failed: boolean;
+  failure: ResetFailure | undefined;
   button: ReactNode;
   menuItem: ActionMenuItem;
   dialog: ReactNode;
@@ -45,7 +47,7 @@ export function useSqlReset({
   );
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<ResetFailure>();
   const moveFocus = useRef(false);
   const pending = session.pendingReset;
   const pendingState = useSyncExternalStore(pending.state.subscribe, pending.state.getSnapshot);
@@ -76,8 +78,8 @@ export function useSqlReset({
   // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
   const reset = () => {
     setResetting(true);
-    setFailed(false);
-    pending.failed.set(false);
+    setFailure(undefined);
+    pending.failed.set(undefined);
     session
       .reset()
       .then(() => {
@@ -85,7 +87,7 @@ export function useSqlReset({
       })
       .catch((error: unknown) => {
         console.error("初期の状態に戻せない", error);
-        setFailed(true);
+        setFailure(resetFailureOf(session.status));
       })
       .finally(() => {
         setResetting(false);
@@ -116,7 +118,7 @@ export function useSqlReset({
 
   return {
     visible: hasSaved || databaseChanged,
-    failed: failed || pendingFailed,
+    failure: failure ?? pendingFailed,
     button: (
       <Button
         data-element="「初期の状態に戻す」ボタン"

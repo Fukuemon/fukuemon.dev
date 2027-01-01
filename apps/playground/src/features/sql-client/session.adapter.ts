@@ -23,6 +23,7 @@ import {
 } from "../../infrastructure/persistence/workspace";
 import { coalesce } from "../../shared/lib/coalesce.logic";
 import type { ManualSaveResult } from "../../shared/lib/manual-save";
+import { resetFailureOf } from "../../shared/sql/reset-failure.logic";
 import { type PendingReset, createPendingReset } from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
@@ -201,6 +202,7 @@ export function createSqlSession(
   const isDirty = () => databaseWritten.getSnapshot() || inTransaction.getSnapshot();
   const pending = createPendingReset({
     isDirty,
+    failureOf: () => resetFailureOf(database.status),
     apply: async ({ leaving }) => {
       // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
       unfinished = undefined;

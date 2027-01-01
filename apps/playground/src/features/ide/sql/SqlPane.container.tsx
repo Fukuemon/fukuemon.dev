@@ -21,6 +21,7 @@ import {
   useSqlQuery,
 } from "../state/useRuntimeContext";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
+import { useStore } from "../../../shared/store/useStore";
 import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { bootFailureMessage } from "../session/messages.logic";
 import styles from "./SqlPane.module.css";
@@ -87,6 +88,7 @@ function SqlPaneConsole({
     database.phase.getSnapshot,
     database.phase.getSnapshot,
   );
+  const inUse = useStore(database.status).kind === "in-use";
   const read = useCallback(() => readSchema(database), [database]);
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();
@@ -130,6 +132,7 @@ function SqlPaneConsole({
   );
   const tableList = (
     <TableList
+      inUse={inUse}
       onPick={(table) => {
         setQuery(appendSelect(query, table.identifier));
         if (tables !== "switch") return;
@@ -152,7 +155,7 @@ function SqlPaneConsole({
       <div className={styles["contents"]} ref={switchRef}>
         <SqlSwitch
           onSelect={(item) => dispatch({ type: "select-switch", item })}
-          er={<ErDiagram owner={database} read={read} version={runs + resets} />}
+          er={<ErDiagram inUse={inUse} owner={database} read={read} version={runs + resets} />}
           results={sqlConsole}
           selected={switched}
           tabsHidden={tabsHidden}

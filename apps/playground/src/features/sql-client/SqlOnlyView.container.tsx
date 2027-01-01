@@ -181,7 +181,7 @@ export function SqlOnlyView({
   const noticeKinds = sqlOnlyNoticeKinds({
     canSave: session.canSave,
     saveFailed,
-    resetFailed: reset.failed,
+    resetFailure: reset.failure,
   });
   const { save, done } = useManualSave(
     async (retry) => {
@@ -264,6 +264,7 @@ export function SqlOnlyView({
 
   const tableList = (
     <TableList
+      inUse={database.kind === "in-use"}
       heading={!narrow && !stacked}
       onPick={(table) => {
         session.setQuery(
@@ -288,7 +289,12 @@ export function SqlOnlyView({
   );
 
   const erDiagram = (
-    <ErDiagram owner={session} read={session.readSchema} version={databaseVersion} />
+    <ErDiagram
+      inUse={database.kind === "in-use"}
+      owner={session}
+      read={session.readSchema}
+      version={databaseVersion}
+    />
   );
 
   // constraint: PaneTabs は選んでいないタブも描いたまま隠すので、テーブルの一覧と ER 図は選んだときだけ渡し、出している間だけ DB から読む
