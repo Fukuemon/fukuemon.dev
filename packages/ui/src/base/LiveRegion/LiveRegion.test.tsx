@@ -69,3 +69,17 @@ describe("LiveRegion", () => {
     }).toStrictEqual({ sameRegion: true, replaced: true, text: "戻せませんでした" });
   });
 });
+
+describe("LiveRegion のページへのはみ出し", () => {
+  it("画面の高さいっぱいの中身の後に置いても、ページは送れるようにならない", () => {
+    render(
+      <>
+        <div style={{ height: "100dvh" }} />
+        <LiveRegion />
+      </>,
+    );
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(
+      document.documentElement.clientHeight,
+    );
+  });
+});

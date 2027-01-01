@@ -239,7 +239,13 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 === "DB は別のタブで使用中"
 
-    未撮影
+    === "desktop"
+
+        ![DB は別のタブで使用中（desktop）](../_snapshots/playground-code/database-in-use.desktop.marked.png)
+
+    === "mobile"
+
+        ![DB は別のタブで使用中（mobile）](../_snapshots/playground-code/database-in-use.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 

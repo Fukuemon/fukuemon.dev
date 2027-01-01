@@ -21,6 +21,13 @@ import {
   writeCapturedState,
 } from "@fukuemon/e2e/screens/captured-elements";
 import { listUnkernelMaterials } from "../../../../scripts/unkernel-materials.mts";
+import {
+  addRow,
+  openSqlTab as openDatabaseTab,
+  serveTabsProject,
+  tabsProjectPath,
+  waitForSqlResult,
+} from "../tests/fixtures/database-tabs.ts";
 import { CAPTURED_ELEMENTS_DIR, PLAYGROUND_SCREENS } from "./captured-states.ts";
 
 /**
@@ -1115,6 +1122,49 @@ const TARGETS: Target[] = [
         "ページ見出し",
         "プロジェクトが見つからないことの文",
         "「プレイグラウンドの一覧へ」リンク",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "database-in-use",
+    markdown: CODE,
+    open: async (page, viewport, context) => {
+      await serveTabsProject(context);
+      const first = await openDatabaseTab(context);
+      await addRow(first, "added-row");
+      await page.goto(tabsProjectPath("sql"));
+      await waitForSqlResult(page, "DB は別のタブで使っています");
+      if (viewport === "mobile")
+        await byId(page, "sql-tabs").getByRole("tab", { name: "結果" }).click();
+      await waitSqlLoaded(page);
+      await expect(byId(page, "sql-result")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "「…」メニューボタン",
+        "「保存」ボタン",
+        "キーの一覧",
+        "結果の表",
+        "ステータスバー",
+        "「プレイグラウンド」リンク",
+        "記事のプロジェクトの名前",
+        "保存の状態",
+        "パネルのタブ",
+        "テーブルの一覧",
+        "SQL の入力欄",
+        "「実行」ボタン",
+        "サイトロゴ",
+      ],
+      mobile: [
+        "「プレイグラウンド」リンク",
+        "通知の件数のボタン",
+        "記事のプロジェクトの名前",
+        "「…」メニューボタン",
+        "SQL のペインのタブ",
+        "結果の表",
+        "「実行」ボタン",
+        "明るさの切り替え",
       ],
     },
   },
