@@ -57,4 +57,19 @@ describe("usePreviewViews", () => {
 
     expect(previewViews.views.size).toBe(0);
   });
+
+  it("描き直しの前に同じポートが戻っても、古いパスを残さない", async () => {
+    await act(async () =>
+      previewViews.setViews(() => new Map([[portKey(port), { path: "/old", generation: 1 }]])),
+    );
+
+    // constraint: 先に積んだ更新があると、後の更新関数は描き直しまで呼ばれない
+    await act(async () => {
+      previewViews.setViews((current) => new Map(current));
+      ports.set([]);
+      ports.set([port]);
+    });
+
+    expect(previewViews.views.size).toBe(0);
+  });
 });

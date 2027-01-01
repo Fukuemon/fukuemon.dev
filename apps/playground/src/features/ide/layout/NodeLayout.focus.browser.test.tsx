@@ -24,7 +24,7 @@ const connect = (controlsPanes: boolean) =>
     articleLink.receive({ type: "connect", version: 1, controlsPanes });
   });
 
-const showPane = (pane: "sql" | "preview", focus = false) =>
+const showPane = (pane: "editor" | "sql" | "preview", focus = false) =>
   act(async () => {
     articleLink.receive({ type: "show-pane", version: 1, pane, focus });
   });
@@ -75,6 +75,42 @@ describe("NodeLayout の配置が替わるときのフォーカス", () => {
     );
     expect(run.isConnected).toBe(false);
   });
+
+  it.each([
+    { name: "記事のバーの配置から上下の配置", controlsPanes: true },
+    { name: "上下の配置から記事のバーの配置", controlsPanes: false },
+  ])(
+    "キーの列のボタンにフォーカスがあるまま$name に替わって列が消えると、移し先へ移す",
+    async ({ controlsPanes }) => {
+      await open(controlsPanes);
+      await act(async () => {
+        articleLink.receive({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+      });
+      if (controlsPanes) await showPane("editor");
+      const editor = await vi.waitFor(() => {
+        const content = document.querySelector<HTMLElement>(
+          '[data-testid="playground-code-editor"] .cm-content',
+        );
+        if (!content?.checkVisibility()) throw new Error("エディタが無い");
+        return content;
+      });
+      act(() => editor.focus());
+      const key = await vi.waitFor(() => {
+        const button = screen
+          .getByTestId("playground-code-key-bar")
+          .querySelector<HTMLButtonElement>("button:not(:disabled)");
+        if (!button) throw new Error("キーが無い");
+        return button;
+      });
+      act(() => key.focus());
+      expect(document.activeElement).toBe(key);
+
+      await connect(!controlsPanes);
+
+      await vi.waitFor(() => expect(key.isConnected).toBe(false));
+      await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    },
+  );
 
   it("「ER 図」を選んだ後にキーボードで記事のバーの「SQL」を選ぶと、見えているペインへ移す", async () => {
     await open(true);

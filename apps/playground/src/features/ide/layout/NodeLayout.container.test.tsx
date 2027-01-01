@@ -767,20 +767,17 @@ describe("NodeLayout（記事との接続）", () => {
   });
 
   // constraint: 記事の側かほかのウィンドウにフォーカスが移ると、要素は activeElement のまま focusout を受け、document.hasFocus() が偽になる
-  it.each(["記事の側を操作している", "ほかのウィンドウを使っている"])(
-    "%s間は、枠の中へフォーカスを移さない",
-    async () => {
-      await openConnected(false);
-      act(() => tabNamed("ログ").focus());
-      await act(async () => {
-        fireEvent.focusOut(tabNamed("ログ"));
-        vi.mocked(document.hasFocus).mockReturnValue(false);
-      });
+  it("記事の側を操作している間と、ほかのウィンドウを使っている間は、枠の中へフォーカスを移さない", async () => {
+    await openConnected(false);
+    act(() => tabNamed("ログ").focus());
+    await act(async () => {
+      fireEvent.focusOut(tabNamed("ログ"));
+      vi.mocked(document.hasFocus).mockReturnValue(false);
+    });
 
-      await connect(true);
-      await settle();
+    await connect(true);
+    await settle();
 
-      expect(document.activeElement).toBe(document.body);
-    },
-  );
+    expect(document.activeElement).toBe(document.body);
+  });
 });

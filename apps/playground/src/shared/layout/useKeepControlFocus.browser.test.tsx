@@ -1,5 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import { useKeepControlFocus } from "./useKeepControlFocus";
 
@@ -47,5 +49,83 @@ describe("useKeepControlFocus", () => {
     await nextFrame();
 
     expect(move).toHaveBeenCalledTimes(times);
+  });
+
+  it("操作が自分の動作で外れた後に配置が替わっても、移さない", async () => {
+    const move = vi.fn();
+    function Tabs({ layout }: { layout: string }) {
+      const [open, setOpen] = useState(true);
+      useKeepControlFocus(true, layout, move);
+      return open ? (
+        <button onClick={() => setOpen(false)} type="button">
+          ×
+        </button>
+      ) : null;
+    }
+    const view = render(<Tabs layout="a" />);
+    await nextFrame();
+    await act(async () => userEvent.click(screen.getByRole("button")));
+    await nextFrame();
+    expect(document.activeElement).toBe(document.body);
+
+    view.rerender(<Tabs layout="b" />);
+    await nextFrame();
+    await nextFrame();
+
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it("記事の側を操作している間に操作が消えたときは、枠へ戻った後に配置が替わっても移さない", async () => {
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const move = vi.fn();
+    const view = render(<Frame hidden={false} layout="a" move={move} />);
+    act(() => screen.getByRole("button").focus());
+    hasFocus.mockReturnValue(false);
+    view.rerender(<Frame hidden layout="b" move={move} />);
+    await nextFrame();
+    await nextFrame();
+
+    hasFocus.mockReturnValue(true);
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
+    view.rerender(<Frame hidden layout="c" move={move} />);
+    await nextFrame();
+    await nextFrame();
+
+    expect(move).not.toHaveBeenCalled();
+    hasFocus.mockRestore();
+  });
+
+  it("プレビューの中にフォーカスがあるまま配置が替わっても、移さない", async () => {
+    const move = vi.fn();
+    function Preview({ layout, shown }: { layout: string; shown: boolean }) {
+      useKeepControlFocus(true, layout, move);
+      return (
+        <>
+          {shown && (
+            <>
+              <button type="button">操作</button>
+              <iframe srcDoc="<button>中</button>" title="プレビュー" />
+            </>
+          )}
+        </>
+      );
+    }
+    const view = render(<Preview layout="a" shown />);
+    const frame = screen.getByTitle<HTMLIFrameElement>("プレビュー");
+    await vi.waitFor(() =>
+      expect(Boolean(frame.contentDocument?.querySelector("button"))).toBe(true),
+    );
+    act(() => screen.getByRole("button").focus());
+    act(() => frame.contentDocument?.querySelector("button")?.focus());
+    await nextFrame();
+    expect(document.activeElement === frame).toBe(true);
+
+    view.rerender(<Preview layout="b" shown={false} />);
+    await nextFrame();
+    await nextFrame();
+
+    expect(move).not.toHaveBeenCalled();
   });
 });

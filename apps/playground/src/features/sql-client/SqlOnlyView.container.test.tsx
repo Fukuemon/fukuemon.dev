@@ -900,7 +900,9 @@ describe("SqlOnlyView（記事との接続）", () => {
       });
       await clickIn("playground-code-sql-switch", label);
 
-      expect(container.querySelector("[data-sql-result-summary]") !== null).toBe(shownSummary);
+      expect(container.querySelector("[data-sql-result-summary]:not([data-hidden])") !== null).toBe(
+        shownSummary,
+      );
       expect(container.querySelector("[data-sql-result-header]")).not.toBeNull();
     },
   );

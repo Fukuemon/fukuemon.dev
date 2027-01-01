@@ -30,11 +30,14 @@ export function usePreviewViews(runtime: Promise<RuntimeResult>): PreviewViews {
     void runtime.then((result) => {
       if (stopped || result.kind !== "running") return;
       const { ports } = result.runtime;
-      const drop = () =>
+      const drop = () => {
+        // constraint: 更新関数は描き直しまで遅れて呼ばれることがあるので、一覧は通知の時点で読む
+        const open = ports.getSnapshot();
         setViews((current) => {
-          const next = keepOpenPorts(current, ports.getSnapshot());
+          const next = keepOpenPorts(current, open);
           return next.size === current.size ? current : next;
         });
+      };
       drop();
       unsubscribe = ports.subscribe(drop);
     });

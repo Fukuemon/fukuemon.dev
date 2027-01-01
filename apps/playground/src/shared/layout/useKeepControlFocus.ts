@@ -1,9 +1,12 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 
+import { KEY_BAR_TEST_ID } from "../key-bar/useKeyBarTarget";
 import { INPUT_IDS } from "./useKeepInputFocus";
 
-/** 枠の中で最後にフォーカスを受けた要素。input は、エディタか SQL の入力欄の中の要素であることを示す。 */
-type Held = { element: Element; input: boolean };
+/** 枠の中で最後にフォーカスを受けた要素。input は、エディタか SQL の入力欄の中の要素であることを示す。keyBar は、キーの列の中の要素であることを示す。 */
+type Held = { element: Element; input: boolean; keyBar: boolean };
+
+type Ref<T> = { current: T };
 
 const isShown = (element: Element) =>
   element.isConnected && element.checkVisibility({ visibilityProperty: true });
@@ -11,12 +14,24 @@ const isShown = (element: Element) =>
 const isInput = (element: Element) =>
   INPUT_IDS.some((id) => element.closest(`[data-testid="${id}"]`) !== null);
 
-/** フォーカスを失った後も見えたままの要素は、訪問者が自分で外したものなので忘れる。 */
-function trackFocus(held: { current: Held | undefined }) {
+function forgetHidden(held: Ref<Held | undefined>) {
+  if (held.current && !isShown(held.current.element)) held.current = undefined;
+}
+
+/**
+ * フォーカスを失った後も見えたままの要素は、訪問者が自分で外したものなので忘れる。
+ * 配置の替わりを確かめている間（settling）を除いて消えた要素も、配置と関係なく消えたものなので忘れる。
+ */
+function trackFocus(held: Ref<Held | undefined>, settling: Ref<boolean>) {
   const frames = new Set<number>();
   const onFocusIn = ({ target }: FocusEvent) => {
-    // constraint: 作り直しで外れた後は closest が包みまで届かないので、受けた時点で入力欄かを記録する
-    if (target instanceof Element) held.current = { element: target, input: isInput(target) };
+    // constraint: 作り直しで外れた後は closest が包みまで届かないので、受けた時点で入力欄とキーの列かを記録する
+    if (!(target instanceof Element)) return;
+    held.current = {
+      element: target,
+      input: isInput(target),
+      keyBar: target.closest(`[data-testid="${KEY_BAR_TEST_ID}"]`) !== null,
+    };
   };
   const onFocusOut = ({ target }: FocusEvent) => {
     // constraint: 配置の替わりで外れる要素は、この通知の時点ではまだ見えているので、次のフレームで確かめる
@@ -30,7 +45,17 @@ function trackFocus(held: { current: Held | undefined }) {
   };
   document.addEventListener("focusin", onFocusIn);
   document.addEventListener("focusout", onFocusOut);
+  // constraint: 要素が外れても focusout を出さないブラウザがあるので、DOM の変化でも確かめる
+  const observer = new MutationObserver(() => {
+    if (!settling.current) forgetHidden(held);
+  });
+  observer.observe(document.body, {
+    attributeFilter: ["class", "hidden", "style"],
+    childList: true,
+    subtree: true,
+  });
   return () => {
+    observer.disconnect();
     document.removeEventListener("focusin", onFocusIn);
     document.removeEventListener("focusout", onFocusOut);
     for (const frame of frames) cancelAnimationFrame(frame);
@@ -55,14 +80,27 @@ function lostControl(held: Held | undefined) {
  */
 export function useKeepControlFocus(enabled: boolean, layout: string, move: () => void): void {
   const held = useRef<Held>(undefined);
+  const settling = useRef(false);
   const restore = useEffectEvent(() => {
     if (lostControl(held.current)) move();
+    settling.current = false;
+    forgetHidden(held);
   });
-  useEffect(() => (enabled ? trackFocus(held) : undefined), [enabled]);
+  useEffect(() => (enabled ? trackFocus(held, settling) : undefined), [enabled]);
+  // constraint: 配置の替わりで外れる要素を MutationObserver が忘れる前に、描き直しと同じ処理の中で印を付ける
+  useLayoutEffect(() => {
+    settling.current = true;
+  }, [enabled, layout]);
   useEffect(() => {
     if (!enabled) return undefined;
     // constraint: 新しい配置の要素は描き直しの Effect でも作るので、次のフレームで確かめる
-    const frame = requestAnimationFrame(() => restore());
+    let frame = requestAnimationFrame(() => {
+      const current = held.current;
+      // constraint: キーの列は、このフレームの ResizeObserver の後に外れるので、次のフレームで確かめる
+      if (current?.keyBar && isShown(current.element))
+        frame = requestAnimationFrame(() => restore());
+      else restore();
+    });
     return () => cancelAnimationFrame(frame);
   }, [enabled, layout]);
 }

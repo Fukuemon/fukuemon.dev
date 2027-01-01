@@ -290,8 +290,9 @@ export function SqlConsole({
         </>
       }
       footer={footer}
-      resultSummary={summaryHidden ? undefined : resultSummary}
-      truncatedSummary={summaryHidden ? undefined : truncatedSummary}
+      resultSummary={resultSummary}
+      truncatedSummary={truncatedSummary}
+      summaryHidden={summaryHidden}
       results={renderNarrowResults ? renderNarrowResults(results) : results}
       controlled={controlled}
       panes={panes}

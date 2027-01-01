@@ -342,7 +342,7 @@ export function SqlOnlyView({
           }
           controlled={controlled}
           stacked={stacked}
-          // constraint: 記事がペインを切り替える間は、結果の面の中で「テーブル」と「ER 図」に切り替わるので、見出しの帯の文だけを外す
+          // constraint: 記事がペインを切り替える間は、結果の面の中で「テーブル」と「ER 図」に切り替わるので、見出しの帯の文だけを隠す
           summaryHidden={controlled && item !== "result"}
           {...(controlled && {
             renderNarrowResults: (results) => (

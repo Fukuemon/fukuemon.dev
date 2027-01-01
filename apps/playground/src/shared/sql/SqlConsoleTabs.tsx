@@ -16,6 +16,8 @@ type SqlConsoleTabsProps = {
   resultSummary?: string | undefined;
   /** 行を省略した結果のときに、件数と時間の後に出す文。 */
   truncatedSummary?: string | undefined;
+  /** 件数と時間の文を、帯の高さを保ったまま隠すときは true にする。読み上げにも出さない。 */
+  summaryHidden?: boolean | undefined;
   /** タブの並びの直上に置く帯。 */
   footer?: ReactNode;
   panes: SqlConsolePanes;
@@ -36,6 +38,7 @@ export function SqlConsoleTabs({
   results,
   resultSummary,
   truncatedSummary,
+  summaryHidden = false,
   footer,
   panes,
   mode,
@@ -63,12 +66,18 @@ export function SqlConsoleTabs({
               <div className={styles["resultPane"]} data-sql-result-pane="">
                 <div className={styles["resultHeader"]} data-sql-result-header="">
                   {resultSummary !== undefined && (
-                    <p className={styles["resultSummary"]} data-sql-result-summary="">
+                    <p
+                      className={styles["resultSummary"]}
+                      data-hidden={summaryHidden || undefined}
+                      data-sql-result-summary=""
+                    >
                       {resultSummary}
                     </p>
                   )}
                   {truncatedSummary !== undefined && (
-                    <p className={styles["resultSummary"]}>{truncatedSummary}</p>
+                    <p className={styles["resultSummary"]} data-hidden={summaryHidden || undefined}>
+                      {truncatedSummary}
+                    </p>
                   )}
                 </div>
                 <div className={styles["result"]}>{results}</div>
