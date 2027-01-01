@@ -191,12 +191,14 @@ describe("自動の npm install の待つ上限", () => {
     hasListened: () => false,
   });
 
-  /** npm install が、finish か kill を呼ぶまで終わらない起動。 */
-  const startInstalling = async () => {
+  /** npm install が、finish を呼ぶか、終わる kill を呼ぶまで終わらない起動。 */
+  const startInstalling = async ({ killEnds = true }: { killEnds?: boolean } = {}) => {
     vi.useFakeTimers();
     let finish: (code: number) => void = () => undefined;
     const exit = new Promise<number>((resolve) => (finish = resolve));
-    const kill = vi.fn(() => finish(128));
+    const kill = vi.fn(() => {
+      if (killEnds) finish(128);
+    });
     let started = false;
     const runtime = fakeRuntime({
       files: fakeRuntimeFiles({ read: () => Promise.reject(new Error("無い")) }),
@@ -225,6 +227,23 @@ describe("自動の npm install の待つ上限", () => {
     expect(kill).toHaveBeenCalledTimes(1);
     expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", timedOut: true });
     expect(state.current.log.log.getSnapshot().some((line) => line.kind === "error")).toBe(false);
+  });
+
+  it("止めても終わらないときは、待つのをやめて上限で止めた失敗にし、後の終了で変わらない", async () => {
+    const { state, kill, finish } = await startInstalling({ killEnds: false });
+    let installCode: number | undefined;
+    void state.current.install.then((code) => (installCode = code));
+    await vi.advanceTimersByTimeAsync(INSTALL_TIMEOUT_MS);
+    expect(kill).toHaveBeenCalledTimes(1);
+    expect(state.startup.getSnapshot().kind).toBe("installing");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", timedOut: true });
+    expect(installCode).toBe(1);
+    const log = state.current.log.log.getSnapshot();
+    finish(0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.startup.getSnapshot()).toStrictEqual({ kind: "install-failed", timedOut: true });
+    expect(state.current.log.log.getSnapshot()).toStrictEqual(log);
   });
 
   it("上限の前に終われば、止めず知らせない", async () => {

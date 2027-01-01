@@ -1,4 +1,5 @@
 import { Notice, PreviewFrame } from "@fukuemon/ui";
+import { useRef } from "react";
 
 import {
   useRestart,
@@ -34,7 +35,8 @@ export function PreviewPane() {
   const { screenShown, uncovered, failure, previousPorts, restoredPort, commandListening } =
     useServerStartup();
   const onScreenTimedOut = useScreenTimedOut();
-  const onRestart = useRestart();
+  const { onRestart, busy } = useRestart();
+  const urlInput = useRef<HTMLInputElement>(null);
   const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } =
     usePreviewPorts(restoredPort);
 
@@ -54,7 +56,15 @@ export function PreviewPane() {
     <StartupMessage
       bootFailure={bootFailure}
       listening={ports.some((port) => !previousPorts.has(port.port))}
-      onRestart={onRestart}
+      busy={busy}
+      onRestart={
+        onRestart &&
+        ((byKeyboard) => {
+          // constraint: マウスで押したボタンから移すと、欄にフォーカスの罫が出て見た目が変わる
+          if (byKeyboard) urlInput.current?.focus();
+          onRestart();
+        })
+      }
       serverFailure={serverFailure}
       startup={startup}
     />
@@ -81,6 +91,7 @@ export function PreviewPane() {
       }}
       url={usable ? formatPreviewUrl({ port: usable.port, path: viewOf(usable).path }) : ""}
       urlPlaceholder={reason === undefined && preparing ? URL_PREPARING : undefined}
+      urlRef={urlInput}
     >
       {(waiting || bootFailure !== undefined) && message}
       {covering && <div className={styles["cover"]}>{message}</div>}

@@ -205,6 +205,7 @@ export function NodeLayout({
         commandListening: session.commandListening,
         onScreenTimedOut: session.markScreenTimedOut,
         onRestart: restart,
+        busy: session.busy,
         pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({

@@ -29,6 +29,7 @@ export function StartupMessage({
   serverFailure,
   listening = false,
   onRestart,
+  busy = false,
 }: {
   startup: Startup;
   /** 実行環境を起動できなかった理由。対応していないブラウザのときは渡さない。 */
@@ -36,8 +37,10 @@ export function StartupMessage({
   serverFailure?: ServerFailure | undefined;
   /** サーバーが待ち受けているか。 */
   listening?: boolean;
-  /** 「実行環境を再起動」を押したときに呼ぶ。渡さないときはボタンを出さない。 */
-  onRestart?: (() => void) | undefined;
+  /** 「実行環境を再起動」を押したときに呼ぶ。byKeyboard はキーボードで押したか。渡さないときはボタンを出さない。 */
+  onRestart?: ((byKeyboard: boolean) => void) | undefined;
+  /** 起動し直しの途中か。真の間は「実行環境を再起動」を押せない。 */
+  busy?: boolean;
 }) {
   if (bootFailure !== undefined) {
     return (
@@ -97,7 +100,8 @@ export function StartupMessage({
               data-element="「実行環境を再起動」ボタン"
               data-kind="操作"
               data-testid="playground-code-install-timeout-restart"
-              onClick={onRestart}
+              disabled={busy}
+              onClick={(event) => onRestart(event.currentTarget.matches(":focus-visible"))}
               size="S"
             >
               実行環境を再起動

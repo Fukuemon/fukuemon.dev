@@ -1183,6 +1183,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: `onReload` を渡すと再読み込みのボタンが出る。  
   `onNavigate` を渡すと、URL の欄を書き換えられる。  
   `urlPlaceholder` を渡すと、URL が空のときに薄い文を出す。
+  `urlRef` を渡すと、枠の外の操作から URL の欄へフォーカスを移せる。
 - 状態: 中身あり、空、起動を待つ空（`pending`）、読み込み中、エラー。
   - 読み込み中とエラーの知らせは枠の中央に置く（`isStatusCentered`）。  
     ほかの `ToolPane` では、読み込み中は左上、エラーの知らせは上端の左右中央に置く。  
