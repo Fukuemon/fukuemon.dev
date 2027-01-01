@@ -466,6 +466,8 @@ describe("createWorkerDatabase のロック", () => {
   it.each([
     [
       "Web Worker の停止",
+      "select 1",
+      "stopped",
       async ({ database, workers }: ReturnType<typeof setup>) => {
         await database.load();
         workers[0]?.crash();
@@ -473,19 +475,34 @@ describe("createWorkerDatabase のロック", () => {
     ],
     [
       "読み込みの失敗",
+      "select * from missing",
+      "ready",
       async ({ database }: ReturnType<typeof setup>) => {
         await database.load();
       },
     ],
-  ])("%sの後も、ロックを持つ", async (_, fail) => {
+  ])("%sの後も、ロックを持つ", async (_, initialSql, status, fail) => {
     const tabs = createFakeLocks();
-    const opened = setup({
-      storageName: "node/abc",
-      locks: () => tabs.locks,
-      initialSql: "select * from missing",
-    });
+    const opened = setup({ storageName: "node/abc", locks: () => tabs.locks, initialSql });
     await fail(opened);
-    expect([...tabs.held]).toStrictEqual([name]);
+    expect({
+      status: opened.database.status.getSnapshot().kind,
+      held: [...tabs.held],
+    }).toStrictEqual({ status, held: [name] });
+  });
+
+  it("clear がロックを待つ間に来た run は error で終わり、Web Worker は次の run で作る", async () => {
+    const { database, workers } = setup({ storageName: "node/abc" });
+    const clearing = database.clear();
+    const waiting = database.run("select 1");
+    await clearing;
+    const discarded = { response: await waiting, workers: workers.length };
+    await database.run("select 1");
+    expect({ ...discarded, next: workers.length }).toStrictEqual({
+      response: { error: { message: "DB を初期の状態に戻しました" }, ms: 0 },
+      workers: 0,
+      next: 1,
+    });
   });
 
   it("ロックを取った後の処理を待ってから、Web Worker を 1 つだけ作る", async () => {
