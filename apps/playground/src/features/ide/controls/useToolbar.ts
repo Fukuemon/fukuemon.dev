@@ -64,9 +64,9 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   }, [confirming, confirmRequested, narrow]);
 
   const notifyResetting = useResettingNotice(session.pendingReset.state);
-  const run = () => {
+  const run = (onSettled?: (started: boolean) => void) => {
     notifyResetting();
-    startRunning(() => session.run().catch(() => undefined));
+    startRunning(() => session.run(onSettled).catch(() => undefined));
   };
   const runnable = !bootFailed && canRun(startup);
   useArticleCommand("run", () => {

@@ -44,7 +44,7 @@ function Harness({ session, narrow }: { session: NodeSession; narrow: boolean })
     useToolbar(session, narrow);
   return (
     <>
-      <button data-testid="run" onClick={run} ref={runRef} type="button">
+      <button data-testid="run" onClick={() => run()} ref={runRef} type="button">
         実行
       </button>
       <button data-testid="open" onClick={openConfirm} type="button">

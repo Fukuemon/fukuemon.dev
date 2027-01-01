@@ -16,6 +16,8 @@ import {
   bootFailureMessage,
   waitingServerLabel,
 } from "../session/messages.logic";
+import { readFailureStore } from "../state/run-notice.adapter";
+import { useStore } from "../../../shared/store/useStore";
 import { PortFrame } from "./PortFrame.container";
 import { formatPreviewUrl } from "./preview-url.logic";
 import { StartupMessage } from "./StartupMessage.view";
@@ -32,6 +34,7 @@ import styles from "./PreviewPane.module.css";
 export function PreviewPane() {
   const { reason } = useRuntime();
   const startup = useStartup();
+  const readFailure = useStore(readFailureStore);
   const { screenShown, uncovered, failure, previousPorts, restoredPort, commandListening } =
     useServerStartup();
   const onScreenTimedOut = useScreenTimedOut();
@@ -75,6 +78,7 @@ export function PreviewPane() {
   const message = (
     <StartupMessage
       bootFailure={bootFailure}
+      isBootFailureRead={readFailure === "boot"}
       listening={ports.some((port) => !previousPorts.has(port.port))}
       busy={busy}
       onRestart={

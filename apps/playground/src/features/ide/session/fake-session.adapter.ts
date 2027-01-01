@@ -156,6 +156,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   markScreenTimedOut: noop,
   startFailures: createStore(0),
   errorClears: createStore(0),
+  launches: createStore(0),
   replacing: createStore(false),
   reloadNotice: createStore(undefined),
   busy: createStore(false),
