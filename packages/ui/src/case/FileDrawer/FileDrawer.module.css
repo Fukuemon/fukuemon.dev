@@ -1,9 +1,10 @@
 .drawer {
   width: 83.333333%;
   max-width: 20rem;
-  height: 100dvh;
+  /* constraint: 画面のキーボードが覆う高さと、見えている領域の上端は、呼ぶ側が変数で渡す。引かないと、下の行と名前の欄がキーボードの下に隠れる */
+  height: calc(100dvh - var(--app-drawer-covered, 0px));
   max-height: none;
-  margin: 0;
+  margin: var(--app-drawer-top, 0px) 0 0;
   padding: 0;
   border: 0;
   border-right: 1px solid var(--app-color-border-field);
@@ -80,6 +81,11 @@
 }
 
 .body {
+  --app-tree-gap: var(--app-space-xs-sm);
+  --app-tree-name-overflow: hidden;
+  --app-tree-name-space: nowrap;
+  --app-tree-field-max: 14rem;
+
   display: flex;
   min-height: 0;
   flex: 1;
@@ -97,5 +103,12 @@
 
   .header {
     padding-block-start: var(--app-space-sm);
+  }
+}
+
+/* 低い画面は、題の下の補足をやめて、木の行に高さを回す */
+@media (height < 32rem) {
+  .description {
+    display: none;
   }
 }

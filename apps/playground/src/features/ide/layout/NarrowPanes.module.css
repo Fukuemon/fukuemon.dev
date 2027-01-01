@@ -1,4 +1,8 @@
+/* constraint: ドロワーは最前面の層に出て、ペインの高さの計算が届かないので、キーボードの値を変数で渡す */
 .root {
+  --app-drawer-covered: var(--playground-keyboard, 0px);
+  --app-drawer-top: var(--playground-viewport-top, 0px);
+
   min-block-size: 0;
   flex: 1;
 }

@@ -48,6 +48,30 @@ export function FileDrawer({
 }: FileDrawerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    // constraint: キーボードを開くと面が低くなり、ブラウザは名前の欄を送り直さないので、高さが変わるたびに欄の行を見える位置へ送る
+    const observer = new ResizeObserver(() => {
+      const active = document.activeElement;
+      if (active instanceof HTMLInputElement && body.contains(active)) {
+        active.closest("li")?.scrollIntoView({ block: "nearest" });
+      }
+    });
+    observer.observe(body);
+    // constraint: 名前の誤りの文が出ても body の大きさは変わらないので、欄の行の高さも見る
+    const observeRow = ({ target }: FocusEvent) => {
+      const row = target instanceof HTMLInputElement ? target.closest("li") : null;
+      if (row) observer.observe(row);
+    };
+    body.addEventListener("focusin", observeRow);
+    return () => {
+      body.removeEventListener("focusin", observeRow);
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -99,7 +123,9 @@ export function FileDrawer({
           </svg>
         </button>
       </div>
-      <div className={styles["body"]}>{children}</div>
+      <div className={styles["body"]} ref={bodyRef}>
+        {children}
+      </div>
       <ModalLiveRegion isOpen={isOpen} />
     </dialog>
   );
