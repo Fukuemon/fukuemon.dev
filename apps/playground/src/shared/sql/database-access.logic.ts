@@ -25,7 +25,7 @@ const UNANSWERED = {
 
 /**
  * 使えない状態の通知と結果の欄に出す、題と本文。unanswered は、直前の切り替えに別のタブの応答が無かったことである。
- * 切り替えで実行中の SQL を止めたときは、切り替えられたタブの本文に、その文を足す。
+ * 切り替えで実行中の SQL を止めたときは、切り替えられたタブの本文を、その SQL の変更が残っていないことに替える。
  */
 export const heldElsewhereText = (
   status: DatabaseStatus | undefined,
@@ -34,5 +34,5 @@ export const heldElsewhereText = (
   if (unanswered) return UNANSWERED;
   if (status?.kind !== "switched") return IN_USE;
   if (!status.interrupted) return SWITCHED;
-  return { ...SWITCHED, message: `${SWITCHED.message}${INTERRUPTED}` };
+  return { ...SWITCHED, message: INTERRUPTED };
 };

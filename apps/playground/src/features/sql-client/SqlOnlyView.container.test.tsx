@@ -584,7 +584,7 @@ describe("SqlOnlyView の通知", () => {
     expect(notices().map((item) => item.title)).toStrictEqual(["別のタブが応答しません"]);
   });
 
-  it("切り替えで実行中の SQL を止めたタブは、お知らせ、Toast、結果の欄に、変更が残っていないことを足す", async () => {
+  it("切り替えで実行中の SQL を止めたタブは、お知らせ、Toast、結果の欄に、変更が残っていないことだけを出す", async () => {
     const added = "実行中の SQL は止めました。その SQL の変更は残っていません。";
     const status = createStore<DatabaseStatus>({ kind: "switched" });
     layout.narrow = false;
@@ -593,9 +593,10 @@ describe("SqlOnlyView の通知", () => {
     const before = [notices()[0]?.message, toast()?.textContent, result()].join();
     await act(async () => status.set({ kind: "switched", interrupted: true }));
     expect(before).not.toContain(added);
-    expect(notices()[0]?.message).toContain(added);
+    expect(notices()[0]?.message).toBe(added);
     expect(toast()?.textContent).toContain(added);
     expect(result()).toContain(added);
+    expect([toast()?.textContent, result()].join()).not.toContain("確定した変更は残っています");
   });
 
   it.each([false, true])(
