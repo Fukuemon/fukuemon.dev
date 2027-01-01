@@ -3359,8 +3359,8 @@ describe("単独の画面の開き直しと失敗の印", () => {
 describe("パッケージを取得できない失敗", () => {
   const OUTPUT =
     "\u001B[1mnpm\u001B[22m \u001B[31merror\u001B[39m \u001B[94mcode\u001B[39m EAI_AGAIN\r\n";
-  const failedInShell = async () => {
-    const fixture = setup({ kind: "empty" });
+  const failedInShell = async (options?: Parameters<typeof setup>[1]) => {
+    const fixture = setup({ kind: "empty" }, options);
     await settle(fixture.session);
     const shell = fixture.latest().handles[0];
     if (!shell) throw new Error("シェルが無い");
@@ -3422,6 +3422,42 @@ describe("パッケージを取得できない失敗", () => {
     shell.output.append(OUTPUT);
     expect(session.terminalFetchFailures.getSnapshot()).toBe(1);
   });
+
+  it("「初期の状態に戻す」が確定の直前の確認に移って残ったシェルの失敗は、また数える", async () => {
+    // constraint: 保存する DB の印が無いと、前に書き換えた扱いになり、確定を始める前に確認に移る
+    stubCleanMark();
+    const { session, shell } = await failedInShell({ database: true });
+    session.pendingReset.start();
+    // constraint: 確定を始めた後に書き換わった扱いにして、消す直前の確認だけを投げさせる
+    session.pendingReset.state.subscribe(() => {
+      if (session.pendingReset.state.getSnapshot() !== "committing") return;
+      vi.spyOn(session.databaseWritten, "getSnapshot").mockReturnValue(true);
+    });
+    await expect(session.pendingReset.commit()).resolves.toBe(false);
+    expect(session.pendingReset.confirmRequested.getSnapshot()).toBe(true);
+    shell.output.append(OUTPUT);
+    expect(session.terminalFetchFailures.getSnapshot()).toBe(1);
+  });
+
+  it.each(["restart", "reset"] as const)(
+    "%s の途中に「初期の状態に戻す」をもう 1 回呼んでも、前のシェルの失敗は数えない",
+    async (operation) => {
+      const { session, shell, workspace, latest } = await failedInShell();
+      let finish: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => (finish = resolve));
+      const { readAll } = latest();
+      const first = operation === "restart" ? readAll : workspace.clear;
+      if (operation === "restart") readAll.mockImplementationOnce(() => held.then(() => []));
+      else workspace.clear.mockImplementationOnce(() => held.then(() => undefined));
+      const running = session[operation]();
+      await vi.waitFor(() => expect(first).toHaveBeenCalled());
+      await session.reset();
+      shell.output.append(OUTPUT);
+      expect(session.terminalFetchFailures.getSnapshot()).toBe(0);
+      finish();
+      await running;
+    },
+  );
 
   it("再起動の読み込みの途中に届く前のシェルの失敗は、数えない", async () => {
     const { session, shell, latest } = await failedInShell();
