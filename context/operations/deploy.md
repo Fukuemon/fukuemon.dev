@@ -131,8 +131,12 @@ Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させ�
 そのため、`prod` の `fukuemon-dev-runtime-images` と `fukuemon-dev-preview` は、初回だけ `main` へのマージの前に次の順で作成する。  
 2 回目からは、ほかの Worker と同じく `main` の Check の成功で自動で配信する。
 
-1. 本番の R2 バケット（`fukuemon-dev-runtime-images`）へ、`dev` のバケット（`fukuemon-dev-runtime-images-dev`）の中身を `rclone copy` でコピーする。  
-   コピー後に `rclone check --download` で一致を確認する。
+1. 本番の R2 バケット（`fukuemon-dev-runtime-images`）へ、`dev` のバケット（`fukuemon-dev-runtime-images-dev`）からサンプル記事だけが使う教材を除いてコピーする。  
+   除外の指定は `--exclude '/images/nm/article-elements-*/**'` と `--exclude '/images/node/article-elements-*.json'` にする。  
+   コピーの前に、同じ指定と `--dry-run` を付けた `rclone copy` で対象を確認し、`article-elements` が含まれないことを見る。  
+   同じ除外の指定を付けて `rclone copy` を実行し、コピー後に同じ指定を付けた `rclone check --download` で一致を確認する。
+   - 本番向けのビルドはサンプル記事を出さず、サンプル記事だけが使う教材を開くページが無いため、コピーの対象から除く。
+   - 除外の指定を付けたコマンドは、実際の R2 で実行して確認していない。
    - `wrangler r2 object` は、`get` がカーネルの Brotli を展開して保存し、そのまま置き直すと中身が変わるため使わない。
 2. 本番へ出すコミットをチェックアウトし、ローカル環境から 2 つの Worker を配信する。`apps/preview` の `deploy` はビルドを行わないため、配信の前にビルドする。
 
