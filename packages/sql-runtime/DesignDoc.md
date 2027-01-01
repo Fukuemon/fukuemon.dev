@@ -53,7 +53,10 @@ SQL パネルと訪問者の Node コードは、ページに 1 つの PGlite �
 - `run` は SQL を受け取り、文ごとの結果（`results`）か `error` を返す。SQL の失敗時や DB の停止時でも、Promise を失敗させない。
 - `exchange` は Node コードの接続 ID と Postgres のワイヤプロトコルメッセージを受け取り、応答のバイト列を返す。
 - `probe` は判定用の SQL を受け取り、判定ごとに乱数名の拡張クエリを送り、Sync の後に文を閉じる。最初の行を返し、失敗したときと行が無いときは `undefined` を返す。利用者の準備済み文と、接続の無名の準備済み文は消さない。
-- Web Worker で動かす実装は、ほかに読み込み段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを開始する関数、初期状態に戻す `clear` を持つ。Web Worker は最初に読み込みか `run`、`exchange`、`probe` のいずれかを呼んだときに生成する。
+- Web Worker で動かす実装は、ほかに読み込み段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを開始する `load`、初期状態に戻す `clear` を持つ。  
+  ロックを扱う `claim`、`claimed`、`onClaim` も持つ。  
+  保存する DB では、`load`、`run`、`exchange`、`probe`、`clear` が、先に DB のロックを取る。  
+  Web Worker は最初に `load`、`run`、`exchange`、`probe` のいずれかを呼んだときに生成する。
 
 ### runSql の結果生成
 
@@ -88,8 +91,20 @@ Web Worker は `run`、`exchange`、`probe` を 1 つのキューに並べ、PGl
 
 - PGlite を読み込めないとき、初期データの SQL が失敗したとき、Web Worker を作成できないときは、`run` と `exchange` が `error` を返し、Web Worker を終了する。次の要求で作り直す。
 - Web Worker が異常終了したときは `status` を `stopped` にし、待機中の要求に `error` を返す。次の要求で作り直し、`status` を `ready` に戻す。終了と `error` を返す処理は 1 つの関数に置く。
+- `status` は `ready`、`stopped`、`in-use` のいずれかをとる。  
+  `in-use` は、ほかのタブがロックを持つため DB を開けない状態であり、ロックを取れると `ready` に戻る。
 - Web Worker から種類または必須の値が想定と異なるメッセージが届いたときも、異常終了と同じ扱いにする。
+- 保存する DB は、保存名ごとの排他の Web Locks（`ifAvailable`）を取ってから Web Worker を作る。  
+  ロックを取れないときは Web Worker を作らず、`phase` を `idle` にして、`run`、`exchange`、`claim` が理由の `error` を返す。  
+  次の要求でロックを取り直す。  
+  取ったロックは Web Worker の停止、読み込みの失敗、`clear` では返さず、ページが終わるまで持つ。
+  - ルートの ADR: [one-tab-per-database](../../docs/adr/one-tab-per-database.md)
+- Web Locks が無いときと、ロックの要求が失敗したときは、ロック無しで開き、失敗を `console.error` に残す。  
+  保存しない DB はロックを取らない。
 - 保存する DB（`idb://node/<埋め込みの ID>`）では、初期データの SQL を、マーカーの無い DB にだけ実行する。マーカーは DB のコメントとして、初期データの SQL と同じ実行で書き込む。記事の初期データの SQL が変わっても、保存済みの DB を使い続ける。
-- `clear` は Web Worker を終了し、IndexedDB の DB を削除する。ほかのタブが同じ DB を開いていて削除が `blocked` になったときは失敗する。IndexedDB は止めた削除を取り消せないため、ほかのタブが DB を閉じた後に削除される。
+- `clear` はロックを持たないときは先に取り、取れないときは Web Worker も DB も変えずに失敗する。  
+  ロックを持つときは Web Worker を終了し、IndexedDB の DB を削除する。  
+  ロックを持たない別のタブが同じ DB を開いていて削除が `blocked` になったときは失敗する。  
+  IndexedDB は止めた削除を取り消せないため、そのタブが DB を閉じた後に削除される。
 - ビルドは Web Worker の出力を `pglite-worker-<hash>.js` の 1 ファイルにまとめ、チャンクを分割しない。WebKit は Web Worker が読み込むスクリプトにも COEP を求めるため。`check:worker-imports` が、このファイルに読み込みが無いことを確認する。
 - React と、workspace のどの package にも dependencies で依存しない。
