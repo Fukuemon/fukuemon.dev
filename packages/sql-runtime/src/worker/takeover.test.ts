@@ -168,10 +168,16 @@ describe("createWorkerDatabase の takeOver", () => {
     slow.release();
     await taking;
     const response = await running;
-    expect({ during, taken, error: "error" in response }).toStrictEqual({
+    expect({
+      during,
+      taken,
+      error: "error" in response,
+      status: first.database.status.getSnapshot(),
+    }).toStrictEqual({
       during: { taken: false, terminated: false },
       taken: true,
       error: false,
+      status: { kind: "switched" },
     });
   });
 
@@ -198,6 +204,47 @@ describe("createWorkerDatabase の takeOver", () => {
       response: { error: { message: IN_USE }, ms: 0 },
       taken: true,
     });
+    expect(first.database.status.getSnapshot()).toStrictEqual({
+      kind: "switched",
+      interrupted: true,
+    });
+  });
+
+  it("終わらないワイヤプロトコルの要求を止めたときも、interrupted にする", async () => {
+    vi.useFakeTimers();
+    const tabs = createInProcessTabs();
+    const stuck: Database = {
+      ...gatedDatabase().database,
+      execProtocolRaw: () => new Promise<Uint8Array>(() => undefined),
+    };
+    const first = openTab(tabs, stuck);
+    const second = openTab(tabs, gatedDatabase().database);
+    await first.database.load();
+    const exchanging = first.database.exchange("node", new Uint8Array([0]));
+    await vi.advanceTimersByTimeAsync(0);
+    const taking = second.database.takeOver();
+    await vi.advanceTimersByTimeAsync(3000);
+    await Promise.all([exchanging, taking]);
+    expect(first.database.status.getSnapshot()).toStrictEqual({
+      kind: "switched",
+      interrupted: true,
+    });
+  });
+
+  it("実行中の SQL が無く、閉じるのだけが終わらないときは、interrupted にしない", async () => {
+    vi.useFakeTimers();
+    const tabs = createInProcessTabs();
+    const stuck: Database = {
+      ...gatedDatabase().database,
+      close: () => new Promise<void>(() => undefined),
+    };
+    const first = openTab(tabs, stuck);
+    const second = openTab(tabs, gatedDatabase().database);
+    await first.database.load();
+    const taking = second.database.takeOver();
+    await vi.advanceTimersByTimeAsync(3000);
+    await taking;
+    expect(first.database.status.getSnapshot()).toStrictEqual({ kind: "switched" });
   });
 
   it("期限の過ぎた合図では、DB を閉じない", async () => {

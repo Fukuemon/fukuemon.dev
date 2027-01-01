@@ -149,7 +149,7 @@ function createStore<T>(initial: T): WritableStore<T> {
  * PGlite を Web Worker で動かす DB。SQL のペインの run と、ワイヤプロトコルの exchange を受ける。Web Worker は、最初の load、run、exchange で作る。
  * 保存する DB では、Web Worker を作る前に DB のロックを取り、ほかのタブが持っているときは Web Worker を作らずに error を返す。
  * PGlite の読み込みか初期データの SQL が失敗したときは、Web Worker を捨て、次の要求で作り直す。
- * ロックを持つ間にほかのタブから期限まで HANDOVER_WAIT_MS 以上ある合図が届くと、status を switched にして新しい要求を断り、実行中の SQL を HANDOVER_WAIT_MS まで待ってから DB を閉じ、ロックを返す。
+ * ロックを持つ間にほかのタブから期限まで HANDOVER_WAIT_MS 以上ある合図が届くと、status を switched にして新しい要求を断り、実行中の SQL を HANDOVER_WAIT_MS まで待ってから DB を閉じ、ロックを返す。SQL が終わらずに止めたときは、status に interrupted を足す。
  * Web Worker が異常終了したときと、形の違うメッセージが届いたときは、status を stopped にし、待っている要求に error を返す。次の要求で作り直す。保存しない DB の中身は、初期の状態に戻る。
  *
  * @param options - Web Worker の生成関数、初期 SQL、保存名と削除関数、Web Locks、合図の送り口
@@ -246,17 +246,17 @@ export function createWorkerDatabase({
     return { message: IN_USE };
   };
 
-  /** Web Worker に DB を閉じさせる。HANDOVER_WAIT_MS で閉じないときは待つのをやめる。 */
+  /** Web Worker に DB を閉じさせる。HANDOVER_WAIT_MS で閉じないときは待つのをやめて true を返す。 */
   const closeWorker = () =>
-    new Promise<void>((resolve) => {
+    new Promise<boolean>((resolve) => {
       if (!worker) {
-        resolve();
+        resolve(false);
         return;
       }
-      const timer = setTimeout(resolve, HANDOVER_WAIT_MS);
+      const timer = setTimeout(() => resolve(true), HANDOVER_WAIT_MS);
       settleClose = () => {
         clearTimeout(timer);
-        resolve();
+        resolve(false);
       };
       worker.postMessage({ type: "shutdown" });
     });
@@ -268,7 +268,10 @@ export function createWorkerDatabase({
     lockHeld = false;
     claiming = undefined;
     status.set({ kind: "switched" });
-    await closeWorker();
+    const timedOut = await closeWorker();
+    if (timedOut && pending.size + exchanges.size > 0) {
+      status.set({ kind: "switched", interrupted: true });
+    }
     discard(IN_USE);
     phase.set({ kind: "idle" });
     release?.();

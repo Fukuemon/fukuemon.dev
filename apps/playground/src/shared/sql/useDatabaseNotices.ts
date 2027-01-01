@@ -42,7 +42,7 @@ export function useDatabaseNotices({
   const inUse = isDatabaseUnavailable(database);
   const switched = database?.kind === "switched";
   const { phase } = useTakeoverState(takeover);
-  const held = heldElsewhereText(switched ? "switched" : "in-use", phase === "unanswered");
+  const held = heldElsewhereText(database, phase === "unanswered");
   useNoticeWhile(
     "db-in-use",
     inUse

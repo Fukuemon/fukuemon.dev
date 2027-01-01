@@ -584,6 +584,20 @@ describe("SqlOnlyView の通知", () => {
     expect(notices().map((item) => item.title)).toStrictEqual(["別のタブが応答しません"]);
   });
 
+  it("切り替えで実行中の SQL を止めたタブは、お知らせ、Toast、結果の欄に、変更が残っていないことを足す", async () => {
+    const added = "実行中の SQL は止めました。その SQL の変更は残っていません。";
+    const status = createStore<DatabaseStatus>({ kind: "switched" });
+    layout.narrow = false;
+    await open({ ...createSession(), status });
+    const result = () => byTestId("playground-code-sql-result")?.textContent;
+    const before = [notices()[0]?.message, toast()?.textContent, result()].join();
+    await act(async () => status.set({ kind: "switched", interrupted: true }));
+    expect(before).not.toContain(added);
+    expect(notices()[0]?.message).toContain(added);
+    expect(toast()?.textContent).toContain(added);
+    expect(result()).toContain(added);
+  });
+
   it.each([false, true])(
     "埋め込み=%s で保存に失敗すると通知し、「保存済み」と並べない",
     async (embedded) => {

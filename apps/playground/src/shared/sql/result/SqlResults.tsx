@@ -1,3 +1,4 @@
+import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import { Button, Loading, Notice } from "@fukuemon/ui";
 
 import { ResultView } from "./ResultView";
@@ -19,8 +20,8 @@ type SqlResultsProps = {
   stopped?: string | undefined;
   /** 別のタブが DB を使っている間は true にする。結果の代わりにその理由を出す。 */
   inUse?: boolean | undefined;
-  /** inUse のうち、このタブの DB を別のタブに渡した後は true にする。理由の文を替える。 */
-  switched?: boolean | undefined;
+  /** inUse の理由の文を選ぶ DB の状態。 */
+  database?: DatabaseStatus | undefined;
   /** inUse の間に出す「このタブで使う」の進み具合と実行。 */
   takeover?: { phase: TakeoverState["phase"]; onTake: () => void } | undefined;
   shown: ShownResult | undefined;
@@ -34,14 +35,11 @@ export function SqlResults({
   showSummary = true,
   stopped,
   inUse = false,
-  switched = false,
+  database,
   takeover,
   shown,
 }: SqlResultsProps) {
-  const held = heldElsewhereText(
-    switched ? "switched" : "in-use",
-    takeover?.phase === "unanswered",
-  );
+  const held = heldElsewhereText(database, takeover?.phase === "unanswered");
   const notRun = !inUse && stopped === undefined && progress === undefined && shown === undefined;
   const classNames = [styles["root"], dense && styles["dense"], notRun && styles["fill"]];
   return (

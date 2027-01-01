@@ -11,7 +11,7 @@ export type DatabaseStatus =
   | { kind: "ready" }
   | { kind: "stopped"; reason: string }
   | { kind: "in-use" }
-  | { kind: "switched" };
+  | { kind: "switched"; interrupted?: true };
 
 /** SQL 実行や DB 操作の失敗を表す値。`code` は SQLSTATE、`position` は 1 始まりの文字位置。 */
 export type SqlError = { message: string; code?: string; position?: number };

@@ -25,7 +25,7 @@ const render = (
         progress={props.progress}
         stopped={props.stopped}
         inUse={props.inUse}
-        switched={props.switched}
+        database={{ kind: props.switched ? "switched" : "in-use" }}
         takeover={props.phase && { phase: props.phase, onTake: () => undefined }}
         shown={props.shown}
       />

@@ -238,7 +238,7 @@ export function SqlConsole({
       showSummary={stacked || (!narrowTabs && !(mode === "wide" && renderWideResults))}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
       inUse={isDatabaseUnavailable(database)}
-      switched={database.kind === "switched"}
+      database={database}
       takeover={takeover && { phase: taking.phase, onTake: () => void takeover.take() }}
       shown={shown}
     />
