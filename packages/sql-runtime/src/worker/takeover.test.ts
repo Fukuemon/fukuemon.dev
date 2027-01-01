@@ -359,15 +359,19 @@ describe("createWorkerDatabase の takeOver", () => {
     tabs.held.add(NAME);
     const tab = openTab(tabs, gatedDatabase().database);
     void tab.database.takeOver();
-    const claimed = tab.database.claim();
-    await vi.advanceTimersByTimeAsync(5000);
-    expect({ refused: await claimed, workers: tab.workers.length }).toStrictEqual({
+    let refused: unknown;
+    void tab.database.claim().then((value) => (refused = value));
+    await vi.advanceTimersByTimeAsync(4999);
+    const before = refused;
+    await vi.advanceTimersByTimeAsync(1);
+    expect({ before, refused, workers: tab.workers.length }).toStrictEqual({
+      before: undefined,
       refused: { message: IN_USE },
       workers: 0,
     });
   });
 
-  it("DB を渡す途中の claim と run は断り、Web Worker を作らない", async () => {
+  it("DB を渡す途中の claim と run は、渡し終わりを待たずに断り、Web Worker を作らない", async () => {
     const tabs = createInProcessTabs();
     const slow = gatedDatabase();
     const first = openTab(tabs, slow.database);
@@ -376,11 +380,15 @@ describe("createWorkerDatabase の takeOver", () => {
     await vi.waitFor(() => expect(slow.started).toHaveBeenCalled());
     const taking = second.database.takeOver();
     await settle();
-    const run = await first.database.run("select 1");
-    const claim = await first.database.claim();
+    let run: unknown;
+    let claim: unknown;
+    void first.database.run("select 1").then((value) => (run = value));
+    void first.database.claim().then((value) => (claim = value));
+    await settle();
+    const during = { run, claim, workers: first.workers.length };
     slow.release();
     await taking;
-    expect({ run, claim, workers: first.workers.length }).toStrictEqual({
+    expect(during).toStrictEqual({
       run: { error: { message: IN_USE }, ms: 0 },
       claim: { message: IN_USE },
       workers: 1,
