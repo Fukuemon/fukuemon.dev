@@ -1,6 +1,5 @@
 import {
   BootError,
-  type BootNotice,
   type BootOptions,
   type NodeRuntime,
   type ProcessHandle,
@@ -19,11 +18,11 @@ import type {
   PreviousPort,
   RuntimeResult,
   ServerFailure,
-  SessionBootNotice,
   SessionState,
   Startup,
 } from "../session-state.logic";
 import { forVisitor } from "../save/visitor-files.adapter";
+import { isFetchFailure } from "./fetch-failure.logic";
 import { withTimeout } from "./with-timeout.adapter";
 
 /** 実行のボタンで、前の起動のコマンドの終了を待つ上限（ms）。ポートが空くのを待つためである。 */
@@ -34,24 +33,15 @@ export const DISPOSE_TIMEOUT_MS = 5_000;
 
 /**
  * 記事の枠で実行環境を破棄し、DISPOSE_TIMEOUT_MS のうちに終わらなければ待つのをやめる。
- * ディスクのロックを保持していた実行環境の破棄が終わらない間は pendingDiskDisposes を増やし、次の起動で原因を区別できるようにする。
  */
 export const disposeWithTimeout = async (
   runtime: NodeRuntime | undefined,
   message: string,
-  trackDisk?: { state: SessionState; holdsDisk: boolean },
 ): Promise<void> => {
   if (!runtime) return;
-  const tracksDisk = trackDisk?.holdsDisk === true;
-  if (tracksDisk) trackDisk.state.pendingDiskDisposes += 1;
-  const disposing = runtime
-    .dispose()
-    .catch((error: unknown) => {
-      console.error(message, error);
-    })
-    .finally(() => {
-      if (tracksDisk) trackDisk.state.pendingDiskDisposes -= 1;
-    });
+  const disposing = runtime.dispose().catch((error: unknown) => {
+    console.error(message, error);
+  });
   await withTimeout(disposing, DISPOSE_TIMEOUT_MS).catch((error: unknown) => {
     console.error(message, error);
   });
@@ -61,7 +51,7 @@ export const disposeWithTimeout = async (
 const bootOptions = (
   project: NodeProject,
   files: Readonly<Record<string, string>>,
-  events: Pick<BootOptions, "onStage" | "onNotice">,
+  events: Pick<BootOptions, "onStage">,
 ): BootOptions => {
   const booted = restoreLock(files, project.files);
   return project.database === true
@@ -70,28 +60,21 @@ const bootOptions = (
 };
 
 /**
- * 実行環境が起動の間に知らせる段階と知らせを、画面の状態にする。
- * 起動し直した後の実行環境には、前の知らせを反映しない。isFailed が true を返す、失敗した後の起動の知らせも反映しない。
+ * 実行環境が起動の間に知らせる段階を、画面の状態にする。
+ * 起動し直した後の実行環境には、前の段階を反映しない。isFailed が true を返す、失敗した後の段階も反映しない。
  */
 const bootEvents = (
   state: SessionState,
   instance: Instance,
   displayAutoStart: () => boolean,
   isFailed: () => boolean,
-  mapNotice?: (notice: BootNotice) => SessionBootNotice,
-): Pick<BootOptions, "onStage" | "onNotice"> => {
-  const isCurrent = () => state.current === instance && !isFailed();
-  return {
-    onStage: (stage) => {
-      if (!isCurrent()) return;
-      instance.staged = true;
-      state.startup.set({ kind: "installing", autoStart: displayAutoStart(), stage });
-    },
-    onNotice: (notice) => {
-      if (isCurrent()) state.bootNotice.set(mapNotice ? mapNotice(notice) : notice);
-    },
-  };
-};
+): Pick<BootOptions, "onStage"> => ({
+  onStage: (stage) => {
+    if (state.current !== instance || isFailed()) return;
+    instance.staged = true;
+    state.startup.set({ kind: "installing", autoStart: displayAutoStart(), stage });
+  },
+});
 
 /** 実行環境の 1 回分の状態とログ端末を作る。記事の枠では、起動を始める前から持つ。 */
 export const createInstance = (
@@ -119,14 +102,19 @@ export const createInstance = (
       {
         queueBeforeShell: state.embedded,
         ...(state.embedded && { dropInput: () => state.resetting }),
+        onShellFetchFailure: () => {
+          if (state.current !== instance || instance.restarting) return;
+          state.terminalFetchFailures.set(state.terminalFetchFailures.getSnapshot() + 1);
+        },
       },
     ),
     commandQueue: Promise.resolve(),
     touched,
     disposed: false,
+    restarting: false,
     staged: false,
     installSkipped: false,
-    holdsDisk: false,
+    installOffline: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
     saveNow: async () => undefined,
@@ -415,12 +403,16 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
     name: "npm install",
   });
   instance.log.attach(install, "npm install");
-  return install.exit;
+  const code = await install.exit;
+  instance.installOffline = code !== 0 && isFetchFailure(install.output.read());
+  return code;
 };
 
 /** npm install の終了コードから、次の起動の進みを決める。 */
 const installed = (instance: Instance, code: number | undefined): Startup => {
-  if (code !== 0) return { kind: "install-failed" };
+  if (code !== 0) {
+    return { kind: "install-failed", ...(instance.installOffline && { offline: true }) };
+  }
   return { kind: "waiting-run", ...(instance.installSkipped && { skipped: true }) };
 };
 
@@ -442,32 +434,16 @@ export const bootEmbedded = (
   }
   startup.set({ kind: "installing", autoStart: displayAutoStart() });
   bootFailed.set(false);
-  state.bootNotice.set(undefined);
   state.onBootStart?.();
   return (async (): Promise<RuntimeResult> => {
     let failed = false;
     let runtime: NodeRuntime | undefined;
-    let gotNotPersisted = false;
-    const hadPendingDiskDispose = state.pendingDiskDisposes > 0;
     try {
       const booted = draft.snapshot();
       const events = state.reportsBoot
-        ? bootEvents(
-            state,
-            instance,
-            displayAutoStart,
-            () => failed,
-            (notice) => {
-              if (notice === "not-persisted") {
-                gotNotPersisted = true;
-                return hadPendingDiskDispose ? "not-persisted-previous" : "not-persisted";
-              }
-              return notice;
-            },
-          )
+        ? bootEvents(state, instance, displayAutoStart, () => failed)
         : {};
       runtime = await state.boot(bootOptions(state.project, booted.files, events));
-      instance.holdsDisk = !gotNotPersisted;
       const startedRuntime = runtime;
       await flushDraftToRuntime(
         startedRuntime.files,
@@ -535,10 +511,7 @@ export const bootEmbedded = (
         });
       }
       console.error("実行環境を起動できない", error);
-      await disposeWithTimeout(runtime, "反映に失敗した実行環境を破棄できない", {
-        state,
-        holdsDisk: instance.holdsDisk,
-      });
+      await disposeWithTimeout(runtime, "反映に失敗した実行環境を破棄できない");
       return { kind: "unavailable", reason };
     }
   })();
@@ -558,7 +531,6 @@ export const launch = (
   state.current = instance;
   startup.set({ kind: "installing", autoStart });
   bootFailed.set(false);
-  state.bootNotice.set(undefined);
   state.workspace.set({ log: instance.log.log, terminal: instance.log.terminal });
   state.onBootStart?.();
   return (async (): Promise<RuntimeResult> => {

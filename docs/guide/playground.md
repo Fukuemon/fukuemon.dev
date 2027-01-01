@@ -107,8 +107,8 @@ DB を新しく作ったときは、[初期データの SQL](../../packages/sql-
 - ④ Web Worker の中で unkernel が小さな Linux を起動する（`kernel.ts`）。
 - ⑤ `node_modules` のディスクを overlay で重ね、コードを `/work` に書く（`backend.ts`）。
 - ⑥ 依存がそろわないときと、`package.json` に `overrides` か `workspaces` があるときだけ `npm install --ignore-scripts` を実行する。
-  - 今の実行環境は npm の registry に接続できず、registry からの取得が要る `npm install` は失敗する。
-  - 依存を変えていないサンプルは、依存がイメージにそろっていて `npm install` を省くので、起動できる。
+  - 実行時にゲストはインターネットに接続しないため、registry からの取得が要る `npm install` は失敗する。
+  - サンプルに入っているパッケージはイメージに入れて配るため、依存を変えていないサンプルは `npm install` を省いて起動できる。
 - ⑦ 起動コマンドを実行する。
 - ⑧ 待ち受けポートを 250 ms ごとに読んで検出したら、プレビューを開く（`ports.ts`）。
 
@@ -120,7 +120,7 @@ DB を新しく作ったときは、[初期データの SQL](../../packages/sql-
   - apps/playground の ADR: [unrestricted-shell](../../apps/playground/adr/unrestricted-shell.md)
 - 起動中に編集したときは、最新のファイルを起動後の実行環境へ書き込む。
 - `npm install` に失敗したときは、失敗と再起動の案内を表示する。
-- 同じ教材を別のタブで開いていて OPFS ディスクのロックを取れないときは、ディスクを付けずに起動し、追加パッケージが保存されないことを画面に出す。
+- 同じ教材を別のタブで開いていて OPFS ディスクのロックを取れないときは、ディスクを付けずに起動する。
 - 起動コマンドの実行中は、プレビューの画面が出るまで起動の 3 段階を重ねて表示する。画面が出る前に起動コマンドが終わるか始められないときは、起動の失敗を表示する。
 
 ## プレビューのリクエストの流れ
@@ -203,6 +203,7 @@ Node と SQL は使えるが、Go は画面に無く、Alpine のシェルは未
   - 計画では、`runtime-images` の `/fetch/<ホスト>/<パス>` で `dl-cdn.alpinelinux.org` への平文の GET と HEAD を中継する。`/fetch/` は、ほかのホスト、`https://` の URL、`POST` を断る。
   - 現在 `apps/runtime-images` は `/images/` だけを返し、`/fetch/` は無い。
   - ゲストの平文 HTTP を `fetchRoutes` で受ける設定も `createKernel` に渡していない。
-  - Node の実行環境から npm の registry への接続は、今は失敗する。
-- npm registry のレスポンスの Edge キャッシュ
-  - unkernel の Node の `npm install` における registry のレスポンスの Edge キャッシュは未実装である（[Node の実行環境の Design Doc](../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。
+
+Node の実行環境では、実行時にゲストはインターネットに接続しない。  
+サンプルに入っているパッケージはイメージに入れて配る。  
+registry からの取得が要る `npm install` は失敗する（[Node の実行環境の Design Doc](../../packages/node-runtime/DesignDoc.md#unkernel-の実装)）。

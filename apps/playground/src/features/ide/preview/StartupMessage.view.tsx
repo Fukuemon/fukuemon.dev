@@ -5,6 +5,8 @@ import {
   BOOTING_TITLE,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
+  INSTALL_OFFLINE_MESSAGE,
+  INSTALL_OFFLINE_TITLE,
   NOT_STARTED_MESSAGE,
   NOT_STARTED_TITLE,
   SERVER_FAILED_MESSAGE,
@@ -77,8 +79,12 @@ export function StartupMessage({
           data-element="起動の進み"
           data-testid="playground-code-booting"
         >
-          <Notice density="compact" title={INSTALL_FAILED_TITLE} tone="danger">
-            {INSTALL_FAILED_MESSAGE}
+          <Notice
+            density="compact"
+            title={startup.offline ? INSTALL_OFFLINE_TITLE : INSTALL_FAILED_TITLE}
+            tone="danger"
+          >
+            {startup.offline ? INSTALL_OFFLINE_MESSAGE : INSTALL_FAILED_MESSAGE}
           </Notice>
           <StartupSteps steps={startupSteps(startup)} />
         </div>

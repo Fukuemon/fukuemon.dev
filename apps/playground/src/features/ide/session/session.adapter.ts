@@ -18,7 +18,6 @@ import {
 import { projectName } from "../../../domain/project/labels";
 import { materialIdOf } from "../../../domain/project/material-id";
 import { createDraftFiles } from "./save/draft-files.adapter";
-import { type InstallWarning, createInstallWarning } from "./launch/install-warning.adapter";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import {
   type NodeRecord,
@@ -45,7 +44,6 @@ import type {
   ReloadNotice,
   RestartWarning,
   RuntimeResult,
-  SessionBootNotice,
   PreviousPort,
   ServerFailure,
   SessionState,
@@ -103,8 +101,6 @@ export type NodeSession = {
   restartWarning: Store<RestartWarning | undefined>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
   bootFailed: Store<boolean>;
-  /** 今の実行環境が起動で出した知らせ。省くか undefined のときは、知らせを出さない。 */
-  bootNotice?: Store<SessionBootNotice | undefined>;
   /** IndexedDB に保存したファイルがあるか。 */
   hasSaved: Store<boolean>;
   /** 保存したファイルの初期ファイルのバージョンが、プロジェクトのものと違うか。記事から開いていないページ（デフォルトのプロジェクトとサンプル）では、いつも false である。 */
@@ -169,8 +165,8 @@ export type NodeSession = {
   reset: () => Promise<void>;
   /** 確認を出さない「初期の状態に戻す」の確定待ち。save、run、restart、setSqlQuery は、確定待ちの間は確定してから働く。 */
   pendingReset: NodePendingReset;
-  /** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときの注意。「実行」と「実行環境を再起動」で消す。 */
-  installWarning: Pick<InstallWarning, "shown" | "read">;
+  /** シェルでパッケージを取得できずに失敗した回数。0 より大きい間は知らせを出し、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻す。 */
+  terminalFetchFailures: Store<number>;
 };
 
 /** createNodeSession に渡す、開いたプロジェクト、保存先、読んだレコードと、テストで差し替える依存。 */
@@ -194,12 +190,11 @@ export type NodeSessionOptions = {
   onBootStart?: () => void;
   /** 起動途中の差を 1 回書き込むときの上限時間（ms）。テストから差し替える。 */
   writeTimeoutMs?: number;
-  /** true のときは、起動の段階と知らせを画面に出す。省くと、boot を省いたときだけ true である。 */
+  /** true のときは、起動の段階を画面に出す。省くと、boot を省いたときだけ true である。 */
   reportsBoot?: boolean;
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
   now?: () => number;
-  installWarning?: InstallWarning;
 };
 
 /**
@@ -224,7 +219,6 @@ export function createNodeSession({
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
   now = Date.now,
-  installWarning = createInstallWarning(),
 }: NodeSessionOptions): NodeSession {
   const database = createSessionDatabase({ project, embedId, createDatabase, bridge });
   const { record, needsRewrite } = readSavedRecord(saved);
@@ -286,7 +280,7 @@ export function createNodeSession({
     previousPorts: createStore<ReadonlyMap<number, PreviousPort>>(new Map()),
     startFailures: createStore(0),
     bootFailed: createStore(false),
-    bootNotice: createStore<SessionBootNotice | undefined>(undefined),
+    terminalFetchFailures: createStore(0),
     restartWarning: createStore<RestartWarning | undefined>(undefined),
     versionChanged: createStore(
       record !== undefined && embedId !== undefined && record.version !== project.version,
@@ -309,7 +303,6 @@ export function createNodeSession({
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
     resetting: false,
-    pendingDiskDisposes: 0,
   };
   const { busy } = state;
   const recoveries = createStore(0);
@@ -419,10 +412,16 @@ export function createNodeSession({
   };
   const resetWith = async (guard?: () => void) => {
     runRequested = false;
+    state.terminalFetchFailures.set(0);
     const ignored = busy.getSnapshot();
+    const old = state.current;
+    if (!ignored) old.restarting = true;
     await replaceRuntime(() =>
       resetToInitial(state, runtimeStore, database, onTerminalInput, guard),
-    );
+    ).finally(() => {
+      // constraint: 戻せずに前の実行環境が残ると、そのシェルを使い続ける。無視した呼び出しでは、進行中の操作の印を外さない
+      if (!ignored) old.restarting = false;
+    });
     if (!ignored) countRecovery();
   };
   const reset = () => {
@@ -479,9 +478,11 @@ export function createNodeSession({
     },
     applySql: setSqlQuery,
   });
-  // constraint: 確定待ちは「初期の状態に戻す」を押して始まる。取り消しても件数は戻さない
+  // constraint: 確定待ちは「初期の状態に戻す」を押して始まる。取り消しても件数と取得の失敗の数は戻さない
   pendingReset.state.subscribe(() => {
-    if (pendingReset.state.getSnapshot() === "pending") clearErrors();
+    if (pendingReset.state.getSnapshot() !== "pending") return;
+    clearErrors();
+    state.terminalFetchFailures.set(0);
   });
   /** 確定待ちを確定する。起動のコマンドと起動し直しを、確定の起動し直しに任せるときは "done" を返す。 */
   const settlePending = async (): Promise<"proceed" | "done" | "dropped"> => {
@@ -551,7 +552,6 @@ export function createNodeSession({
     saveForSwitch: async () => (await save({ instance: current, ran: false })).result,
     restartWarning: state.restartWarning,
     bootFailed: state.bootFailed,
-    bootNotice: state.bootNotice,
     ...(sample && { sample }),
     materialId,
     projectName: projectName({
@@ -590,7 +590,7 @@ export function createNodeSession({
       }
       if (embedded && busy.getSnapshot()) return;
       reloadNotice.set(undefined);
-      installWarning.dismiss();
+      state.terminalFetchFailures.set(0);
       if (embedded) {
         await startBoot({ autoStart: true });
       } else {
@@ -613,16 +613,23 @@ export function createNodeSession({
       }
       runRequested = false;
       reloadNotice.set(undefined);
-      installWarning.dismiss();
+      state.terminalFetchFailures.set(0);
       const ignored = busy.getSnapshot();
-      if (!ignored) clearErrors();
-      await replaceRuntime(() => restartWithWorkdir(state, runtimeStore));
+      const old = state.current;
+      if (!ignored) {
+        clearErrors();
+        old.restarting = true;
+      }
+      await replaceRuntime(() => restartWithWorkdir(state, runtimeStore)).finally(() => {
+        // constraint: 起動し直せずに前の実行環境が残ると、そのシェルを使い続ける。無視した呼び出しでは、進行中の起動し直しの印を外さない
+        if (!ignored) old.restarting = false;
+      });
       // constraint: 起動の失敗は reject せず unavailable で返る
       if (!ignored && (await runtimeStore.getSnapshot()).kind === "running") countRecovery();
     },
     reset,
     pendingReset,
-    installWarning: { shown: installWarning.shown, read: installWarning.read },
+    terminalFetchFailures: state.terminalFetchFailures,
   };
 }
 

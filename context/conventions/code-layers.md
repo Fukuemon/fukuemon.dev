@@ -127,7 +127,6 @@ verified_commit: 31b12946
 - `apps/playground/src` の `fvsa/layer-dependencies` にだけ、`PLAYGROUND_LAYERS` を渡す。`ide-layout`、`ide-state`、`ide-session`、`ide` を `DEFAULT_LAYERS` の前に追加している。
   - `fvsa/role-files` に `PLAYGROUND_LAYERS` を渡さない。渡すと、`slices: true` でない `ide-layout`、`ide-state`、`ide-session` のファイルに役割のファイル名チェックが働かなくなるため。
 - 次のパスに一致するテストファイルにだけ、`fvsa/layer-dependencies` の override で `PLAYGROUND_SESSION_TEST_LAYERS` を渡す設定にしている。`ide-session` の `allow` に `ide` と `ide-state` を追加した値を使う。
-  - `apps/playground/src/features/ide/session/launch/install-warning.adapter.test.ts`
   - `apps/playground/src/features/ide/session/launch/runtime-launch.adapter.test.tsx`
   - `apps/playground/src/features/ide/session/session.adapter.test.ts`
 - 2 アプリの配置先全体に規則を適用する。`apps/web/src/content/` だけは規則を無効にする（`oxlint.config.ts` の `ARTICLE_SOURCES`）。

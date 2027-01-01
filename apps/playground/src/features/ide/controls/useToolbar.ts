@@ -2,12 +2,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useArticleCommand } from "../../../infrastructure/article-link/useArticleCommand";
 import { noticeReturnFocusRef } from "../../../shared/notices/return-focus";
-import { createStore } from "../../../shared/store/store";
 import { useStore } from "../../../shared/store/useStore";
 import type { NodeSession } from "../session/session.adapter";
-import type { SessionBootNotice, Startup } from "../session/session-state.logic";
-
-const NO_BOOT_NOTICE = createStore<SessionBootNotice | undefined>(undefined);
+import type { Startup } from "../session/session-state.logic";
 
 /** 実行のボタンを押せるか。記事の枠の起動前と、自動の npm install が成功して終わったか省かれた後に押せる (apps/playground/adr/node-runtime-boot.md)。 */
 export const canRun = (startup: Startup) =>
@@ -83,7 +80,6 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     canRun: runnable,
     hasSaved: useStore(session.hasSaved),
     versionChanged: useStore(session.versionChanged),
-    bootNotice: useStore(session.bootNotice ?? NO_BOOT_NOTICE),
     saveFailed: useStore(session.saveFailed),
     overLimit: useStore(session.overLimit),
     savePending: useStore(session.savePending),
@@ -92,7 +88,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     restartWarning: useStore(session.restartWarning),
     bootFailed,
     reloadNotice: useStore(session.reloadNotice),
-    installWarning: useStore(session.installWarning.shown),
+    terminalFetchFailures: useStore(session.terminalFetchFailures),
     running,
     run,
     runRef,

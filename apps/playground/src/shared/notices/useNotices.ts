@@ -3,13 +3,14 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 
 /**
  * options がある間だけ Toast を出し、無くなるか文が替わると消す。訪問者が閉じた後は、文が替わるまで出し直さない。
+ * revision が替わったときは、文が同じでも出し直す。
  * 配置が替わっても作り直されないコンポーネントから呼ぶ。作り直すと、閉じた Toast を出し直して読み上げる。
  */
-export function useToastWhile(options: ToastOptions | undefined): void {
+export function useToastWhile(options: ToastOptions | undefined, revision = 0): void {
   const { show } = useToast();
   const open = useEffectEvent(() => (options === undefined ? undefined : show(options)));
   const key = options && `${options.title}\n${options.message ?? ""}`;
-  useEffect(() => open(), [key]);
+  useEffect(() => open(), [key, revision]);
 }
 
 /**

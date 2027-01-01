@@ -490,7 +490,7 @@ const TARGETS: Target[] = [
       test.setTimeout(360_000);
       await serveProject(context, "node-server", installFailingProject());
       await page.goto(`/code/?runtimes=node&project=${articleEmbed("node-server").embedId}`);
-      const failed = byId(page, "booting").getByText("npm install が失敗しました");
+      const failed = byId(page, "booting").getByText("新しいパッケージは追加できません");
       // constraint: 狭い配置では失敗の文が選んでいないタブにあり見えないので、DOM に出たことで待つ
       if (viewport === "mobile") await expect(failed).toBeAttached({ timeout: 300_000 });
       else await expect(failed).toBeVisible({ timeout: 300_000 });

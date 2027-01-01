@@ -387,16 +387,16 @@ it("触る端末の狭い SQL 結果タブで、DB が停止しても見出し�
 it.each([
   [390, 844],
   [844, 360],
-])("触る端末の %d×%d で、install の前の注意の Toast は補助のキーに重ならない", async (w, h) => {
+])("触る端末の %d×%d で、パッケージの追加の失敗の Toast は補助のキーに重ならない", async (w, h) => {
   await page.viewport(w, h);
-  const shown = createStore(false);
+  const shown = createStore(0);
   await renderNode({
-    session: nodeSession({ installWarning: { shown, read: () => {} } }),
+    session: nodeSession({ terminalFetchFailures: shown }),
   });
   fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
   await screen.findByTestId("playground-code-terminal-keys");
-  act(() => shown.set(true));
-  await screen.findByTestId("playground-code-install-warning");
+  act(() => shown.set(1));
+  await screen.findByTestId("playground-code-terminal-install-offline");
   const toast = byId("toast");
   const { top, bottom } = toast.getBoundingClientRect();
   expect({
