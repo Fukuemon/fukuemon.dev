@@ -20,7 +20,7 @@ governs:
   - .github/workflows/docs.yml
   - apps/docs-site/e2e/oxlint.e2e.json
   - apps/docs-site/package.json
-verified_commit: a5f74b50
+verified_commit: a1de60a3
 ---
 
 # E2E のテスト
@@ -109,7 +109,8 @@ pnpm --filter @fukuemon/web e2e
   - Node の実行環境を `apps/playground/e2e/tests/fixtures/` の偽物（`fakeRuntimeBackend`）に差し替えるため、モジュールごとに配信する `vp dev` を起動する。
   - 配信ポートは実行ごとに空きポートを選び、`PREVIEW_PORT` で固定できる。`BASE_URL` を渡したときは配信を立てない。
   - 型チェックは `pnpm --filter @fukuemon/playground typecheck`（`tsc --noEmit` の後に `tsc -p e2e/tsconfig.json`）で行う。
-- CI は `.github/workflows/e2e.yml` が pull request のみでサイト、カタログ、プレイグラウンドの E2E を実行し、`develop` への push では実行しない。
+- CI は `.github/workflows/e2e.yml` が pull request のみでサイト、カタログ、プレイグラウンドの E2E を別のジョブに分けて並列に実行し、`develop` への push では実行しない。
+  - `fail-fast: false` のため、1 つが失敗しても残りのジョブは最後まで実行され、結果をまとめるジョブ `e2e` が全体の合否を判定する。
   - 変更が `scripts/e2e-scope.mjs` の `UNRELATED` に当たる文書だけの pull request では E2E の実行を省く。
   - `pnpm run check` は E2E 関連の項目のうち `lint:e2e` と `test:garden` だけを実行する。
 - サイト撮影の設定は `apps/web/e2e/playwright.capture.config.ts`（`captureConfig`）にある。字幕関数は `packages/e2e/tests/fixtures/caption.ts`、出力先は `apps/web/e2e/tests/evidence/`（Git 非追跡）。
@@ -262,4 +263,6 @@ project `chromium` は Playwright デフォルトの待ち時間を使い、固�
 DB の準備を待つ 2 件の spec（`accessibility.e2e.ts`、`save.e2e.ts`）は、段階ごとの時間を `[db-timing]` の行として標準出力に出す。  
 記録には `apps/playground/e2e/tests/fixtures/database-timing.ts` の `recordDatabaseTiming` を使う。  
 project `garden` のタイムアウト特例は [トップの庭の E2E](e2e-garden.md#実行と-swiftshader-の特例) にある。  
-CI で E2E が失敗したときのテスト結果は `.github/workflows/e2e.yml` が `e2e-test-results` artifact（保持 7 日）として保存する。
+CI で E2E が失敗したときのテスト結果は、`.github/workflows/e2e.yml` がジョブごとの artifact（保持 7 日）として保存する。  
+artifact の名前は `e2e-test-results-web`、`e2e-test-results-ui`、`e2e-test-results-playground` とする。  
+各 artifact には、それぞれの `test-results/` の直下が入る。

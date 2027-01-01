@@ -8,7 +8,7 @@ name: Terraform Apply
 # public repo の artifact は誰でも取得できるため、account ID と zone ID が漏れる。
 # runner のディスク上に留めれば、この経路が無くなる。
 #
-# infra/bootstrap/ は対象にしない。state をローカルに置く前提を壊すため、運用者が手元で 1 回だけ実行する。
+# infra/bootstrap/ は対象にしない。state をローカルに置く前提を壊すため、初回とバケットを追加するときに運用者が手元で実行する。
 on:
   workflow_dispatch:
     inputs:
