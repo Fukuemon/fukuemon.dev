@@ -15,6 +15,7 @@ import {
   useDatabase,
   usePendingResetState,
   usePendingResetStore,
+  useReplacingRuntime,
   useRuntime,
   useSelection,
   useSettlePendingReset,
@@ -97,6 +98,7 @@ function SqlPaneConsole({
   const toggleRootRef = useRef<HTMLDivElement>(null);
   useFocusInputAfterTakeover(takeoverState, tables === "switch" ? switchRef : toggleRootRef);
   const read = useCallback(() => readSchema(database), [database]);
+  const replacing = useReplacingRuntime();
   const pending = usePendingResetState();
   const settle = useSettlePendingReset();
   const notifyResetting = useResettingNotice(usePendingResetStore());
@@ -153,6 +155,7 @@ function SqlPaneConsole({
       onToggle={toggleTable}
       open={openTables}
       owner={database}
+      paused={replacing}
       read={read}
       version={runs + resets}
     />
@@ -163,7 +166,15 @@ function SqlPaneConsole({
       <div className={styles["contents"]} ref={switchRef}>
         <SqlSwitch
           onSelect={(item) => dispatch({ type: "select-switch", item })}
-          er={<ErDiagram inUse={inUse} owner={database} read={read} version={runs + resets} />}
+          er={
+            <ErDiagram
+              inUse={inUse}
+              paused={replacing}
+              owner={database}
+              read={read}
+              version={runs + resets}
+            />
+          }
           results={sqlConsole}
           selected={switched}
           tabsHidden={tabsHidden}

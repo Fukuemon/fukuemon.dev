@@ -8,11 +8,12 @@ import {
   listRows,
   openSqlTab,
   resetUntilConfirm,
-  runSqlIn,
+  runRefusedSql,
   serveTabsProject,
   sqlResultOf,
   tabsProjectPath,
   takeOverIn,
+  waitForDatabaseReleased,
   waitForSqlResult,
 } from "../../fixtures/database-tabs";
 import {
@@ -27,6 +28,7 @@ import {
 const IN_USE_TITLE = "DB は別のタブで使っています";
 const IN_USE_MESSAGE =
   "この教材の DB を使えるタブは 1 つだけです。「このタブで使う」を押すと、このタブに切り替えます。別のタブで確定していないトランザクションは取り消されます。";
+const REFUSED_INSERT = "insert into items values ('refused-row')";
 
 test.beforeEach(async ({ context }) => {
   // constraint: 1 つのテストで DB を 2 回以上読み込むので、Playwright の既定の上限では、読み込みを待つ間に終わる
@@ -41,10 +43,12 @@ test("先のタブが DB を使う間は、後のタブの SQL と戻す操作�
   await addRow(first, "added-row");
   const second = await openSqlTab(context);
 
-  await runSqlIn(second, "select name from items");
+  await waitForSqlResult(second, IN_USE_MESSAGE);
+  await runRefusedSql(second, REFUSED_INSERT);
   await expect(sqlResultOf(second)).toContainText(IN_USE_MESSAGE);
   await listRows(first);
   await expect(sqlResultOf(first)).toContainText("added-row");
+  await expect(sqlResultOf(first)).not.toContainText("refused-row");
 
   await confirmReset(second);
   await expect(second.getByTestId("playground-code-toast")).toContainText(
@@ -59,19 +63,22 @@ test("先のタブが DB を使う間は、後のタブの SQL と戻す操作�
   const reopened = await openSqlTab(context);
   await listRows(reopened);
   await expect(sqlResultOf(reopened)).toContainText("added-row");
+  await expect(sqlResultOf(reopened)).not.toContainText("refused-row");
 });
 
 test("先のタブを閉じた後は、残ったタブで次に実行した SQL から使える", async ({ context }) => {
   const first = await openSqlTab(context);
   await addRow(first, "added-row");
   const second = await openSqlTab(context);
-  await runSqlIn(second, "select name from items");
   await waitForSqlResult(second, IN_USE_MESSAGE);
+  await runRefusedSql(second, REFUSED_INSERT);
 
   await first.close();
+  await waitForDatabaseReleased(second);
 
   await listRows(second);
   await expect(sqlResultOf(second)).toContainText("added-row");
+  await expect(sqlResultOf(second)).not.toContainText("refused-row");
   await expect(second.getByTestId("playground-code-tables")).toContainText("items");
   await expect(noticeCount(second).filter({ hasText: IN_USE_TITLE })).toHaveCount(0);
 });

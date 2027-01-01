@@ -58,6 +58,7 @@ export function ErDiagram({
   version,
   owner,
   inUse = false,
+  paused = false,
 }: {
   /** スキーマを読む。図を出している間、version が変わるたびに呼ぶ。 */
   read: () => Promise<SchemaResponse>;
@@ -67,8 +68,10 @@ export function ErDiagram({
   owner: object;
   /** 別のタブが DB を使っている間は true にする。その理由を出し、前に描けた図は残す。 */
   inUse?: boolean | undefined;
+  /** DB を戻すか起動し直す間は true にする。使えるようになったことによる読み直しを、終わってから行う。 */
+  paused?: boolean | undefined;
 }) {
-  const state = useSchema(read, version, owner, inUse);
+  const state = useSchema(read, version, owner, inUse, paused);
   const schema = state.kind === "loaded" ? state.schema : undefined;
   const drawing = useDrawing(schema, useHorizontal());
   const empty = schema?.tables.length === 0;

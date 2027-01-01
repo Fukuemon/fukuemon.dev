@@ -26,7 +26,12 @@ afterEach(() => {
   container.remove();
 });
 
-const mount = async (owner: object, read: () => Promise<SchemaResponse>, inUse = false) => {
+const mount = async (
+  owner: object,
+  read: () => Promise<SchemaResponse>,
+  inUse = false,
+  version = 0,
+) => {
   await act(async () => {
     root.render(
       <TableList
@@ -35,7 +40,7 @@ const mount = async (owner: object, read: () => Promise<SchemaResponse>, inUse =
         open={new Set()}
         owner={owner}
         read={read}
-        version={0}
+        version={version}
         inUse={inUse}
       />,
     );
@@ -138,6 +143,20 @@ describe("TableList", () => {
     expect(container.textContent).not.toContain("テーブルを読めませんでした");
     await act(async () => answer.send({ schema }));
     expect(container.textContent).toContain("todos");
+  });
+
+  it("戻しの途中の読み直しが失敗しても、戻した後の読み直しの間は読み込みを出す", async () => {
+    const read = vi
+      .fn<() => Promise<SchemaResponse>>()
+      .mockImplementationOnce(refused)
+      .mockImplementationOnce(refused)
+      .mockImplementation(() => new Promise(() => undefined));
+    const owner = {};
+    await mount(owner, read, true);
+    await mount(owner, read, false);
+    await mount(owner, read, false, 1);
+    expect(container.textContent).toContain("テーブルを読み込んでいます");
+    expect(container.textContent).not.toContain("テーブルを読めませんでした");
   });
 
   it("使えない間に覚えた失敗は、使えるようになってから出し直した一覧に出さない", async () => {
