@@ -112,14 +112,6 @@
   background-color: var(--app-color-border-field);
 }
 
-.surfaceBoundary > .separator > .lineHorizontal {
-  width: 2px;
-}
-
-.surfaceBoundary > .separator > .lineVertical {
-  height: 2px;
-}
-
 /* constraint: マウスの端末では仕切りが場所を取らないので、帯を塗ると両側の行の文字に重なる */
 @media (pointer: coarse) {
   .surfaceBoundary > .separator {

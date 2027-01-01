@@ -4,6 +4,8 @@ import { emitFakeHttp, fakeRuntimeBackend } from "../../fixtures/code-page";
 import {
   anyTab,
   httpDetailArea,
+  httpDetailSurface,
+  httpListSurface,
   narrowLogTab,
   paneSeparator,
   runButton,
@@ -26,4 +28,8 @@ test("スマホの「ネットワーク」は、仕切りを帯にし、詳細�
   await expect(separator).toHaveCSS("height", "44px");
   await expect(separator).not.toHaveCSS("background-color", UNPAINTED);
   await expect(httpDetailArea(page)).not.toHaveCSS("background-color", UNPAINTED);
+  const listColor = await httpListSurface(page).evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+  await expect(httpDetailSurface(page)).not.toHaveCSS("background-color", listColor);
 });

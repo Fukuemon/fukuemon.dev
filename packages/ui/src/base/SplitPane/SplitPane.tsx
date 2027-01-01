@@ -35,7 +35,7 @@ export type SplitPaneProps = {
   /** 上下に並べるときに使う。true のときは、下の領域の高さを中身に合わせ、上の領域が残りを使い、仕切りを隠す。仕切りの値は残り、どちらの領域の要素も作り直さない。 */
   isSecondaryCollapsed?: boolean;
   /**
-   * 仕切りの見た目。`surface` は、secondary を primary とは別の面の色で塗り、罫を濃い 2px にする。
+   * 仕切りの見た目。`surface` は、secondary を primary とは別の面の色で塗り、罫を濃い色の 1px にする。
    * 触る端末では、44px の仕切りを面の色の帯にして、中央につまみを出す。
    */
   boundary?: "line" | "surface";
