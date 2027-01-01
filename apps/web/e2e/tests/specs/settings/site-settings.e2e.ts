@@ -237,7 +237,7 @@ test.describe("触る端末の切り替え", () => {
         const box = await control(page).boundingBox();
         if (!box) throw new Error("切り替えが出ていない");
         await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
-        // 3D 表示をオンにするとトップを読み込み直すので、読み込み直しても残る html の属性で確かめる
+        // constraint: 3D 表示をオンにするとトップを読み込み直すので、読み込み直しても残る html の属性で確かめる
         await expect(htmlElement(page)).toHaveAttribute(`data-${setting}`, "on");
       });
     }
