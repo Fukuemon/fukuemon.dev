@@ -21,7 +21,7 @@ import type { RestartWarning } from "../session/session-state.logic";
 
 const RESET_FAILURE_MESSAGES: Record<ResetFailure, string> = {
   "in-use":
-    "この教材の DB を別のタブで使っているため、消せません。ファイルと DB は前のままです。別のタブを閉じてから、もう一度「初期の状態に戻す」を押してください。",
+    "この教材の DB を別のタブで使っているため、消せません。ファイルと DB は前のままです。「このタブで使う」を押してから、もう一度「初期の状態に戻す」を押してください。",
   other: "保存したファイルを削除できませんでした。ファイルは前のままです。",
 };
 

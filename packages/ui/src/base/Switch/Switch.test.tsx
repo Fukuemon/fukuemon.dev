@@ -32,6 +32,22 @@ describe("Switch", () => {
     expect(onCheckedChange).toHaveBeenNthCalledWith(2, false);
   });
 
+  it("溝の中心から上下左右に 21px の位置も、スイッチを押せる", () => {
+    render(<Off />);
+    const control = screen.getByRole("switch");
+    const box = control.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    for (const [dx, dy] of [
+      [0, -21],
+      [0, 21],
+      [-21, 0],
+      [21, 0],
+    ] as const) {
+      expect(control.contains(document.elementFromPoint(x + dx, y + dy))).toBe(true);
+    }
+  });
+
   it("つまみの位置が、オンで右へ動く", async () => {
     render(<Off />);
     const control = screen.getByRole("switch");

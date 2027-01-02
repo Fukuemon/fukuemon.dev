@@ -34,6 +34,7 @@ export const fakeSqlSession = (overrides: Partial<SqlSession> = {}): SqlSession 
   },
   shown: createStore(undefined),
   databaseVersion: createStore(0),
+  takeOver: async () => true,
   readSchema: async () => ({ schema: { tables: [] } }),
   ...overrides,
 });

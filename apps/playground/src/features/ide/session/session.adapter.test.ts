@@ -251,12 +251,15 @@ function setup(
     database = false,
     reloaded = false,
     workdir = () => ({}),
+    events = [],
   }: {
     installExit?: InstallExit;
     database?: boolean;
     reloaded?: boolean;
     /** 起動のたびに、作業ディレクトリに足すファイル。 */
     workdir?: () => Readonly<Record<string, string>>;
+    /** つなぎの登録と DB の削除を、呼んだ順に足す。 */
+    events?: string[];
   } = {},
 ) {
   const runtimes: Fake[] = [];
@@ -271,8 +274,8 @@ function setup(
     return fake.runtime;
   });
   const { workspace, saves } = fakeWorkspace();
-  const databases = fakeDatabases();
-  const { bridge } = fakeBridge();
+  const databases = fakeDatabases(events);
+  const { bridge } = fakeBridge(events);
   const session = createNodeSession({
     project: database ? { ...project, database: true } : project,
     saved,
@@ -6972,6 +6975,79 @@ describe("確認を出さない初期の状態に戻す", () => {
       session.pendingReset.commits.getSnapshot(),
     ]).toStrictEqual([false, 1]);
   }, 20_000);
+
+  it("単独のページの初期の状態に戻すは、DB を消す前に node のつなぎを外し、消せないときは登録し直す", async () => {
+    const events: string[] = [];
+    const { session, databases } = setup(saved, { database: true, events });
+    await settle(session);
+
+    databases.clears[0]?.mockImplementationOnce(async () => {
+      events.push("clear-fail");
+      throw new Error("clear failed");
+    });
+    const failedFrom = events.length;
+    await expect(session.reset()).rejects.toThrow("clear failed");
+    const failed = events.slice(failedFrom);
+    const from = events.length;
+    await session.reset();
+
+    expect({
+      failed: failed.filter((event) => event !== "ready"),
+      reset: events.slice(from, from + 2),
+    }).toStrictEqual({
+      failed: ["unregister node", "clear-fail", "register node"],
+      reset: ["unregister node", "clear"],
+    });
+  });
+
+  it.each([
+    { name: "guard が投げる", refused: undefined, confirm: true, failed: undefined },
+    {
+      name: "ロックを取れない",
+      refused: { message: "DB は別のタブで使っています" },
+      confirm: false,
+      failed: "other",
+    },
+  ])("$name ときは、node のつなぎを外さず、登録もしない", async ({ refused, confirm, failed }) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const events: string[] = [];
+    const clear = vi.fn(async () => undefined);
+    let claimed = true;
+    const session = createNodeSession({
+      project: { ...project, database: true },
+      saved,
+      storage: fakeWorkspace().workspace,
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+      createDatabase: () =>
+        fakeWorkerSqlDatabase({
+          clear,
+          claimed: () => claimed,
+          claim: async () => {
+            // constraint: ロックを待つ間に書き換わった扱いにすると、確定の前の確認を通り、guard だけが投げる
+            if (!refused) {
+              vi.spyOn(session.databaseWritten, "getSnapshot").mockReturnValue(true);
+            }
+            return refused;
+          },
+        }),
+      bridge: fakeBridge(events).bridge,
+      now: () => 9,
+    });
+    await settle(session);
+    claimed = false;
+    const from = events.length;
+    session.pendingReset.start();
+
+    await session.pendingReset.commit({ leaving: true });
+
+    expect({
+      bridge: events.slice(from),
+      cleared: clear.mock.calls.length,
+      confirm: session.pendingReset.confirmRequested.getSnapshot(),
+      failed: session.pendingReset.failed.getSnapshot(),
+    }).toStrictEqual({ bridge: [], cleared: 0, confirm, failed });
+    logged.mockRestore();
+  });
 
   it("ページを離れる確定は、保存と DB を消すだけで起動し直さない", async () => {
     // constraint: 保存する DB の印が無いと、前に書き換えた扱いになり、確定が確認に替わる

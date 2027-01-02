@@ -574,7 +574,7 @@ export const launch = (
       if (state.current === instance) {
         startup.set({ kind: "installing", autoStart, booted: true });
       }
-      state.bridge.register("node", runtime);
+      instance.unregisterBridge = state.bridge.register("node", runtime);
       const watcher = attachSaveWatch(state, instance, runtime.files);
       // constraint: 起動し直す間に替えた SQL は、前の実行環境の保存を止めていて保存できていない。起動した後に保存する
       if (state.sqlChangedWhileRelaunching) {

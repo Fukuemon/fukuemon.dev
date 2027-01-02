@@ -24,6 +24,8 @@ import {
 } from "../state/useRuntimeContext";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { useStore } from "../../../shared/store/useStore";
+import { takeoverOf } from "../../../shared/sql/takeover.adapter";
+import { useFocusInputAfterTakeover, useTakeoverState } from "../../../shared/sql/useTakeover";
 import { useResettingNotice } from "../../../shared/notices/useResettingNotice";
 import { bootFailureMessage } from "../session/messages.logic";
 import styles from "./SqlPane.module.css";
@@ -91,6 +93,10 @@ function SqlPaneConsole({
     database.phase.getSnapshot,
   );
   const inUse = isDatabaseUnavailable(useStore(database.status));
+  const takeover = takeoverOf(database);
+  const takeoverState = useTakeoverState(takeover);
+  const toggleRootRef = useRef<HTMLDivElement>(null);
+  useFocusInputAfterTakeover(takeoverState, tables === "switch" ? switchRef : toggleRootRef);
   const read = useCallback(() => readSchema(database), [database]);
   const replacing = useReplacingRuntime();
   const pending = usePendingResetState();
@@ -130,6 +136,7 @@ function SqlPaneConsole({
       progress={progressLabel(phase, running)}
       running={running}
       status={database.status}
+      takeover={takeover}
       stoppedHint={SQL_STOPPED_HINT}
       value={query}
     />
@@ -178,7 +185,7 @@ function SqlPaneConsole({
     );
   }
   return (
-    <div className={styles["toggleRoot"]}>
+    <div className={styles["toggleRoot"]} ref={toggleRootRef}>
       <div className={isOpen ? `${styles["side"]} ${styles["sideOpen"]}` : styles["side"]}>
         <div className={styles["toggle"]}>
           <Button

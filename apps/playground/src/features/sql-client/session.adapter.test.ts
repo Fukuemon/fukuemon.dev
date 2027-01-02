@@ -31,6 +31,7 @@ const fakeDatabase = (run: WorkerSqlDatabase["run"] = async () => response): Wor
   close: () => undefined,
   claim: async () => undefined,
   claimed: () => true,
+  takeOver: async () => true,
   onClaim: () => undefined,
   probe: async () => undefined,
   clear: async () => undefined,
@@ -113,6 +114,23 @@ describe("createSqlSession", () => {
       version: session.databaseVersion.getSnapshot(),
     }).toStrictEqual({ refused: true, status: "in-use", version: 0 });
   });
+
+  it(
+    "DB を別のタブに渡した後に断った SQL では、databaseVersion を増やさない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { database, takeElsewhere } = createInProcessDatabase({ storageName: "node/test" });
+      const session = createSqlSession(project, () => database);
+      await session.execute("select 1");
+      await takeElsewhere();
+      const result = await session.execute("select 1");
+      expect({
+        refused: result !== undefined && "error" in result,
+        status: session.status.getSnapshot().kind,
+        version: session.databaseVersion.getSnapshot(),
+      }).toStrictEqual({ refused: true, status: "switched", version: 1 });
+    },
+  );
 
   it("最後の実行の結果を持ち、実行ごとに id を増やす", async () => {
     const session = createSqlSession(project, () => fakeDatabase());

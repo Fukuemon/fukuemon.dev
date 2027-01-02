@@ -11,4 +11,8 @@
   .actions {
     gap: var(--app-space-md);
   }
+
+  .actions > :is(button, :has(button)) ~ :is(button, :has(button)) {
+    margin-inline-start: var(--app-space-2xs);
+  }
 }
