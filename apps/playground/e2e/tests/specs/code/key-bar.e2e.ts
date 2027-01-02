@@ -64,6 +64,7 @@ import {
   toolbarMenu,
   treeItem,
   articleField,
+  articleFrameElement,
 } from "../../selectors/code-page";
 import { openCode, waitForResult } from "./steps";
 
@@ -1197,6 +1198,7 @@ for (const pointer of ["マウス", "指"] as const) {
         await page.mouse.down();
         await expect(keyBar(frame)).toBeVisible();
         await page.mouse.move(x, y - 120);
+        await expect(keyBar(frame)).toBeVisible();
         await page.mouse.up();
         await expect(tab).toHaveAttribute("aria-selected", "false");
       }
@@ -1213,7 +1215,7 @@ test.describe("タブを押している間とキーボードの操作（620×700
     const { x, y } = await centerOf(panelTab(frame, "ログ"));
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await expect(panelTab(frame, "プレビュー")).toBeVisible();
+    await expect(panelTab(frame, "ログ")).toBeFocused();
     await expect(keyBar(frame)).toBeVisible();
     await inner.evaluate(() => window.dispatchEvent(new Event("blur")));
     await expect(keyBar(frame)).toBeHidden();
@@ -1242,6 +1244,35 @@ test.describe("タブを押している間とキーボードの操作（620×700
       window.dispatchEvent(new Event("focus"));
     });
     await expect(keyBar(frame)).toBeVisible();
+  });
+
+  test("入力欄から枠の外へドラッグして離した後、キーボードで外へ移ると列が消えること", async ({
+    playwright,
+    baseURL,
+  }) => {
+    // constraint: 枠が親と別のプロセスのときだけ、枠の外で離した mouseup が枠に届かない
+    const browser = await playwright.chromium.launch({ args: ["--site-per-process"] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 620, height: 700 } });
+      const { frame } = await typeCodeInArticle(page, baseURL ?? "", false);
+      await articleFrameElement(page).evaluate((element) => {
+        element.style.height = "500px";
+      });
+      const { x, y } = await centerOf(editorContent(frame));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await expect(editorContent(frame)).toBeFocused();
+      await page.mouse.move(x, 650, { steps: 5 });
+      await expect(keyBar(frame)).toBeVisible();
+      await page.mouse.up();
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Shift+Tab");
+      await expect(editorContent(frame)).not.toBeFocused();
+      await expect(keyBar(frame)).toBeHidden();
+    } finally {
+      await browser.close();
+    }
   });
 
   test("タブを押している間に別のボタンを離しても、押し終えるまで列が残ること", async ({

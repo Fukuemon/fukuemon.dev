@@ -100,10 +100,15 @@ function watchPress(onRelease: () => void) {
   const release = ({ button }: MouseEvent) => {
     if (button === 0) end();
   };
+  // constraint: 記事の枠のエディタの本文から枠の外へドラッグして離すと、mouseup が枠に届かないことがある。戻った後の移動で押し終わりを知る
+  const move = ({ buttons }: PointerEvent) => {
+    if ((buttons & 1) === 0) end();
+  };
   // constraint: 右クリックのメニュー、要素のドラッグ、ウィンドウの切り替えでは mouseup が届かないことがある
   const interruptions = ["pointercancel", "dragend", "contextmenu"] as const;
   document.addEventListener("mousedown", start, true);
   document.addEventListener("mouseup", release, true);
+  document.addEventListener("pointermove", move, true);
   for (const type of interruptions) document.addEventListener(type, end, true);
   window.addEventListener("blur", end);
   return {
@@ -112,6 +117,7 @@ function watchPress(onRelease: () => void) {
       window.clearTimeout(pending);
       document.removeEventListener("mousedown", start, true);
       document.removeEventListener("mouseup", release, true);
+      document.removeEventListener("pointermove", move, true);
       for (const type of interruptions) document.removeEventListener(type, end, true);
       window.removeEventListener("blur", end);
     },
@@ -158,6 +164,7 @@ function watchFocus(keepsWhileInactive: boolean) {
 /**
  * キーの列を出すかと、キーを書き込む先の入力欄を返す。
  * コードか SQL の入力欄にフォーカスがあって入力中の間と、そこから移ったフォーカスがキーの列にある間に出す。
+ * 主ボタンを押している間は、外へ移っても離すまで出す。
  *
  * 書き込む先の入力欄が見えなくなると外す。広い配置に替わって外すときに列にフォーカスがあれば、替わった後の同じ入力欄に移す。
  * 同じ SQL の入力欄が隠れたときは、見えているコードの入力欄に移す。どちらの入力欄も見えないときは、エディタの領域の全体に移す。
