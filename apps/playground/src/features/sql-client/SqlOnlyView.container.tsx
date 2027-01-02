@@ -6,6 +6,12 @@ import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
 import { useShortcuts } from "../../shared/lib/useShortcuts";
 import { useManualSave } from "../../shared/notices/useManualSave";
 import { useResettingNotice } from "../../shared/notices/useResettingNotice";
+import { OtherTabDialog } from "../../shared/notices/OtherTabDialog";
+import {
+  OTHER_TAB_CHOOSE_LABEL,
+  OTHER_TAB_NOTICE_MESSAGE,
+  OTHER_TAB_NOTICE_TITLE,
+} from "../../shared/lib/other-tab";
 import { SaveButton } from "../../shared/page-header/SaveButton";
 import { RUN_LABEL } from "../../shared/page-header/RunButton";
 import { SaveStatus } from "../../shared/page-header/SaveStatus";
@@ -150,6 +156,7 @@ export function SqlOnlyView({
     narrow,
     onEditor: onInput,
   });
+  const conflicted = useStore(session.conflicted);
   useArticleReport(
     projectId === undefined
       ? undefined
@@ -162,6 +169,7 @@ export function SqlOnlyView({
             running,
             canSave: session.canSave,
             saveFailed,
+            conflicted,
             queryUnsaved,
           }),
         },
@@ -191,8 +199,11 @@ export function SqlOnlyView({
     onPendingStart: () => setPane("input"),
   });
 
+  const [choosing, setChoosing] = useState(false);
+  const choose = () => setChoosing(true);
   const noticeKinds = sqlOnlyNoticeKinds({
     canSave: session.canSave,
+    conflicted,
     saveFailed,
     resetFailure: reset.failure,
   });
@@ -206,17 +217,24 @@ export function SqlOnlyView({
       if (wasPending && result === "failed") return { result, reruns: false };
       // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗は、ここで知らせる
       const failure =
-        result === "unavailable"
-          ? { title: "保存できません", message: SQL_SAVE_CANNOT_DETAIL }
-          : result === "failed" && wasFailed
-            ? {
-                title: "保存できませんでした",
-                message: SQL_SAVE_FAILED_DETAIL,
-                // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
-                id: "save",
-                ...(embedded && { action: { label: "保存", onAction: retry } }),
-              }
-            : undefined;
+        result === "conflict"
+          ? {
+              title: OTHER_TAB_NOTICE_TITLE,
+              message: OTHER_TAB_NOTICE_MESSAGE,
+              id: "other-tab",
+              action: { label: OTHER_TAB_CHOOSE_LABEL, onAction: choose },
+            }
+          : result === "unavailable"
+            ? { title: "保存できません", message: SQL_SAVE_CANNOT_DETAIL }
+            : result === "failed" && wasFailed
+              ? {
+                  title: "保存できませんでした",
+                  message: SQL_SAVE_FAILED_DETAIL,
+                  // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
+                  id: "save",
+                  ...(embedded && { action: { label: "保存", onAction: retry } }),
+                }
+              : undefined;
       return { result, reruns: false, failure };
     },
     [session.saveFailed],
@@ -238,11 +256,12 @@ export function SqlOnlyView({
     installing: false,
     overLimit: false,
     saveFailed,
+    conflicted,
     pending: queryUnsaved,
     savedAt,
     compact,
   });
-  useSqlOnlyNotices(noticeKinds, save, { toastAction: embedded });
+  useSqlOnlyNotices(noticeKinds, save, { toastAction: embedded, onChoose: choose });
   const database = useSyncExternalStore(session.status.subscribe, session.status.getSnapshot);
   const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
   useDatabaseNotices({
@@ -264,13 +283,14 @@ export function SqlOnlyView({
   // constraint: 記事の枠の「保存」と保存の状態は、記事と接続した枠にだけ置く。保存の通知がある間は、状態を通知に任せる
   const saveStatus = (!embedded || connected) &&
     !noticeKinds.includes("save-failed") &&
+    !noticeKinds.includes("other-tab") &&
     !noticeKinds.includes("cannot-save") && (
       <SaveStatus label={statusLabel} pending={queryUnsaved} />
     );
 
   const saveButton = {
     done,
-    failed: saveFailed,
+    failed: saveFailed || conflicted,
     onSave: save,
     pending: queryUnsaved,
     status: statusLabel,
@@ -483,6 +503,15 @@ export function SqlOnlyView({
         </div>
       )}
       {reset.dialog}
+      <OtherTabDialog
+        isOpen={choosing && conflicted}
+        onKeepMine={() => {
+          setChoosing(false);
+          void session.keepMine();
+        }}
+        onLoadOther={session.loadOther}
+        onClose={() => setChoosing(false)}
+      />
       <ShortcutsDialog isOpen={keysOpen} onClose={() => setKeysOpen(false)} screen="sql" />
     </div>
   );

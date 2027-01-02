@@ -21,6 +21,7 @@ export async function saveManually(
   // constraint: 記事の枠では、読み込みの途中に起動すると監視が替わり、前の読み込みは捨てられる
   if (!recordSaver.isSavedUpTo(count)) await state.current.saveNow();
   await recordSaver.settled();
+  if (recordSaver.conflicted.getSnapshot()) return "conflict";
   if (recordSaver.overLimit.getSnapshot()) return "over-limit";
   if (!written || recordSaver.saveFailed.getSnapshot()) return "failed";
   // constraint: 操作していない実行環境は、保存するものが無い

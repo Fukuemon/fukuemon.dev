@@ -212,8 +212,8 @@ apps/playground/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
       key-bar/         コードと SQL の入力欄のキーの列（KeyBar）、出し方の判定（useKeyBarTarget）、実行の受け渡し（key-bar-store）
       layout/          配置の判定（useLayoutMode）、入力中の状態（typing.ts、standalone-typing.adapter.ts）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
-      lib/             このビルドが使う origin（SITE_ORIGIN、RUNTIME_IMAGES_ORIGIN、PREVIEW_ORIGIN）、行の差分（line-diff.logic.ts）、手動保存、ショートカット
-      notices/         下端の状態の行の枠（StatusBarFrame）、通知の面（NoticeSurfaces）、フォーカスの戻し先、手動保存と遅延確定 Toast のフック
+      lib/             このビルドが使う origin（SITE_ORIGIN、RUNTIME_IMAGES_ORIGIN、PREVIEW_ORIGIN）、行の差分（line-diff.logic.ts）、手動保存、別のタブの保存の知らせとダイアログの文（other-tab.ts）、ショートカット
+      notices/         下端の状態の行の枠（StatusBarFrame）、通知の面（NoticeSurfaces）、残す変更を選ぶダイアログ（OtherTabDialog.tsx）、フォーカスの戻し先、手動保存と遅延確定 Toast のフック
       page-header/     共通のヘッダー、ページのヘッダー（PageHeader）、帯の左端の移動と「…」のサイト項目（SiteRow）、戻る矢印、帯、「実行」、「保存」、保存の状態、教材の名前、キーの一覧、「…」のメニュー（保存の状態のヘルプを含む）、サンプルのメニュー、確認のダイアログの testid
       sql/             SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
       store/           2 つの機能が使う store の作成（createStore）、store を React で読むフック（useStore）、遅延確定の状態（pending-reset）
@@ -486,9 +486,21 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
 - `src/infrastructure/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。  
   `clear` は、待っている保存を破棄し、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。
+- `infrastructure/persistence/workspace.ts` の `createWorkspace` は、書く直前に保存してあるレコードの中身（ファイルと入力欄の SQL）を、このタブが最後に読んだか書いた中身と比べる。  
+  保存した時刻と初期ファイルのバージョンは比べず、読む、比べる、書く処理を 1 つの `readwrite` トランザクションで行う。  
+  中身が違うとき（レコードが消えているときを含む）は書かず、これから書く中身と同じなら書く。
+- 中身が違ったときは自動保存を止め、編集は続けられる（`features/ide/session/save/record-saver.adapter.ts`、`features/sql-client/session.adapter.ts`）。  
+  「このタブの変更を残す」は知らせたときに見たレコードと比べ直して書き、「別のタブの変更を読み込む」は保存を止めてページ（記事の埋め込み枠では枠）を読み込み直す。  
+  知らせとダイアログの文は `shared/lib/other-tab.ts` に、ダイアログは `shared/notices/OtherTabDialog.tsx` に置く。
+- 保存しないファイルを除く書き直しは、保存してある最新のレコードから除き、訪問者には知らせない（`record-saver.adapter.ts` の `write`）。
+- 「初期の状態に戻す」は、別のタブが保存したレコードがあれば DB とファイルを消す前に確認を出す。  
+  判定と削除は `features/ide/session/launch/relaunch.adapter.ts` の `clearSaved` と `features/sql-client/session.adapter.ts` の `reset` で行う。  
+  DB を消している間に別のタブが保存したときは、ファイルと保存した SQL を残して再確認を出す。  
+  再確認で「やめる」を押すと、ファイルと保存した SQL は残り、DB は初期の状態に戻っており、画面では知らせない。
+- DB を別のタブへ切り替えた後も、Node の画面のファイルの保存と、別のタブの保存の知らせは変わらない。
 - 保存の流れと保存できないときの案内は、記事の埋め込み枠と単独のページで共通にする。
 - 記事の埋め込み枠では、起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。
-- 手動保存の結果（`src/shared/lib/manual-save.ts`）は `saved`、`failed`、`over-limit`、`unavailable` である。
+- 手動保存の結果（`src/shared/lib/manual-save.ts`）は `saved`、`failed`、`over-limit`、`unavailable`、`conflict`（別のタブの保存で書かなかった）である。
 - Node の実行環境では、`features/ide/session/save/manual-save.adapter.ts` の `saveManually` が待っている保存をすぐに実行する。
   - ファイルの書き込みが 5 秒で終わらないときは、今の中身を保存し、保存の上限を超えていなければ `failed` を返す。どちらの場合も実行し直さない。
 - 保存したファイルが無い訪問では、訪問者が操作する前の変更は保存しない。  
@@ -551,7 +563,8 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
   DB を切り替えるきっかけは「このタブで使う」だけとし、切り替えの状態は DB ごとに 1 つ持つ（`src/shared/sql/takeover.adapter.ts`）。  
   切り替えの間に終わった SQL が成功しても、その結果は結果の欄に持たない。
   - ルートの ADR: [one-tab-per-database](../../docs/adr/one-tab-per-database.md)
-- Node の画面で「初期の状態に戻す」の削除を行うときは、ロックの取得、書き換えた印の読み直し、確認、Node と DB の間の中継の解除、削除の順に進む。  
+- Node の画面で「初期の状態に戻す」の削除を行うときは、ロックの取得、書き換えた印の読み直し、別のタブの保存の確認、確認、Node と DB の間の中継の解除、削除の順に進む。  
+  別のタブの保存の確認は、`discardOtherTabs` のときは飛ばす。  
   消せなかったときは中継を張り直す。  
   単独のページと記事の埋め込み枠のどちらでも、`clearSaved`（`features/ide/session/launch/relaunch.adapter.ts`）の 1 か所で行う。  
   ロックを取れないときは、DB もファイルも変えずに失敗する。  

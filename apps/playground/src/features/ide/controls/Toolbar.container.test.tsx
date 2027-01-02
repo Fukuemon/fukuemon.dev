@@ -115,11 +115,21 @@ function SaveControls() {
   );
 }
 
-function ToolbarWithSave(props: ComponentProps<typeof Toolbar>) {
+/** 通知に残った「選ぶ」と同じように、ダイアログを開く操作を呼ぶ。 */
+function ChooseProbe() {
+  const save = useProjectSave();
+  return <button aria-label="選ぶ" data-testid="choose" onClick={save?.choose} type="button" />;
+}
+
+function ToolbarWithSave({
+  probe,
+  ...props
+}: ComponentProps<typeof Toolbar> & { probe?: ReactElement }) {
   return (
     <ProjectSaveProvider embedded={props.embedded} session={props.session}>
       <Toolbar {...props} />
       <SaveControls />
+      {probe}
     </ProjectSaveProvider>
   );
 }
@@ -560,6 +570,7 @@ describe("Toolbar の手動の保存の知らせ", () => {
     const startup = createStore<Startup>(initialStartup);
     const bootFailed = createStore(false);
     const failedStore = createStore(saveFailed);
+    const conflictedStore = createStore(false);
     const overLimitStore = createStore(overLimit);
     let finish: () => void = () => undefined;
     let next = result;
@@ -596,8 +607,10 @@ describe("Toolbar の手動の保存の知らせ", () => {
           shortcutsRef={{ current: {} }}
           embedded={embedded}
           narrow={false}
+          probe={<ChooseProbe />}
           session={{
             ...fakeSession(),
+            conflicted: conflictedStore,
             startup,
             bootFailed,
             save,
@@ -623,6 +636,7 @@ describe("Toolbar の手動の保存の知らせ", () => {
         await act(async () => {
           failedStore.set(value === "failed");
           overLimitStore.set(value === "over-limit");
+          conflictedStore.set(value === "conflict");
         });
         await act(async () => {
           next = value;
@@ -630,6 +644,8 @@ describe("Toolbar の手動の保存の知らせ", () => {
           await vi.advanceTimersByTimeAsync(0);
         });
       },
+      conflict: (value: boolean) => act(async () => conflictedStore.set(value)),
+      choose: () => act(async () => fireEvent.click(screen.getByTestId("choose"))),
       notices: () => screen.getByTestId("notices").textContent,
       toast: () => screen.queryByTestId("toast")?.textContent ?? "",
       wait: () => act(() => vi.advanceTimersByTimeAsync(4_000)),
@@ -699,6 +715,35 @@ describe("Toolbar の手動の保存の知らせ", () => {
     await toolbar.failBoot();
     await toolbar.settle();
     expect(toolbar.announced("保存できませんでした")).toBe(1);
+  });
+
+  it("起動の間の「選ぶ」の Toast は食い違いが解けると消え、その後の「選ぶ」は次の食い違いでダイアログを開かない", async () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      cleanup();
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+    const toolbar = openPending({ result: "conflict" });
+    const dialog = () => screen.getByTestId("playground-code-other-tab-dialog");
+    await toolbar.press();
+    await toolbar.settle();
+    const shown = toolbar.toast();
+    await toolbar.conflict(false);
+    expect([shown.includes("選ぶ"), toolbar.toast()]).toStrictEqual([true, ""]);
+    await toolbar.choose();
+    await toolbar.conflict(true);
+    expect(dialog().hasAttribute("open")).toBe(false);
+    await toolbar.choose();
+    expect(dialog().hasAttribute("open")).toBe(true);
   });
 
   it("2 回目の上限の超過は Toast で知らせ、超過が解けると消える", async () => {

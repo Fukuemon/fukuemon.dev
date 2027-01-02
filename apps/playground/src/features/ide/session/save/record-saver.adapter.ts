@@ -1,8 +1,17 @@
 import type { FileContents, Store } from "@fukuemon/node-runtime";
 
-import { type Workspace, createSaver } from "../../../../infrastructure/persistence/workspace";
-import type { NodeRecord } from "../../../../infrastructure/persistence/node-record.logic";
-import { filesToSave } from "../../../../domain/project/save-rules.logic";
+import {
+  type ClearOptions,
+  type SaveConflict,
+  isSaveConflict,
+  type Workspace,
+  createSaver,
+} from "../../../../infrastructure/persistence/workspace";
+import {
+  type NodeRecord,
+  isNodeRecord,
+} from "../../../../infrastructure/persistence/node-record.logic";
+import { filesToSave, withoutExcludedFromSave } from "../../../../domain/project/save-rules.logic";
 import { createStore } from "../../../../shared/store/store";
 
 /** 保存のために読んだ作業ディレクトリ。読んでいる途中で上限を超えたときは over-limit である。 */
@@ -73,7 +82,13 @@ export type RecordSaver = {
   /** 書き直しが済んでおらず、新しい保存がキューにも無く、成功もしていなければ、除いた後のレコードを書き直す。 */
   rewriteIfUnsaved: () => void;
   /** 待っている保存を捨て、保存したレコードを消し、保存した中身とその状態を忘れる。消せなかったときは、次の保存で今の中身を書き直す扱いにしてから失敗する。待つ間は、persist と rewriteIfUnsaved を呼ばない。 */
-  clear: () => Promise<void>;
+  clear: (options?: ClearOptions) => Promise<void>;
+  /** 別のタブがレコードを替えたか消したために、保存を止めている間は true である。この間の persist は書かない。 */
+  conflicted: Store<boolean>;
+  /** 知らせたときに見たレコードを置き換えてよいことにして、保存を再び始める。書くのは、次の persist である。 */
+  keep: () => void;
+  /** 別のタブが保存したレコードがあるか。確かめられないときは false である。 */
+  changedElsewhere: () => Promise<boolean>;
 };
 
 const sameFiles = (a: Record<string, string>, b: Record<string, string> | undefined) =>
@@ -103,6 +118,32 @@ export function createRecordSaver({
   const saveFailed = createStore(false);
   const overLimit = createStore(false);
   const savedAt = createStore<number | undefined>(undefined);
+  const conflicted = createStore(false);
+  /** 別のタブがレコードを替えたと分かったときに見たレコード。 */
+  let conflict: SaveConflict | undefined;
+  /** 「このタブの変更を残す」を選び、まだ書けていないときの、置き換えてよいレコード。 */
+  let overwrite: { over: unknown } | undefined;
+  const stopFor = (error: SaveConflict) => {
+    conflict = error;
+    overwrite = undefined;
+    lastSaved = undefined;
+    conflicted.set(true);
+  };
+  const resume = () => {
+    conflict = undefined;
+    conflicted.set(false);
+  };
+  const write = (next: NodeRecord) => {
+    // constraint: 保存しないファイルを除く書き直しは、別のタブの保存を消さないように、保存してある最新の記録から除く
+    if (rewrites.has(next) && storage.update) {
+      return storage.update((stored) =>
+        isNodeRecord(stored)
+          ? { ...stored, files: withoutExcludedFromSave(stored.files) }
+          : undefined,
+      );
+    }
+    return overwrite ? storage.save(next, overwrite) : storage.save(next);
+  };
   let writeWaiters: (() => void)[] = [];
   // 保存してあったバージョンを引き継ぐ。初期ファイルのバージョンと違ったことを、保存しても消さない
   let version = record?.version ?? projectVersion;
@@ -171,8 +212,9 @@ export function createRecordSaver({
   const saver = createSaver<NodeRecord>({
     ...storage,
     save: (next) =>
-      storage.save(next).then(
+      write(next).then(
         () => {
+          if (!rewrites.has(next)) overwrite = undefined;
           if (next === unsettled) unsettled = undefined;
           const readAt = readAts.get(next);
           if (readAt !== undefined) settle(readAt);
@@ -189,6 +231,10 @@ export function createRecordSaver({
         (error: unknown) => {
           if (next === unsettled) unsettled = undefined;
           if (next === rewriting) rewriting = undefined;
+          if (isSaveConflict(error)) {
+            stopFor(error);
+            throw error;
+          }
           if (!rewrites.has(next)) visitorSaveFailed = true;
           saveFailed.set(true);
           // 後から待ちに入った新しい保存があれば、その中身を保存済みの扱いのまま残す
@@ -301,6 +347,7 @@ export function createRecordSaver({
         rewriteIfUnsaved();
         return;
       }
+      if (conflict) return;
       const { files } = saving;
       const sql = currentSql?.();
       if (sameFiles(files, lastSaved) && sql === lastSavedSql) {
@@ -330,17 +377,34 @@ export function createRecordSaver({
       unsettled = next;
       queue(next);
     },
-    clear: async () => {
+    conflicted,
+    keep: () => {
+      if (!conflict) return;
+      overwrite = { over: conflict.stored };
+      lastSaved = undefined;
+      resume();
+    },
+    changedElsewhere: async () => {
+      try {
+        return (await storage.changedElsewhere?.()) ?? false;
+      } catch (error) {
+        console.error("保存してあるレコードを確かめられない", error);
+        return false;
+      }
+    },
+    clear: async (options) => {
       // 消すと待ちの書き直しも捨てるので、書き直しの印も外す
       rewriting = undefined;
       try {
-        await saver.clear();
+        await saver.clear(options);
       } catch (error) {
         // 待っていた保存は捨てたので、次の保存で今の中身を書き直す
         lastSaved = undefined;
         throw error;
       }
       pendingRewrite = undefined;
+      overwrite = undefined;
+      resume();
       visitorSaveFailed = false;
       saveFailed.set(false);
       version = projectVersion;

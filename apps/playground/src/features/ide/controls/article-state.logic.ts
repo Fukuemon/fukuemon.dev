@@ -12,6 +12,7 @@ export const nodeArticleState = ({
   canSave,
   overLimit,
   saveFailed,
+  conflicted,
   savePending,
 }: {
   pane: ArticleState["pane"];
@@ -25,6 +26,7 @@ export const nodeArticleState = ({
   canSave: boolean;
   overLimit: boolean;
   saveFailed: boolean;
+  conflicted: boolean;
   savePending: boolean;
 }): Omit<ArticleState, "project"> => ({
   pane,
@@ -33,7 +35,8 @@ export const nodeArticleState = ({
   canRun: canRun && !busy,
   save: !canSave
     ? "unavailable"
-    : overLimit
+    : // constraint: 記事が閉じた面の上にも知らせるのは failed と over-limit だけなので、別のタブの保存で止めた間は over-limit を送る
+      overLimit || conflicted
       ? "over-limit"
       : saveFailed
         ? "failed"

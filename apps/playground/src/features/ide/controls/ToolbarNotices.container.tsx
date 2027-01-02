@@ -14,6 +14,7 @@ import {
   reloadNoticeMessage,
   unsupportedNotice,
 } from "../session/messages.logic";
+import { OTHER_TAB_CHOOSE_LABEL, OTHER_TAB_NOTICE_TITLE } from "../../../shared/lib/other-tab";
 import type { FetchFailure } from "../session/launch/fetch-failure.logic";
 import type { ResetFailure } from "../../../shared/store/pending-reset";
 import type { ReloadNotice } from "../session/session-state.logic";
@@ -46,8 +47,9 @@ export function useToolbarNotices({
   onShowLog,
   onResetRequest,
   onSave,
+  onChoose,
 }: {
-  saveAlert: { title: string; message: string } | undefined;
+  saveAlert: { title: string; message: string; label?: string } | undefined;
   reloadNotice: ReloadNotice | undefined;
   terminalFetchFailures: number;
   terminalFetchFailureKind: FetchFailure | undefined;
@@ -75,6 +77,8 @@ export function useToolbarNotices({
   onResetRequest: () => void;
   /** 保存の失敗の通知の「保存」を押したときに呼ぶ。 */
   onSave: () => void;
+  /** 別のタブの保存の通知の「選ぶ」を押したときに呼ぶ。 */
+  onChoose?: () => void;
 }): void {
   const { title: installTitle, message: installMessage } = installTimedOut
     ? { title: INSTALL_TIMEOUT_TITLE, message: INSTALL_TIMEOUT_MESSAGE }
@@ -131,15 +135,17 @@ export function useToolbarNotices({
     "save",
     saveAlert && {
       kind: "danger",
-      label: saveAlert.title,
+      label: saveAlert.label ?? saveAlert.title,
       title: saveAlert.title,
       message: saveAlert.message,
       // constraint: 上限の超過と保存できないブラウザは、もう一度保存しても通らない
       ...(saveAlert.title === "保存できませんでした" && {
         action: { label: "保存", onAction: onSave },
       }),
+      ...(saveAlert.title === OTHER_TAB_NOTICE_TITLE &&
+        onChoose && { action: { label: OTHER_TAB_CHOOSE_LABEL, onAction: onChoose } }),
     },
-    { toast: true },
+    { toast: true, toastAction: saveAlert?.title === OTHER_TAB_NOTICE_TITLE },
   );
   useNoticeWhile("unsupported-browser", unsupported && { kind: "danger", ...unsupported }, {
     toast: narrowWidth || runNoticed,

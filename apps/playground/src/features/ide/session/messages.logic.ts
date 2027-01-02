@@ -2,6 +2,7 @@ import type { BootFailureReason, BootStage } from "@fukuemon/node-runtime";
 import type { ElementMark } from "@fukuemon/ui";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "../../../domain/project/save-rules.logic";
+import { OTHER_TAB_HELP_DETAIL } from "../../../shared/lib/other-tab";
 import type { FetchFailure } from "./launch/fetch-failure.logic";
 import type { Startup } from "./session-state.logic";
 
@@ -233,7 +234,7 @@ export const SAVE_HELP_LINES = [
   "ファイルを編集すると、このブラウザに自動で保存します。自動保存されるまでの間は「未保存」と表示し、「保存」を押すとすぐに保存します。",
   `「保存できませんでした」: ${SAVE_FAILED_DETAIL}`,
   `「保存できません」: ${SAVE_CANNOT_DETAIL}`,
-  `「保存していません」: ${SAVE_OVER_LIMIT_DETAIL}`,
+  `「保存していません」: ${SAVE_OVER_LIMIT_DETAIL}${OTHER_TAB_HELP_DETAIL}`,
 ] as const;
 
 /** 「初期の状態に戻す」の確認の文。DB を使うプロジェクトでは、DB と SQL の入力欄も戻ることを書く。 */

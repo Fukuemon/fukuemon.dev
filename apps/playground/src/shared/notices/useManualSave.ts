@@ -9,16 +9,31 @@ export const SAVE_DONE_MS = 2_000;
 
 /** useManualSave に渡す save が返す、手動の保存の結末。 */
 export type ManualSaveOutcome = ManualSave & {
-  /** 保存の通知が新しく出ず、ここで読み上げる必要があるときの文。 */
+  /** 保存の通知が新しく出ず、ここで読み上げる必要があるときの文。while を渡すと、その Store が true の間だけ出す。 */
   failure?:
-    | { title: string; message: string; id?: string; action?: ToastFailureAction }
+    | {
+        title: string;
+        message: string;
+        id?: string;
+        action?: ToastFailureAction;
+        while?: Store<boolean>;
+      }
     | undefined;
+};
+
+const dismissWhenFalse = (during: Store<boolean>, dismiss: () => void) => {
+  const stop = during.subscribe(() => {
+    if (during.getSnapshot()) return;
+    stop();
+    dismiss();
+  });
 };
 
 /**
  * 手動の保存を呼び、結果を知らせる。done は完了の印を出す間 true である。
  * 保存の途中に重ねて呼んだ分も save に渡すが、返り値は捨て、知らせと完了の印は最初の呼び出しだけが出す。
  * save には、知らせに置く操作から保存をやり直す関数を retry で渡す。
+ * failure に while がある知らせは、その Store が false になると消す。
  * problems は、保存の失敗と上限の超過のように、保存の問題が続いている間 true になる Store である。
  * 操作を持たない失敗の知らせは、全部が false になるか、次に保存が通ると消す。unavailable の知らせは消さない。
  */
@@ -52,12 +67,20 @@ export function useManualSave(
     if (!failing) dismissFailures();
   }, [failing]);
 
-  const notify = ({ result, reruns, failure }: ManualSaveOutcome) => {
+  const showFailure = ({ result, failure }: ManualSaveOutcome) => {
+    const transient = result !== "unavailable" && failure?.action === undefined;
+    if (!failure || (transient && resolved())) return;
+    const { while: during, ...options } = failure;
+    if (during && !during.getSnapshot()) return;
+    const dismiss = show({ ...options, tone: "danger", urgency: "alert" });
+    if (transient) failures.current.push(dismiss);
+    if (during) dismissWhenFalse(during, dismiss);
+  };
+
+  const notify = (outcome: ManualSaveOutcome) => {
+    const { result, reruns } = outcome;
     if (result !== "saved") {
-      const transient = result !== "unavailable" && failure?.action === undefined;
-      if (!failure || (transient && resolved())) return;
-      const dismiss = show({ ...failure, tone: "danger", urgency: "alert" });
-      if (transient) failures.current.push(dismiss);
+      showFailure(outcome);
       return;
     }
     dismissFailures();

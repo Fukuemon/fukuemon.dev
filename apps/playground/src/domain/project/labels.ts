@@ -3,6 +3,8 @@ type SaveState = {
   installing: boolean;
   overLimit: boolean;
   saveFailed: boolean;
+  /** 別のタブがレコードを替えたために保存を止めているときは true にする。 */
+  conflicted?: boolean;
   /** 保存を待っている変更があるときは true にする。 */
   pending: boolean;
   /** このページで最後に保存が通った時刻。 */
@@ -36,13 +38,14 @@ export const saveStatusLabel = ({
   installing,
   overLimit,
   saveFailed,
+  conflicted = false,
   pending,
   savedAt,
   compact,
 }: SaveState) => {
   if (!canSave) return "保存できません";
   if (installing) return "読み込み中";
-  if (overLimit) return "保存していません";
+  if (overLimit || conflicted) return "保存していません";
   if (saveFailed) return "保存できませんでした";
   if (pending) return "未保存";
   if (savedAt === undefined || compact) return "保存済み";

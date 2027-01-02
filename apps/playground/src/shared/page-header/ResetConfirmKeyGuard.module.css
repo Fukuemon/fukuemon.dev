@@ -1,0 +1,4 @@
+/* constraint: 包む要素が箱を作ると、閉じたダイアログの分の間が親の並びに増える */
+.root {
+  display: contents;
+}

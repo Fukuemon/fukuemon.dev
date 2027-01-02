@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useLayoutEffect } from "react";
 import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../../domain/project/sample-switch";
 import { useKeyBarRun } from "../../../shared/key-bar/key-bar-store";
+import { isRepeatClick } from "../../../shared/lib/repeat-click";
 import { useTyping } from "../../../shared/layout/typing";
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { BAND_CLASS } from "../../../shared/page-header/band";
@@ -24,8 +25,10 @@ import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-it
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
 import { usePendingResetToast } from "../../../shared/notices/usePendingResetToast";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
+import { ResetConfirmKeyGuard } from "../../../shared/page-header/ResetConfirmKeyGuard";
 import { ThemeButton } from "../../../shared/theme/ThemeButton";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
+import { OTHER_TAB_RESET_MESSAGE } from "../../../shared/lib/other-tab";
 import type { NodeSession } from "../session/session.adapter";
 import { useToolbarNotices } from "./ToolbarNotices.container";
 import { useRunNotice } from "./useRunNotice";
@@ -107,6 +110,7 @@ export function Toolbar({
     openConfirm,
     cancelConfirm,
     resetting,
+    otherTabSaved,
     resetFailure,
     failedPaths,
     reset,
@@ -120,10 +124,11 @@ export function Toolbar({
   const installTimedOut = startup.kind === "install-failed" && startup.timedOut === true;
   const projectSave = useProjectSave();
   if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
-  const { save, hidden: saveHidden, alert: saveAlert, installing } = projectSave;
+  const { save, hidden: saveHidden, alert: saveAlert, installing, choose } = projectSave;
   const connection = useStore(articleLink.connection);
   const closeInFrame = !!article && !!connection?.closeInFrame && !connection.controlsPanes;
   const workspace = useStore(session.workspace);
+  const conflicted = useStore(session.conflicted);
   const bootFailed = useStore(session.bootFailed);
   const narrowWidth = useNarrowWidth();
   useArticleReport(
@@ -143,6 +148,7 @@ export function Toolbar({
         canSave: session.canSave,
         overLimit,
         saveFailed,
+        conflicted,
         savePending,
       }),
     },
@@ -175,6 +181,7 @@ export function Toolbar({
     bootFailure: article && !connection ? undefined : workspace.reason,
     narrowWidth: narrow && narrowWidth,
     onSave: save,
+    onChoose: choose,
     saveAlert,
     commandFailed,
     runNoticed: runNotice.noticed,
@@ -292,21 +299,26 @@ export function Toolbar({
           {closeInFrame && <CloseButton onClick={() => articleLink.closePane(article.project)} />}
         </div>
       </PageHeader>
-      <ConfirmDialog
-        confirmLabel="初期の状態に戻す"
-        isConfirming={resetting}
-        isOpen={confirming}
-        onCancel={cancelConfirm}
-        onConfirm={reset}
-        marks={RESET_DIALOG_MARKS}
-        testIds={RESET_DIALOG_TEST_IDS}
-        title="初期の状態に戻しますか"
-      >
-        <span className={bandStyles["dialogBody"]}>
-          <span>{resetConfirmMessage(session.project.database === true)}</span>
-          <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
-        </span>
-      </ConfirmDialog>
+      <ResetConfirmKeyGuard>
+        <ConfirmDialog
+          confirmLabel="初期の状態に戻す"
+          isConfirming={resetting}
+          isOpen={confirming}
+          onCancel={cancelConfirm}
+          onConfirm={(event?: { detail: number }) => {
+            if (!isRepeatClick(event)) reset();
+          }}
+          marks={RESET_DIALOG_MARKS}
+          testIds={RESET_DIALOG_TEST_IDS}
+          title="初期の状態に戻しますか"
+        >
+          <span className={bandStyles["dialogBody"]}>
+            <span>{resetConfirmMessage(session.project.database === true)}</span>
+            {otherTabSaved && <span>{OTHER_TAB_RESET_MESSAGE}</span>}
+            <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
+          </span>
+        </ConfirmDialog>
+      </ResetConfirmKeyGuard>
     </div>
   );
 }
