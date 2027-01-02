@@ -41,7 +41,12 @@ const conflictedTabs = async (first: Page, second: Page) => {
 
 const openDialog = async (page: Page) => {
   await page.getByTestId("playground-code-toast-action").click();
-  await expect(page.getByTestId("playground-code-other-tab-dialog")).toBeVisible();
+  const dialog = page.getByTestId("playground-code-other-tab-dialog");
+  await expect(dialog).toBeVisible();
+  // constraint: 表示のアニメーションの途中は色が薄く、axe がコントラストの違反にするので、終わるまで待つ
+  await dialog.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
 };
 
 const reopenedFile = async (page: Page, name: string) => {
