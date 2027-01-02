@@ -1,6 +1,7 @@
 import { type WorkerSqlDatabase, createWorkerDatabase } from "./database";
 
 export type { LoadPhase, WorkerSqlDatabase } from "./database";
+export { IN_USE, STOPPED } from "./database";
 export type { ProbeRow } from "./handler";
 export { lastTransactionStatus } from "./handler";
 

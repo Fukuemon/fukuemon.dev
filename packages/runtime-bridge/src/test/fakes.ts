@@ -1,5 +1,5 @@
 import type { ScriptProcess } from "@fukuemon/node-runtime";
-import type { WireProtocolDatabase, WireResponse } from "@fukuemon/sql-runtime";
+import type { DatabaseStatus, WireProtocolDatabase, WireResponse } from "@fukuemon/sql-runtime";
 
 import { RELAY_PREFIX, type RelayLine, formatRelayLine, parseRelayLine } from "../relay/protocol";
 
@@ -65,11 +65,31 @@ export function createFakeDatabase(
   ) => ({ message: Uint8Array.from(message, (byte) => byte + 1) }),
 ) {
   const closed: string[] = [];
-  const database: WireProtocolDatabase = {
+  const status = createFakeStatus();
+  const database: WireProtocolDatabase & { status: typeof status } = {
     exchange: respond,
     close: (connection) => closed.push(connection),
+    status,
   };
-  return { database, closed };
+  return { database, closed, status };
+}
+
+/** DB の稼働状態。set で替えて、購読している側に知らせる。 */
+export function createFakeStatus() {
+  let value: DatabaseStatus = { kind: "ready" };
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (onChange: () => void) => {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+    getSnapshot: () => value,
+    set: (next: DatabaseStatus) => {
+      value = next;
+      for (const listener of listeners) listener();
+    },
+    listeners: () => listeners.size,
+  };
 }
 
 export const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

@@ -37,6 +37,7 @@ const fakeDatabase: WorkerSqlDatabase = {
   close: () => undefined,
   claim: async () => undefined,
   claimed: () => true,
+  takeOver: async () => true,
   onClaim: () => undefined,
   probe: async () => undefined,
   clear: async () => undefined,

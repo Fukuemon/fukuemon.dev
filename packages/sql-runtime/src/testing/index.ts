@@ -4,7 +4,8 @@ import { withLosslessJson } from "../lossless-json";
 import { DELETE_BLOCKED } from "../worker";
 import { type WorkerLike, type WorkerSqlDatabase, createWorkerDatabase } from "../worker/database";
 import { type FromWorker, SYNC, type ToWorker, createHandler } from "../worker/handler";
-import type { LockManagerLike } from "../worker/lock";
+import { type LockManagerLike, databaseLockName, holdDatabaseLock } from "../worker/lock";
+import { type ChannelLike, TAKEOVER_TIMEOUT_MS } from "../worker/takeover";
 
 export { wireMessage } from "../worker/handler";
 
@@ -24,25 +25,66 @@ export type InProcessDatabase = {
    * この DB がロックを取る前に呼ぶ。保存しない DB には働かない。
    */
   useElsewhere: () => () => void;
+  /** 別のタブが DB を渡すように頼む。この DB がロックを返すと解決し、返した関数を呼ぶと、そのタブを閉じた状態にする。 */
+  takeElsewhere: () => Promise<() => void>;
 };
 
-/** この DB だけが使う Web Locks。ifAvailable の要求だけを扱う。 */
-function createInProcessLocks() {
-  let elsewhere = false;
+/** ifAvailable と、列に並ぶ要求を扱う、同じプロセスの Web Locks。 */
+function createQueuedLocks() {
+  const held = new Set<string>();
+  const queues = new Map<string, (() => void)[]>();
+
+  const queued = (name: string, signal: AbortSignal) =>
+    new Promise<void>((grant, reject) => {
+      const queue = queues.get(name) ?? [];
+      queues.set(name, queue);
+      queue.push(grant);
+      signal.addEventListener("abort", () => {
+        const at = queue.indexOf(grant);
+        if (at < 0) return;
+        queue.splice(at, 1);
+        reject(new Error("AbortError"));
+      });
+    });
+
   const locks: LockManagerLike = {
-    request: async (_name, _options, callback) => {
-      await callback(elsewhere ? null : {});
+    request: async (name, options, callback) => {
+      if (!held.has(name)) held.add(name);
+      else if ("signal" in options) await queued(name, options.signal);
+      else return callback(null);
+      await callback({});
+      const next = queues.get(name)?.shift();
+      if (next) next();
+      else held.delete(name);
     },
   };
-  return {
-    locks,
-    useElsewhere: () => {
-      elsewhere = true;
-      return () => {
-        elsewhere = false;
-      };
-    },
+  return { locks, held };
+}
+
+/** BroadcastChannel の代わりに、同じプロセスの送り口どうしでメッセージを届ける。 */
+function createChannels() {
+  const listening = new Map<string, Set<EventTarget>>();
+  return (name: string): ChannelLike => {
+    const peers = listening.get(name) ?? new Set<EventTarget>();
+    listening.set(name, peers);
+    const own = new EventTarget();
+    peers.add(own);
+    return {
+      addEventListener: (type, listener) => own.addEventListener(type, listener),
+      // constraint: BroadcastChannel と同じく、送った口には届けず、後で届ける
+      postMessage: (data) => {
+        for (const peer of peers) {
+          if (peer === own) continue;
+          queueMicrotask(() => peer.dispatchEvent(new MessageEvent("message", { data })));
+        }
+      },
+    };
   };
+}
+
+/** 同じプロセスのタブどうしで使う、Web Locks と合図の送り口の代わり。held は取られているロックの名前である。 */
+export function createInProcessTabs() {
+  return { ...createQueuedLocks(), channel: createChannels() };
 }
 
 /** terminate の後は、DB への要求を実行せず、メッセージも届けない Web Worker。 */
@@ -72,6 +114,8 @@ function createInProcessWorker(
       exec: (sql, options) => alive(() => exec(sql, options)),
       execProtocolRaw: (message) => alive(() => pg.execProtocolRaw(message)),
       isInTransaction: () => pg.isInTransaction(),
+      // constraint: PGlite は次の Worker が使う置き場を兼ねるので、閉じない
+      close: async () => undefined,
     };
   }, post);
   return {
@@ -135,7 +179,8 @@ export function createInProcessDatabase({
   storageName,
 }: { initialSql?: string; storageName?: string } = {}): InProcessDatabase {
   const storage = createInProcessStorage(storageName);
-  const tabs = createInProcessLocks();
+  const tabs = createInProcessTabs();
+  const lockName = databaseLockName(storageName ?? "");
   let crash: () => void = () => undefined;
   let held: (() => void)[] | undefined;
 
@@ -148,6 +193,7 @@ export function createInProcessDatabase({
   const database = createWorkerDatabase({
     createWorker,
     locks: () => tabs.locks,
+    channel: tabs.channel,
     ...(initialSql !== undefined && { initialSql }),
     ...(storageName !== undefined && {
       storageName,
@@ -160,7 +206,19 @@ export function createInProcessDatabase({
     stop: () => crash(),
     failNextLoad: storage.failNextLoad,
     failNextDelete: storage.failNextDelete,
-    useElsewhere: tabs.useElsewhere,
+    useElsewhere: () => {
+      tabs.held.add(lockName);
+      return () => tabs.held.delete(lockName);
+    },
+    takeElsewhere: async () => {
+      const waiting = holdDatabaseLock(storageName ?? "", tabs.locks, new AbortController().signal);
+      tabs.channel(lockName).postMessage({
+        type: "release",
+        deadline: Date.now() + TAKEOVER_TIMEOUT_MS,
+      });
+      const lock = await waiting;
+      return () => lock?.release?.();
+    },
     hold: () => {
       const queued: (() => void)[] = [];
       held = queued;

@@ -16,7 +16,7 @@ export type WatchedDatabase = WorkerSqlDatabase & {
   /**
    * DB を変える SQL を実行したか。取り消されずに確定したときに true に、clear が成功すると false になる。
    * 状態を読めないときと、通信に失敗したときは、変えた扱いにする。SQL のエラーの応答は、トランザクション ID の進みで判定する。
-   * 保存する DB では、判定の前に DB が停止したか clear が失敗したときも、変えた扱いにする。保存しない DB は、停止しても clear が失敗しても、変えた扱いを足さない。判定は、実行の応答より後に終わる。
+   * 保存する DB では、判定の前に DB が停止したか、別のタブに切り替わったか、clear が失敗したときも、変えた扱いにする。保存しない DB は、停止しても clear が失敗しても、変えた扱いを足さない。判定は、実行の応答より後に終わる。
    * 保存する DB では、前に開いたときに変えた扱いも含む。
    */
   databaseWritten: Store<boolean>;
@@ -141,8 +141,9 @@ export function watchDatabaseWrites(
   };
 
   database.status.subscribe(() => {
-    if (database.status.getSnapshot().kind !== "stopped") return;
-    // constraint: 停止した DB のトランザクションは残らない。作り直した DB の ID は、前の印と比べられない
+    const { kind } = database.status.getSnapshot();
+    if (kind !== "stopped" && kind !== "switched") return;
+    // constraint: 停止した DB と別のタブに渡した DB のトランザクションは残らない。作り直した DB の ID は、前の印と比べられない
     // constraint: 保存しない DB は停止すると初期の状態に戻るので、判定の前の書き換えを残すのは保存する DB だけにする
     setOwner(undefined);
     connections.clear();
