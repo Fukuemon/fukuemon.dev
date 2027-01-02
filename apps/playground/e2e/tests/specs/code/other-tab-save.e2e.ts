@@ -25,14 +25,14 @@ const editFile = async (page: Page, name: string, text: string) => {
 
 const saveWithKeys = (page: Page) => page.keyboard.press("ControlOrMeta+s");
 
-/** 先のタブが books.js を保存し、後のタブが data.js を変えて、知らせを出した状態を作る。 */
+/** 先のタブが books.ts を保存し、後のタブが data.ts を変えて、知らせを出した状態を作る。 */
 const conflictedTabs = async (first: Page, second: Page) => {
   await openSample(first);
   await openSample(second);
-  await editFile(first, "books.js", "// first tab");
+  await editFile(first, "books.ts", "// first tab");
   await saveWithKeys(first);
   await expect(first.getByTestId("playground-code-save-toast")).toBeVisible();
-  await editFile(second, "data.js", "// second tab");
+  await editFile(second, "data.ts", "// second tab");
   await saveWithKeys(second);
   await expect(second.getByTestId("playground-code-toast")).toContainText(
     "別のタブで変更されています",
@@ -67,7 +67,7 @@ test("別のタブが保存した後は、保存せずに知らせる。知ら�
   expect((await new AxeBuilder({ page: second }).analyze()).violations).toStrictEqual([]);
   await second.getByTestId("playground-code-other-tab-later").click();
 
-  await expect(await reopenedFile(await context.newPage(), "books.js")).toContainText(
+  await expect(await reopenedFile(await context.newPage(), "books.ts")).toContainText(
     "// first tab",
   );
 });
@@ -81,7 +81,7 @@ test("「このタブの変更を残す」は、このタブの中身で置き�
 
   await expect(second.getByTestId("playground-code-save-status")).toContainText("保存済み");
   await expect(second.getByTestId("playground-code-menu")).toBeFocused();
-  await expect(await reopenedFile(await context.newPage(), "data.js")).toContainText(
+  await expect(await reopenedFile(await context.newPage(), "data.ts")).toContainText(
     "// second tab",
   );
 });
@@ -97,7 +97,7 @@ test("「別のタブの変更を読み込む」は、読み込み直して別�
   await second.getByTestId("playground-code-other-tab-load").click();
 
   await expect(second.getByTestId("playground-code-other-tab-dialog")).toBeHidden();
-  await treeItem(second, "books.js").click();
+  await treeItem(second, "books.ts").click();
   await expect(editorContent(second)).toContainText("// first tab");
 });
 
@@ -106,13 +106,13 @@ test("別のタブが保存した後の「初期の状態に戻す」は、確�
   page: first,
 }) => {
   await openSample(first);
-  await editFile(first, "data.js", "// before");
+  await editFile(first, "data.ts", "// before");
   await saveWithKeys(first);
   await expect(first.getByTestId("playground-code-save-toast")).toBeVisible();
   const second = await context.newPage();
   await second.clock.install();
   await openSample(second);
-  await editFile(first, "books.js", "// first tab");
+  await editFile(first, "books.ts", "// first tab");
   await saveWithKeys(first);
   await expect(first.getByTestId("playground-code-save-status")).toContainText("保存済み");
 
@@ -127,7 +127,7 @@ test("別のタブが保存した後の「初期の状態に戻す」は、確�
   );
   await second.getByTestId("playground-code-reset-dialog-cancel").click();
   await second.clock.resume();
-  await expect(await reopenedFile(await context.newPage(), "books.js")).toContainText(
+  await expect(await reopenedFile(await context.newPage(), "books.ts")).toContainText(
     "// first tab",
   );
 });
