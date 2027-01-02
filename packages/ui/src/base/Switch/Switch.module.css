@@ -27,6 +27,14 @@
   cursor: pointer;
 }
 
+.track::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を 44px まで広げる負の値で、段のトークンに負の値が無い */
+  inset-block: calc(-1 * (var(--app-space-sm) + var(--app-space-2xs)));
+}
+
 @media (hover: hover) {
   .root:hover > .track:not([aria-disabled="true"], [aria-checked="true"]) {
     background-color: var(--app-color-surface-subtle);
@@ -119,6 +127,11 @@
     border-color: GrayText !important;
     background-color: GrayText !important;
     color: Canvas !important;
+  }
+
+  .track::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset-block: calc(-1 * (var(--app-space-sm) + var(--app-space-2xs) * 1.5));
   }
 
   .thumb {

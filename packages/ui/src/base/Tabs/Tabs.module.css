@@ -49,7 +49,7 @@
 
 @media (pointer: coarse) {
   .start {
-    padding-inline: var(--app-space-xs-sm);
+    padding-inline: var(--app-space-xs-sm) var(--app-space-sm);
   }
 }
 
