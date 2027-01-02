@@ -20,6 +20,7 @@ import {
   createScrollBridge,
   createScrollGate,
   createScrollWalls,
+  createStructureMaterials,
   type ScrollStructureMaterials,
 } from "./garden-structures.adapter";
 import { drainSteps } from "./ink/steps.logic";
@@ -36,6 +37,21 @@ function makeStubMaterials(): ScrollStructureMaterials {
     bridge: mat(),
   };
 }
+
+describe("createStructureMaterials", () => {
+  it("門の屋根と、梁と腕木の材だけを、均一に色を差す面にする", () => {
+    const even: ShaderMaterial[] = [];
+    const materials = createStructureMaterials({
+      createSolidMaterial: (options) => {
+        const material = new ShaderMaterial();
+        if (options?.evenTint) even.push(material);
+        return material;
+      },
+    });
+
+    expect(new Set(even)).toStrictEqual(new Set([materials.woodAcross, materials.roof]));
+  });
+});
 
 function makeStubToolkit() {
   const strokeMaterial = new ShaderMaterial();
