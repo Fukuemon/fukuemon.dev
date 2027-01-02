@@ -97,17 +97,22 @@ function watchPress(onRelease: () => void) {
       onRelease();
     });
   };
+  const release = ({ button }: MouseEvent) => {
+    if (button === 0) end();
+  };
   // constraint: 右クリックのメニュー、要素のドラッグ、ウィンドウの切り替えでは mouseup が届かないことがある
-  const ends = ["mouseup", "pointercancel", "dragend", "contextmenu"] as const;
+  const interruptions = ["pointercancel", "dragend", "contextmenu"] as const;
   document.addEventListener("mousedown", start, true);
-  for (const type of ends) document.addEventListener(type, end, true);
+  document.addEventListener("mouseup", release, true);
+  for (const type of interruptions) document.addEventListener(type, end, true);
   window.addEventListener("blur", end);
   return {
     isPressed: () => pressed,
     stop: () => {
       window.clearTimeout(pending);
       document.removeEventListener("mousedown", start, true);
-      for (const type of ends) document.removeEventListener(type, end, true);
+      document.removeEventListener("mouseup", release, true);
+      for (const type of interruptions) document.removeEventListener(type, end, true);
       window.removeEventListener("blur", end);
     },
   };
@@ -125,7 +130,10 @@ function watchFocus(keepsWhileInactive: boolean) {
     if (next.at === "other" && press.isPressed()) return;
     focusStore.set(next);
   };
-  const press = watchPress(() => write(document.activeElement));
+  const press = watchPress(() => {
+    // constraint: 押している間に非アクティブになった focusout は捨てている。入力欄を押していると activeElement は入力欄のままなので、フォーカスの有無で外す
+    write(keepsWhileInactive || document.hasFocus() ? document.activeElement : null);
+  });
   const onFocusIn = () => write(document.activeElement);
   // constraint: focusout の時点の activeElement は body なので、移る先で決める。body とすると、キーの列へ Tab で移る間に列が外れる
   const onFocusOut = ({ relatedTarget }: FocusEvent) => {
