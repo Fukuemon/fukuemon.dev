@@ -5,7 +5,7 @@ import { openCode } from "./steps";
 
 const TYPED = "typed-after-close";
 
-/** App.jsx と package.json のタブを開き、package.json を選んでエディタにフォーカスを置く */
+/** App.tsx と package.json のタブを開き、package.json を選んでエディタにフォーカスを置く */
 async function openTwoFiles(page: Page) {
   await openCode(page, "?sample=react-vite");
   await expect(editorContent(page)).toContainText("useState");
@@ -18,8 +18,8 @@ test("選んでいないタブの閉じるボタンをマウスで押しても�
   page,
 }) => {
   await openTwoFiles(page);
-  await closeFileButton(page, "App.jsx").click();
-  await expect(closeFileButton(page, "App.jsx")).toHaveCount(0);
+  await closeFileButton(page, "App.tsx").click();
+  await expect(closeFileButton(page, "App.tsx")).toHaveCount(0);
   await page.keyboard.type(TYPED);
 
   await expect(editorContent(page)).toContainText(TYPED);
@@ -31,9 +31,9 @@ test.describe("触る端末", () => {
 
   test("閉じるボタンを押すと、タブが閉じること", async ({ page }) => {
     await openTwoFiles(page);
-    await closeFileButton(page, "App.jsx").tap();
+    await closeFileButton(page, "App.tsx").tap();
 
-    await expect(closeFileButton(page, "App.jsx")).toHaveCount(0);
+    await expect(closeFileButton(page, "App.tsx")).toHaveCount(0);
     await expect(closeFileButton(page, "package.json")).toHaveCount(1);
   });
 });
