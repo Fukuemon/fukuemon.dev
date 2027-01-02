@@ -503,11 +503,11 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
     `nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
   - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。  
     `BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるため。
-  - Node の画面と SQL だけの画面は、DB の停止と `clear`（DB の削除）の失敗を同じ規則で扱う。  
-    保存する DB は、判定が済む前に DB が停止したときと、判定が済む前に `clear` が失敗したときに、書き換えた扱いにする。  
+  - Node の画面と SQL だけの画面は、DB の停止、別のタブへの切り替え、`clear`（DB の削除）の失敗を同じ規則で扱う。  
+    保存する DB は、判定が済む前に DB が停止したとき、別のタブへ切り替わったとき、`clear` が失敗したときに、書き換えた扱いにする。  
     保存しない DB は、判定が済む前に停止したときも `clear` が失敗したときも、書き換えた扱いにしない。  
-    停止と削除の失敗の前に書き換えた扱いになっていた DB は、そのままにする。  
-    削除に失敗した後は、トランザクションを開いた扱いを消す。
+    停止、切り替え、削除の失敗の前に書き換えた扱いになっていた DB は、そのままにする。  
+    切り替えと削除の失敗の後は、トランザクションを開いた扱いを消す。
 - 保存しないファイルの規則は `src/domain/project/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものは保存しない。
   - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` はソースにも使う名前なので入れない。
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるため。
@@ -532,9 +532,14 @@ ADR: [save-visitor-files](adr/save-visitor-files.md)
   保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
 - 保存する DB は、保存名ごとの Web Locks により 1 つのタブだけが開く。  
   ほかのタブからの SQL の実行、テーブルの一覧と ER 図の読み込み、Node のコードの接続は、ほかのタブが使っている理由のエラーになる。  
-  先のタブを閉じた後は、次の要求から使える。
+  先のタブを閉じた後は次の要求から使え、別のタブで「このタブで使う」を押すと先のタブの DB を閉じて切り替えられる。  
+  別のタブが使っている状態は `in-use` と `switched` とし、`isDatabaseUnavailable`（`src/shared/sql/database-access.logic.ts`）の 1 か所で決める。  
+  DB を切り替えるきっかけは「このタブで使う」だけとし、切り替えの状態は DB ごとに 1 つ持つ（`src/shared/sql/takeover.adapter.ts`）。  
+  切り替えの間に終わった SQL が成功しても、その結果は結果の欄に持たない。
   - ルートの ADR: [one-tab-per-database](../../docs/adr/one-tab-per-database.md)
-- Node の画面で「初期の状態に戻す」の削除を行うときは、ロックの取得、書き換えた印の読み直し、確認、削除の順に進む。  
+- Node の画面で「初期の状態に戻す」の削除を行うときは、ロックの取得、書き換えた印の読み直し、確認、Node と DB の間の中継の解除、削除の順に進む。  
+  消せなかったときは中継を張り直す。  
+  単独のページと記事の埋め込み枠のどちらでも、`clearSaved`（`features/ide/session/launch/relaunch.adapter.ts`）の 1 か所で行う。  
   ロックを取れないときは、DB もファイルも変えずに失敗する。  
   SQL だけの画面で DB を消す戻し操作も、ロックを取れないときは DB も保存した SQL も変えずに失敗する。
 - SQL だけの画面で確認を出さずに戻す操作は、保存した SQL だけを消し、DB を消さないので、ロックを取らない。
@@ -724,7 +729,8 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
 - 起動コマンドのポートは隠している間も 30 秒を数える。
 - 起動し直しで破棄する実行環境のコマンドの終了は `startFailures` に数えない。  
   `replacing` は起動し直しか初期の状態に戻す操作を始めてから実行環境が替わるまで `true` にし、その間の前の実行環境のエラーを数えない。
-- 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動コマンドを実行する。
+- 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動コマンドを実行する。  
+  登録を外す関数は、単独のページでも記事の埋め込み枠でも実行環境ごとに持つ（`features/ide/session/launch/runtime-launch.adapter.ts`）。
 - 起動コマンドの終了を待ち切れないときの出力の切り離しは `log-terminal.adapter.ts` の `detach` が行う。  
   自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
 - 「実行環境を再起動」は、古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。
