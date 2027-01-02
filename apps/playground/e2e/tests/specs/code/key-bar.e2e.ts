@@ -19,6 +19,7 @@ import {
 import { openProjectFrame, serveProject } from "../../fixtures/connected";
 import { closeKeyboard, expectLineInView, openKeyboard } from "../../fixtures/keyboard";
 import { breakStorage } from "../../fixtures/storage";
+import { swipe } from "../../fixtures/touch";
 import {
   bootingNotice,
   editorActiveLine,
@@ -57,6 +58,7 @@ import {
   statusWith,
   sqlCompletionList,
   sqlContent,
+  sqlRunButton,
   terminalTextarea,
   toolbarMenu,
   treeItem,
@@ -1071,5 +1073,116 @@ test.describe("触る端末のキーの列（390×664）", () => {
     await expect(editorContent(page)).not.toContainText("createServer");
     await firstFileTab(page).click();
     await expect(editorContent(page)).toContainText("// only766");
+  });
+});
+
+const centerOf = async (target: Locator) => {
+  const box = await boxOf(target);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+for (const pointer of ["マウス", "指"] as const) {
+  test.describe(`入力中に列の外を${pointer}で押す`, () => {
+    test.use({ viewport: { width: 620, height: 700 }, hasTouch: pointer === "指" });
+
+    /** 要素の中央を 1 回押す。押し始めで要素が動いても、押す位置は追わない */
+    const press = async (page: Page, target: Locator) => {
+      const { x, y } = await centerOf(target);
+      if (pointer === "マウス") await page.mouse.click(x, y);
+      else await page.touchscreen.tap(x, y);
+    };
+
+    for (const [width, height] of [
+      [620, 700],
+      [900, 900],
+    ] as const) {
+      test(`${width}×${height} で、下のパネルのタブが 1 回で切り替わり、押し終えると列が消えること`, async ({
+        page,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width, height });
+        const { frame } = await typeCodeInArticle(page, baseURL ?? "", false);
+        await press(page, panelTab(frame, "ログ"));
+        await expect(panelTab(frame, "ログ")).toHaveAttribute("aria-selected", "true");
+        await expect(keyBar(frame)).toBeHidden();
+      });
+    }
+
+    test("「SQL を実行」が 1 回で実行されること", async ({ page, baseURL }) => {
+      const { frame } = await typeSqlInArticle(page, baseURL ?? "");
+      await press(page, sqlRunButton(frame));
+      await waitForResult(resultCell(frame, "766"));
+    });
+
+    test("SQL の欄に入力中でも、結果のタブが 1 回で切り替わること", async ({ page, baseURL }) => {
+      await fakeRuntimeBackend(page);
+      const { frame, send } = await openProjectFrame(page, baseURL ?? "", "sql");
+      await send({ type: "connect", version: 1, controlsPanes: false });
+      await sqlContent(frame).focus();
+      await send({ type: "set-typing", version: 1, typing: true, hideFileTabs: false });
+      await expect(keyBar(frame)).toBeVisible();
+      await press(page, sqlSwitchTab(frame, "テーブル"));
+      await expect(sqlSwitchTab(frame, "テーブル")).toHaveAttribute("aria-selected", "true");
+      await expect(keyBar(frame)).toBeHidden();
+    });
+
+    test("キーを押すと、入力欄に文字が入ること", async ({ page, baseURL }) => {
+      const { frame } = await typeCodeInArticle(page, baseURL ?? "", false);
+      await press(page, key(frame, "("));
+      await press(page, key(frame, ")"));
+      await expect(editorContent(frame)).toContainText("()");
+      await expect(editorContent(frame)).toBeFocused();
+    });
+
+    test("タブの外で離したときは切り替わらず、列が残り続けないこと", async ({ page, baseURL }) => {
+      const { frame } = await typeCodeInArticle(page, baseURL ?? "", false);
+      const tab = panelTab(frame, "ログ");
+      if (pointer === "指") {
+        // 指を動かした操作はスクロールになり、フォーカスは入力欄に残る
+        await swipe(tab, { x: 0, y: -120 });
+        await expect(tab).toHaveAttribute("aria-selected", "false");
+        await expect(keyBar(frame)).toBeVisible();
+        await press(page, tab);
+      } else {
+        const { x, y } = await centerOf(tab);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await expect(keyBar(frame)).toBeVisible();
+        await page.mouse.move(x, y - 120);
+        await page.mouse.up();
+        await expect(tab).toHaveAttribute("aria-selected", "false");
+      }
+      await expect(keyBar(frame)).toBeHidden();
+    });
+  });
+}
+
+test.describe("タブを押している間とキーボードの操作（620×700）", () => {
+  test.use({ viewport: { width: 620, height: 700 } });
+
+  test("押したままウィンドウが非アクティブになると、列が消えること", async ({ page, baseURL }) => {
+    const { frame, inner } = await typeCodeInArticle(page, baseURL ?? "", false);
+    const { x, y } = await centerOf(panelTab(frame, "ログ"));
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await expect(panelTab(frame, "プレビュー")).toBeVisible();
+    await expect(keyBar(frame)).toBeVisible();
+    await inner.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await expect(keyBar(frame)).toBeHidden();
+    await page.mouse.up();
+  });
+
+  test("タブにフォーカスを移すと列が消え、矢印と Enter で切り替わること", async ({
+    page,
+    baseURL,
+  }) => {
+    const { frame } = await typeCodeInArticle(page, baseURL ?? "", false);
+    await panelTab(frame, "プレビュー").focus();
+    await expect(keyBar(frame)).toBeHidden();
+    await page.keyboard.press("ArrowRight");
+    await expect(panelTab(frame, "ログ")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(panelTab(frame, /^コンソール/)).toHaveAttribute("aria-selected", "true");
   });
 });

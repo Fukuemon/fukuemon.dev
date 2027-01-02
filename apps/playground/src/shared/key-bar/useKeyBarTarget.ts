@@ -77,12 +77,55 @@ function moveTabToBar(event: KeyboardEvent) {
 }
 
 /**
+ * 主ボタンを押してから離すまでを追い始める。指で押したときも、mousedown と mouseup が届く。
+ * 離すか中断した後の処理を終えてから onRelease を呼ぶ。
+ */
+function watchPress(onRelease: () => void) {
+  let pressed = false;
+  let pending: number | undefined;
+  const start = ({ button }: MouseEvent) => {
+    if (button !== 0) return;
+    window.clearTimeout(pending);
+    pressed = true;
+  };
+  const end = () => {
+    if (!pressed) return;
+    window.clearTimeout(pending);
+    // constraint: click は mouseup の後に届く。先に列を外すと、押した操作が click の前に動く
+    pending = window.setTimeout(() => {
+      pressed = false;
+      onRelease();
+    });
+  };
+  // constraint: 右クリックのメニュー、要素のドラッグ、ウィンドウの切り替えでは mouseup が届かないことがある
+  const ends = ["mouseup", "pointercancel", "dragend", "contextmenu"] as const;
+  document.addEventListener("mousedown", start, true);
+  for (const type of ends) document.addEventListener(type, end, true);
+  window.addEventListener("blur", end);
+  return {
+    isPressed: () => pressed,
+    stop: () => {
+      window.clearTimeout(pending);
+      document.removeEventListener("mousedown", start, true);
+      for (const type of ends) document.removeEventListener(type, end, true);
+      window.removeEventListener("blur", end);
+    },
+  };
+}
+
+/**
  * ページのフォーカスの移動を focusStore に書き始め、止める関数を返す。
+ * 主ボタンを押している間は、入力欄とキーの列の外への移動を、離すまで書かない。
  * keepsWhileInactive が true のときは、画面が非アクティブになったための focusout では、直前の状態を保つ。
  */
 function watchFocus(keepsWhileInactive: boolean) {
-  const write = (element: Element | null) =>
-    focusStore.set(focusOn(element, focusStore.getSnapshot()));
+  const write = (element: Element | null) => {
+    const next = focusOn(element, focusStore.getSnapshot());
+    // constraint: 押している間に列を外すと、枠の中身の高さが変わり、押した操作が動いて click が届かない
+    if (next.at === "other" && press.isPressed()) return;
+    focusStore.set(next);
+  };
+  const press = watchPress(() => write(document.activeElement));
   const onFocusIn = () => write(document.activeElement);
   // constraint: focusout の時点の activeElement は body なので、移る先で決める。body とすると、キーの列へ Tab で移る間に列が外れる
   const onFocusOut = ({ relatedTarget }: FocusEvent) => {
@@ -97,6 +140,7 @@ function watchFocus(keepsWhileInactive: boolean) {
   window.addEventListener("focus", onFocusIn);
   onFocusIn();
   return () => {
+    press.stop();
     document.removeEventListener("focusin", onFocusIn);
     document.removeEventListener("focusout", onFocusOut);
     window.removeEventListener("focus", onFocusIn);

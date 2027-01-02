@@ -86,7 +86,7 @@ export const paneLogTab = (page: Page | FrameLocator) =>
 export const mainRegion = (page: Page) => page.getByRole("main");
 
 /** 下のパネルのタブの並びの、name のタブ。 */
-export const panelTab = (page: Page | FrameLocator, name: string) =>
+export const panelTab = (page: Page | FrameLocator, name: string | RegExp) =>
   page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name });
 
 /** エディタのカーソルの行。 */
