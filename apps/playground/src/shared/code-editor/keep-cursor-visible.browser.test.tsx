@@ -1,8 +1,8 @@
-import { EditorState, type Extension } from "@codemirror/state";
+import { EditorSelection, EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { keepCursorVisible } from "./keep-cursor-visible";
+import { keepCursorVisible, scrollCursorLine } from "./keep-cursor-visible";
 
 const views: EditorView[] = [];
 
@@ -76,6 +76,70 @@ describe("keepCursorVisible", () => {
     view.focus();
     await lower(parent);
     expect(view.scrollDOM.scrollTop).toBe(0);
+  });
+
+  /** 主のカーソルの段が、エディタの見える範囲に収まるか */
+  const cursorInView = (view: EditorView) => {
+    const { head, assoc } = view.state.selection.main;
+    const cursor = view.coordsAtPos(head, assoc < 0 ? -1 : 1);
+    const box = view.scrollDOM.getBoundingClientRect();
+    return !!cursor && cursor.top >= box.top && cursor.bottom <= box.bottom;
+  };
+
+  it.each([
+    ["途中", 5000],
+    ["末尾", 10_000],
+  ])("画面より高く折り返した行の%sにカーソルがあると、その段まで送る", async (_, head) => {
+    const { view, parent } = await show(EditorView.lineWrapping);
+    view.dispatch({ changes: { from: 0, insert: "word ".repeat(2000) } });
+    view.dispatch({ selection: { anchor: head }, scrollIntoView: true });
+    await nextFrames();
+    view.focus();
+    view.scrollDOM.scrollTop = 0;
+    await nextFrames();
+    await lower(parent);
+    await expect.poll(() => cursorInView(view)).toBe(true);
+  });
+
+  it("段の末尾の折り返し位置にカーソルがあると、次の段でなくその段まで送る", async () => {
+    const { view, parent } = await show(EditorView.lineWrapping);
+    view.dispatch({ changes: { from: 0, insert: "word ".repeat(2000) } });
+    view.dispatch({ selection: { anchor: 0 }, scrollIntoView: true });
+    await nextFrames();
+    const end = view.moveToLineBoundary(EditorSelection.cursor(0), true);
+    expect(end.assoc).toBe(-1);
+    view.dispatch({ selection: EditorSelection.create([end]) });
+    view.focus();
+    view.scrollDOM.scrollTop = view.defaultLineHeight * 4;
+    await nextFrames();
+    await lower(parent);
+    await expect.poll(() => cursorInView(view)).toBe(true);
+  });
+
+  it("長い行の多い文書の末尾の近くにカーソルを置いて作り直すと、カーソルの段まで送る", async () => {
+    const parent = document.createElement("div");
+    parent.style.cssText = "inline-size: 300px; block-size: 400px";
+    document.body.append(parent);
+    // constraint: 段の幅の半分を超える語を並べ、文字数からの高さの見積もりを実際より低くする
+    const long = `${"w".repeat(20)} `.repeat(4);
+    const short = Array.from({ length: 100 }, () => "row");
+    const head = [...short, ...Array.from({ length: 100 }, () => long)].join("\n");
+    // constraint: 文書の一番下まで送ると CodeMirror が下端を保つので、後ろにも行を置く
+    const doc = [head, ...short].join("\n");
+    const view = new EditorView({
+      parent,
+      state: EditorState.create({
+        doc,
+        selection: { anchor: head.length },
+        extensions: [EditorView.theme({ "&": { height: "100%" } }), EditorView.lineWrapping],
+      }),
+    });
+    views.push(view);
+    view.focus();
+    scrollCursorLine(view);
+    await nextFrames();
+    await nextFrames();
+    expect(cursorInView(view)).toBe(true);
   });
 
   it("フォーカスがあるまま高さが 0 になり、違う高さに戻ると、カーソルの行まで送る", async () => {

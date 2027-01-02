@@ -8,17 +8,42 @@ const MARGIN = 5;
 const WRAPPED_ROWS = 1.5;
 const HALF = 0.5;
 
+/** 折り返すエディタで、送った後に測り直す回数の上限 */
+const RETRIES = 2;
+
+/** 訪問者が自分でスクロールを始める操作 */
+const SCROLL_INPUTS = ["wheel", "pointerdown", "touchstart"] as const;
+
 /** 主のカーソルの行を、エディタの見える範囲の上端からの位置で測り、縦だけを送る。 */
 export function scrollCursorLine(view: EditorView): void {
+  scrollToCursor(view, view.lineWrapping ? RETRIES : 0);
+}
+
+// constraint: 描画していない行の高さは文字数からの見積もりで、送ると測り直されてカーソルがずれる。次のフレームで測り直す
+function retryNextFrame(view: EditorView, retries: number): void {
+  const stop = new AbortController();
+  for (const type of SCROLL_INPUTS) {
+    view.dom.addEventListener(type, () => stop.abort(), { signal: stop.signal, passive: true });
+  }
+  requestAnimationFrame(() => {
+    const stopped = stop.signal.aborted;
+    stop.abort();
+    if (!stopped && view.dom.isConnected) scrollToCursor(view, retries);
+  });
+}
+
+function scrollToCursor(view: EditorView, retries: number): void {
   view.requestMeasure({
     read: () => {
       const { state, scrollDOM, documentTop } = view;
-      const { head } = state.selection.main;
+      const { head, assoc } = state.selection.main;
       const block = view.lineBlockAt(head);
       let top = documentTop + block.top;
       let { height } = block;
+      // constraint: assoc を渡さないと、段の末尾で折り返し位置にあるカーソルを、次の段で測る
+      const found = view.lineWrapping ? view.coordsAtPos(head, assoc < 0 ? -1 : 1) : null;
       // constraint: 折り返した行は見える高さより高くなりうるので、行の全体でなくカーソルのある段に合わせる
-      const cursor = height > view.defaultLineHeight * WRAPPED_ROWS ? view.coordsAtPos(head) : null;
+      const cursor = height > view.defaultLineHeight * WRAPPED_ROWS ? found : null;
       if (cursor) {
         height = view.defaultLineHeight;
         // constraint: cursor の矩形は字の高さで、行の高さより低いので、中心をそろえる
@@ -28,8 +53,12 @@ export function scrollCursorLine(view: EditorView): void {
       return { top, bottom: top + height, height: scrollDOM.clientHeight - barOverlap(view) };
     },
     write: ({ top, bottom, height }) => {
-      if (top < MARGIN) view.scrollDOM.scrollTop += top - MARGIN;
-      else if (bottom > height - MARGIN) view.scrollDOM.scrollTop += bottom - height + MARGIN;
+      let delta = 0;
+      if (top < MARGIN) delta = top - MARGIN;
+      else if (bottom > height - MARGIN) delta = bottom - height + MARGIN;
+      if (delta === 0) return;
+      view.scrollDOM.scrollTop += delta;
+      if (retries > 0) retryNextFrame(view, retries - 1);
     },
   });
 }
