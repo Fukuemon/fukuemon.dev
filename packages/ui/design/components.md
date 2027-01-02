@@ -137,7 +137,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: パネルの余白の `padded` と `flush`。  
   タブごとの `closable`。
   - `start` に渡した操作（ファイル一覧の開閉ボタンなど）は、タブの並びの外の左に置く。  
-    並びを横スクロールしても左に残り、Tab キーの順はタブの前になる。
+    並びを横スクロールしても左に残り、Tab キーの順はタブの前になる。  
+    タッチ端末（`pointer: coarse`）では、`start` の左の余白を 6px、右の余白を 8px にする。
   - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。  
     並びを横スクロールしても右に残り、入り切らないときは次の行の右端へ折り返す。  
     Tab キーの順はタブの後になる。  
@@ -600,7 +601,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - オンとオフは、色のほかに、つまみの位置（右がオン）と、オンのときにつまみの中に出すチェックの印で示す（`STATE-NOT-COLOR-ONLY`）。
   - 無効は `aria-disabled` で表し、フォーカスを受けたまま切り替えを止める。
   - つまみは短い遷移で動き、動きを減らす設定では止まる（`MOTION-REDUCE`）。
-- 押せる領域: 見出しを含む行全体を押せる領域にし、高さは 44px にする（`TARGET-SIZE`）。
+- 押せる領域: 見出しを含む行全体を押せる領域にし、高さは 44px にする（`TARGET-SIZE`）。  
+  トラックそのものの押せる領域も上下に 10px ずつ広げ、44×44px にする。
 - 並び: スイッチを左、見出しを右に置く。  
   `Checkbox` と並べたときに、操作の左端をそろえるため。  
   iOS、macOS、GitHub の設定のスイッチは行の右端に置くが、このプロダクトは縦に並べる設定が少ないため、そろえることを選ぶ。
@@ -734,6 +736,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `compact` の行の hover の面は `var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle))` で塗る。  
     `--app-pane-hover-bg` に `surface-ground` を渡した面の中では、`surface-ground` になる。
   - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す（`appearance="outline"` では開いている項目をこの見た目にする）。
+  - 長い名前は折り返し、アイコンと名前の間は `--app-space-xs` にする。  
+    `FileDrawer` のように狭い面に置く側からは、`--app-tree-gap`、`--app-tree-name-overflow`、`--app-tree-name-space` で変えられる。
   - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
 - 状態: 枝の開閉、選択、hover、フォーカス、名前の欄を開いている。
   - `editor` を渡すと、項目の名前の代わり（`rename`）か、枝の子の先頭に足した行（`insert`）に、名前の欄を描く。
@@ -1077,7 +1081,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 面の高さは `100dvh` から `--app-drawer-covered` を引いた値にし、上端は `--app-drawer-top` だけ下げる。  
     値は呼ぶ側が渡す。
   - 面の高さが変わると、フォーカスのある名前の欄の行を見える位置へ送る。  
-    名前の誤りの文が出て欄の行の高さが変わったときも、欄の行を見える位置へ送る。
+    名前の誤りの文が出て欄の行の高さが変わったときも、欄の行を見える位置へ送る。  
+    欄の行が一覧の見える範囲より高いときは、行を送った後に誤りの文も見える位置へ送る。
   - `surface-raised` の面と、右の縁の 1px の枠で示し、影を付けない。  
     幅 48rem 以上では角を丸めず、幅 48rem 未満では右の 2 つの角を 26px（`--app-radius-sheet-mobile`）で丸める。
   - 開くと、横から滑らせず濃度を上げて出る。  
