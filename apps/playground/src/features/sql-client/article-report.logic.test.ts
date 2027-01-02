@@ -19,6 +19,7 @@ describe("SQL だけの教材の知らせ", () => {
       running: true,
       canSave: true,
       saveFailed: false,
+      conflicted: false,
       queryUnsaved: false,
     });
 
@@ -34,6 +35,7 @@ describe("SQL だけの教材の知らせ", () => {
       running: false,
       canSave: true,
       saveFailed: false,
+      conflicted: false,
       queryUnsaved: false,
     };
 
@@ -41,5 +43,25 @@ describe("SQL だけの教材の知らせ", () => {
       sqlArticleState({ ...value, ran: false }).boot,
       sqlArticleState({ ...value, ran: true }).boot,
     ]).toStrictEqual(["idle", "ready"]);
+  });
+
+  it.each([
+    ["別のタブの保存で保存を止めた", { conflicted: true, queryUnsaved: true }, "over-limit"],
+    ["別のタブの保存で止め、失敗もした", { conflicted: true, saveFailed: true }, "over-limit"],
+    ["保存に失敗した", { saveFailed: true, queryUnsaved: true }, "failed"],
+    ["保存できない", { canSave: false, conflicted: true }, "unavailable"],
+  ])("%sときの save", (_, overrides, save) => {
+    const value = {
+      pane: "input",
+      ran: true,
+      running: false,
+      canSave: true,
+      saveFailed: false,
+      conflicted: false,
+      queryUnsaved: false,
+      ...overrides,
+    };
+
+    expect(sqlArticleState(value).save).toBe(save);
   });
 });

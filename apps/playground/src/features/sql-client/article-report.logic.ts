@@ -18,6 +18,7 @@ export const sqlArticleState = ({
   running,
   canSave,
   saveFailed,
+  conflicted,
   queryUnsaved,
 }: {
   /** 選んでいるタブの id。 */
@@ -27,11 +28,21 @@ export const sqlArticleState = ({
   running: boolean;
   canSave: boolean;
   saveFailed: boolean;
+  conflicted: boolean;
   queryUnsaved: boolean;
 }): Omit<ArticleState, "project"> => ({
   pane: pane === "input" ? "editor" : "preview",
   boot: ran ? "ready" : "idle",
   running,
   canRun: true,
-  save: !canSave ? "unavailable" : saveFailed ? "failed" : queryUnsaved ? "unsaved" : "saved",
+  save: !canSave
+    ? "unavailable"
+    : // constraint: 記事が閉じた面の上にも知らせるのは failed と over-limit だけなので、別のタブの保存で止めた間は over-limit を送る
+      conflicted
+      ? "over-limit"
+      : saveFailed
+        ? "failed"
+        : queryUnsaved
+          ? "unsaved"
+          : "saved",
 });

@@ -13,6 +13,7 @@ const base = {
   canSave: true,
   overLimit: false,
   saveFailed: false,
+  conflicted: false,
   savePending: false,
 };
 
@@ -41,6 +42,8 @@ describe("Node の教材の知らせ", () => {
   it.each([
     ["保存できない", { canSave: false, overLimit: true }, "unavailable"],
     ["上限を超えた", { overLimit: true, saveFailed: true }, "over-limit"],
+    ["別のタブの保存で保存を止めた", { conflicted: true, savePending: true }, "over-limit"],
+    ["別のタブの保存で止め、失敗もした", { conflicted: true, saveFailed: true }, "over-limit"],
     ["保存に失敗した", { saveFailed: true, savePending: true }, "failed"],
     ["保存を待っている", { savePending: true }, "unsaved"],
     ["保存した", {}, "saved"],

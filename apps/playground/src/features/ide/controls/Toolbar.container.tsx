@@ -126,6 +126,7 @@ export function Toolbar({
   const connection = useStore(articleLink.connection);
   const closeInFrame = !!article && !!connection?.closeInFrame && !connection.controlsPanes;
   const workspace = useStore(session.workspace);
+  const conflicted = useStore(session.conflicted);
   const bootFailed = useStore(session.bootFailed);
   const narrowWidth = useNarrowWidth();
   useArticleReport(
@@ -145,6 +146,7 @@ export function Toolbar({
         canSave: session.canSave,
         overLimit,
         saveFailed,
+        conflicted,
         savePending,
       }),
     },

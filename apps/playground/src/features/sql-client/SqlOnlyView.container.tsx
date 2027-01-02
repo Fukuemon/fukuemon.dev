@@ -149,6 +149,7 @@ export function SqlOnlyView({
     narrow,
     onEditor: onInput,
   });
+  const conflicted = useStore(session.conflicted);
   useArticleReport(
     projectId === undefined
       ? undefined
@@ -161,6 +162,7 @@ export function SqlOnlyView({
             running,
             canSave: session.canSave,
             saveFailed,
+            conflicted,
             queryUnsaved,
           }),
         },
@@ -185,7 +187,6 @@ export function SqlOnlyView({
     onPendingStart: () => setPane("input"),
   });
 
-  const conflicted = useStore(session.conflicted);
   const [choosing, setChoosing] = useState(false);
   const choose = () => setChoosing(true);
   const noticeKinds = sqlOnlyNoticeKinds({
@@ -276,7 +277,7 @@ export function SqlOnlyView({
 
   const saveButton = {
     done,
-    failed: saveFailed,
+    failed: saveFailed || conflicted,
     onSave: save,
     pending: queryUnsaved,
     status: statusLabel,
