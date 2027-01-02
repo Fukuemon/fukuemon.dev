@@ -347,6 +347,17 @@ flowchart TB
   - `shared/layout/focus-editor-area.ts` の `focusEditorArea` は移すときに `tabindex="-1"` と `data-focus-ring="inset"` を付け、フォーカスが外れたら両方を消す。  
     内側の輪は `:focus-visible` のときだけ表示される。
   - 配置の切り替えで列の「実行」が入力欄の監視より先に外れても、入力欄が見えなくなっていれば `shared/key-bar/useKeyBarTarget.ts` は列にフォーカスがある状態を保ち、移し先へフォーカスを移す。
+  - `shared/key-bar/useKeyBarTarget.ts` は、主ボタンか指で押している間、入力欄とキーの列の外へのフォーカス移動を反映せずキーの列を残す。  
+    `watchPress` が `document` のキャプチャ段階で監視するため、タブに限らずページの中のどこを押しても残す。  
+    `click` は `mouseup` の後に届くため、`setTimeout` で次の task に送ってから今のフォーカスで判定し直し、入力欄にもキーの列にも無ければ消す。  
+    `mouseup` は主ボタンのときだけ押している状態を終える。  
+    右クリックのメニュー（`contextmenu`）、要素のドラッグ（`dragend`）、`pointercancel`、`window` の `blur` でも押している状態を終える。  
+    枠の外で離して `mouseup` が届かないときを含め、主ボタンが離れた状態の `pointermove` でも押している状態を終える。
+  - `watchFocus` は `keepsWhileInactive`（単独の画面は `true`、記事の埋め込み枠は `false`）で非アクティブ時の判定を分ける。  
+    記事の埋め込み枠では、離した時点または非アクティブになった時点で `document.hasFocus()` が偽なら、入力欄を押していてもキーの列を消す。  
+    記事の埋め込み枠へ `window` の `focus` で戻ったときは、その時点のフォーカスで判定し直す。  
+    単独の画面では、押している間に非アクティブになると `window` の `blur` で押している状態を終え、`document.activeElement` で判定し直す。  
+    その時点のフォーカスが入力欄かキーの列にあれば残し、ほかの要素にあれば消す。
 - 「保存」と「実行」が記事のバーへ移るときのフォーカスの移し替えは `shared/layout/useFocusPaneWhenActionsLeave.ts` で扱う。
 - 上の帯の高さにはタッチ端末だけの値を持たない。
   - 単独の PC の帯の左端（「サイト内ナビゲーション」）は `shared/page-header/SiteRow.tsx` で扱う。
