@@ -8,7 +8,7 @@ export type LayoutMode = "wide" | "narrow" | "short";
 
 // constraint: 幅の境は 48rem、高さの境は 500px 未満にそろえる
 const SHORT_QUERY = "(max-height: 499.98px)";
-const NARROW_QUERY = "(max-width: 47.98rem)";
+export const NARROW_QUERY = "(max-width: 47.98rem)";
 
 /** 配置を決める 2 つの media query の変化を購読し、解除の関数を返す。 */
 export function subscribeLayoutMode(onChange: () => void) {

@@ -62,3 +62,21 @@
     clip-path: inset(50%);
   }
 }
+
+@media (width < 48rem) {
+  .root[data-compact] > button {
+    padding-inline: var(--app-space-sm);
+  }
+
+  .root[data-compact] .icon {
+    display: block;
+  }
+
+  .root[data-compact] .label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
