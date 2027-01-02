@@ -12,6 +12,7 @@ import {
   serveTabsProject,
   sqlResultOf,
   tabsProjectPath,
+  takeOverIn,
   waitForDatabaseReleased,
   waitForSqlResult,
 } from "../../fixtures/database-tabs";
@@ -26,7 +27,7 @@ import {
 
 const IN_USE_TITLE = "DB は別のタブで使っています";
 const IN_USE_MESSAGE =
-  "この教材の DB を使えるタブは 1 つだけです。別のタブを閉じてから、もう一度実行してください。";
+  "この教材の DB を使えるタブは 1 つだけです。「このタブで使う」を押すと、このタブに切り替えます。別のタブで確定していないトランザクションは取り消されます。";
 const REFUSED_INSERT = "insert into items values ('refused-row')";
 
 test.beforeEach(async ({ context }) => {
@@ -149,4 +150,22 @@ test("後のタブは、結果、テーブルの一覧、ER 図、お知らせ�
 
   await second.reload();
   await expect(sqlContent(second)).toContainText("select 2");
+});
+
+test("「このタブで使う」で切り替えて戻した後も、両方のタブの行が残る", async ({ context }) => {
+  const first = await openSqlTab(context);
+  await addRow(first, "first-row");
+  const second = await openSqlTab(context);
+  await waitForSqlResult(second, IN_USE_TITLE);
+
+  await takeOverIn(second);
+  await expect(sqlContent(second)).toBeFocused();
+  await addRow(second, "second-row");
+  await expect(sqlResultOf(first)).toContainText("DB を別のタブに切り替えました");
+
+  await takeOverIn(first);
+  await listRows(first);
+  await expect(sqlResultOf(first)).toContainText("first-row");
+  await expect(sqlResultOf(first)).toContainText("second-row");
+  await expect(sqlResultOf(second)).toContainText("DB を別のタブに切り替えました");
 });

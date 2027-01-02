@@ -269,6 +269,7 @@ const claimDatabase = async (database: WorkerSqlDatabase) => {
  * 保存のための読み込みは待たない。待つと、読み込みが終わるまで busy が戻らない。
  * guard は DB を消す直前に呼ぶ。投げると消さない。
  * 別のタブが保存したレコードがあるときは、discardOtherTabs でなければ何も消さず、resetNeedsConfirm で失敗する。
+ * DB を消す前に Node と DB の間のつなぎを外し、消せなかったときは張り直す。
  */
 const clearSaved = async (
   state: SessionState,
@@ -277,15 +278,24 @@ const clearSaved = async (
   guard: () => void = () => undefined,
   discardOtherTabs = false,
 ) => {
+  let unlinked = false;
   try {
     // constraint: ロックを取る待ちは guard の前に置く。取った直後に読み直した印を、guard が確かめる
     if (database && !database.claimed()) await claimDatabase(database);
     if (!discardOtherTabs && (await state.recordSaver.changedElsewhere())) throw resetNeedsConfirm;
     // constraint: guard と clear の間に await を挟まない。挟むと、その間の書き込みを確かめずに消す
     guard();
+    // constraint: つないだまま消すと、開いたままの接続の続きの SQL が、作り直した DB か消せなかった DB で、外の文として確定する
+    if (database) {
+      old.unregisterBridge();
+      unlinked = true;
+    }
     await database?.clear();
     await state.recordSaver.clear({ force: discardOtherTabs });
   } catch (error) {
+    if (unlinked && old.runtime) {
+      old.unregisterBridge = state.bridge.register("node", old.runtime);
+    }
     const target = old.runtime?.files ?? state.draft?.files;
     if (target) attachSaveWatch(state, old, target, { saveNow: old.touched });
     // constraint: 確かめた後に別のタブが保存したときも、確認を出す
@@ -346,15 +356,7 @@ const resetEmbedded = async (
     const withoutBoot =
       !old.runtime || state.startup.getSnapshot().kind === "idle" || state.bootFailed.getSnapshot();
     old.stopSaving();
-    old.unregisterBridge();
-    try {
-      await clearSaved(state, database, old, guard, discardOtherTabs);
-    } catch (error) {
-      if (old.runtime) {
-        old.unregisterBridge = state.bridge.register("node", old.runtime);
-      }
-      throw error;
-    }
+    await clearSaved(state, database, old, guard, discardOtherTabs);
     commandFailed.set(false);
     resetViewState(state);
     state.bootFiles = state.project.files;

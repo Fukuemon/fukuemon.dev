@@ -36,6 +36,7 @@ const fakeDatabase = (): WorkerSqlDatabase => ({
   close: () => undefined,
   claim: async () => undefined,
   claimed: () => true,
+  takeOver: async () => true,
   onClaim: () => undefined,
   probe: async () => undefined,
   clear: async () => undefined,
@@ -400,6 +401,7 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
       ...fakeDatabase(),
       claim: async () => undefined,
       claimed: () => true,
+      takeOver: async () => true,
       onClaim: () => undefined,
       probe: async () => ["10", "f"],
       run: async (sql) => {
@@ -530,10 +532,11 @@ describe("SqlOnlyView の通知", () => {
   it("別のタブが DB を使う間は、お知らせと結果の中に理由を出し、使えるようになるとお知らせを消す", async () => {
     const title = "DB は別のタブで使っています";
     const message =
-      "この教材の DB を使えるタブは 1 つだけです。別のタブを閉じてから、もう一度実行してください。";
+      "この教材の DB を使えるタブは 1 つだけです。「このタブで使う」を押すと、このタブに切り替えます。別のタブで確定していないトランザクションは取り消されます。";
     const status = createStore<DatabaseStatus>({ kind: "in-use" });
     await open({ ...createSession(), status });
     expect(notices()).toStrictEqual([{ kind: "warning", label: title, title, message }]);
+    expect(latest.items[0]?.action?.label).toBe("このタブで使う");
     expect(spokenRoles(`注意: ${title} ${message}`)).toStrictEqual(["status"]);
     expect(toast()).toBeNull();
     await act(async () => tab("結果")?.click());
@@ -550,6 +553,50 @@ describe("SqlOnlyView の通知", () => {
     await act(async () => status.set({ kind: "ready" }));
     expect(notices()).toStrictEqual([]);
     expect(byTestId("playground-code-er")?.textContent).not.toContain("別のタブ");
+  });
+
+  it("「このタブで使う」で切り替えると、テーブルを読み直し、入力欄へフォーカスを移す", async () => {
+    const status = createStore<DatabaseStatus>({ kind: "in-use" });
+    const base = createSession();
+    const readSchema = vi.fn(base.readSchema);
+    const takeOver = vi.fn(async () => {
+      status.set({ kind: "ready" });
+      return true;
+    });
+    layout.narrow = false;
+    await open({ ...base, status, readSchema, takeOver });
+    const before = readSchema.mock.calls.length;
+    await act(async () => byTestId("playground-code-sql-takeover")?.click());
+    expect({
+      taken: takeOver.mock.calls.length,
+      reread: readSchema.mock.calls.length > before,
+      focused: document.activeElement?.classList.contains("cm-content"),
+      notices: notices(),
+    }).toStrictEqual({ taken: 1, reread: true, focused: true, notices: [] });
+  });
+
+  it("切り替えられたタブは Toast も出し、応答が無いと題を替える", async () => {
+    const status = createStore<DatabaseStatus>({ kind: "switched" });
+    await open({ ...createSession(), status, takeOver: async () => false });
+    const switched = toast()?.textContent;
+    await act(async () => latest.items[0]?.action?.onAction());
+    expect(switched).toContain("DB を別のタブに切り替えました");
+    expect(notices().map((item) => item.title)).toStrictEqual(["別のタブが応答しません"]);
+  });
+
+  it("切り替えで実行中の SQL を止めたタブは、お知らせ、Toast、結果の欄に、変更が残っていないことだけを出す", async () => {
+    const added = "実行中の SQL は止めました。その SQL の変更は残っていません。";
+    const status = createStore<DatabaseStatus>({ kind: "switched" });
+    layout.narrow = false;
+    await open({ ...createSession(), status });
+    const result = () => byTestId("playground-code-sql-result")?.textContent;
+    const before = [notices()[0]?.message, toast()?.textContent, result()].join();
+    await act(async () => status.set({ kind: "switched", interrupted: true }));
+    expect(before).not.toContain(added);
+    expect(notices()[0]?.message).toBe(added);
+    expect(toast()?.textContent).toContain(added);
+    expect(result()).toContain(added);
+    expect([toast()?.textContent, result()].join()).not.toContain("確定した変更は残っています");
   });
 
   it.each([false, true])(
@@ -636,7 +683,7 @@ describe("SqlOnlyView の通知", () => {
     await act(async () => byTestId("playground-code-reset")?.click());
     await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
     expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(
-      "この教材の DB を別のタブで使っているため、消せません。DB と保存した SQL は前のままです。別のタブを閉じてから、もう一度「初期の状態に戻す」を押してください。",
+      "この教材の DB を別のタブで使っているため、消せません。DB と保存した SQL は前のままです。「このタブで使う」を押してから、もう一度「初期の状態に戻す」を押してください。",
     );
 
     await act(async () => status.set({ kind: "ready" }));

@@ -612,3 +612,39 @@ describe("ほかのタブが DB を使っているとき", { timeout: DB_BOOT_TI
     });
   });
 });
+
+describe("別のタブに切り替えたとき", () => {
+  it(
+    "判定の済んだ読むだけの実行は、書き換えた扱いにせず、断った要求も数えない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { database, paths, state, takeElsewhere } = watch();
+      await database.run("select 1");
+      await settle();
+      await takeElsewhere();
+      await paths["SQL のペイン"](INSERT);
+      await paths["Node のコード"](INSERT);
+      expect({
+        ...(await state()),
+        status: database.status.getSnapshot(),
+        unjudged: database.unjudged(),
+      }).toStrictEqual({
+        written: false,
+        open: false,
+        status: { kind: "switched" },
+        unjudged: false,
+      });
+    },
+  );
+
+  it(
+    "開いたままのトランザクションがあるときは、停止と同じに書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { database, state, takeElsewhere } = watch();
+      await database.run("begin; insert into t values (1)");
+      await takeElsewhere();
+      expect(await state()).toStrictEqual({ written: true, open: false });
+    },
+  );
+});
