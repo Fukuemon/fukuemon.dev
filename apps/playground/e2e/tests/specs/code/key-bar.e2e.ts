@@ -1057,6 +1057,30 @@ test.describe("触る端末のキーの列（390×664）", () => {
     await expect(keyBar(page)).toBeHidden();
   });
 
+  test("「保存」と「実行」は、44px 四方の端でも押せること", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    // constraint: 端の線の上は隣の要素に当たるので、0.5px 内側を押す
+    const edge = 21.5;
+    for (const name of ["保存", "実行"]) {
+      const button = key(page, name);
+      const box = await boxOf(button);
+      for (const [dx, dy] of [
+        [-edge, -edge],
+        [edge, -edge],
+        [-edge, edge],
+        [edge, edge],
+      ] as const) {
+        const point = { x: box.x + box.width / 2 + dx, y: box.y + box.height / 2 + dy };
+        const hit = await button.evaluate(
+          (element, { x, y }) => element.contains(document.elementFromPoint(x, y)),
+          point,
+        );
+        expect(hit, `${name} ${dx},${dy}`).toBe(true);
+      }
+    }
+  });
+
   test("「キーボードを閉じる」を指で押すと、入力欄からフォーカスが外れ、面には移らないこと", async ({
     page,
   }) => {
