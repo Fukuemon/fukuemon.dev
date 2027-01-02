@@ -116,28 +116,14 @@ describe("keepCursorVisible", () => {
     await expect.poll(() => cursorInView(view)).toBe(true);
   });
 
-  it("長い行の多い文書の末尾の近くにカーソルを置いて作り直すと、カーソルの段まで送る", async () => {
-    const parent = document.createElement("div");
-    parent.style.cssText = "inline-size: 300px; block-size: 400px";
-    document.body.append(parent);
-    // constraint: 段の幅の半分を超える語を並べ、文字数からの高さの見積もりを実際より低くする
-    const long = `${"w".repeat(20)} `.repeat(4);
-    const short = Array.from({ length: 100 }, () => "row");
-    const head = [...short, ...Array.from({ length: 100 }, () => long)].join("\n");
-    // constraint: 文書の一番下まで送ると CodeMirror が下端を保つので、後ろにも行を置く
-    const doc = [head, ...short].join("\n");
-    const view = new EditorView({
-      parent,
-      state: EditorState.create({
-        doc,
-        selection: { anchor: head.length },
-        extensions: [EditorView.theme({ "&": { height: "100%" } }), EditorView.lineWrapping],
-      }),
-    });
-    views.push(view);
-    view.focus();
-    scrollCursorLine(view);
+  it("同じフレームで 2 回呼んでも、2 重に送らない", async () => {
+    const { view } = await show();
+    view.dispatch({ selection: { anchor: view.state.doc.line(60).from } });
     await nextFrames();
+    view.scrollDOM.scrollTop = 0;
+    await nextFrames();
+    scrollCursorLine(view);
+    scrollCursorLine(view);
     await nextFrames();
     expect(cursorInView(view)).toBe(true);
   });

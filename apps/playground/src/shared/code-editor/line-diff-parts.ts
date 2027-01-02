@@ -80,12 +80,24 @@ export class Sign extends GutterMarker {
  * 折り返さないときは高さを指定しない。
  */
 export const alignRemovedSigns = ViewPlugin.define((view) => {
+  let aligned = false;
   const measure = {
     read: () => {
+      const wraps = view.lineWrapping;
+      if (!wraps && !aligned) return [];
+      aligned = wraps;
       const signs = view.dom.querySelectorAll(`.${REMOVED_SIGNS}`);
-      return [...view.contentDOM.querySelectorAll(".cm-removedLines")].map((widget, index) => ({
+      const { from, to } = view.viewport;
+      // constraint: 本文はカーソルの行を描画の範囲の外でも描くが、左端の印は範囲の中だけなので、範囲の外を除いて組にする
+      const widgets = [...view.contentDOM.querySelectorAll<HTMLElement>(".cm-removedLines")].filter(
+        (widget) => {
+          const position = view.posAtDOM(widget);
+          return position >= from && position <= to;
+        },
+      );
+      return widgets.map((widget, index) => ({
         sign: signs[index],
-        heights: view.lineWrapping
+        heights: wraps
           ? [...widget.children].map((line) => line.getBoundingClientRect().height / view.scaleY)
           : [],
       }));

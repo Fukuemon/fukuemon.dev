@@ -11,29 +11,39 @@ const HALF = 0.5;
 /** 折り返すエディタで、送った後に測り直す回数の上限 */
 const RETRIES = 2;
 
-/** 訪問者が自分でスクロールを始める操作 */
-const SCROLL_INPUTS = ["wheel", "pointerdown", "touchstart"] as const;
+/** 訪問者が自分でスクロールする操作 */
+const SCROLL_INPUTS = ["wheel", "pointerdown", "touchstart", "touchmove"] as const;
+
+/** view ごとの、予約している測り直しの取り消し */
+const cancels = new WeakMap<EditorView, () => void>();
 
 /** 主のカーソルの行を、エディタの見える範囲の上端からの位置で測り、縦だけを送る。 */
 export function scrollCursorLine(view: EditorView): void {
-  scrollToCursor(view, view.lineWrapping ? RETRIES : 0);
+  cancels.get(view)?.();
+  scrollToCursor(view, RETRIES);
 }
 
 // constraint: 描画していない行の高さは文字数からの見積もりで、送ると測り直されてカーソルがずれる。次のフレームで測り直す
 function retryNextFrame(view: EditorView, retries: number): void {
   const stop = new AbortController();
   for (const type of SCROLL_INPUTS) {
-    view.dom.addEventListener(type, () => stop.abort(), { signal: stop.signal, passive: true });
+    view.dom.addEventListener(type, () => cancel(), { signal: stop.signal, passive: true });
   }
-  requestAnimationFrame(() => {
-    const stopped = stop.signal.aborted;
+  const frame = requestAnimationFrame(() => {
     stop.abort();
-    if (!stopped && view.dom.isConnected) scrollToCursor(view, retries);
+    if (view.dom.isConnected) scrollToCursor(view, retries);
   });
+  const cancel = () => {
+    cancelAnimationFrame(frame);
+    stop.abort();
+  };
+  cancels.set(view, cancel);
 }
 
 function scrollToCursor(view: EditorView, retries: number): void {
   view.requestMeasure({
+    // constraint: key が無いと、同じ測定に並んだ要求がそれぞれ同じ量を送り、2 重に送る
+    key: cancels,
     read: () => {
       const { state, scrollDOM, documentTop } = view;
       const { head, assoc } = state.selection.main;
@@ -58,7 +68,8 @@ function scrollToCursor(view: EditorView, retries: number): void {
       else if (bottom > height - MARGIN) delta = bottom - height + MARGIN;
       if (delta === 0) return;
       view.scrollDOM.scrollTop += delta;
-      if (retries > 0) retryNextFrame(view, retries - 1);
+      // constraint: 折り返すかは最初の測定まで false なので、呼んだ時点でなく測定の後に見る
+      if (view.lineWrapping && retries > 0) retryNextFrame(view, retries - 1);
     },
   });
 }
