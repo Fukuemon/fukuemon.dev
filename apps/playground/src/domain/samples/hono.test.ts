@@ -32,7 +32,7 @@ describe("Hono のサンプル", () => {
       "package.json": "da6cec18b08bb9ea65850daa4c5d483014a89e0d85a1e9e2805f195090fb672c",
       "package-lock.json": "5d166f27c567fe964b84f3b378837c5f3dd17a22618f7f7a90fd4466bea551a0",
       "src/index.ts": "73dfcb78d42552125cfb4d8e3f99f35dd529c9cc5f4a4156d520fc1a0bb8a397",
-      "src/routes/books.ts": "9b66e1171407022f611f2562512fea1529fccaa29b6941177cf9c81ec62ff4a8",
+      "src/routes/books.ts": "ef988f95db3bd0b5d0f2a46acc2f8dfeb6d7bc0162e57940756e9214f2f49649",
       "src/data.ts": "6a8d3b5e2d0b6b6d20bda8e3f5b14effad76aa8c89e755ee7890ec03fe1fbc1d",
     });
   });

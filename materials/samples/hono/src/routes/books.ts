@@ -2,7 +2,6 @@ import { Hono } from "hono";
 
 import { addBook, findBook, listBooks } from "../data.ts";
 
-// リクエストの本文は、確かめるまで型が分からない
 type NewBook = { title?: unknown; author?: unknown };
 
 export const books = new Hono();
