@@ -3,13 +3,14 @@ import { useId } from "react";
 
 import styles from "./SaveButton.module.css";
 
-/** 「保存」ボタン。幅 374px 以下では印だけを見せ、名前は「保存」のままにする。右上に、保存待ちと失敗の間は丸印を、手動の保存の直後は完了の印を出す。 */
+/** 「保存」ボタン。幅 374px 以下と、compact を渡した幅 48rem 未満では印だけを見せ、名前は「保存」のままにする。右上に、保存待ちと失敗の間は丸印を、手動の保存の直後は完了の印を出す。 */
 export function SaveButton({
   onSave,
   pending,
   failed,
   done,
   status,
+  compact = false,
 }: {
   onSave: () => void;
   pending: boolean;
@@ -17,10 +18,15 @@ export function SaveButton({
   done: boolean;
   /** 保存の状態の文。見せずに、ボタンの説明として読み上げる。 */
   status?: string | undefined;
+  compact?: boolean | undefined;
 }) {
   const statusId = useId();
   return (
-    <span className={styles["root"]} data-failed={failed || undefined}>
+    <span
+      className={styles["root"]}
+      data-compact={compact || undefined}
+      data-failed={failed || undefined}
+    >
       <Button
         aria-describedby={status === undefined ? undefined : statusId}
         data-element="「保存」ボタン"
