@@ -85,6 +85,8 @@ type SolidMaterialOptions = Readonly<{
   across?: boolean;
   /** true のとき UV 座標で木目を引く */
   useUv?: boolean;
+  /** true のとき、墨のにじみの形を使わず、色を差す進み（uTint）に比例して面の全体を同時に染める */
+  evenTint?: boolean;
   /** 描画する面（既定は FrontSide） */
   side?: Side;
 }>;
@@ -163,7 +165,7 @@ void main() { vT = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; v
 const SOLID_FRAGMENT_SHADER =
   INK_COMMON_GLSL +
   `
-uniform float uTone, uGrain, uCun, uSnowK, uFoot, uBand; uniform vec3 uCol; uniform float uColA; uniform vec2 uGrainDir;
+uniform float uTone, uGrain, uCun, uSnowK, uFoot, uBand, uEven; uniform vec3 uCol; uniform float uColA; uniform vec2 uGrainDir;
 varying vec3 vW, vN; varying float vD; varying vec2 vT;
 void main() {
   vec3 n = normalize(vN); vec3 b = pow(abs(n), vec3(3.0)); b /= b.x + b.y + b.z;
@@ -191,7 +193,7 @@ void main() {
   vec3 c = mix(uPaper, uInk, t);
   c = mix(c, uCol * mix(1.12, 0.62, t), uColA * (0.55 + 0.45 * fine));
   c = mix(c, uWhite, sn * 0.94);
-  c = mix(uPaper, c, bleed(vW.xy * 0.11 + vW.z * 0.07, 1.0));
+  c = mix(uPaper, c, mix(bleed(vW.xy * 0.11 + vW.z * 0.07, 1.0), uTint, uEven));
   c = mix(c, uMist, aerial(vD, vW.y));
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -356,6 +358,7 @@ export function* createInkToolkit(): Steps<InkToolkit> {
         uSnowK: { value: options.snow ?? 1 },
         uFoot: { value: options.foot ?? 0 },
         uBand: { value: options.band ?? 0 },
+        uEven: { value: options.evenTint ? 1 : 0 },
         uCol: { value: createInkColor(options.color ?? INK_DEFAULT_COLORS.solidTint) },
         uColA: { value: options.colorAlpha ?? 0 },
         uGrainDir: { value: new Vector2(options.across ? 1 : 0, options.useUv ? 1 : 0) },
