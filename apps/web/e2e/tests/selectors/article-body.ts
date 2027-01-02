@@ -200,3 +200,7 @@ export const articlePageBody = (page: Page): Locator => page.locator("body");
 
 /** バーの「保存」と「実行」の行。 */
 export const barActions = (page: Page): Locator => barSave(page).locator("xpath=..");
+
+/** 記事の面の中にある、実行環境の枠 */
+export const paneEmbedFrame = (page: Page): Locator =>
+  page.locator("[data-pane] .playground-embed-frame");

@@ -121,3 +121,9 @@ export const frameSqlResultBody = (frame: FrameLocator) =>
 /** 枠の中の、テーブルの一覧のテーブル名。教材が持つテーブルも含む。 */
 export const frameTableNames = (frame: FrameLocator) =>
   frame.getByTestId(/^playground-code-table-name-/);
+
+/** 枠の中の、エディタのキーの段 */
+export const frameKeyBar = (frame: FrameLocator) => frame.getByTestId("playground-code-key-bar");
+
+/** キーの段の、横に送るキーの並び */
+export const frameKeyBarScroller = (frame: FrameLocator) => frameKeyBar(frame).getByRole("group");

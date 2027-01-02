@@ -515,6 +515,9 @@ export const httpListSurface = (page: Page | FrameLocator) =>
 export const httpDetailSurface = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-http-detail").locator("section").first();
 
+/** ページの文書の根の要素 */
+export const documentRoot = (scope: Page | FrameLocator) => scope.locator("html");
+
 /** ヘッダのサンプルの名前の文の部分。 */
 export const sampleName = (page: Page) =>
   page.getByTestId("playground-code-sample-menu").locator("span").first();
