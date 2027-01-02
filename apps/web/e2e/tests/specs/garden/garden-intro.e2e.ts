@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   gardenContent,
   htmlElement,
+  inkLineLayers,
   inkSvg,
   mainLandmark,
   profileHeading,
@@ -120,6 +121,8 @@ test("初めての端末で開くと、墨の絵の後に色を差して門を�
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(html(page)).toHaveClass(/\bintro\b/);
   await expect(inkSvg(page)).toBeVisible();
+  // constraint: 線の層に filter を掛けると、線が進むたびに描き直され、WebKit でフレームが長く止まる
+  for (const layer of inkLineLayers(page)) await expect(layer).toHaveCSS("filter", "none");
   await expect(profileHeading(page)).toHaveCount(1);
   await expect(html(page)).toHaveClass(/\bintro\b/);
   await expect(html(page)).not.toHaveClass(/\bintro\b/);

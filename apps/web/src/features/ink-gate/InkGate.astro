@@ -63,15 +63,6 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     stroke-linejoin: round;
   }
 
-  .ink-gate :global(.ink-svg .far) {
-    filter: url(#f-wash);
-  }
-
-  .ink-gate :global(.ink-svg .mid),
-  .ink-gate :global(.ink-svg .near .lines) {
-    filter: url(#f-dry);
-  }
-
   .ink-gate :global(.ink-svg .pine) {
     fill: url(#g-pine);
     opacity: 0.2;
