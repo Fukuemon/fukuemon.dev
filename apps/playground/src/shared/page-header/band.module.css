@@ -62,17 +62,25 @@
   font-size: var(--app-text-course-title-size-mobile);
 }
 
-/* constraint: 幅 320px でもサンプルの名前を読み分けられるように、名前の周りの空きを詰める */
+/* constraint: 幅 320px でもサンプルの名前を読み分けられるように、単独の画面だけ名前の周りの空きを詰める */
 @media (width < 375px) {
-  .narrowHeader {
+  .narrowHeader.standalone {
+    --app-run-margin: var(--app-space-xs-sm);
+
     gap: 0;
     padding-inline-end: var(--app-space-2xs);
   }
 
-  .course [aria-haspopup="menu"] {
+  /* constraint: 「戻る」の右端の押せる範囲が、名前のボタンに覆われないように 2px 空ける。最小の幅は、文字を大きくしてもメニューを押せる分を残す */
+  .standalone .course {
+    min-inline-size: var(--app-space-xs);
+    margin-inline-start: var(--app-space-2xs);
+  }
+
+  .standalone .course [aria-haspopup="menu"] {
     min-inline-size: var(--app-space-lg);
-    column-gap: var(--app-space-2xs);
-    padding-inline: var(--app-space-2xs);
+    column-gap: 0;
+    padding-inline: 0;
   }
 }
 

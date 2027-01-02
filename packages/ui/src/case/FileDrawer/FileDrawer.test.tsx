@@ -12,8 +12,15 @@ const { Closed } = composeStories(stories);
 
 const LONG_NAME = "VeryLongComponentNameForNarrowScreens.container.test.tsx";
 
-/** 欄と誤りの文を含む行が、一覧の見える範囲より高くなる面の高さ。 */
-const LOW_DRAWER_HEIGHT = 115;
+/** 欄と誤りの文は入るが、両方を含む行は一覧の見える範囲より高くなる面の高さ。 */
+const LOW_DRAWER_HEIGHT = 130;
+
+/** 要素を囲む、縦に送れる一覧。 */
+const scrollerOf = (element: HTMLElement): HTMLElement => {
+  const parent = element.parentElement;
+  if (!parent) throw new Error("送れる一覧が無い");
+  return getComputedStyle(parent).overflowY === "auto" ? parent : scrollerOf(parent);
+};
 
 const renderTree = () =>
   render(
@@ -240,12 +247,17 @@ describe("FileDrawer", () => {
     await userEvent.keyboard("{F2}");
     await userEvent.keyboard("x{Enter}");
     const message = screen.getByText("この場所に既にあります");
+    const textbox = screen.getByRole("textbox", { name: "新しい名前" });
+    const view = scrollerOf(textbox);
     await waitFor(() =>
       expect(message.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-        drawer.getBoundingClientRect().bottom,
+        view.getBoundingClientRect().bottom,
       ),
     );
-    expect(screen.getByRole("textbox", { name: "新しい名前" })).toHaveFocus();
+    const { top } = view.getBoundingClientRect();
+    expect(message.getBoundingClientRect().top).toBeGreaterThanOrEqual(top);
+    expect(textbox.getBoundingClientRect().top).toBeGreaterThanOrEqual(top);
+    expect(textbox).toHaveFocus();
   });
 
   it("引き出しから開いた移す先の木は、長い名前を省略せず、印と名前の間を 4px にする", async () => {

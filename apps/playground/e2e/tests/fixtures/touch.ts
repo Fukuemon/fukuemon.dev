@@ -30,10 +30,10 @@ export const EDGE_POINTS = [
 ] as const;
 
 /**
- * 要素の中心から dx, dy ずれた座標を押し、押されたボタンの名前を返す。押した先の処理は、起こさない。
+ * 要素の中心から dx, dy ずれた座標を押し、押されたボタンかリンクの名前を返す。押した先の処理は、起こさない。
  *
  * @param target - 座標の基準にする要素
- * @returns 押されたボタンの `aria-label` か文。ボタンの外を押すと空の文字列
+ * @returns 押されたボタンかリンクの `aria-label` か文。どちらの外を押しても空の文字列
  * @example
  * await pressedAt(saveButton(page), 21.5, 0);
  */
@@ -48,7 +48,8 @@ export async function pressedAt(target: Locator, dx: number, dy: number) {
       (event) => {
         event.preventDefault();
         event.stopPropagation();
-        const button = (event.target as Element).closest("button");
+        const button =
+          event.target instanceof Element ? event.target.closest("button, a") : undefined;
         document.documentElement.dataset["pressed"] =
           button?.getAttribute("aria-label") ?? button?.textContent ?? "";
       },

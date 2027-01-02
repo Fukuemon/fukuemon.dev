@@ -1,15 +1,21 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+import { fakeRuntimeBackend } from "../../fixtures/code-page";
+import { openEmbeddedNode } from "../../fixtures/embedded";
 import { EDGE_POINTS, pressedAt } from "../../fixtures/touch";
 import {
   backLink,
+  diffButton,
+  editorContent,
   editorHelpButton,
+  embeddedToolbar,
   filePicker,
   fileBarControls,
   headerControls,
   paneTab,
   paneTabs,
   runButton,
+  runButtonFrame,
   sampleMenu,
   sampleName,
   saveButton,
@@ -18,6 +24,7 @@ import {
   terminalSelectKey,
   terminalText,
   terminalTextClose,
+  themeButton,
   toolbarMenu,
 } from "../../selectors/code-page";
 import { openCode } from "./steps";
@@ -31,9 +38,8 @@ const boxOf = async (target: Locator) => {
 /** 押せる範囲の端の 4 点が、全部そのボタンになることを確かめる */
 async function expectOwnTargets(target: Locator, name: string) {
   for (const [dx, dy] of EDGE_POINTS) {
-    await expect
-      .soft(await pressedAt(target, dx, dy), `${name} の中心から ${dx}, ${dy}`)
-      .toBe(name);
+    const pressed = await pressedAt(target, dx, dy);
+    expect.soft(pressed, `${name} の中心から ${dx}, ${dy}`).toBe(name);
   }
 }
 
@@ -77,8 +83,35 @@ test.describe("幅 320px のヘッダとファイルのタブ", () => {
     for (const control of controls) {
       await expect(control).toBeInViewport({ ratio: 1 });
     }
-    // constraint: 名前を詰めた後も、サンプルのメニューを押せる幅を、詰める前の 32px より狭くしない
-    expect((await boxOf(sampleMenu(page))).width).toBeGreaterThanOrEqual(32);
+    // constraint: 名前を詰めた後も、サンプルのメニューが「実行」に覆われずに押せる幅を、詰める前の 8px より狭くしない
+    const { width } = await boxOf(sampleMenu(page));
+    for (const fromStart of [1, 7]) {
+      expect(await pressedAt(sampleMenu(page), fromStart - width / 2, 0)).toBe("React（Vite）");
+    }
+  });
+
+  test("ヘッダの「戻る」「実行」「…」と配色のボタンが、それぞれ 44×44px で押せること", async ({
+    page,
+  }) => {
+    await openCode(page, "?sample=react-vite");
+    await expect(runButton(page)).toBeEnabled();
+    await expectOwnTargets(backLink(page), "プレイグラウンドの一覧へ");
+    await expectOwnTargets(runButton(page), "実行");
+    await expectOwnTargets(toolbarMenu(page), "メニュー");
+    await expectOwnTargets(themeButton(page), "明るさ: 自動");
+  });
+});
+
+test.describe("幅 320px の記事の枠", () => {
+  // constraint: `isMobile` を付けると、viewport の指定が無い親のページが広い幅で組まれ、枠が 374px 以下にならない
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test("記事の枠のバーは、空きを詰めないこと", async ({ page }) => {
+    await fakeRuntimeBackend(page);
+    const frame = await openEmbeddedNode(page);
+    await expect(embeddedToolbar(frame)).toHaveCSS("padding-inline-end", "8px");
+    await expect(embeddedToolbar(frame)).toHaveCSS("column-gap", "2px");
+    await expect(runButtonFrame(frame)).toHaveCSS("margin-inline-start", "8px");
   });
 });
 
@@ -99,6 +132,18 @@ test.describe("触る端末の押せる範囲", () => {
     await expect(sqlHelpButton(page)).toBeVisible();
     await expectOwnTargets(saveButton(page), "保存");
     await expectOwnTargets(sqlHelpButton(page), "SQL の入力欄の操作のヘルプ");
+  });
+
+  test("コードを書き換えた後も、「保存」「差分」「?」が、それぞれ 44×44px で押せること", async ({
+    page,
+  }) => {
+    await openCode(page);
+    await editorContent(page).click();
+    await page.keyboard.type("// edited");
+    await expect(diffButton(page)).toBeVisible();
+    await expectOwnTargets(saveButton(page), "保存");
+    await expectOwnTargets(diffButton(page), "差分");
+    await expectOwnTargets(editorHelpButton(page), "エディタの操作のヘルプ");
   });
 
   test("「ファイル」が 44×44px で押せること", async ({ page }) => {

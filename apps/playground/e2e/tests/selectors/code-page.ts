@@ -528,3 +528,16 @@ export const backLink = (page: Page) => page.getByTestId("playground-code-header
 
 /** サンプルを切り替えるメニューのボタン。 */
 export const sampleMenu = (page: Page) => page.getByTestId("playground-code-sample-menu");
+
+/** ファイルのタブの帯の「差分」。 */
+export const diffButton = (page: Page) => page.getByTestId("playground-code-diff");
+
+/** ヘッダの、明るさを選ぶボタン。 */
+export const themeButton = (page: Page) => page.getByRole("button", { name: /^明るさ:/ });
+
+/** 「実行」を囲み、左右の余白を持つ要素。 */
+export const runButtonFrame = (frame: FrameLocator) => runButton(frame).locator("..");
+
+/** 記事の枠のバー。 */
+export const embeddedToolbar = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-toolbar");
