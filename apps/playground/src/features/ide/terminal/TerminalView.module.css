@@ -72,6 +72,13 @@
   padding-block: var(--app-space-xs);
 }
 
+/* constraint: 触る端末では「ターミナルに戻る」の押せる範囲が下へ広がるので、下のタブの帯に重ならないように空ける */
+@media (pointer: coarse) {
+  .textBar {
+    padding-block-end: var(--app-space-sm);
+  }
+}
+
 .hint {
   min-inline-size: 0;
   flex: 1;

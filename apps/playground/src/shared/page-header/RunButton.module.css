@@ -29,7 +29,7 @@
 
 @media (max-width: 374px) {
   .root {
-    margin-inline: var(--app-space-sm);
+    margin-inline: var(--app-run-margin, var(--app-space-sm));
   }
 
   .root > button {
@@ -62,5 +62,36 @@
   .root > button::after {
     /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
     inset-inline: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
+  }
+}
+
+@media (width < 48rem) {
+  .root[data-compact] {
+    margin-inline: var(--app-space-sm);
+  }
+
+  .root[data-compact] > button {
+    inline-size: 2rem;
+    padding-inline: 0;
+  }
+
+  .root[data-compact] > button::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm));
+  }
+
+  .root[data-compact] .label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (width < 48rem) and (forced-colors: active) {
+  .root[data-compact] > button::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
   }
 }

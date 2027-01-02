@@ -88,8 +88,8 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
       指定しないと、スクロール領域の外へはみ出し、ページ全体か外側のスクロール領域がスクロールするようになる。
     - 条件が合うときだけ隠す規則は、各 `*.module.css` に書く。  
       `apps/playground` の対象は次のとおり。
-      - `RunButton.module.css` の `.label`（幅 374px 以下）
-      - `SaveButton.module.css` の `.label`（幅 374px 以下）
+      - `RunButton.module.css` の `.label`（幅 374px 以下、およびキーの列の `data-compact` では幅 48rem 未満）
+      - `SaveButton.module.css` の `.label`（幅 374px 以下、およびキーの列の `data-compact` では幅 48rem 未満）
       - `titles.module.css` の `.title`（高さ 500px 未満）
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。  
     タッチ端末でタップした後に hover の面が残るのを防ぐため。  

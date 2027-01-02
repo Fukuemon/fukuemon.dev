@@ -104,6 +104,30 @@ export const firstFileTab = (page: Page) =>
 export const keyBarButton = (bar: Locator, name: string) =>
   bar.getByRole("button", { name, exact: true });
 
+/** キーの列の「保存」と「実行」の、ボタンの名前の文字。 */
+export const keyBarLabel = (button: Locator, name: string) =>
+  button.getByText(name, { exact: true });
+
+/** コードの入力欄の、text を含む行。 */
+export const editorLine = (page: Page | FrameLocator, text: string) =>
+  editorContent(page).locator(".cm-line", { hasText: text });
+
+/** コードの入力欄を横に送る面。 */
+export const editorScroller = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-editor").locator(".cm-scroller");
+
+/** コードの入力欄の、カーソルの行の行番号の欄。 */
+export const editorActiveLineNumber = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-lineNumbers .cm-activeLineGutter");
+
+/** コードの入力欄の、主のカーソル。 */
+export const editorCursor = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-cursor-primary");
+
+/** コードの入力欄の、選んでいる検索の一致。 */
+export const editorSelectedMatch = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-searchMatch-selected");
+
 /** エディタのキーの列の、横に送るキーの全部。 */
 export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
 
@@ -490,3 +514,54 @@ export const httpListSurface = (page: Page | FrameLocator) =>
 /** HTTP の詳細の、見えている面を塗る ToolPane。 */
 export const httpDetailSurface = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-http-detail").locator("section").first();
+
+/** ヘッダのサンプルの名前の文の部分。 */
+export const sampleName = (page: Page) =>
+  page.getByTestId("playground-code-sample-menu").locator("span").first();
+
+/** 文字の面の、出力の文。 */
+export const terminalText = (page: Page) => page.getByTestId("playground-code-terminal-text");
+
+/** 文字の面を閉じる「ターミナルに戻る」。 */
+export const terminalTextClose = (page: Page) =>
+  page.getByTestId("playground-code-terminal-text-close");
+
+/** ファイルを選ぶ「ファイル」。 */
+export const filePicker = (page: Page) => page.getByTestId("playground-code-file-picker");
+
+/** ターミナルの補助のキーの「選択」。 */
+export const terminalSelectKey = (page: Page) =>
+  page.getByTestId("playground-code-terminal-key-select");
+
+/** ヘッダの、押せる要素の全部。 */
+export const headerControls = (page: Page) =>
+  page
+    .locator("header")
+    .filter({ has: page.getByTestId("playground-code-menu") })
+    .locator("a, button:visible");
+
+/** ファイルのタブの帯の「ファイル」「保存」「?」。 */
+export const fileBarControls = (page: Page) => [
+  filePicker(page),
+  page.getByTestId("playground-code-save"),
+  page.getByRole("button", { name: "エディタの操作のヘルプ" }),
+];
+
+/** ヘッダの、一覧へ戻るリンク。 */
+export const backLink = (page: Page) => page.getByTestId("playground-code-header-list");
+
+/** サンプルを切り替えるメニューのボタン。 */
+export const sampleMenu = (page: Page) => page.getByTestId("playground-code-sample-menu");
+
+/** ファイルのタブの帯の「差分」。 */
+export const diffButton = (page: Page) => page.getByTestId("playground-code-diff");
+
+/** ヘッダの、明るさを選ぶボタン。 */
+export const themeButton = (page: Page) => page.getByRole("button", { name: /^明るさ:/ });
+
+/** 「実行」を囲み、左右の余白を持つ要素。 */
+export const runButtonFrame = (frame: FrameLocator) => runButton(frame).locator("..");
+
+/** 記事の枠のバー。 */
+export const embeddedToolbar = (frame: FrameLocator) =>
+  frame.getByTestId("playground-code-toolbar");
