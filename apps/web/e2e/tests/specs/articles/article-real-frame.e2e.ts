@@ -187,7 +187,7 @@ test.describe("実際の枠をつないだ記事（幅 390）", () => {
 test.describe("実際の枠をつないだ記事（指の操作、幅 390）", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("長い行のコードを左右になぞると、コードが横に動き、ペインは切り替わらないこと", async ({
+  test("長い行のコードを左右になぞると、コードが折り返して横に動かず、ペインは切り替わらないこと", async ({
     page,
     baseURL,
   }) => {
@@ -204,9 +204,10 @@ test.describe("実際の枠をつないだ記事（指の操作、幅 390）", (
     await page.keyboard.type(`// ${"long ".repeat(40)}`);
     await page.keyboard.press("Home");
     const scroller = frameCodeScroller(frame);
-    const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
-    // constraint: 行頭に戻しても、エディタは数 px 送った位置に残ることがある
-    await expect.poll(scrolled).toBeLessThan(10);
+    await expect
+      .poll(() => scroller.evaluate((element) => element.scrollWidth - element.clientWidth))
+      .toBeLessThanOrEqual(1);
+    await expect(scroller).toHaveJSProperty("scrollLeft", 0);
 
     // constraint: コードを押すと面が全面へ広がるので、止まる前に測った座標は指を置くときにずれる
     await expect(sheetPane(page)).toHaveAttribute("data-at", "full");
@@ -217,7 +218,7 @@ test.describe("実際の枠をつないだ記事（指の操作、幅 390）", (
     const finger = await fingers(page);
     await finger.drag(from, { x: from.x - 200, y: from.y });
 
-    await expect.poll(scrolled).toBeGreaterThan(50);
+    await expect(scroller).toHaveJSProperty("scrollLeft", 0);
     await expect(barPane(page, "editor")).toHaveAttribute("aria-pressed", "true");
   });
 });

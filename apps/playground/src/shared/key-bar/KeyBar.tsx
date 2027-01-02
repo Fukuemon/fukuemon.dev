@@ -38,9 +38,10 @@ export function KeyBar({
     <EditorKeyBar
       actions={
         <>
-          {save && <SaveButton {...save} />}
+          {save && <SaveButton {...save} compact />}
           {run && (
             <RunButton
+              compact
               data-testid={KEY_RUN_TEST_ID}
               disabled={run.disabled}
               isLoading={run.loading}
