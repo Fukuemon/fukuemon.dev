@@ -104,6 +104,30 @@ export const firstFileTab = (page: Page) =>
 export const keyBarButton = (bar: Locator, name: string) =>
   bar.getByRole("button", { name, exact: true });
 
+/** キーの列の「保存」と「実行」の、ボタンの名前の文字。 */
+export const keyBarLabel = (button: Locator, name: string) =>
+  button.getByText(name, { exact: true });
+
+/** コードの入力欄の、text を含む行。 */
+export const editorLine = (page: Page | FrameLocator, text: string) =>
+  editorContent(page).locator(".cm-line", { hasText: text });
+
+/** コードの入力欄を横に送る面。 */
+export const editorScroller = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-editor").locator(".cm-scroller");
+
+/** コードの入力欄の、カーソルの行の行番号の欄。 */
+export const editorActiveLineNumber = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-lineNumbers .cm-activeLineGutter");
+
+/** コードの入力欄の、主のカーソル。 */
+export const editorCursor = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-cursor-primary");
+
+/** コードの入力欄の、選んでいる検索の一致。 */
+export const editorSelectedMatch = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-searchMatch-selected");
+
 /** エディタのキーの列の、横に送るキーの全部。 */
 export const keyBarKeys = (bar: Locator) => bar.getByRole("group").getByRole("button");
 
