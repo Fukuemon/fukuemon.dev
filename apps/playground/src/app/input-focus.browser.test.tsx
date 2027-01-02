@@ -42,10 +42,10 @@ const focusInput = async (id: string) => {
   expect(document.activeElement).toBe(content(id));
 };
 
-/** index.js を開ける Node のセッション。 */
+/** index.ts を開ける Node のセッション。 */
 const fileSession = () => {
   const files = fakeRuntimeFiles({
-    tree: createStore([{ path: "index.js", kind: "file" as const }]),
+    tree: createStore([{ path: "index.ts", kind: "file" as const }]),
     read: async () => "const a = 1;",
   });
   return nodeSession({

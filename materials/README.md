@@ -14,7 +14,7 @@
 - `playground.json`: プレイグラウンドの起動設定（`tool`、`open`、`start`）
 - `package.json`: サンプルが使う依存パッケージとスクリプト
 - `package-lock.json`: `npm ci` と実行環境イメージが使う依存のロックファイル
-- `src/`: 訪問者に渡すソースコードとテスト（`*.test.js`）
+- `src/`: 訪問者に渡すソースコードとテスト（`*.test.ts`）
 
 ## 訪問者に渡さないファイル
 
@@ -41,7 +41,7 @@
 - `apps/playground/src/domain/samples/samples.test.ts`: `sampleUrl` と `SAMPLE_OPTIONS` の期待値
   - `samples.ts` の `SAMPLES` と同じ順に追加する
 - ルートの `package.json` の `check:materials`: 依存パッケージのインストールとテスト実行のコマンド
-- `materials/tsconfig.json` の `include`: 型検査の対象にする JavaScript ファイルのパターン
+- `materials/tsconfig.json` の `include`: 型検査の対象にする TypeScript ファイルのパターン
 
 ## 検査とサーバーの起動
 
@@ -56,11 +56,14 @@ pnpm run check:materials
 `check:materials` は次の順で実行する。
 
 - `npm ci --prefix materials/samples/hono`: サンプルの依存パッケージをインストールする
-- `tsc --noEmit -p materials/tsconfig.json`: JavaScript ファイルを型検査する
-- `node --test "materials/samples/hono/src/**/*.test.js"`: `node --test` でサンプルのテストを実行する
+- `tsc --noEmit -p materials/tsconfig.json`: TypeScript ファイルを型検査する
+- `node --test "materials/samples/hono/src/**/*.test.ts"`: `node --test` でサンプルのテストを実行する
 
-型検査（`materials/tsconfig.json`）は `allowJs: true`、`checkJs: true`、`strict: false` で JavaScript を検査する。  
-`strict: false` のため、`findBook(1).titel` のような、関数が返すオブジェクトのプロパティ名の打ち間違いは検出しないことがある。  
+型検査（`materials/tsconfig.json`）は `strict` を `true` にして TypeScript を検査する。  
+型検査では `allowImportingTsExtensions`、`erasableSyntaxOnly`、`verbatimModuleSyntax` も `true` にする。  
+実行環境の Node.js は型を取り除くだけで実行するため、`enum` などの型の除去だけでは動かない構文を使わない。  
+相対 import には `.ts` を書き、型だけの import は `import type` にする。  
+型の除去だけでは動かない `enum` などの構文は `check:materials` が失敗にする。  
 サンプルのテストは Node.js 組み込みの `node:test` で書き、`node --test` で実行する。
 
 ローカル環境でサンプルのサーバーを起動するときは、サンプルのディレクトリで依存パッケージをインストールして `npm run dev` を実行する。

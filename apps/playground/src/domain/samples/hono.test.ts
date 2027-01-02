@@ -23,27 +23,27 @@ const isHidden = (path: string) => {
 };
 
 describe("Hono のサンプル", () => {
-  it("訪問者に渡すファイルのパスと中身が、教材を本物のファイルにする前と同じ", () => {
+  it("訪問者に渡すファイルのパスと中身が、期待の値と一致する", () => {
     const hashes = Object.entries(honoProject.files).map(([path, content]) => [
       path,
       sha256(content),
     ]);
     expect(Object.fromEntries(hashes)).toStrictEqual({
-      "package.json": "77742929f8062bdfd335e854322f21478a1ee021ab8630f63b85b322049fc70b",
+      "package.json": "da6cec18b08bb9ea65850daa4c5d483014a89e0d85a1e9e2805f195090fb672c",
       "package-lock.json": "5d166f27c567fe964b84f3b378837c5f3dd17a22618f7f7a90fd4466bea551a0",
-      "src/index.js": "cbad56875c6cbc2b5dba11826d81ab63e6a5eead6df72e30463176969941d83e",
-      "src/routes/books.js": "a20ec8808b5360320b59082d832b407a2a5faa4eb967778fd6cb08d04e53ad4b",
-      "src/data.js": "7f284eb66ca7b76a3f34b4aa2845b6fb4bbe9b8fd8139fff82bf42f071ac6771",
+      "src/index.ts": "73dfcb78d42552125cfb4d8e3f99f35dd529c9cc5f4a4156d520fc1a0bb8a397",
+      "src/routes/books.ts": "ef988f95db3bd0b5d0f2a46acc2f8dfeb6d7bc0162e57940756e9214f2f49649",
+      "src/data.ts": "5a381c6ed3e50e2ff572bc1c66e3acb7aba6dcebf5b9df7469f671679e039165",
     });
   });
 
-  it("保存のキーと version と起動の設定が、教材を本物のファイルにする前と同じ", () => {
+  it("保存のキーと version と起動の設定が、期待の値と一致する", () => {
     const { tool, version, open, start } = honoProject;
     expect([honoSample.id, honoSample.storageScope]).toStrictEqual(["hono", "sample:hono"]);
     expect({ tool, version, open, start }).toStrictEqual({
       tool: "node",
       version: "sample-1",
-      open: "src/routes/books.js",
+      open: "src/routes/books.ts",
       start: [{ command: "npm", args: ["run", "dev"], name: "サーバー" }],
     });
   });

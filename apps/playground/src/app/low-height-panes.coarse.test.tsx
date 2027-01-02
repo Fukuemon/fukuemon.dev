@@ -24,7 +24,7 @@ const OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${line}
 /** 長いファイルを開き、端末が出力で埋まるセッション。 */
 const longSession = () => {
   const files = fakeRuntimeFiles({
-    tree: createStore([{ path: "index.js", kind: "file" as const }]),
+    tree: createStore([{ path: "index.ts", kind: "file" as const }]),
     read: async () => LONG_SOURCE,
   });
   return nodeSession({

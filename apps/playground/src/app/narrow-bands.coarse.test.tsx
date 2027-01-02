@@ -61,7 +61,7 @@ const touchSize = (element: Element) => {
 const openEdited = async (width: number, height: number) => {
   await page.viewport(width, height);
   const files = fakeRuntimeFiles({
-    tree: createStore([{ path: "index.js", kind: "file" as const }]),
+    tree: createStore([{ path: "index.ts", kind: "file" as const }]),
     read: async () => "// edited\n",
   });
   await renderNode({
@@ -81,7 +81,7 @@ const openEdited = async (width: number, height: number) => {
 };
 
 const header = () => found(byId("run").closest("header"));
-const selectedTab = () => screen.getByRole("tab", { name: "index.js" });
+const selectedTab = () => screen.getByRole("tab", { name: "index.ts" });
 const indicator = () => found(selectedTab().previousElementSibling);
 
 describe("「実行」", () => {

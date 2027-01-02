@@ -184,7 +184,7 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
       undo(editorView());
     });
 
-    expect(editorView().state.doc.toString()).toBe(nodeDefaultProject.files["index.js"]);
+    expect(editorView().state.doc.toString()).toBe(nodeDefaultProject.files["index.ts"]);
   });
 
   it("起動の前にファイルのツリーからファイルを作れる", async () => {

@@ -1,4 +1,4 @@
-/** React（Vite）のサンプルの `index.html`。`/src/main.jsx` を読み込む。 */
+/** React（Vite）のサンプルの `index.html`。`/src/main.tsx` を読み込む。 */
 export const INDEX_HTML = `<!doctype html>
 <html lang="ja">
   <head>
@@ -8,19 +8,19 @@ export const INDEX_HTML = `<!doctype html>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
 `;
 
-/** React のサンプルの入口。`./App.jsx` と `./style.css` を読み込み、`#root` に描く。 */
+/** React のサンプルの入口。`./App.tsx` と `./style.css` を読み込み、`#root` に描く。 */
 export const MAIN = `import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./App.jsx";
+import { App } from "./App.tsx";
 import "./style.css";
 
-createRoot(document.getElementById("root")).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>,

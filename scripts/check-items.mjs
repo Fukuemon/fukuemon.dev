@@ -4,10 +4,11 @@
  * `base` の付いた項目は、CI では `CHECK_BASE` との差分だけを調べる（`scripts/run-check.mjs`）。
  */
 export const items = [
+  // constraint: サンプルの依存をここの npm ci が入れるので、型を読む lint より前に置く
+  { script: "check:materials", job: "static" },
   { script: "lint", job: "static" },
   { script: "lint:e2e", job: "static" },
   { script: "typecheck", job: "static" },
-  { script: "check:materials", job: "static" },
   { script: "knip", job: "static" },
   { script: "check:doctor", job: "static", base: true },
   { script: "check:similarity", job: "static" },
