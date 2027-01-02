@@ -6,6 +6,7 @@ import { useArticleCommand } from "../../../infrastructure/article-link/useArtic
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { useManualSave } from "../../../shared/notices/useManualSave";
 import { OtherTabDialog } from "../../../shared/notices/OtherTabDialog";
+import { noticeReturnFocusRef } from "../../../shared/notices/return-focus";
 import {
   OTHER_TAB_CHOOSE_LABEL,
   OTHER_TAB_NOTICE_MESSAGE,
@@ -20,6 +21,14 @@ import {
 } from "../session/messages.logic";
 import { prepareNodeSwitch } from "../session/prepare-switch.adapter";
 import type { NodeSession } from "../session/session.adapter";
+
+// constraint: ダイアログが閉じると、フォーカスは開いた「選ぶ」へ戻る。その後に通知が消えると「選ぶ」も消え、body に落ちる
+const restoreNoticeFocus = () => {
+  const active = document.activeElement;
+  if (active === document.body || active?.closest("dialog:not([open])")) {
+    noticeReturnFocusRef.current?.focus();
+  }
+};
 
 /** 保存の通知の題と本文。保存できているか、上の帯の保存状態に任せるときは undefined を返す。 */
 export function saveAlertNotice({
@@ -207,7 +216,7 @@ export function ProjectSaveProvider({
       isOpen: choosing && conflicted,
       onKeepMine: () => {
         setChoosing(false);
-        void session.keepMine();
+        void session.keepMine().then(() => requestAnimationFrame(restoreNoticeFocus));
       },
       onLoadOther: () => session.loadOther(),
       onClose: () => setChoosing(false),
