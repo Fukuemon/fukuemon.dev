@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { openEmbeddedSql } from "../../fixtures/embedded";
 import { documentRoot, sqlContent } from "../../selectors/code-page";
 
-test("単独の画面は、ページの引っ張って更新を含む端の払いの動きを変えない", async ({ page }) => {
+test("単独の画面は、文書の根に overscroll-behavior-y を指定しない", async ({ page }) => {
   await page.goto("/code/?runtimes=sql");
   await expect(sqlContent(page)).toBeVisible();
 

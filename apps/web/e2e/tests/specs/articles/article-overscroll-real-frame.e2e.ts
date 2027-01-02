@@ -17,6 +17,7 @@ import {
   frameCodeScroller,
   frameKeyBar,
   frameKeyBarScroller,
+  frameRoot,
   frameToolbar,
   realFrame,
 } from "../../selectors/real-frame";
@@ -94,6 +95,21 @@ test("記事の枠の見出しの帯を払っても、記事は動かない", as
   await openPane(page, baseURL ?? "");
 
   await expectArticleStays(page, frameToolbar(realFrame(page)));
+});
+
+test("枠の文書の根の指定を外すと、見出しの帯を払った分だけ記事が動く", async ({
+  page,
+  baseURL,
+}) => {
+  await openPane(page, baseURL ?? "");
+  await frameRoot(realFrame(page)).evaluate((element) => {
+    element.style.overscrollBehaviorY = "auto";
+  });
+  const before = await scrollY(page);
+
+  await drag(page, frameToolbar(realFrame(page)), { x: 0, y: -DISTANCE });
+
+  await expect.poll(() => scrollY(page)).toBeGreaterThan(before);
 });
 
 test("記事の枠のキーの段を縦に払っても記事は動かず、横に払うとキーが送られる", async ({
