@@ -57,7 +57,7 @@ type GateToolkit = Pick<InkToolkit, "createInkedMesh" | "createStrokeMesh">;
 export function createStructureMaterials(
   toolkit: Pick<InkToolkit, "createSolidMaterial">,
 ): ScrollStructureMaterials {
-  // constraint: 屋根と梁と腕木は大きく濃い面で、にじみの形で染めると約 0.4 秒で塊になって現れるので、evenTint にする(2027-01-02 に時刻を止めた画像で確認)
+  // constraint: 屋根と梁と腕木は大きく濃い面で、にじみの形で染めると短い時間で塊になって現れるので、evenTint にする(2027-01-02 に時刻を止めた画像で確認)
   return {
     wood: toolkit.createSolidMaterial({ tone: 1.02, grain: 0.4, snow: 0 }),
     woodAcross: toolkit.createSolidMaterial({
