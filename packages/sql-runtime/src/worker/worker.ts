@@ -12,6 +12,7 @@ const handle = createHandler(async (dataDir) => {
     exec: withLosslessJson(pg).exec,
     execProtocolRaw: (message) => pg.execProtocolRaw(message),
     isInTransaction: () => pg.isInTransaction(),
+    close: () => pg.close(),
   };
 }, post);
 globalThis.addEventListener("message", (event: MessageEvent<ToWorker>) => {

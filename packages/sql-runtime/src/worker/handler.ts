@@ -11,7 +11,8 @@ export type ToWorker =
   | { type: "run"; id: number; sql: string }
   | { type: "exchange"; id: number; connection: string; message: Uint8Array }
   | { type: "close"; connection: string }
-  | { type: "probe"; id: number; sql: string };
+  | { type: "probe"; id: number; sql: string }
+  | { type: "shutdown" };
 
 /** DB の Web Worker からメインスレッドへ返すメッセージ。 */
 export type FromWorker =
@@ -21,16 +22,21 @@ export type FromWorker =
   | { type: "response"; id: number; response: SqlResponse }
   | { type: "exchanged"; id: number; message: Uint8Array }
   | { type: "exchange-failed"; id: number; error: SqlError }
-  | { type: "probed"; id: number; row?: ProbeRow };
+  | { type: "probed"; id: number; row?: ProbeRow }
+  | { type: "shut" };
 
 // constraint: PGliteInterface の型は isInTransaction を持たず any になるので、PGlite の型から取る(2026-12-23 に oxlint の診断で確認)
-type Database = Pick<PGliteInterface, "exec" | "execProtocolRaw"> & Pick<PGlite, "isInTransaction">;
+type Database = Pick<PGliteInterface, "exec" | "execProtocolRaw" | "close"> &
+  Pick<PGlite, "isInTransaction">;
 
 /** run の要求の接続の ID。ワイヤプロトコルの接続の ID は、ページのつなぎが振るので、この値と重ならない。 */
 const SQL_PANE = "\u0000sql-pane";
 
 /** 判定の要求の接続の ID。SQL のペインと同じ値にすると、開いたトランザクションの中で、先に並んだ要求を追い越す。 */
 const PROBE = "\u0000probe";
+
+/** DB を閉じる要求の接続の ID。 */
+const SHUTDOWN = "\u0000shutdown";
 
 /** ほかの接続のトランザクションの途中に来た run を、待たせる上限（ms）。 */
 const RUN_WAIT_MS = 30_000;
@@ -167,6 +173,7 @@ type Job = {
  * init で PGlite を作り、初めて作った DB に初期データの SQL を実行してから ready を返す。
  * run とワイヤプロトコルの要求は 1 つの列に並べ、1 つずつ PGlite に渡す。
  * トランザクションか拡張クエリの途中は、その接続の要求だけを通す。ほかの要求は待たせ、run だけは RUN_WAIT_MS で error を返す。
+ * shutdown は、実行中の要求の終わりを待ち、待っている要求を捨て、開いたトランザクションを取り消して PGlite を閉じてから shut を返す。後のメッセージは受けない。
  *
  * @param create - `dataDir` を受けて PGlite インスタンスを作る関数
  * @param post - メインスレッドへメッセージを返す関数
@@ -184,6 +191,7 @@ export function createHandler(
   let running: string | undefined;
   const closing = new Set<string>();
   let pumping = false;
+  let shutting = false;
 
   /** 切れた接続が開いたままの拡張クエリとトランザクションを閉じ、列を空ける。 */
   const release = async (pg: Database | undefined) => {
@@ -202,7 +210,8 @@ export function createHandler(
     pumping = true;
     try {
       for (;;) {
-        const index = owner === undefined ? 0 : jobs.findIndex((job) => job.connection === owner);
+        const index =
+          owner === undefined || shutting ? 0 : jobs.findIndex((job) => job.connection === owner);
         const job = jobs[index];
         if (index < 0 || !job) break;
         jobs.splice(index, 1);
@@ -292,7 +301,21 @@ export function createHandler(
     },
   });
 
+  const shutdownJob: Job = {
+    connection: SHUTDOWN,
+    start: async (pg) => {
+      await release(pg);
+      try {
+        await pg?.close();
+      } catch (error) {
+        console.error("DB を閉じられない", error);
+      }
+      post({ type: "shut" });
+    },
+  };
+
   return async (message: ToWorker): Promise<void> => {
+    if (shutting) return;
     switch (message.type) {
       case "init":
         database = boot(create, message, post);
@@ -306,6 +329,12 @@ export function createHandler(
         return;
       case "probe":
         enqueue(probeJob(message.id, message.sql));
+        return;
+      case "shutdown":
+        shutting = true;
+        for (const job of jobs) clearTimeout(job.timer);
+        jobs.splice(0, jobs.length, shutdownJob);
+        void pump();
         return;
       case "close": {
         for (let index = jobs.length - 1; index >= 0; index -= 1) {

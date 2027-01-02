@@ -54,6 +54,8 @@ import { useArticleCommand } from "../../infrastructure/article-link/useArticleC
 import { usePaneRequest } from "../../shared/layout/usePaneRequest";
 import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql/SqlSwitch.view";
 import { useStore } from "../../shared/store/useStore";
+import { takeoverOf } from "../../shared/sql/takeover.adapter";
+import { useFocusInputAfterTakeover, useTakeoverState } from "../../shared/sql/useTakeover";
 import { useArticleReport } from "../../infrastructure/article-link/useArticleReport";
 import type { SqlSession } from "./session.adapter";
 import { useSqlSessionState } from "./useSqlSessionState";
@@ -124,6 +126,11 @@ export function SqlOnlyView({
   };
   const [panel, setPanel] = useState<"result" | "er">("result");
   const [openTables, toggleTable] = useOpenTables();
+  const takeover = takeoverOf(session);
+  const takeoverState = useTakeoverState(takeover);
+  const takes = takeoverState.count;
+  const [seenTakes, setSeenTakes] = useState(takes);
+  useFocusInputAfterTakeover(takeoverState, rootRef);
   const [editorStates] = useState<EditorStates>(() => new Map());
   // constraint: 配置が替わると SQL の入力欄が作り直されるので、フォーカスの引き継ぎはここで持つ
   const [carriedFocus] = useState(createCarriedFocus);
@@ -169,6 +176,11 @@ export function SqlOnlyView({
   const [seenResets, setSeenResets] = useState(resets);
   if (resets !== seenResets) {
     setSeenResets(resets);
+    setPane("input");
+  }
+  // constraint: 狭い配置では、入力欄へフォーカスを移せるように「エディタ」に移す
+  if (takes !== seenTakes) {
+    setSeenTakes(takes);
     setPane("input");
   }
   const reset = useSqlReset({
@@ -235,6 +247,7 @@ export function SqlOnlyView({
   const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
   useDatabaseNotices({
     database,
+    takeover,
     stoppedHint,
     transactionHint: inTransaction
       ? nodeDatabase
@@ -392,6 +405,7 @@ export function SqlOnlyView({
           runButtonRef={runRef}
           fileName={session.fileName}
           status={session.status}
+          takeover={takeover}
           stoppedHint={stoppedHint}
           value={pendingQuery ?? query}
         />

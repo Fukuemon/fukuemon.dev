@@ -16,6 +16,7 @@ import { CodePage } from "./CodePage";
 const embedded = window.self !== window.top;
 // constraint: 記事は iframe の load で送るので、描画の後でなく読み込みの時点で登録する
 if (embedded) {
+  document.documentElement.dataset["embedded"] = "";
   listenToArticle((message) => {
     if (message.type === "set-theme")
       changeTheme(document.documentElement, () => localStorage, message.theme);

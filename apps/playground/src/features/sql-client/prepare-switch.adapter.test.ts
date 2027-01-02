@@ -32,6 +32,7 @@ const real = (save: () => Promise<void> = async () => undefined) => {
       close: () => undefined,
       claim: async () => undefined,
       claimed: () => true,
+      takeOver: async () => true,
       onClaim: () => undefined,
       probe: async () => undefined,
     }),

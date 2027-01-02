@@ -266,6 +266,7 @@ const claimDatabase = async (database: WorkerSqlDatabase) => {
  * DB と保存したファイルを消す。消せなかったときは、待っていた保存を捨てたので、前の実行環境（起動前は表）で今の中身の保存を始めてから失敗する。
  * 保存のための読み込みは待たない。待つと、読み込みが終わるまで busy が戻らない。
  * guard は DB を消す直前に呼ぶ。投げると消さない。
+ * DB を消す前に Node と DB の間のつなぎを外し、消せなかったときは張り直す。
  */
 const clearSaved = async (
   state: SessionState,
@@ -273,14 +274,23 @@ const clearSaved = async (
   old: Instance,
   guard: () => void = () => undefined,
 ) => {
+  let unlinked = false;
   try {
     // constraint: ロックを取る待ちは guard の前に置く。取った直後に読み直した印を、guard が確かめる
     if (database && !database.claimed()) await claimDatabase(database);
     // constraint: guard と clear の間に await を挟まない。挟むと、その間の書き込みを確かめずに消す
     guard();
+    // constraint: つないだまま消すと、開いたままの接続の続きの SQL が、作り直した DB か消せなかった DB で、外の文として確定する
+    if (database) {
+      old.unregisterBridge();
+      unlinked = true;
+    }
     await database?.clear();
     await state.recordSaver.clear();
   } catch (error) {
+    if (unlinked && old.runtime) {
+      old.unregisterBridge = state.bridge.register("node", old.runtime);
+    }
     const target = old.runtime?.files ?? state.draft?.files;
     if (target) attachSaveWatch(state, old, target, { saveNow: old.touched });
     throw error;
@@ -339,15 +349,7 @@ const resetEmbedded = async (
     const withoutBoot =
       !old.runtime || state.startup.getSnapshot().kind === "idle" || state.bootFailed.getSnapshot();
     old.stopSaving();
-    old.unregisterBridge();
-    try {
-      await clearSaved(state, database, old, guard);
-    } catch (error) {
-      if (old.runtime) {
-        old.unregisterBridge = state.bridge.register("node", old.runtime);
-      }
-      throw error;
-    }
+    await clearSaved(state, database, old, guard);
     commandFailed.set(false);
     resetViewState(state);
     state.bootFiles = state.project.files;
