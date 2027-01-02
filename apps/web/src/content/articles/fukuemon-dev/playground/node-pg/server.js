@@ -1,10 +1,10 @@
 import { createServer } from "node:http";
 import pg from "pg";
 
-// 接続先は、実行環境が渡す PGHOST、PGUSER、PGDATABASE から読む
+// constraint: 接続先は、実行環境が渡す PGHOST、PGUSER、PGDATABASE から読む
 const pool = new pg.Pool();
 
-// DB の値とエラーの文は、訪問者が書き換えられるので、HTML に入れる前にエスケープする
+// constraint: DB の値とエラーの文は、訪問者が書き換えられるので、HTML に入れる前にエスケープする
 const escapeHtml = (text) =>
   String(text).replace(
     /[&<>"']/g,
