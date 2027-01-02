@@ -19,6 +19,10 @@ export const LOAD_OTHER_LABEL = "別のタブの変更を読み込む";
 
 export const DECIDE_LATER_LABEL = "あとで決める";
 
+/** 保存の状態のヘルプの「保存していません」に出す、別のタブの保存で止めたときの説明。 */
+export const OTHER_TAB_HELP_DETAIL =
+  "別のタブで同じ教材が保存されたときも、保存を止めます。「選ぶ」から、残すほうを選べます。";
+
 /** 「初期の状態に戻す」の確認に足す文。 */
 export const OTHER_TAB_RESET_MESSAGE = "別のタブで保存した変更も消えます。";
 
