@@ -336,7 +336,10 @@ flowchart TB
   - `terminalFetchFailures` は、「実行」、「実行環境を再起動」、「初期の状態に戻す」で 0 に戻る。
   - Toast の置き場は `ToastViewport` が [知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)の規則で決め、ターミナルの入力の行は `NoticeSurfaces`（`shared/notices/NoticeSurfaces.tsx`）が避ける矩形として渡す。
 - CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。  
-  入力欄の高さが変わったときにカーソルの行までスクロールする処理は `keep-cursor-visible.ts` で扱う。
+  長い行を折り返す条件は `wrap-query.ts`（幅 48rem 未満かつ `pointer: coarse`）に置き、CSS だけで切り替える。  
+  消えた行の左端の「−」の高さは、`line-diff-parts.ts` の `alignRemovedSigns` が描画の後に消えた行の高さを測って合わせる。  
+  入力欄の高さが変わったときと作り直してフォーカスを戻したときの縦のスクロールは、`keep-cursor-visible.ts`（`scrollCursorLine`）で扱う。  
+  折り返しているときは行の全体でなくカーソルの段に合わせ、2 回まで測り直して送る。
 - キーの列は、表示している間、書き込む先の入力欄が見えるかを `ResizeObserver` と `checkVisibility()` で判定し直す（`shared/key-bar/useKeyBarTarget.ts`）。  
   見えない入力欄をキーで書き換えない処理は `shared/key-bar/KeyBar.tsx` で扱う。
   - フォーカスを面の全体（`[data-pane]:not([hidden])`）へ移す処理は `shared/layout/focus-shown-pane.ts` で扱う。
@@ -682,7 +685,7 @@ unkernel が使う 2 つの origin（`RUNTIME_IMAGES_ORIGIN` と `PREVIEW_ORIGIN
   - `NodeLayout` はファイルのエディタ用の `carriedFocus` と SQL の入力欄用の `carriedSqlFocus` を、`SqlOnlyView` は SQL の入力欄用の `carriedFocus` を持つ。
   - 直前に入力欄にフォーカスがあり、配置が替わった後も同じ入力欄が見えるときだけ、`CodeEditor` は `focusOnMount` で、`SqlEditor` は `CarriedSqlFocusContext` でフォーカスを戻す。
   - フォーカスの引き継ぎは同じ描画で作り直す入力欄にだけ使い、`EditorPane` の Effect と `SqlEditor` の後始末の `queueMicrotask` で印を下ろす。
-  - フォーカスを戻したときは、`scrollCursorLine` でカーソルの行が見える位置まで縦だけスクロールする。
+  - フォーカスを戻したときは、`keep-cursor-visible.ts` の `scrollCursorLine` で縦だけスクロールする。
   - 記事の埋め込み枠で配置が替わるときのフォーカス移動は、入力欄を `useKeepInputFocus`（`controlsPanes` が替わって隠れるとき）、入力欄でない操作を `useKeepControlFocus` が扱う。  
     どちらも `infrastructure/article-link/useArticleFrameFocus.ts` から呼ぶ。
   - Node の画面で「初期の状態に戻す」によるエディタの作り直しでも、`focusOnMount` と `scrollCursorLine` を使う。
