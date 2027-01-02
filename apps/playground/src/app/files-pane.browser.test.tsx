@@ -39,7 +39,7 @@ const sessionWithTree = (initial: readonly FileEntry[]) => {
   };
 };
 
-const INDEX: FileEntry = { path: "index.js", kind: "file" };
+const INDEX: FileEntry = { path: "index.ts", kind: "file" };
 const item = (name: string) => screen.findByRole("treeitem", { name: new RegExp(name) });
 
 describe("ファイルの一覧", () => {
@@ -48,12 +48,12 @@ describe("ファイルの一覧", () => {
     const { session } = sessionWithTree([INDEX, { path: "package.json", kind: "file" }]);
     await renderNode({ session });
     await userEvent.click(await screen.findByTestId("playground-code-file-picker"));
-    (await item("index.js")).focus();
+    (await item("index.ts")).focus();
     await userEvent.keyboard("{Delete}");
     await userEvent.click(await screen.findByRole("button", { name: "削除する" }));
     const drawer = screen.getByTestId("playground-code-file-drawer");
     await waitFor(() =>
-      expect(within(drawer).queryByRole("treeitem", { name: /index\.js/ })).toBeNull(),
+      expect(within(drawer).queryByRole("treeitem", { name: /index\.ts/ })).toBeNull(),
     );
     await waitFor(() => expect(screen.queryByRole("button", { name: "削除する" })).toBeNull());
     await userEvent.keyboard("{Escape}");
@@ -179,11 +179,11 @@ describe("ファイルの一覧", () => {
     });
     await renderNode({ embedded: true, session: nodeSession({ workspace }) });
     fireEvent.click(await screen.findByTestId("playground-code-files-toggle"));
-    await screen.findByRole("treeitem", { name: "index.js" });
+    await screen.findByRole("treeitem", { name: "index.ts" });
 
-    await act(() => files.write("index.js", "edited"));
+    await act(() => files.write("index.ts", "edited"));
 
-    const row = await screen.findByRole("treeitem", { name: "index.js 、変更あり" });
+    const row = await screen.findByRole("treeitem", { name: "index.ts 、変更あり" });
     expect(within(row).getByText("~").checkVisibility()).toBe(true);
   });
 
@@ -194,10 +194,10 @@ describe("ファイルの一覧", () => {
     const toggle = screen.queryByTestId("playground-code-files-toggle");
     if (toggle?.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
     await waitFor(async () =>
-      expect((await item("index.js")).getAttribute("aria-current")).toBe("true"),
+      expect((await item("index.ts")).getAttribute("aria-current")).toBe("true"),
     );
-    act(() => tree.set([{ path: "index.js", kind: "directory" }]));
+    act(() => tree.set([{ path: "index.ts", kind: "directory" }]));
 
-    expect((await item("index.js")).getAttribute("aria-current")).toBeNull();
+    expect((await item("index.ts")).getAttribute("aria-current")).toBeNull();
   });
 });

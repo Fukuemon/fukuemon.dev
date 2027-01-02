@@ -1,6 +1,9 @@
 import { Hono } from "hono";
 
-import { addBook, findBook, listBooks } from "../data.js";
+import { addBook, findBook, listBooks } from "../data.ts";
+
+// リクエストの本文は、確かめるまで型が分からない
+type NewBook = { title?: unknown; author?: unknown };
 
 export const books = new Hono();
 
@@ -13,7 +16,7 @@ books.get("/:id", (c) => {
 });
 
 books.post("/", async (c) => {
-  const body = (await c.req.json().catch(() => null)) ?? {};
+  const body = (await c.req.json<NewBook>().catch(() => null)) ?? {};
   if (typeof body.title !== "string" || body.title.trim() === "") {
     return c.json({ error: "title を文字列で送ってください" }, 400);
   }

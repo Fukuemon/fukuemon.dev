@@ -1132,7 +1132,7 @@ describe("入力中の Toast とカーソルの行", () => {
     await page.viewport(390, 664);
     let toastApi: ToastApi | undefined;
     const files = fakeRuntimeFiles({
-      tree: createStore([{ path: "index.js", kind: "file" as const }]),
+      tree: createStore([{ path: "index.ts", kind: "file" as const }]),
       read: async () => "const row = 0;\n".repeat(100),
     });
     await renderNode({
@@ -1415,7 +1415,7 @@ describe("読み上げ", () => {
   it("ドロワーの中の確認のダイアログで削除して失敗すると、ドロワー内の LiveRegion にだけ流れる", async () => {
     await page.viewport(390, 844);
     const removeFail = fakeRuntimeFiles({
-      tree: createStore([{ path: "index.js", kind: "file" as const }]),
+      tree: createStore([{ path: "index.ts", kind: "file" as const }]),
       remove: () => Promise.reject(new Error("削除できません")),
     });
     await renderNode({

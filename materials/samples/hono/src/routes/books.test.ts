@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { books } from "./books.js";
+import type { Book } from "../data.ts";
+import { books } from "./books.ts";
 
-const post = (body) => ({
+const post = (body: unknown) => ({
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
 
-const list = async () => (await books.request("/")).json();
+const readBook = async (response: Response) => (await response.json()) as Book;
+const readBooks = async (response: Response) => (await response.json()) as Book[];
+const list = async () => readBooks(await books.request("/"));
 
 // constraint: 本の一覧はモジュールが持つので、本を足すテストは最後に置く
 describe("Hono のサンプルの本の API", () => {
@@ -18,11 +21,11 @@ describe("Hono のサンプルの本の API", () => {
     const filtered = await books.request("/?q=React");
     const one = await books.request("/1");
     assert.deepEqual([all.status, filtered.status, one.status], [200, 200, 200]);
-    assert.equal((await all.json()).length, 3);
+    assert.equal((await readBooks(all)).length, 3);
     assert.deepEqual(await filtered.json(), [
       { id: 1, title: "React ではじめる画面づくり", author: "山田" },
     ]);
-    assert.equal((await one.json()).id, 1);
+    assert.equal((await readBook(one)).id, 1);
   });
 
   it("無い本は、404 と error の JSON を返す", async () => {
