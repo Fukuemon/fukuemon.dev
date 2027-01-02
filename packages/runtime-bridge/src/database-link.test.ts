@@ -213,6 +213,42 @@ describe("linkNodeToDatabase の、DB を使えなくなったときの接続", 
     });
   });
 
+  it("T の接続が応答を待つ間の切り替えでは閉じず、応答が I なら応答だけを返す", async () => {
+    const context = await setup();
+    await context.send("1", "T");
+    await context.send("1", "I", { hold: true });
+    context.status.set({ kind: "switched" });
+    const atSwitch = context.ended();
+    await context.answer();
+    expect({
+      atSwitch,
+      ended: context.ended(),
+      closed: context.closed,
+      answered: context.script.written.length,
+    }).toStrictEqual({ atSwitch: [], ended: [], closed: [], answered: 2 });
+  });
+
+  it.each([
+    { last: "I", ended: [], closed: [] },
+    { last: "T", ended: [`1 error ${IN_USE}`, "1 close"], closed: ["1"] },
+  ] as const)(
+    "応答を 2 つ待つ接続は、1 つ目の応答では閉じず、2 つ目の応答 $last の後に判定する",
+    async ({ last, ended, closed }) => {
+      const context = await setup();
+      await context.send("1", "T", { hold: true });
+      await context.send("1", last, { hold: true });
+      context.status.set({ kind: "switched" });
+      await context.answer();
+      const afterFirst = context.ended();
+      await context.answer();
+      expect({
+        afterFirst,
+        ended: context.ended(),
+        closed: context.closed,
+      }).toStrictEqual({ afterFirst: [], ended, closed });
+    },
+  );
+
   it("切り替えでは、Sync を送っていないだけの接続は閉じない。begin の後のカーソルは閉じる", async () => {
     const context = await setup();
     await context.send("1");

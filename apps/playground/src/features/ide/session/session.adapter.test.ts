@@ -7000,6 +7000,55 @@ describe("確認を出さない初期の状態に戻す", () => {
     });
   });
 
+  it.each([
+    { name: "guard が投げる", refused: undefined, confirm: true, failed: undefined },
+    {
+      name: "ロックを取れない",
+      refused: { message: "DB は別のタブで使っています" },
+      confirm: false,
+      failed: "other",
+    },
+  ])("$name ときは、node のつなぎを外さず、登録もしない", async ({ refused, confirm, failed }) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const events: string[] = [];
+    const clear = vi.fn(async () => undefined);
+    let claimed = true;
+    const session = createNodeSession({
+      project: { ...project, database: true },
+      saved,
+      storage: fakeWorkspace().workspace,
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+      createDatabase: () =>
+        fakeWorkerSqlDatabase({
+          clear,
+          claimed: () => claimed,
+          claim: async () => {
+            // constraint: ロックを待つ間に書き換わった扱いにすると、確定の前の確認を通り、guard だけが投げる
+            if (!refused) {
+              vi.spyOn(session.databaseWritten, "getSnapshot").mockReturnValue(true);
+            }
+            return refused;
+          },
+        }),
+      bridge: fakeBridge(events).bridge,
+      now: () => 9,
+    });
+    await settle(session);
+    claimed = false;
+    const from = events.length;
+    session.pendingReset.start();
+
+    await session.pendingReset.commit({ leaving: true });
+
+    expect({
+      bridge: events.slice(from),
+      cleared: clear.mock.calls.length,
+      confirm: session.pendingReset.confirmRequested.getSnapshot(),
+      failed: session.pendingReset.failed.getSnapshot(),
+    }).toStrictEqual({ bridge: [], cleared: 0, confirm, failed });
+    logged.mockRestore();
+  });
+
   it("ページを離れる確定は、保存と DB を消すだけで起動し直さない", async () => {
     // constraint: 保存する DB の印が無いと、前に書き換えた扱いになり、確定が確認に替わる
     stubCleanMark();
