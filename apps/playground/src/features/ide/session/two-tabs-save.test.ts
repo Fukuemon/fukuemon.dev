@@ -1,8 +1,12 @@
+import type { DatabaseStatus } from "@fukuemon/sql-runtime";
+import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { IDBFactory } from "fake-indexeddb";
 import { assert, describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { resetNeedsConfirm } from "../../../shared/store/pending-reset";
+import { createStore } from "../../../shared/store/store";
+import { fakeRuntime, fakeWorkerSqlDatabase } from "./fake-session.adapter";
 import { prepareNodeSwitch } from "./prepare-switch.adapter";
 import {
   isNodeRecord,
@@ -257,5 +261,118 @@ describe("知らせない場面", () => {
 
     expect(opened.conflicted.getSnapshot()).toBe(false);
     expect(await savedFiles(factory)).toStrictEqual({ ...INITIAL, "a.js": "別のタブ" });
+  });
+});
+
+/** DB を使う教材のタブを開く。DB の操作は database で差し替え、node のつなぎの登録と解除を events に足す。 */
+const openDatabaseTab = async (
+  factory: IDBFactory,
+  database: Partial<WorkerSqlDatabase>,
+  events: string[],
+  { booted = false }: { booted?: boolean } = {},
+): Promise<NodeSession> => {
+  const storage = createWorkspace<NodeRecord>("node", SCOPE, () => factory);
+  return createNodeSession({
+    project: { ...project, database: true },
+    saved: await storage.load(),
+    storage,
+    embedded: !booted,
+    embedId: SCOPE,
+    boot: booted ? async () => fakeRuntime() : () => new Promise(() => undefined),
+    createDatabase: () => fakeWorkerSqlDatabase(database),
+    bridge: {
+      register: (kind: string) => {
+        events.push(`register ${kind}`);
+        return () => events.push(`unregister ${kind}`);
+      },
+      ready: async () => undefined,
+      dispose: () => undefined,
+    },
+  });
+};
+
+/** 「このタブで使う」で、別のタブに DB を渡した後の DB。 */
+const switchedDatabase = (clear: () => Promise<void>): Partial<WorkerSqlDatabase> => ({
+  status: createStore<DatabaseStatus>({ kind: "switched" }),
+  claimed: () => false,
+  claim: async () => ({ message: "DB は別のタブで使っています" }),
+  clear,
+});
+
+describe("DB を別のタブへ渡した後", () => {
+  it("ファイルは保存でき、別のタブの保存は知らせる", async () => {
+    const factory = new IDBFactory();
+    const switched = await openDatabaseTab(
+      factory,
+      switchedDatabase(async () => undefined),
+      [],
+    );
+    await edit(switched, "a.js", "渡した後の変更");
+    expect(await switched.save()).toMatchObject({ result: "saved" });
+    const other = await openTab(factory);
+    await edit(other, "b.js", "別のタブの変更");
+    await other.save();
+    await edit(switched, "a.js", "次の変更");
+
+    expect(await switched.save()).toMatchObject({ result: "conflict" });
+    expect(await savedFiles(factory)).toMatchObject({ "b.js": "別のタブの変更" });
+  });
+
+  it("「初期の状態に戻す」は、別のタブの保存があっても、確認を出さずに失敗し、何も消さない", async () => {
+    const factory = new IDBFactory();
+    const events: string[] = [];
+    let cleared = 0;
+    const switched = await openDatabaseTab(
+      factory,
+      switchedDatabase(async () => {
+        cleared += 1;
+      }),
+      events,
+    );
+    const other = await openTab(factory);
+    await edit(other, "a.js", "別のタブの変更");
+    await other.save();
+    const from = events.length;
+
+    const error = await switched.reset().catch((thrown: unknown) => thrown);
+
+    expect({
+      confirm: error === resetNeedsConfirm,
+      failed: error instanceof Error,
+      cleared,
+      bridge: events.slice(from),
+    }).toStrictEqual({ confirm: false, failed: true, cleared: 0, bridge: [] });
+    expect(await savedFiles(factory)).toMatchObject({ "a.js": "別のタブの変更" });
+  });
+});
+
+describe("DB を消している間の、別のタブの保存", () => {
+  it("ファイルを残し、node のつなぎを張り直して、確認を出す", async () => {
+    const factory = new IDBFactory();
+    const events: string[] = [];
+    let saveOther: () => Promise<unknown> = async () => undefined;
+    const tab = await openDatabaseTab(
+      factory,
+      {
+        clear: async () => {
+          await saveOther();
+        },
+      },
+      events,
+      { booted: true },
+    );
+    await tab.runtime.getSnapshot();
+    const other = await openTab(factory);
+    saveOther = async () => {
+      await edit(other, "b.js", "別のタブの変更");
+      await other.save();
+    };
+    const from = events.length;
+
+    await expect(tab.reset()).rejects.toBe(resetNeedsConfirm);
+
+    expect(events.slice(from)).toStrictEqual(["unregister node", "register node"]);
+    expect(tab.otherTabSaved.getSnapshot()).toBe(true);
+    expect(await savedFiles(factory)).toMatchObject({ "b.js": "別のタブの変更" });
   });
 });
