@@ -356,6 +356,12 @@ describe("SqlOnlyView の確認を開いた後に、別のタブが保存した�
     expect(dialog().hasAttribute("open")).toBe(true);
     expect(dialog().textContent).toContain("別のタブで保存した変更も消えます。");
 
+    const enter = (repeat: boolean) =>
+      fireEvent.keyDown(screen.getByTestId("playground-code-reset-dialog-submit"), {
+        key: "Enter",
+        repeat,
+      });
+    expect([enter(true), enter(false)]).toStrictEqual([false, true]);
     // constraint: detail が 2 の click は、ダブルクリックの 2 回目の押下である
     await act(async () =>
       fireEvent.click(screen.getByTestId("playground-code-reset-dialog-submit"), { detail: 2 }),

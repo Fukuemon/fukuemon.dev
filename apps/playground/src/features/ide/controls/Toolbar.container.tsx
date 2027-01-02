@@ -25,6 +25,7 @@ import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-it
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
 import { usePendingResetToast } from "../../../shared/notices/usePendingResetToast";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
+import { ResetConfirmKeyGuard } from "../../../shared/page-header/ResetConfirmKeyGuard";
 import { ThemeButton } from "../../../shared/theme/ThemeButton";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
 import { OTHER_TAB_RESET_MESSAGE } from "../../../shared/lib/other-tab";
@@ -298,24 +299,26 @@ export function Toolbar({
           {closeInFrame && <CloseButton onClick={() => articleLink.closePane(article.project)} />}
         </div>
       </PageHeader>
-      <ConfirmDialog
-        confirmLabel="初期の状態に戻す"
-        isConfirming={resetting}
-        isOpen={confirming}
-        onCancel={cancelConfirm}
-        onConfirm={(event?: { detail: number }) => {
-          if (!isRepeatClick(event)) reset();
-        }}
-        marks={RESET_DIALOG_MARKS}
-        testIds={RESET_DIALOG_TEST_IDS}
-        title="初期の状態に戻しますか"
-      >
-        <span className={bandStyles["dialogBody"]}>
-          <span>{resetConfirmMessage(session.project.database === true)}</span>
-          {otherTabSaved && <span>{OTHER_TAB_RESET_MESSAGE}</span>}
-          <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
-        </span>
-      </ConfirmDialog>
+      <ResetConfirmKeyGuard>
+        <ConfirmDialog
+          confirmLabel="初期の状態に戻す"
+          isConfirming={resetting}
+          isOpen={confirming}
+          onCancel={cancelConfirm}
+          onConfirm={(event?: { detail: number }) => {
+            if (!isRepeatClick(event)) reset();
+          }}
+          marks={RESET_DIALOG_MARKS}
+          testIds={RESET_DIALOG_TEST_IDS}
+          title="初期の状態に戻しますか"
+        >
+          <span className={bandStyles["dialogBody"]}>
+            <span>{resetConfirmMessage(session.project.database === true)}</span>
+            {otherTabSaved && <span>{OTHER_TAB_RESET_MESSAGE}</span>}
+            <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
+          </span>
+        </ConfirmDialog>
+      </ResetConfirmKeyGuard>
     </div>
   );
 }

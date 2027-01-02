@@ -16,6 +16,7 @@ import { useForgetUnavailableFailure } from "../../shared/sql/useForgetUnavailab
 import { type ResetFailure, resetNeedsConfirm } from "../../shared/store/pending-reset";
 import { OTHER_TAB_RESET_MESSAGE } from "../../shared/lib/other-tab";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
+import { ResetConfirmKeyGuard } from "../../shared/page-header/ResetConfirmKeyGuard";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages.logic";
 import type { SqlSession } from "./session.adapter";
 
@@ -167,24 +168,26 @@ export function useSqlReset({
       testId: "playground-code-menu-reset",
     },
     dialog: (
-      <ConfirmDialog
-        confirmLabel="初期の状態に戻す"
-        isConfirming={resetting}
-        isOpen={dialogOpen}
-        onCancel={closeDialog}
-        onConfirm={(event?: { detail: number }) => {
-          if (!isRepeatClick(event)) reset();
-        }}
-        marks={RESET_DIALOG_MARKS}
-        testIds={RESET_DIALOG_TEST_IDS}
-        title="初期の状態に戻しますか"
-      >
-        <span className={bandStyles["dialogBody"]}>
-          <span>{SQL_ONLY_RESET_MESSAGE}</span>
-          {otherTabSaved && <span>{OTHER_TAB_RESET_MESSAGE}</span>}
-          <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
-        </span>
-      </ConfirmDialog>
+      <ResetConfirmKeyGuard>
+        <ConfirmDialog
+          confirmLabel="初期の状態に戻す"
+          isConfirming={resetting}
+          isOpen={dialogOpen}
+          onCancel={closeDialog}
+          onConfirm={(event?: { detail: number }) => {
+            if (!isRepeatClick(event)) reset();
+          }}
+          marks={RESET_DIALOG_MARKS}
+          testIds={RESET_DIALOG_TEST_IDS}
+          title="初期の状態に戻しますか"
+        >
+          <span className={bandStyles["dialogBody"]}>
+            <span>{SQL_ONLY_RESET_MESSAGE}</span>
+            {otherTabSaved && <span>{OTHER_TAB_RESET_MESSAGE}</span>}
+            <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
+          </span>
+        </ConfirmDialog>
+      </ResetConfirmKeyGuard>
     ),
   };
 }

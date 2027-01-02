@@ -174,6 +174,42 @@ test("記事の枠の「別のタブの変更を読み込む」は、枠だけ�
   expect(await second.evaluate(() => document.body.dataset["kept"])).toBe("true");
 });
 
+test("「初期の状態に戻す」の確認は、Enter を押し続けても、足した文の後には確定しない。1 回ずつ押した Enter と Space では確定する", async ({
+  context,
+  page: first,
+}) => {
+  await first.goto(SQL_ONLY);
+  await waitForDatabase(first);
+  await sqlContent(first).focus();
+  await first.keyboard.press("ControlOrMeta+a");
+  await first.keyboard.type("create table held_key_check (a int)");
+  await first.keyboard.press("ControlOrMeta+Enter");
+  await expect(first.getByTestId("playground-code-table-name-held_key_check")).toBeVisible();
+  const dialog = first.getByTestId("playground-code-reset-dialog");
+  const confirm = first.getByTestId("playground-code-reset-dialog-submit");
+  await first.getByTestId("playground-code-menu").click();
+  await first.getByTestId("playground-code-menu-reset").click();
+  await expect(dialog).toBeVisible();
+  const second = await context.newPage();
+  await second.goto(SQL_ONLY);
+  await sqlContent(second).focus();
+  await second.keyboard.type("-- second tab");
+  await saveWithKeys(second);
+  await expect(second.getByTestId("playground-code-save-toast")).toBeVisible();
+
+  await confirm.focus();
+  await first.keyboard.down("Enter");
+  await expect(dialog).toContainText("別のタブで保存した変更も消えます。");
+  await expect(confirm).not.toHaveAttribute("aria-busy", "true");
+  // constraint: 離さずにもう一度 down を送ると、keydown の repeat が true になる
+  await first.keyboard.down("Enter");
+  await first.keyboard.up("Enter");
+
+  await expect(dialog).toBeVisible();
+  await confirm.press("Space");
+  await expect(dialog).toBeHidden();
+});
+
 test("別のタブの変更が無いときは、「初期の状態に戻す」の確認に文を足さない", async ({ page }) => {
   await page.goto(SQL_ONLY);
   await waitForDatabase(page);
