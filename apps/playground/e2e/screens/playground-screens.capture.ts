@@ -26,6 +26,7 @@ import {
   openSqlTab as openDatabaseTab,
   serveTabsProject,
   tabsProjectPath,
+  takeOverIn,
   waitForSqlResult,
 } from "../tests/fixtures/database-tabs.ts";
 import { CAPTURED_ELEMENTS_DIR, PLAYGROUND_SCREENS } from "./captured-states.ts";
@@ -251,10 +252,29 @@ const openSqlTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
 /** ファイルを 1 文字書き換えて、保存していない変更を作る。 */
 const editFile = async (page: Page) => {
   // constraint: エディタはファイルの中身が出る前にもクリックできる。出る前に打つと、中身の無いエディタが撮れる
-  await expect(byId(page, "editor").locator(".cm-line").first()).toHaveText(/\S/);
-  await byId(page, "editor").locator(".cm-content").click();
+  const lines = byId(page, "editor").locator(".cm-line");
+  await expect(lines.first()).toHaveText(/\S/);
+  // constraint: 編集する行がペインの高さで変わると、撮り直すたびに画像が変わる。長い行の行末は横に送られて行頭が欠けるので、先頭の空の行を押す
+  await lines.filter({ hasText: /^$/ }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.type(" ");
+};
+
+/** 同じ context の別のタブが後から保存し、撮るタブが保存を止めた状態を作る。 */
+const saveAfterOtherTab = async (page: Page, context: BrowserContext) => {
+  const other = await context.newPage();
+  await other.goto("/code/");
+  await page.goto("/code/");
+  await waitReady(other, { hasPreview: false });
+  await waitReady(page);
+  await editFile(other);
+  await other.keyboard.press("ControlOrMeta+s");
+  await expect(byId(other, "save-toast")).toBeVisible();
+  await editFile(page);
+  // constraint: 別のタブと同じ中身の保存は食い違いにならないので、空白をもう 1 つ足す
+  await page.keyboard.type(" ");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(byId(page, "toast")).toContainText("別のタブで変更されています");
 };
 
 const openResetDialog = async (page: Page, viewport: ViewportName, context: BrowserContext) => {
@@ -1146,6 +1166,7 @@ const TARGETS: Target[] = [
         "「保存」ボタン",
         "キーの一覧",
         "結果の表",
+        "このタブで使うボタン",
         "ステータスバー",
         "「プレイグラウンド」リンク",
         "記事のプロジェクトの名前",
@@ -1163,7 +1184,104 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "SQL のペインのタブ",
         "結果の表",
+        "このタブで使うボタン",
         "「実行」ボタン",
+        "明るさの切り替え",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "database-taken-over",
+    markdown: CODE,
+    open: async (page, viewport, context) => {
+      await serveTabsProject(context);
+      await page.goto(tabsProjectPath("sql"));
+      await addRow(page, "added-row");
+      const other = await openDatabaseTab(context);
+      await waitForSqlResult(other, "DB は別のタブで使っています");
+      if (viewport === "mobile")
+        await byId(other, "sql-tabs").getByRole("tab", { name: "結果" }).click();
+      await takeOverIn(other);
+      await waitForSqlResult(page, "DB を別のタブに切り替えました");
+      if (viewport === "mobile")
+        await byId(page, "sql-tabs").getByRole("tab", { name: "結果" }).click();
+      await waitSqlLoaded(page);
+      await expect(byId(page, "sql-takeover")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "「…」メニューボタン",
+        "「保存」ボタン",
+        "キーの一覧",
+        "結果の表",
+        "このタブで使うボタン",
+        "ステータスバー",
+        "「プレイグラウンド」リンク",
+        "記事のプロジェクトの名前",
+        "保存の状態",
+        "パネルのタブ",
+        "テーブルの列の開閉ボタン",
+        "テーブルの名前ボタン",
+        "テーブルの一覧",
+        "SQL の入力欄",
+        "「実行」ボタン",
+        "サイトロゴ",
+      ],
+      mobile: [
+        "「プレイグラウンド」リンク",
+        "通知の件数のボタン",
+        "記事のプロジェクトの名前",
+        "「…」メニューボタン",
+        "SQL のペインのタブ",
+        "結果の表",
+        "このタブで使うボタン",
+        "「実行」ボタン",
+        "明るさの切り替え",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "other-tab-saved",
+    markdown: CODE,
+    open: async (page, _viewport, context) => {
+      await saveAfterOtherTab(page, context);
+    },
+    present: {
+      desktop: [
+        "「…」メニューボタン",
+        "「保存」ボタン",
+        "キーの一覧",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "「差分」ボタン",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "プレビュー",
+        "パネルのタブ",
+        "「畳む」ボタン",
+        "ログ",
+        "ステータスバー",
+        "サイトロゴ",
+      ],
+      mobile: [
+        "「プレイグラウンド」リンク",
+        "「保存」ボタン",
+        "プロジェクトの名前",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "ファイルのタブ",
+        "「差分」ボタン",
+        "エディタ",
+        "下のタブ",
+        "通知の件数のボタン",
         "明るさの切り替え",
       ],
     },

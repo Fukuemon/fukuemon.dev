@@ -1364,7 +1364,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 下の帯が面に重なる配置では、`footer` を帯の上に置き、そのとき中身は末尾の余白を足さない。
 - タッチ端末: `pointer: coarse` の端末では、配置によらずペインの中の押せる要素を 44px 押せるようにする。  
   ボタン、アイコンボタン、タブの閉じるボタンは見た目を 32px にして押せる領域を見た目の外まで 44px に広げ、ツリーの行、タブの帯、操作の行、入力欄は見た目ごと 44px にする。  
-  横に並ぶボタンは、押せる領域が重ならないよう、見た目の間を 12px 以上空ける。  
+  横に並ぶボタンは、押せる領域が重ならないよう、見た目の間を 14px 以上空ける。  
   コンポーネントが `@media (pointer: coarse)` で自分で大きさを替えるため、画面のコードは端末を見分けない。
   - apps/playground の ADR: [dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)
   - ツールのページと、実行環境を埋め込んだ記事ページは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。  
