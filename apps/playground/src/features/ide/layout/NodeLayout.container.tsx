@@ -19,6 +19,7 @@ import { type EditorStates, EditorStatesContext } from "../../../shared/code-edi
 import { FloatingNoticeButton } from "../../../shared/notices/FloatingNoticeButton";
 import { isDatabaseUnavailable } from "../../../shared/sql/database-access.logic";
 import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
+import { takeoverOf } from "../../../shared/sql/takeover.adapter";
 import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { type ShortcutActions, ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
 import { ShortcutsDialog } from "../../../shared/page-header/ShortcutsDialog";
@@ -168,6 +169,7 @@ export function NodeLayout({
   }
   useDatabaseNotices({
     database,
+    takeover: session.database && takeoverOf(session.database),
     stoppedHint: SQL_STOPPED_HINT,
     transactionHint:
       transaction.open && transaction.resets === sqlResets ? SQL_TRANSACTION_HINT : undefined,

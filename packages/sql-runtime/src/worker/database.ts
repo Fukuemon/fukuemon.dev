@@ -9,7 +9,19 @@ import {
   toSqlError,
 } from "../index";
 import type { FromWorker, ProbeRow, ToWorker } from "./handler";
-import { type LockManagerLike, holdDatabaseLock } from "./lock";
+import {
+  type ChannelLike,
+  HANDOVER_WAIT_MS,
+  TAKEOVER_TIMEOUT_MS,
+  defaultChannel,
+  isReleaseRequest,
+} from "./takeover";
+import {
+  type DatabaseLock,
+  type LockManagerLike,
+  databaseLockName,
+  holdDatabaseLock,
+} from "./lock";
 
 /** PGlite の読み込みの段階。画面は、読み込みの進み具合をこの値で出す。 */
 export type LoadPhase =
@@ -38,10 +50,15 @@ export type WorkerSqlDatabase = SqlDatabase &
      */
     clear: () => Promise<void>;
     /**
-     * 保存する DB を開くためのロックを取る。取れたロックは、ページが終わるまで持つ。保存しない DB では何もしない。
-     * ほかのタブが持っているときは、status を in-use にし、その理由の error を返す。次の呼び出しで取り直す。
+     * 保存する DB を開くためのロックを取る。取れたロックは、ほかのタブに渡すか、ページが終わるまで持つ。保存しない DB では何もしない。
+     * ほかのタブが持っているときは、その理由の error を返し、status が switched でなければ in-use にする。次の呼び出しで取り直す。
      */
     claim: () => Promise<SqlError | undefined>;
+    /**
+     * ロックを持つタブに DB を閉じるように合図を送り、ロックの列に並ぶ。取れたときは true を返し、onClaim の処理を終えている。
+     * 5 秒で取れないときは false を返し、DB と status を変えない。保存しない DB では何もせず true を返す。
+     */
+    takeOver: () => Promise<boolean>;
     /** claim が要らないときと、ロックを取り終えたときは true である。 */
     claimed: () => boolean;
     /** ロックを取った直後、Web Worker を作る前に 1 回呼ぶ処理を足す。claim は処理が終わるのを待つ。 */
@@ -63,12 +80,16 @@ export type WorkerDatabaseOptions = {
   deleteStorage?: (storageName: string) => Promise<void>;
   /** DB のロックに使う Web Locks。省くと navigator.locks を使う。 */
   locks?: () => LockManagerLike | undefined;
+  /** DB を渡すように頼む合図の送り口。省くと BroadcastChannel を使う。 */
+  channel?: (name: string) => ChannelLike | undefined;
 };
 
-const STOPPED = "DB の Web Worker が止まりました";
+/** Web Worker が止まったときに、待っている要求へ返すエラーの文。 */
+export const STOPPED = "DB の Web Worker が止まりました";
 const MALFORMED = `${STOPPED}: 形の違うメッセージが届きました`;
 const CLEARED = "DB を初期の状態に戻しました";
-const IN_USE = "DB は別のタブで使っています。別のタブを閉じてから、もう一度実行してください。";
+/** DB を別のタブが使っていて断るときのエラーの文。 */
+export const IN_USE = "DB は別のタブで使っています。この画面の「このタブで使う」を押してください。";
 
 const isSqlError = (value: unknown): value is SqlError =>
   typeof value === "object" &&
@@ -91,6 +112,7 @@ const isFromWorker = (data: unknown): data is FromWorker => {
   switch (data.type) {
     case "seeding":
     case "ready":
+    case "shut":
       return true;
     case "init-failed":
       return "error" in data && isSqlError(data.error);
@@ -129,9 +151,10 @@ function createStore<T>(initial: T): WritableStore<T> {
  * PGlite を Web Worker で動かす DB。SQL のペインの run と、ワイヤプロトコルの exchange を受ける。Web Worker は、最初の load、run、exchange で作る。
  * 保存する DB では、Web Worker を作る前に DB のロックを取り、ほかのタブが持っているときは Web Worker を作らずに error を返す。
  * PGlite の読み込みか初期データの SQL が失敗したときは、Web Worker を捨て、次の要求で作り直す。
+ * ロックを持つ間にほかのタブから期限まで HANDOVER_WAIT_MS 以上ある合図が届くと、status を switched にして新しい要求を断り、実行中の SQL を HANDOVER_WAIT_MS まで待ってから DB を閉じ、ロックを返す。SQL が終わらずに止めたときは、status に interrupted を足す。
  * Web Worker が異常終了したときと、形の違うメッセージが届いたときは、status を stopped にし、待っている要求に error を返す。次の要求で作り直す。保存しない DB の中身は、初期の状態に戻る。
  *
- * @param options - Web Worker の生成関数、初期 SQL、保存名と削除関数、Web Locks
+ * @param options - Web Worker の生成関数、初期 SQL、保存名と削除関数、Web Locks、合図の送り口
  * @returns Web Worker 上で動作する DB インスタンス
  */
 export function createWorkerDatabase({
@@ -140,6 +163,7 @@ export function createWorkerDatabase({
   storageName,
   deleteStorage = async () => undefined,
   locks = () => globalThis.navigator?.locks,
+  channel = defaultChannel,
 }: WorkerDatabaseOptions): WorkerSqlDatabase {
   const status = createStore<DatabaseStatus>({ kind: "ready" });
   const phase = createStore<LoadPhase>({ kind: "idle" });
@@ -153,6 +177,13 @@ export function createWorkerDatabase({
   let lockHeld = false;
   let claiming: Promise<SqlError | undefined> | undefined;
   const claimListeners: (() => Promise<void>)[] = [];
+  let release: (() => void) | undefined;
+  let signals: ChannelLike | undefined;
+  let taking: Promise<boolean> | undefined;
+  let handingOver: Promise<void> | undefined;
+  let switching = false;
+  let clearing: Promise<void> | undefined;
+  let settleClose: () => void = () => undefined;
 
   // 実行を止める手段の元になる。保存しない DB は、Web Worker を作り直すと初期の状態に戻る
   const discard = (reason: string) => {
@@ -166,6 +197,7 @@ export function createWorkerDatabase({
     exchanges.clear();
     for (const resolve of probes.values()) resolve(undefined);
     probes.clear();
+    settleClose();
   };
 
   const failLoading = (error: SqlError) => {
@@ -180,8 +212,11 @@ export function createWorkerDatabase({
         return;
       case "ready":
         phase.set({ kind: "ready" });
-        status.set({ kind: "ready" });
+        if (!switching) status.set({ kind: "ready" });
         resolve(undefined);
+        return;
+      case "shut":
+        settleClose();
         return;
       case "init-failed":
         resolve(message.error);
@@ -208,26 +243,118 @@ export function createWorkerDatabase({
 
   const claimed = () => storageName === undefined || lockHeld;
 
+  const refuse = (): SqlError => {
+    if (status.getSnapshot().kind !== "switched") status.set({ kind: "in-use" });
+    return { message: IN_USE };
+  };
+
+  /** Web Worker に DB を閉じさせる。HANDOVER_WAIT_MS で閉じないときは待つのをやめて true を返す。 */
+  const closeWorker = () =>
+    new Promise<boolean>((resolve) => {
+      if (!worker) {
+        resolve(false);
+        return;
+      }
+      const timer = setTimeout(() => resolve(true), HANDOVER_WAIT_MS);
+      settleClose = () => {
+        clearTimeout(timer);
+        resolve(false);
+      };
+      worker.postMessage({ type: "shutdown" });
+    });
+
+  const handOver = async () => {
+    // constraint: 削除の途中でロックを返すと、次のタブが開いた DB が、後から削除される
+    while (clearing) await clearing;
+    switching = true;
+    lockHeld = false;
+    claiming = undefined;
+    status.set({ kind: "switched" });
+    const timedOut = await closeWorker();
+    if (timedOut && pending.size + exchanges.size > 0) {
+      status.set({ kind: "switched", interrupted: true });
+    }
+    discard(IN_USE);
+    phase.set({ kind: "idle" });
+    release?.();
+    release = undefined;
+    switching = false;
+  };
+
+  const openSignals = (name: string) => {
+    if (signals) return signals;
+    signals = channel(databaseLockName(name));
+    signals?.addEventListener("message", (event) => {
+      const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+      // constraint: 残りの時間が閉じる上限より短いと、閉じ終える前に頼んだタブが諦め、ここの未確定のトランザクションだけが取り消される
+      if (!isReleaseRequest(data) || data.deadline - Date.now() < HANDOVER_WAIT_MS) return;
+      if (!release || handingOver) return;
+      handingOver = handOver().finally(() => {
+        handingOver = undefined;
+      });
+    });
+    return signals;
+  };
+
+  /** 取ったロックで DB を使える状態にする。 */
+  const adopt = async (name: string, lock: DatabaseLock) => {
+    await Promise.all(
+      claimListeners.map((listener) =>
+        listener().catch((error: unknown) => {
+          console.error("DB のロックを取った後の処理が失敗した", error);
+        }),
+      ),
+    );
+    lockHeld = true;
+    release = lock.release;
+    if (release) openSignals(name);
+    const { kind } = status.getSnapshot();
+    if (kind === "in-use" || kind === "switched") status.set({ kind: "ready" });
+  };
+
   const claim = (): Promise<SqlError | undefined> => {
     if (storageName === undefined || lockHeld) return Promise.resolve(undefined);
-    claiming ??= holdDatabaseLock(storageName, locks()).then(async (held) => {
-      if (!held) {
+    if (taking) return taking.then((taken) => (taken ? undefined : refuse()));
+    if (handingOver) return Promise.resolve(refuse());
+    claiming ??= holdDatabaseLock(storageName, locks()).then(async (lock) => {
+      if (!lock) {
         claiming = undefined;
-        status.set({ kind: "in-use" });
-        return { message: IN_USE };
+        return refuse();
       }
-      await Promise.all(
-        claimListeners.map((listener) =>
-          listener().catch((error: unknown) => {
-            console.error("DB のロックを取った後の処理が失敗した", error);
-          }),
-        ),
-      );
-      lockHeld = true;
-      if (status.getSnapshot().kind === "in-use") status.set({ kind: "ready" });
+      await adopt(storageName, lock);
       return undefined;
     });
     return claiming;
+  };
+
+  const requestLock = async (name: string) => {
+    await handingOver;
+    await claiming;
+    if (lockHeld) return true;
+    const manager = locks();
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), TAKEOVER_TIMEOUT_MS);
+    const waiting = holdDatabaseLock(name, manager, abort.signal);
+    // constraint: Web Locks が無いと相手のタブが閉じたかを知れないので、合図を送らない
+    if (manager) {
+      openSignals(name)?.postMessage({
+        type: "release",
+        deadline: Date.now() + TAKEOVER_TIMEOUT_MS,
+      });
+    }
+    const lock = await waiting;
+    clearTimeout(timer);
+    if (!lock) return false;
+    await adopt(name, lock);
+    return true;
+  };
+
+  const takeOver = (): Promise<boolean> => {
+    if (storageName === undefined) return Promise.resolve(true);
+    taking ??= requestLock(storageName).finally(() => {
+      taking = undefined;
+    });
+    return taking;
   };
 
   /** Web Worker を作って初期化する。読み込みの結果は resolve に渡す。 */
@@ -245,7 +372,8 @@ export function createWorkerDatabase({
     // constraint: 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
     const isCurrent = () => worker === created;
     const halt = (reason: string) => {
-      status.set({ kind: "stopped", reason });
+      // constraint: DB を渡す途中の停止は、切り替えたままにする
+      if (!switching) status.set({ kind: "stopped", reason });
       phase.set({ kind: "idle" });
       resolve({ message: reason });
       discard(reason);
@@ -301,6 +429,7 @@ export function createWorkerDatabase({
   ): Promise<R> => {
     const error = await boot();
     if (error) return failed(error);
+    if (switching) return failed({ message: IN_USE });
     const current = worker;
     if (!current) return failed({ message: STOPPED });
     const id = nextId++;
@@ -342,6 +471,7 @@ export function createWorkerDatabase({
     },
     claim,
     claimed,
+    takeOver,
     onClaim: (listener) => {
       claimListeners.push(listener);
     },
@@ -354,7 +484,13 @@ export function createWorkerDatabase({
       discard(CLEARED);
       phase.set({ kind: "idle" });
       status.set({ kind: "ready" });
-      if (storageName !== undefined) await deleteStorage(storageName);
+      if (storageName === undefined) return;
+      const deletion = deleteStorage(storageName);
+      const settled = () => {
+        clearing = undefined;
+      };
+      clearing = deletion.then(settled, settled);
+      await deletion;
     },
   };
 }

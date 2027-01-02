@@ -58,6 +58,11 @@ export function FileDrawer({
       const active = document.activeElement;
       if (active instanceof HTMLInputElement && body.contains(active)) {
         active.closest("li")?.scrollIntoView({ block: "nearest" });
+        // constraint: 行が一覧の見える範囲より高いと、行の送りは上端を揃えるので、下の誤りの文を続けて送る
+        const describedBy = active.getAttribute("aria-describedby");
+        if (describedBy !== null) {
+          document.getElementById(describedBy)?.scrollIntoView({ block: "nearest" });
+        }
       }
     });
     observer.observe(body);

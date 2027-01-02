@@ -13,6 +13,7 @@ import type { ScriptProcess } from "@fukuemon/node-runtime";
 import type { WireProtocolDatabase } from "@fukuemon/sql-runtime";
 
 import { linkNodeToDatabase } from "./database-link";
+import { createFakeStatus } from "./test/fakes";
 
 const { default: relaySource } = await import("./relay/main.ts?bundle");
 
@@ -44,7 +45,8 @@ const concat = (parts: readonly Uint8Array[]) => new Uint8Array(Buffer.concat(pa
 function createDatabase(respond: (connection: string, body: string) => Promise<string[]>) {
   const closed: string[] = [];
   const queries: string[] = [];
-  const database: WireProtocolDatabase = {
+  const database: WireProtocolDatabase & { status: ReturnType<typeof createFakeStatus> } = {
+    status: createFakeStatus(),
     exchange: async (connection, request) => {
       if (request[0] !== 0x51) return { message: new Uint8Array() };
       const body = bodyOf(request);

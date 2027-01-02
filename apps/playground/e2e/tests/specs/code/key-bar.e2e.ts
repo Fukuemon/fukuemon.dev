@@ -33,6 +33,7 @@ import {
   focusedInput,
   headingInBand,
   keyBarButton,
+  keyBarLabel,
   keyBarKeys,
   levelOneHeadings,
   logTab,
@@ -267,6 +268,18 @@ test.describe("エディタのキーの列（390×664）", () => {
       "border-radius",
       "9999px",
     );
+  });
+
+  test("「保存」と「実行」は印だけを見せ、名前を残すこと", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    for (const name of ["保存", "実行"]) {
+      const button = key(page, name);
+      await expect(button).toBeVisible();
+      expect((await boxOf(keyBarLabel(button, name))).width).toBeLessThanOrEqual(1);
+      expect((await boxOf(button)).width).toBeLessThanOrEqual(32);
+    }
+    await expectOneRow(page, 664 - KEYBOARD);
   });
 
   test("キーを押すと書き込みとカーソルの移動と取り消しができ、フォーカスが残ること", async ({
@@ -1056,6 +1069,30 @@ test.describe("触る端末のキーの列（390×664）", () => {
     await openKeyboard(page, KEYBOARD);
     await expect(page.getByTestId("playground-code-url")).toBeFocused();
     await expect(keyBar(page)).toBeHidden();
+  });
+
+  test("「保存」と「実行」は、44px 四方の端でも押せること", async ({ page }) => {
+    await openCode(page);
+    await startTyping(page);
+    // constraint: 端の線の上は隣の要素に当たるので、0.5px 内側を押す
+    const edge = 21.5;
+    for (const name of ["保存", "実行"]) {
+      const button = key(page, name);
+      const box = await boxOf(button);
+      for (const [dx, dy] of [
+        [-edge, -edge],
+        [edge, -edge],
+        [-edge, edge],
+        [edge, edge],
+      ] as const) {
+        const point = { x: box.x + box.width / 2 + dx, y: box.y + box.height / 2 + dy };
+        const hit = await button.evaluate(
+          (element, { x, y }) => element.contains(document.elementFromPoint(x, y)),
+          point,
+        );
+        expect(hit, `${name} ${dx},${dy}`).toBe(true);
+      }
+    }
   });
 
   test("「キーボードを閉じる」を指で押すと、入力欄からフォーカスが外れ、面には移らないこと", async ({

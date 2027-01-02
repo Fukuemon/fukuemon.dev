@@ -34,6 +34,8 @@ import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
  */
 export type SqlSession = {
   status: Store<DatabaseStatus>;
+  /** 別のタブから DB を引き継ぐ。 */
+  takeOver: WorkerSqlDatabase["takeOver"];
   phase: Store<LoadPhase>;
   /** プロジェクトの、最初に開くファイルの名前。 */
   fileName: string;
@@ -235,6 +237,7 @@ export function createSqlSession(
   inTransaction.subscribe(askWhenDirty);
   return {
     status: database.status,
+    takeOver: database.takeOver,
     phase: database.phase,
     fileName: project.open,
     query,
