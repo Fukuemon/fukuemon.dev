@@ -448,20 +448,17 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
-      "ancestors": []
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["プレビュー", "起動の進み"]
+    },
+    {
+      "testid": "playground-code-log-lines",
+      "ancestors": ["ログの切り替え", "ログ"]
     },
     {
       "name": "ログレベルの絞り込み",
       "kind": "操作",
       "testid": "playground-code-console-levels",
-      "ancestors": ["ログの切り替え"]
-    },
-    {
-      "name": "コンソール",
-      "testid": "playground-code-console",
       "ancestors": ["ログの切り替え"]
     }
   ],
@@ -525,6 +522,12 @@
       "ancestors": ["パネルのタブ"]
     },
     {
+      "name": "このタブで使うボタン",
+      "kind": "操作",
+      "testid": "playground-code-sql-takeover",
+      "ancestors": ["パネルのタブ", "結果の表"]
+    },
+    {
       "name": "ステータスバー",
       "testid": "playground-code-status-bar",
       "ancestors": []
@@ -586,6 +589,12 @@
       "name": "結果の表",
       "testid": "playground-code-sql-result",
       "ancestors": []
+    },
+    {
+      "name": "このタブで使うボタン",
+      "kind": "操作",
+      "testid": "playground-code-sql-takeover",
+      "ancestors": ["結果の表"]
     },
     {
       "name": "通知の件数のボタン",
@@ -1257,20 +1266,18 @@
       "ancestors": []
     },
     {
-      "name": "ログの切り替え",
-      "kind": "操作",
-      "testid": "playground-code-log-tabs",
-      "ancestors": []
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["プレビュー", "起動の進み"]
+    },
+    {
+      "name": "コンソール",
+      "testid": "playground-code-console",
+      "ancestors": ["ログの切り替え"]
     },
     {
       "name": "HTTP のやり取りの一覧",
       "kind": "操作",
       "testid": "playground-code-http-list",
-      "ancestors": ["ログの切り替え"]
-    },
-    {
-      "name": "HTTP のやり取りの詳細",
-      "testid": "playground-code-http-detail",
       "ancestors": ["ログの切り替え"]
     }
   ],
@@ -1496,6 +1503,10 @@
       "ancestors": []
     },
     {
+      "testid": "playground-code-startup-steps",
+      "ancestors": ["プレビュー", "起動の進み"]
+    },
+    {
       "name": "ログの切り替え",
       "kind": "操作",
       "testid": "playground-code-log-tabs",
@@ -1505,10 +1516,6 @@
       "name": "ログ",
       "testid": "playground-code-log",
       "ancestors": ["ログの切り替え"]
-    },
-    {
-      "testid": "playground-code-log-lines",
-      "ancestors": ["ログの切り替え", "ログ"]
     }
   ],
   "reload-notice.desktop": [

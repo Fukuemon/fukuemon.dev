@@ -251,8 +251,10 @@ const openSqlTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
 /** ファイルを 1 文字書き換えて、保存していない変更を作る。 */
 const editFile = async (page: Page) => {
   // constraint: エディタはファイルの中身が出る前にもクリックできる。出る前に打つと、中身の無いエディタが撮れる
-  await expect(byId(page, "editor").locator(".cm-line").first()).toHaveText(/\S/);
-  await byId(page, "editor").locator(".cm-content").click();
+  const lines = byId(page, "editor").locator(".cm-line");
+  await expect(lines.first()).toHaveText(/\S/);
+  // constraint: 編集する行がペインの高さで変わると、撮り直すたびに画像が変わる。長い行の行末は横に送られて行頭が欠けるので、先頭の空の行を押す
+  await lines.filter({ hasText: /^$/ }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.type(" ");
 };
@@ -1146,6 +1148,7 @@ const TARGETS: Target[] = [
         "「保存」ボタン",
         "キーの一覧",
         "結果の表",
+        "このタブで使うボタン",
         "ステータスバー",
         "「プレイグラウンド」リンク",
         "記事のプロジェクトの名前",
@@ -1163,6 +1166,7 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "SQL のペインのタブ",
         "結果の表",
+        "このタブで使うボタン",
         "「実行」ボタン",
         "明るさの切り替え",
       ],
