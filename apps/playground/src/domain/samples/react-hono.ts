@@ -73,25 +73,29 @@ export default app;
 const REACT_HONO_API = `import type { Note } from "../server/index.ts";
 
 // Hono の /api/notes を呼ぶ関数。失敗したときは、画面に出す文を持つ Error を投げる
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request(path: string, init?: RequestInit) {
   const response = await fetch(path, init);
   if (!response.ok) {
     const body: { error?: string } = await response.json().catch(() => ({}));
     throw new Error(body.error ?? "通信に失敗しました（" + response.status + "）");
   }
-  return response.status === 204 ? (undefined as T) : response.json();
+  return response;
 }
 
-export const fetchNotes = () => request<Note[]>("/api/notes");
+export const fetchNotes = async (): Promise<Note[]> => (await request("/api/notes")).json();
 
-export const createNote = (text: string) =>
-  request<Note>("/api/notes", {
+export const createNote = async (text: string): Promise<Note> => {
+  const response = await request("/api/notes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
   });
+  return response.json();
+};
 
-export const deleteNote = (id: number) => request<void>("/api/notes/" + id, { method: "DELETE" });
+export const deleteNote = async (id: number) => {
+  await request("/api/notes/" + id, { method: "DELETE" });
+};
 `;
 
 const REACT_HONO_APP = `import { useEffect, useState } from "react";
