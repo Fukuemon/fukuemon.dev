@@ -241,14 +241,18 @@ describe("知らせない場面", () => {
     const record = { version: "v1", savedAt: 0, files: { ...INITIAL, ".env": "SECRET=1" } };
     await storage().save(record);
     const late = storage();
-    await late.load();
+    const staleLoad = await late.load();
     const other = storage();
     await other.load();
     await other.save({ ...record, files: { ...record.files, "a.js": "別のタブ" } });
-    await late.update?.((stored) =>
-      isNodeRecord(stored) ? { ...stored, files: { ...stored.files, ".env": "" } } : undefined,
-    );
-    const opened = await openTab(factory);
+    const opened = createNodeSession({
+      project,
+      saved: staleLoad,
+      storage: late,
+      embedded: true,
+      embedId: SCOPE,
+      boot: () => new Promise(() => undefined),
+    });
     await afterAutoSave();
 
     expect(opened.conflicted.getSnapshot()).toBe(false);

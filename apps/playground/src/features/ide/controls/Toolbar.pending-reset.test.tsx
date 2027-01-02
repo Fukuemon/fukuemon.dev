@@ -11,6 +11,7 @@ import { createStore } from "../../../shared/store/store";
 import { articleLink } from "../../../infrastructure/article-link/article-connection";
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { nodeHttpSample } from "../../../domain/samples/samples";
+import { resetNeedsConfirm } from "../../../shared/store/pending-reset";
 import { RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { fakeNodeSession } from "../session/fake-session.adapter";
 import { FAILED_EDITS_TITLE } from "../session/messages.logic";
@@ -384,5 +385,27 @@ describe("記事からの操作", () => {
         "https://fukuemon.dev",
       ],
     ]);
+  });
+});
+
+describe("Toolbar の確認を開いた後に、別のタブが保存したとき", () => {
+  it("閉じずに文を足して、もう一度確認した後だけ、別のタブの変更を捨てて戻す", async () => {
+    const otherTabSaved = createStore(false);
+    const reset = vi.fn(async (options?: { discardOtherTabs?: boolean }) => {
+      if (options?.discardOtherTabs) return;
+      otherTabSaved.set(true);
+      throw resetNeedsConfirm;
+    });
+    await open(node({ databaseWritten: createStore(true), otherTabSaved, reset }).session);
+    await startReset();
+    const dialog = () => screen.getByTestId("playground-code-reset-dialog");
+
+    await press("playground-code-reset-dialog-submit");
+    expect(dialog().hasAttribute("open")).toBe(true);
+    expect(dialog().textContent).toContain("別のタブで保存した変更も消えます。");
+
+    await press("playground-code-reset-dialog-submit");
+    expect(dialog().hasAttribute("open")).toBe(false);
+    expect(reset.mock.calls).toStrictEqual([[{}], [{ discardOtherTabs: true }]]);
   });
 });

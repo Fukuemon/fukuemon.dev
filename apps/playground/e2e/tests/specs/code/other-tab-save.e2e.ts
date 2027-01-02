@@ -75,6 +75,7 @@ test("「このタブの変更を残す」は、このタブの中身で置き�
   await second.getByTestId("playground-code-other-tab-keep").click();
 
   await expect(second.getByTestId("playground-code-save-status")).toContainText("保存済み");
+  await expect(second.getByTestId("playground-code-menu")).toBeFocused();
   await expect(await reopenedFile(await context.newPage(), "data.js")).toContainText(
     "// second tab",
   );
@@ -104,18 +105,23 @@ test("別のタブが保存した後の「初期の状態に戻す」は、確�
   await saveWithKeys(first);
   await expect(first.getByTestId("playground-code-save-toast")).toBeVisible();
   const second = await context.newPage();
+  await second.clock.install();
   await openSample(second);
   await editFile(first, "books.js", "// first tab");
   await saveWithKeys(first);
   await expect(first.getByTestId("playground-code-save-status")).toContainText("保存済み");
 
+  // constraint: 時計を止めて、5 秒後の確定で出る確認を、押した直後の確認と取り違えないようにする
+  await second.clock.pauseAt(new Date(Date.now() + 60_000));
   await second.getByTestId("playground-code-menu").click();
   await second.getByTestId("playground-code-menu-reset").click();
 
+  await expect(second.getByTestId("playground-code-reset-dialog")).toBeVisible();
   await expect(second.getByTestId("playground-code-reset-dialog")).toContainText(
     "別のタブで保存した変更も消えます。",
   );
   await second.getByTestId("playground-code-reset-dialog-cancel").click();
+  await second.clock.resume();
   await expect(await reopenedFile(await context.newPage(), "books.js")).toContainText(
     "// first tab",
   );

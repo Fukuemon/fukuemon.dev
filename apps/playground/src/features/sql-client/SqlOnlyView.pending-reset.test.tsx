@@ -9,7 +9,7 @@ import {
 } from "../../shared/notices/NoticeCenterBridge";
 import { articleLink } from "../../infrastructure/article-link/article-connection";
 import { postgresqlSample as SAMPLE } from "../../domain/samples/samples";
-import { createPendingReset } from "../../shared/store/pending-reset";
+import { createPendingReset, resetNeedsConfirm } from "../../shared/store/pending-reset";
 import { createStore } from "../../shared/store/store";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { fakeSqlSession } from "./fake-session.adapter";
@@ -336,5 +336,27 @@ describe("記事からの操作", () => {
     expect(postMessage.mock.calls.map(([message]): unknown => message)).toStrictEqual([
       { type: "switch-result", version: 1, requestId: "7", result: "ready" },
     ]);
+  });
+});
+
+describe("SqlOnlyView の確認を開いた後に、別のタブが保存したとき", () => {
+  it("閉じずに文を足して、もう一度確認した後だけ、別のタブの変更を捨てて戻す", async () => {
+    const otherTabSaved = createStore(false);
+    const reset = vi.fn(async (options?: { discardOtherTabs?: boolean }) => {
+      if (options?.discardOtherTabs) return;
+      otherTabSaved.set(true);
+      throw resetNeedsConfirm;
+    });
+    await open(session({ databaseWritten: createStore(true), otherTabSaved, reset }));
+    await press("playground-code-reset");
+    const dialog = () => screen.getByTestId("playground-code-reset-dialog");
+
+    await press("playground-code-reset-dialog-submit");
+    expect(dialog().hasAttribute("open")).toBe(true);
+    expect(dialog().textContent).toContain("別のタブで保存した変更も消えます。");
+
+    await press("playground-code-reset-dialog-submit");
+    expect(dialog().hasAttribute("open")).toBe(false);
+    expect(reset.mock.calls).toStrictEqual([[{}], [{ discardOtherTabs: true }]]);
   });
 });
