@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -33,7 +34,10 @@ async function importSample(
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, content);
   }
-  const module: unknown = await import(pathToFileURL(join(dir, entry)).href);
+  // constraint: Node は node_modules の下の .ts を実行しないので、型を取り除いた .mjs を読み込む
+  const script = join(dir, `${entry}.mjs`);
+  await writeFile(script, stripTypeScriptTypes(project.files[entry] ?? ""));
+  const module: unknown = await import(pathToFileURL(script).href);
   const app = property(module, exportName);
   assert(isFetchApp(app));
   return app;
@@ -60,7 +64,7 @@ describe("サンプルの hono の版", () => {
 });
 
 describe("React と Hono のサンプルのメモの API", () => {
-  const load = () => importSample(reactHonoProject, "server/index.js", "default");
+  const load = () => importSample(reactHonoProject, "server/index.ts", "default");
 
   it("初期の 3 件を返し、追加と削除を一覧に反映する", async () => {
     const app = await load();

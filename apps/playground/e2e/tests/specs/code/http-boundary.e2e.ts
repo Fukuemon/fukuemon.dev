@@ -21,7 +21,7 @@ test("スマホの「ネットワーク」は、仕切りを帯にし、詳細�
   await expect(runButton(page)).toBeVisible();
   await narrowLogTab(page).click();
   await expect.poll(() => page.evaluate("typeof window.__fakeRuntime?.emitHttp")).toBe("function");
-  await emitFakeHttp(page, "/src/App.jsx");
+  await emitFakeHttp(page, "/src/App.tsx");
   await anyTab(page, "ネットワーク（1）").click();
 
   const separator = paneSeparator(page, "HTTP の一覧の高さ");

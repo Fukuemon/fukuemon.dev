@@ -15,7 +15,7 @@ const withManifest = (change: (manifest: Record<string, unknown>) => void) => {
 
 describe("足りない package-lock.json を足す", () => {
   it("依存がサンプルと同じなら、編集を変えずにサンプルの lock を足す", () => {
-    const files = { ...withoutLock, "src/App.jsx": "// edited" };
+    const files = { ...withoutLock, "src/App.tsx": "// edited" };
     expect(restoreLock(files, sample)).toStrictEqual({ ...files, "package-lock.json": lock });
   });
 
