@@ -40,6 +40,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 - reload-notice: 読み込み直しの知らせ（iOS と iPadOS でタブが落とされて読み込み直された後の状態）
 - project-not-found: プロジェクトが見つからない（プロジェクトの取得に失敗したか、見つからない状態）
 - database-in-use: DB は別のタブで使用中（保存する DB を別のタブが使っていて、開けない状態）
+- database-taken-over: DB を別のタブに切り替えた（このタブで DB を使った後に、別のタブが「このタブで使う」を押した状態）
+- other-tab-saved: 別のタブで保存された（同じ教材を開いた別のタブが保存した後に、このタブで編集して保存した状態）
 
 ## 画面
 
@@ -246,6 +248,26 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
     === "mobile"
 
         ![DB は別のタブで使用中（mobile）](../_snapshots/playground-code/database-in-use.mobile.marked.png)
+
+=== "DB を別のタブに切り替えた"
+
+    === "desktop"
+
+        ![DB を別のタブに切り替えた（desktop）](../_snapshots/playground-code/database-taken-over.desktop.marked.png)
+
+    === "mobile"
+
+        ![DB を別のタブに切り替えた（mobile）](../_snapshots/playground-code/database-taken-over.mobile.marked.png)
+
+=== "別のタブで保存された"
+
+    === "desktop"
+
+        ![別のタブで保存された（desktop）](../_snapshots/playground-code/other-tab-saved.desktop.marked.png)
+
+    === "mobile"
+
+        ![別のタブで保存された（mobile）](../_snapshots/playground-code/other-tab-saved.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 
@@ -2707,4 +2729,3 @@ DB が停止すると開いたままのトランザクションの記録を消�
 - 記事の切り替えバーと接続した埋め込み枠の配置（Node の上下の配置、SQL の `controlsPanes` の 2 形）は撮影していない。
 - `docs/screens/_snapshots/playground-code/` の Node の画面の画像（PC とスマホ）は、「保存」ボタンがあり、ログとターミナルのタブを分けた画面を撮影したもの。  
   `#621`〜`#624` の操作と配置は、どの画像にも無い。
-- 状態 `database-in-use` の画像は「このタブで使う」ボタンが無い画面であり、構成要素の表の「このタブで使うボタン」（`playground-code-sql-takeover`）と、切り替えられたタブの状態は含めていない。

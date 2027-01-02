@@ -63,6 +63,7 @@ export const PLAYGROUND_SCREENS: readonly PlaygroundScreen[] = [
       ),
       { stateId: "terminal-text", viewports: ["mobile"] },
       ...both("reload-notice", "project-not-found", "database-in-use"),
+      ...both("database-taken-over", "other-tab-saved"),
     ],
   },
   dialog("reset", "features/ide/controls/Toolbar.container.tsx", both("confirming", "resetting")),
