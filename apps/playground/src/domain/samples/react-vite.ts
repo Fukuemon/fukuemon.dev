@@ -26,10 +26,11 @@ export default defineConfig({
 
 const CART_APP = `import { useState } from "react";
 
-import { ItemList } from "./ItemList.jsx";
-import { Total } from "./Total.jsx";
+import type { Product } from "./Item.tsx";
+import { ItemList } from "./ItemList.tsx";
+import { Total } from "./Total.tsx";
 
-const PRODUCTS = [
+const PRODUCTS: Product[] = [
   { id: "apple", name: "りんご", price: 120 },
   { id: "bread", name: "食パン", price: 250 },
   { id: "milk", name: "牛乳", price: 210 },
@@ -37,9 +38,13 @@ const PRODUCTS = [
 
 // 数量は App が持ち、一覧と合計の両方に渡す（状態の持ち上げ）
 export function App() {
-  const [quantities, setQuantities] = useState({ apple: 1, bread: 0, milk: 2 });
+  const [quantities, setQuantities] = useState<Record<string, number>>({
+    apple: 1,
+    bread: 0,
+    milk: 2,
+  });
 
-  function changeQuantity(id, quantity) {
+  function changeQuantity(id: string, quantity: number) {
     setQuantities((current) => ({ ...current, [id]: Math.max(0, quantity) }));
   }
 
@@ -53,9 +58,15 @@ export function App() {
 }
 `;
 
-const CART_ITEM_LIST = `import { Item } from "./Item.jsx";
+const CART_ITEM_LIST = `import { Item, type Product } from "./Item.tsx";
 
-export function ItemList({ products, quantities, onChange }) {
+type Props = {
+  products: Product[];
+  quantities: Record<string, number>;
+  onChange: (id: string, quantity: number) => void;
+};
+
+export function ItemList({ products, quantities, onChange }: Props) {
   return (
     <ul>
       {products.map((product) => (
@@ -71,7 +82,15 @@ export function ItemList({ products, quantities, onChange }) {
 }
 `;
 
-const CART_ITEM = `export function Item({ product, quantity, onChange }) {
+const CART_ITEM = `export type Product = { id: string; name: string; price: number };
+
+type Props = {
+  product: Product;
+  quantity: number;
+  onChange: (quantity: number) => void;
+};
+
+export function Item({ product, quantity, onChange }: Props) {
   return (
     <li>
       <span style={{ flex: 1 }}>
@@ -98,7 +117,11 @@ const CART_ITEM = `export function Item({ product, quantity, onChange }) {
 }
 `;
 
-const CART_TOTAL = `export function Total({ products, quantities }) {
+const CART_TOTAL = `import type { Product } from "./Item.tsx";
+
+type Props = { products: Product[]; quantities: Record<string, number> };
+
+export function Total({ products, quantities }: Props) {
   const count = products.reduce((sum, product) => sum + quantities[product.id], 0);
   const price = products.reduce(
     (sum, product) => sum + product.price * quantities[product.id],
@@ -119,15 +142,15 @@ export const reactViteProject = {
   files: {
     "package.json": JSON.stringify(REACT_PACKAGE, null, JSON_INDENT) + "\n",
     "package-lock.json": packageLock,
-    "vite.config.js": VITE_CONFIG,
+    "vite.config.ts": VITE_CONFIG,
     "index.html": INDEX_HTML,
-    "src/main.jsx": MAIN,
-    "src/App.jsx": CART_APP,
-    "src/ItemList.jsx": CART_ITEM_LIST,
-    "src/Item.jsx": CART_ITEM,
-    "src/Total.jsx": CART_TOTAL,
+    "src/main.tsx": MAIN,
+    "src/App.tsx": CART_APP,
+    "src/ItemList.tsx": CART_ITEM_LIST,
+    "src/Item.tsx": CART_ITEM,
+    "src/Total.tsx": CART_TOTAL,
     "src/style.css": STYLE,
   },
-  open: "src/App.jsx",
+  open: "src/App.tsx",
   start: [{ command: "npm", args: ["run", "dev"], name: "開発サーバー" }],
 } satisfies PlaygroundProject;

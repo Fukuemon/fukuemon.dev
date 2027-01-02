@@ -11,6 +11,10 @@ export const mainCards = (page: Page) => page.locator("main [data-garden-card]")
 /** イントロの墨の絵の SVG。SVG の文字列はハッシュのテストが固定しているので、testid を足さずに class で拾う */
 export const inkSvg = (page: Page) => page.locator(".ink-svg");
 
+/** 墨の絵の線の層。遠景、中景、近景の線 */
+export const inkLineLayers = (page: Page) =>
+  [".far", ".mid", ".near .lines"].map((layer) => inkSvg(page).locator(layer));
+
 /** プロフィールの h1。アクセシビリティツリーに h1 の役割で載ることを確かめるので、役割で拾う */
 export const profileHeading = (page: Page) =>
   page.getByRole("heading", { level: 1, name: "Fukuemon" });

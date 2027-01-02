@@ -673,7 +673,7 @@ test.describe("エディタのキーの列（390×664）", () => {
     await openCode(page);
     await startTyping(page);
     await key(page, ";").focus();
-    await closeFileButton(page, "index.js").evaluate((button: HTMLElement) => button.click());
+    await closeFileButton(page, "index.ts").evaluate((button: HTMLElement) => button.click());
     await expect(keyBar(page)).toBeHidden();
   });
 

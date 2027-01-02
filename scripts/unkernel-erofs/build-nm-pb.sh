@@ -4,7 +4,7 @@
 # 事前バンドルが使い回される前提は、root が /work であり、設定と package-lock.json が焼いたときと同じことである。
 # NODE_COMPILE_CACHE は含めない。
 set -euo pipefail
-PROBE_PATH=${PROBE_PATH:-/src/main.jsx}
+PROBE_PATH=${PROBE_PATH:-/src/main.tsx}
 PORT=${PORT:-5173}
 rm -rf /work
 mkdir -p /work /out /tmp/tar

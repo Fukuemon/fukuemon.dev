@@ -50,7 +50,7 @@ const byId = (id: string) => screen.getByTestId(`playground-code-${id}`);
 /** 開いたファイルが最初の中身と違い、「差分」が出るセッション。 */
 const editedSession = () => {
   const files = fakeRuntimeFiles({
-    tree: createStore([{ path: "index.js", kind: "file" as const }]),
+    tree: createStore([{ path: "index.ts", kind: "file" as const }]),
     read: async () => "// edited\n",
   });
   return nodeSession({

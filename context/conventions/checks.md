@@ -55,6 +55,8 @@ verified_commit: 356ef733
   - ローカル環境で `pnpm run check` を実行した後の `apps/web/dist` は、本番向けのビルドになる。
 - `pnpm run lint` は、`apps/web` の `astro sync` を実行してから Oxlint を実行する。
   - `typescript/no-unsafe-*` は、`astro:content` と `import.meta.env` の型を参照する。型は Git で追跡しない `apps/web/.astro/` に生成され、無いと lint が失敗する。
+  - サンプルの `.ts` ファイルの型は `materials/samples/hono/node_modules/` から読むため、依存が無いと `pnpm run lint` が失敗する。  
+    `pnpm run check` と CI は、`npm ci` を含む `check:materials` を `lint` より前に実行する。
 - pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、`*.module.css` の `check:css-modules`、textlint だけを実行する。
   - lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
 - `oxlint.config.ts` の `overrides` は同じ規則名を後勝ちで上書きしてマージされないため、各 entry にそのファイル群で必要な禁止をすべて指定する。

@@ -26,7 +26,7 @@ export default defineConfig({
   plugins: [
     react(),
     // /api/ で始まるパスだけを Hono に渡し、ほかは Vite が画面を返す
-    devServer({ entry: "server/index.js", exclude: [/^(?!\\/api\\/).*/] }),
+    devServer({ entry: "server/index.ts", exclude: [/^(?!\\/api\\/).*/] }),
   ],
   // ログの端末はほかのプロセスと共有するので、画面を消さない
   clearScreen: false,
@@ -35,8 +35,10 @@ export default defineConfig({
 
 const REACT_HONO_SERVER = `import { Hono } from "hono";
 
+export type Note = { id: number; text: string };
+
 // メモはメモリに持つので、開発サーバーを起動し直すか、このファイルを保存すると初期の 3 件に戻る
-let notes = [
+let notes: Note[] = [
   { id: 1, text: "牛乳を買う" },
   { id: 2, text: "Hono のルートを読む" },
   { id: 3, text: "React のフォームを直す" },
@@ -68,36 +70,43 @@ app.delete("/api/notes/:id", (c) => {
 export default app;
 `;
 
-const REACT_HONO_API = `// Hono の /api/notes を呼ぶ関数。失敗したときは、画面に出す文を持つ Error を投げる
-async function request(path, init) {
+const REACT_HONO_API = `import type { Note } from "../server/index.ts";
+
+// Hono の /api/notes を呼ぶ関数。失敗したときは、画面に出す文を持つ Error を投げる
+async function request(path: string, init?: RequestInit) {
   const response = await fetch(path, init);
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
+    const body: { error?: string } = await response.json().catch(() => ({}));
     throw new Error(body.error ?? "通信に失敗しました（" + response.status + "）");
   }
-  return response.status === 204 ? undefined : response.json();
+  return response;
 }
 
-export const fetchNotes = () => request("/api/notes");
+export const fetchNotes = async (): Promise<Note[]> => (await request("/api/notes")).json();
 
-export const createNote = (text) =>
-  request("/api/notes", {
+export const createNote = async (text: string): Promise<Note> => {
+  const response = await request("/api/notes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
   });
+  return response.json();
+};
 
-export const deleteNote = (id) => request("/api/notes/" + id, { method: "DELETE" });
+export const deleteNote = async (id: number) => {
+  await request("/api/notes/" + id, { method: "DELETE" });
+};
 `;
 
 const REACT_HONO_APP = `import { useEffect, useState } from "react";
 
-import { createNote, deleteNote, fetchNotes } from "./api.js";
-import { NoteForm } from "./NoteForm.jsx";
-import { NoteList } from "./NoteList.jsx";
+import type { Note } from "../server/index.ts";
+import { createNote, deleteNote, fetchNotes } from "./api.ts";
+import { NoteForm } from "./NoteForm.tsx";
+import { NoteList } from "./NoteList.tsx";
 
 export function App() {
-  const [notes, setNotes] = useState([]);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -106,7 +115,7 @@ export function App() {
     let ignore = false;
     fetchNotes()
       .then((data) => !ignore && setNotes(data))
-      .catch((e) => !ignore && setError(e.message))
+      .catch((e: Error) => !ignore && setError(e.message))
       .finally(() => !ignore && setLoading(false));
     return () => {
       ignore = true;
@@ -114,25 +123,25 @@ export function App() {
   }, []);
 
   // 追加できたかを返し、フォームは成功したときだけ入力欄を空にする
-  async function add(text) {
+  async function add(text: string) {
     setError("");
     try {
       const note = await createNote(text);
       setNotes((current) => [...current, note]);
       return true;
     } catch (e) {
-      setError(e.message);
+      setError((e as Error).message);
       return false;
     }
   }
 
-  async function remove(id) {
+  async function remove(id: number) {
     setError("");
     try {
       await deleteNote(id);
       setNotes((current) => current.filter((note) => note.id !== id));
     } catch (e) {
-      setError(e.message);
+      setError((e as Error).message);
     }
   }
 
@@ -147,14 +156,16 @@ export function App() {
 }
 `;
 
-const REACT_HONO_FORM = `import { useState } from "react";
+const REACT_HONO_FORM = `import { useState, type SubmitEvent } from "react";
+
+type Props = { onAdd: (text: string) => Promise<boolean>; disabled: boolean };
 
 // 一覧を読み込む間は、追加した結果が読み込んだ一覧で消えないように、disabled で追加を止める
-export function NoteForm({ onAdd, disabled }) {
+export function NoteForm({ onAdd, disabled }: Props) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
 
-  async function submit(event) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || sending || text.trim() === "") return;
     setSending(true);
@@ -181,7 +192,11 @@ export function NoteForm({ onAdd, disabled }) {
 }
 `;
 
-const REACT_HONO_LIST = `export function NoteList({ notes, onDelete }) {
+const REACT_HONO_LIST = `import type { Note } from "../server/index.ts";
+
+type Props = { notes: Note[]; onDelete: (id: number) => void };
+
+export function NoteList({ notes, onDelete }: Props) {
   if (notes.length === 0) return <p>メモはありません。</p>;
   return (
     <ul>
@@ -205,19 +220,19 @@ export const reactHonoProject = {
   files: {
     "package.json": JSON.stringify(REACT_HONO_PACKAGE, null, JSON_INDENT) + "\n",
     "package-lock.json": packageLock,
-    "vite.config.js": REACT_HONO_VITE_CONFIG,
+    "vite.config.ts": REACT_HONO_VITE_CONFIG,
     "index.html": INDEX_HTML.replace(
       "<title>React（Vite）</title>",
       "<title>React と Hono</title>",
     ),
-    "server/index.js": REACT_HONO_SERVER,
-    "src/main.jsx": MAIN,
-    "src/App.jsx": REACT_HONO_APP,
-    "src/api.js": REACT_HONO_API,
-    "src/NoteForm.jsx": REACT_HONO_FORM,
-    "src/NoteList.jsx": REACT_HONO_LIST,
+    "server/index.ts": REACT_HONO_SERVER,
+    "src/main.tsx": MAIN,
+    "src/App.tsx": REACT_HONO_APP,
+    "src/api.ts": REACT_HONO_API,
+    "src/NoteForm.tsx": REACT_HONO_FORM,
+    "src/NoteList.tsx": REACT_HONO_LIST,
     "src/style.css": STYLE,
   },
-  open: "src/App.jsx",
+  open: "src/App.tsx",
   start: [{ command: "npm", args: ["run", "dev"], name: "開発サーバー" }],
 } satisfies PlaygroundProject;
