@@ -1,6 +1,6 @@
-// データはメモリに持つので、サーバーを起動し直すと初期の 3 冊に戻る
 export type Book = { id: number; title: string; author: string };
 
+// データはメモリに持つので、サーバーを起動し直すと初期の 3 冊に戻る
 const books: Book[] = [
   { id: 1, title: "React ではじめる画面づくり", author: "山田" },
   { id: 2, title: "Hono で書く小さな API", author: "佐藤" },

@@ -10,9 +10,14 @@ const post = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-const readBook = async (response: Response) => (await response.json()) as Book;
-const readBooks = async (response: Response) => (await response.json()) as Book[];
-const list = async () => readBooks(await books.request("/"));
+const list = async (): Promise<unknown> => (await books.request("/")).json();
+
+const react: Book = { id: 1, title: "React ではじめる画面づくり", author: "山田" };
+const initial: Book[] = [
+  react,
+  { id: 2, title: "Hono で書く小さな API", author: "佐藤" },
+  { id: 3, title: "SQL の集計入門", author: "鈴木" },
+];
 
 // constraint: 本の一覧はモジュールが持つので、本を足すテストは最後に置く
 describe("Hono のサンプルの本の API", () => {
@@ -21,11 +26,9 @@ describe("Hono のサンプルの本の API", () => {
     const filtered = await books.request("/?q=React");
     const one = await books.request("/1");
     assert.deepEqual([all.status, filtered.status, one.status], [200, 200, 200]);
-    assert.equal((await readBooks(all)).length, 3);
-    assert.deepEqual(await filtered.json(), [
-      { id: 1, title: "React ではじめる画面づくり", author: "山田" },
-    ]);
-    assert.equal((await readBook(one)).id, 1);
+    assert.deepEqual(await all.json(), initial);
+    assert.deepEqual(await filtered.json(), [react]);
+    assert.deepEqual(await one.json(), react);
   });
 
   it("無い本は、404 と error の JSON を返す", async () => {
@@ -42,7 +45,7 @@ describe("Hono のサンプルの本の API", () => {
       const response = await books.request("/", post(body));
       assert.equal(response.status, 400);
       assert.deepEqual(await response.json(), { error: "title を文字列で送ってください" });
-      assert.equal((await list()).length, 3);
+      assert.deepEqual(await list(), initial);
     });
   }
 
@@ -51,8 +54,6 @@ describe("Hono のサンプルの本の API", () => {
     assert.equal(created.status, 201);
     const added = { id: 4, title: "新しい本", author: "田中" };
     assert.deepEqual(await created.json(), added);
-    const all = await list();
-    assert.equal(all.length, 4);
-    assert.deepEqual(all.at(-1), added);
+    assert.deepEqual(await list(), [...initial, added]);
   });
 });
