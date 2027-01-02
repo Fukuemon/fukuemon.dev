@@ -1227,7 +1227,7 @@ const TARGETS: Target[] = [
     open: async (page, viewport) => {
       await page.goto("/code/");
       await waitReady(page);
-      await openMoveDialog(page, viewport, "index.js");
+      await openMoveDialog(page, viewport, "index.ts");
     },
     present: {
       desktop: [

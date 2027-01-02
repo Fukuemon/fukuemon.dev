@@ -164,7 +164,7 @@ describe("EditorPane（記事の埋め込み）", () => {
       readOnlyLabel: container.textContent?.includes("読み取り専用"),
       boots: boot.mock.calls.length,
     }).toStrictEqual({
-      doc: nodeDefaultProject.files["index.js"],
+      doc: nodeDefaultProject.files["index.ts"],
       readOnly: false,
       readOnlyLabel: false,
       boots: 0,
@@ -267,7 +267,7 @@ describe("EditorPane（記事の埋め込み）", () => {
       hadEditor: true,
       booting: { startup: "installing", editor: true, content: true },
       booted: { runtime: true, editor: true, content: true, written: true },
-      reset: { editor: false, content: false, doc: nodeDefaultProject.files["index.js"] },
+      reset: { editor: false, content: false, doc: nodeDefaultProject.files["index.ts"] },
     });
   });
 
@@ -303,7 +303,7 @@ describe("EditorPane（記事の埋め込み）", () => {
     }).toStrictEqual({
       opened: {
         reason: "unsupported-engine",
-        doc: nodeDefaultProject.files["index.js"],
+        doc: nodeDefaultProject.files["index.ts"],
         readOnly: false,
         readOnlyLabel: false,
       },
