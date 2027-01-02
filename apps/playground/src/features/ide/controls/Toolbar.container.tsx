@@ -204,7 +204,7 @@ export function Toolbar({
       {/* constraint: 入力中は帯を隠すので、題を帯の外に置く。帯の中のままだと、h1 が読み上げからも消える */}
       {typing && title}
       <PageHeader
-        className={band.header}
+        className={embedded ? band.header : `${band.header} ${bandStyles["standalone"]}`}
         data-element={embedded ? "ツールバー" : undefined}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
         data-toast-avoid="top"

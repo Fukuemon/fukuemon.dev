@@ -90,7 +90,11 @@ test.describe("入力中の単独の画面（390×664）", () => {
     await expect(async () => {
       expect(await drawer.boundingBox()).toMatchObject({ y: 100, height: 364 });
     }).toPass();
-    await expect(newFileInput(page)).toBeInViewport();
+    await expect(async () => {
+      const input = await newFileInput(page).boundingBox();
+      expect(input?.y).toBeGreaterThanOrEqual(100);
+      expect((input?.y ?? 0) + (input?.height ?? 0)).toBeLessThanOrEqual(464);
+    }).toPass();
   });
 
   test("入力中に保存と別のファイルのタブを押すと、1 回で動くこと", async ({ page }) => {

@@ -65,7 +65,11 @@ export function SqlHeader({
     <>
       {/* constraint: 入力中は帯を隠すので、題を帯の外に置く。帯の中のままだと、h1 が読み上げからも消える */}
       {typing && title}
-      <PageHeader className={band.header} data-toast-avoid="top" hidden={typing}>
+      <PageHeader
+        className={`${band.header} ${bandStyles["standalone"]}`}
+        data-toast-avoid="top"
+        hidden={typing}
+      >
         <RowStart />
         {!typing && title}
         <div className={bandStyles["course"]}>
