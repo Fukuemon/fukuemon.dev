@@ -107,7 +107,8 @@ export function ProjectSaveProvider({
   const saveFailed = useStore(session.saveFailed);
   const conflicted = useStore(session.conflicted);
   const [choosing, setChoosing] = useState(false);
-  const choose = () => setChoosing(true);
+  // constraint: 解消した後に残った「選ぶ」で true にすると、次の食い違いでダイアログが勝手に開く
+  const choose = () => setChoosing(session.conflicted.getSnapshot());
   const overLimit = useStore(session.overLimit);
   const pending = useStore(session.savePending);
   const savedAt = useStore(session.savedAt);
@@ -175,9 +176,15 @@ export function ProjectSaveProvider({
       (kept && resultNotice?.title === pressedTitle);
     const spoken = silent ? resultNotice : undefined;
     // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
-    const action =
-      result === "conflict" ? { label: OTHER_TAB_CHOOSE_LABEL, onAction: choose } : undefined;
-    return { ...outcome, failure: spoken && { id: "save", ...spoken, ...(action && { action }) } };
+    // constraint: `npm install` の途中は通知を登録しないので、「選ぶ」付きの Toast は食い違いが続く間だけにする
+    const choosable =
+      result === "conflict"
+        ? {
+            action: { label: OTHER_TAB_CHOOSE_LABEL, onAction: choose },
+            while: session.conflicted,
+          }
+        : undefined;
+    return { ...outcome, failure: spoken && { id: "save", ...spoken, ...choosable } };
   }, [session.saveFailed, session.overLimit]);
   useArticleCommand("save", () => {
     if (!hidden) save();

@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useLayoutEffect } from "react";
 import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../../domain/project/sample-switch";
 import { useKeyBarRun } from "../../../shared/key-bar/key-bar-store";
+import { isRepeatClick } from "../../../shared/lib/repeat-click";
 import { useTyping } from "../../../shared/layout/typing";
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { BAND_CLASS } from "../../../shared/page-header/band";
@@ -302,7 +303,9 @@ export function Toolbar({
         isConfirming={resetting}
         isOpen={confirming}
         onCancel={cancelConfirm}
-        onConfirm={reset}
+        onConfirm={(event?: { detail: number }) => {
+          if (!isRepeatClick(event)) reset();
+        }}
         marks={RESET_DIALOG_MARKS}
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"

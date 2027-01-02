@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { isRepeatClick } from "../../shared/lib/repeat-click";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { usePendingResetToast } from "../../shared/notices/usePendingResetToast";
 import { resetFailureOf } from "../../shared/sql/reset-failure.logic";
@@ -171,7 +172,9 @@ export function useSqlReset({
         isConfirming={resetting}
         isOpen={dialogOpen}
         onCancel={closeDialog}
-        onConfirm={reset}
+        onConfirm={(event?: { detail: number }) => {
+          if (!isRepeatClick(event)) reset();
+        }}
         marks={RESET_DIALOG_MARKS}
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"

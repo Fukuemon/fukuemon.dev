@@ -2,8 +2,8 @@
 .help {
   inline-size: 18rem;
 
-  /* constraint: 低い画面で面の下が画面の外へ出ると、下の説明が読めないので、帯の分を引いた高さで打ち切って送れるようにする */
-  max-block-size: calc(100dvh - 4rem);
+  /* constraint: 低い画面で面の下が画面の外へ出ると、下の説明が読めないので、帯と記事のバーの分を引いた高さで打ち切って送れるようにする */
+  max-block-size: calc(100dvh - 4rem - var(--app-pane-tabs-bar-room, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
