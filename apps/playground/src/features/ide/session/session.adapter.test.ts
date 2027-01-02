@@ -527,8 +527,8 @@ describe("起動", () => {
     expect(session.sample).toBe(nodeHttpSample);
   });
 
-  it("Hono のサンプルを本物のファイルにする前に保存した書き換えで起動し、versionChanged を true にしない", async () => {
-    const files = { ...honoSample.project.files, "src/data.js": "// 書き換え\n" };
+  it("Hono のサンプルが JavaScript だった版で保存した一式をそのまま起動し、versionChanged を true にしない", async () => {
+    const files = { "package.json": "{}", "src/index.js": "", "src/data.js": "// 書き換え\n" };
     const { workspace } = fakeWorkspace();
     const booted: unknown[] = [];
     assert(honoSample.project.tool === "node");

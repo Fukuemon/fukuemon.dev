@@ -106,12 +106,12 @@ describe("ファイルの一覧", () => {
     await page.viewport(1280, 800);
     const project = {
       ...nodeDefaultProject,
-      open: "src/routes/books.js",
+      open: "src/routes/books.ts",
       files: {
         "package-lock.json": "{}",
         "package.json": "{}",
         "server/app.js": "",
-        "src/routes/books.js": "",
+        "src/routes/books.ts": "",
       },
     };
     const booting = createStore<readonly FileEntry[]>([
@@ -121,7 +121,7 @@ describe("ファイルの一覧", () => {
       { path: "server/app.js", kind: "file" },
       { path: "src", kind: "directory" },
       { path: "src/routes", kind: "directory" },
-      { path: "src/routes/books.js", kind: "file" },
+      { path: "src/routes/books.ts", kind: "file" },
       { path: "package-lock.json", kind: "file" },
       { path: "package.json", kind: "file" },
     ]);
@@ -135,7 +135,7 @@ describe("ファイルの一覧", () => {
       { name: "server", muted: false, open: "false" },
       { name: "src", muted: false, open: "true" },
       { name: "routes", muted: false, open: "true" },
-      { name: "books.js", muted: false, open: null },
+      { name: "books.ts", muted: false, open: null },
       { name: "package.json", muted: false, open: null },
       { name: "package-lock.json", muted: true, open: null },
     ];
@@ -144,7 +144,7 @@ describe("ファイルの一覧", () => {
       terminal: fakeShellTerminal(),
     });
     await renderNode({ embedded: true, session: nodeSession({ project, workspace }) });
-    await item("books.js");
+    await item("books.ts");
 
     expect(rows()).toStrictEqual(before);
 
