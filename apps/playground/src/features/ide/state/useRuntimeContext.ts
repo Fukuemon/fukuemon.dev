@@ -1,4 +1,4 @@
-import type { BootFailureReason, NodeRuntime, Store } from "@fukuemon/node-runtime";
+import type { BootFailureReason, FileEntry, NodeRuntime, Store } from "@fukuemon/node-runtime";
 import type { SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { type ActionDispatch, createContext, use, useSyncExternalStore } from "react";
@@ -96,6 +96,7 @@ const NO_RESTORED_PORT = createStore<number | undefined>(undefined);
 const NOT_LISTENING = createStore(false);
 const NO_PREVIOUS_PORTS = createStore<ReadonlyMap<number, PreviousPort>>(new Map());
 const NO_UNSAVED = createStore<ReadonlySet<string>>(new Set());
+const NO_TREE = createStore<readonly FileEntry[] | undefined>(undefined);
 const NO_LAUNCHED = createStore<Promise<unknown> | undefined>(undefined);
 const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
 
@@ -180,6 +181,15 @@ export function useRuntime({ keepsInput = false }: { keepsInput?: boolean } = {}
     reason: result.reason,
     start: value.start,
   };
+}
+
+/** 今の実行環境のファイルのツリー。起動の Promise を待たず、読めるまでは undefined を返す。 */
+export function useFileTree() {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const workspace = useStore(value.workspace ?? NO_WORKSPACE);
+  const pendingFiles = useStore(value.pendingReset?.files ?? NO_PENDING_FILES);
+  return useStore((pendingFiles ?? workspace.files)?.tree ?? NO_TREE);
 }
 
 /** 今の実行の、プレビューに画面が出たか、段階の表示を外しているか、サーバーの起動の失敗と、画面と数えないポート。 */

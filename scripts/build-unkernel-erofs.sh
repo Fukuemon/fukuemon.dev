@@ -37,4 +37,4 @@ if [ -n "$PRUNED_DIR" ]; then
 else
   docker run --rm --platform "$PLATFORM" -e ALPINE_RELEASE="$RELEASE" -v "$HERE/unkernel-erofs:/s:ro" -v "$ALPINE:/in/alpine.erofs:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-pruned.sh
 fi
-docker run --rm --platform "$PLATFORM" -e PROBE_PATH="${PROBE_PATH:-/src/main.jsx}" -v "$HERE/unkernel-erofs:/s:ro" -v "$MATERIAL:/in/material:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-nm-pb.sh
+docker run --rm --platform "$PLATFORM" -e PROBE_PATH="${PROBE_PATH:-/src/main.tsx}" -v "$HERE/unkernel-erofs:/s:ro" -v "$MATERIAL:/in/material:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-nm-pb.sh
