@@ -17,7 +17,7 @@ const byId = (id: string) => screen.getByTestId(`playground-code-${id}`);
 /** 開いたファイルが最初の中身と違い、「差分」が出るセッション。 */
 const editedSession = () => {
   const files = fakeRuntimeFiles({
-    tree: createStore([{ path: "index.js", kind: "file" as const }]),
+    tree: createStore([{ path: "index.ts", kind: "file" as const }]),
     read: async () => "// edited\n",
   });
   return nodeSession({
@@ -64,8 +64,8 @@ describe("狭いエディタのペインのファイルのタブ", () => {
     fireEvent.keyDown(separator, { key: "Home" });
 
     const list = byId("file-tabs");
-    const tab = screen.getByRole("tab", { name: "index.js" });
-    const close = screen.getByLabelText("index.js を閉じる");
+    const tab = screen.getByRole("tab", { name: "index.ts" });
+    const close = screen.getByLabelText("index.ts を閉じる");
     scrollWithin(list, tab);
     const tabReachable = isReachable(tab);
     scrollWithin(list, close);
@@ -77,7 +77,7 @@ describe("狭いエディタのペインのファイルのタブ", () => {
     }).toStrictEqual({ tab: true, close: true, save: true, diff: true });
 
     fireEvent.click(close);
-    await waitFor(() => expect(screen.queryByRole("tab", { name: "index.js" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "index.ts" })).toBeNull());
   });
 
   it.each([

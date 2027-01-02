@@ -52,10 +52,10 @@ export const nodeDefaultProject = {
       JSON.stringify({ name: "playground", private: true, type: "module" }, null, JSON_INDENT) +
       "\n",
     "package-lock.json": nodePackageLock,
-    "index.js": SERVER,
+    "index.ts": SERVER,
   },
-  open: "index.js",
-  start: [{ command: "node", args: ["index.js"], name: "サーバー" }],
+  open: "index.ts",
+  start: [{ command: "node", args: ["index.ts"], name: "サーバー" }],
 } satisfies PlaygroundProject;
 
 const GO_MAIN = `package main
