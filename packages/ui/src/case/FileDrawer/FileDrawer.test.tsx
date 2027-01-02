@@ -13,7 +13,7 @@ const { Closed } = composeStories(stories);
 const LONG_NAME = "VeryLongComponentNameForNarrowScreens.container.test.tsx";
 
 /** 欄と誤りの文は入るが、両方を含む行は一覧の見える範囲より高くなる面の高さ。 */
-const LOW_DRAWER_HEIGHT = 130;
+const LOW_DRAWER_HEIGHT = 129;
 
 /** 要素を囲む、縦に送れる一覧。 */
 const scrollerOf = (element: HTMLElement): HTMLElement => {
