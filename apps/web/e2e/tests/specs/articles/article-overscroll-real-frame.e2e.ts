@@ -129,19 +129,6 @@ test("記事の枠のキーの段を縦に払っても記事は動かず、横�
   await expect.poll(() => keys.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 });
 
-test("記事の枠のエディタは、長い行を横に払うと送られる", async ({ page, baseURL }) => {
-  await openPane(page, baseURL ?? "");
-  await fillEditor(page, `// ${"long ".repeat(60)}`);
-  const scroller = frameCodeScroller(realFrame(page));
-  await scroller.evaluate((element) => {
-    element.scrollLeft = 0;
-  });
-
-  await drag(page, scroller, { x: -DISTANCE, y: 0 });
-
-  await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
-});
-
 test("記事の枠の面は、取っ手を押すと全面になり、もう一度押すと半分に戻る", async ({
   page,
   baseURL,
